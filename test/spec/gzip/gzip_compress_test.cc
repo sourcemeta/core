@@ -72,6 +72,33 @@ auto length_limited_code_input() -> std::string {
   return input;
 }
 
+// The same ladder, with one symbol of the flat remainder weighted above the
+// pair beneath it. Every package the limiting can make is then lighter than
+// that symbol, so it merges all of them while the symbol is still waiting,
+// which is the one way the packages of a level run out before its symbols do
+auto dominant_length_limited_code_input() -> std::string {
+  std::string input;
+  std::size_t previous{1};
+  std::size_t current{1};
+  for (std::size_t symbol = 0; symbol < 10; ++symbol) {
+    input.append(current, static_cast<char>(symbol));
+    const auto next{previous + current};
+    previous = current;
+    current = next;
+  }
+
+  for (std::size_t symbol = 10; symbol < 255; ++symbol) {
+    input.append(200, static_cast<char>(symbol));
+  }
+
+  input.append(1000, static_cast<char>(255));
+
+  // NOLINTNEXTLINE(cert-msc32-c,cert-msc51-cpp,bugprone-random-generator-seed)
+  std::mt19937 generator{5};
+  std::shuffle(input.begin(), input.end(), generator);
+  return input;
+}
+
 // The counts above only reach the Huffman builder unchanged while nothing in
 // the input is replaced by a match, and the shortest match this encoder emits
 // covers four bytes
@@ -621,6 +648,25 @@ TEST(compress_long_repeat_at_a_short_non_overlapping_distance_round_trips) {
 // next position is reached, so the held match is what the block ends on
 TEST(compress_match_deferred_as_the_search_window_closes_round_trips) {
   const std::string input{"MATCHfghijklmnopqrstuvwxyMATCHabc"};
+  const auto compressed{compress(input, 9)};
+  EXPECT_GZIP_DECOMPRESS(compressed, input);
+}
+
+// RFC 1951 Section 3.2.4 allows a stored block of no bytes at all, which is
+// what the level that never compresses emits for an empty input, and copying
+// no bytes is a case the copy itself has to stand aside for
+TEST(compress_empty_input_at_level_0) {
+  const auto compressed{compress(std::string{}, 0)};
+  EXPECT_GZIP_DECOMPRESS(compressed, std::string{});
+}
+
+TEST(compress_dominant_length_limited_codes_input_has_no_match) {
+  EXPECT_FALSE(
+      repeats_a_four_byte_sequence(dominant_length_limited_code_input()));
+}
+
+TEST(compress_dominant_length_limited_codes_round_trips) {
+  const auto input{dominant_length_limited_code_input()};
   const auto compressed{compress(input, 9)};
   EXPECT_GZIP_DECOMPRESS(compressed, input);
 }
