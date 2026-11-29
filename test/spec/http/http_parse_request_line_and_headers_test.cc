@@ -527,7 +527,7 @@ TEST(request_line_and_headers_rejects_lowercase_version) {
 }
 
 TEST(request_line_and_headers_fragment_empty) {
-  constexpr std::string_view INPUT{"", 0};
+  constexpr std::string_view INPUT{};
   const auto result{
       sourcemeta::core::http_parse_request_line_and_headers(INPUT)};
   EXPECT_TRUE(result.status ==
@@ -730,13 +730,13 @@ TEST(request_line_and_headers_fragment_final_cr) {
 }
 
 TEST(request_line_and_headers_reassembled_request) {
-  std::string INPUT{"PATCH /items?q=1 HTTP/1.1\r\nHost: example.com\r"};
-  INPUT.append("\nX-Id: one\r\nx-id:\ttwo \t\r\nEmpty:\t \r\n\r\n");
+  std::string input{"PATCH /items?q=1 HTTP/1.1\r\nHost: example.com\r"};
+  input.append("\nX-Id: one\r\nx-id:\ttwo \t\r\nEmpty:\t \r\n\r\n");
   const auto result{
-      sourcemeta::core::http_parse_request_line_and_headers(INPUT)};
+      sourcemeta::core::http_parse_request_line_and_headers(input)};
   EXPECT_TRUE(result.status ==
               sourcemeta::core::HTTPRequestLineAndHeadersStatus::Complete);
-  EXPECT_EQ(result.consumed, INPUT.size());
+  EXPECT_EQ(result.consumed, input.size());
   EXPECT_EQ(result.method, "PATCH");
   EXPECT_EQ(result.target, "/items?q=1");
   EXPECT_EQ(result.headers.size(), 4);
@@ -2484,30 +2484,30 @@ TEST(request_line_and_headers_views_borrow_non_terminated_input) {
   constexpr std::string_view REQUEST{
       "GET /view HTTP/1.1\r\nX-Id: value\r\n\r\n"};
   const auto storage{std::string{"prefix"} + std::string{REQUEST} + "suffix"};
-  const auto INPUT{std::string_view{storage}.substr(6, REQUEST.size())};
+  const auto input{std::string_view{storage}.substr(6, REQUEST.size())};
   const auto result{
-      sourcemeta::core::http_parse_request_line_and_headers(INPUT)};
+      sourcemeta::core::http_parse_request_line_and_headers(input)};
   EXPECT_TRUE(result.status ==
               sourcemeta::core::HTTPRequestLineAndHeadersStatus::Complete);
-  EXPECT_EQ(result.consumed, INPUT.size());
+  EXPECT_EQ(result.consumed, input.size());
   EXPECT_EQ(result.method, "GET");
   EXPECT_EQ(result.target, "/view");
   EXPECT_EQ(result.headers.size(), 1);
   EXPECT_EQ(result.headers.at(0).first, "X-Id");
   EXPECT_EQ(result.headers.at(0).second, "value");
-  EXPECT_TRUE(result.method.data() == INPUT.data());
-  EXPECT_TRUE(result.target.data() == INPUT.data() + 4);
-  EXPECT_TRUE(result.headers.at(0).first.data() == INPUT.data() + 20);
-  EXPECT_TRUE(result.headers.at(0).second.data() == INPUT.data() + 26);
+  EXPECT_TRUE(result.method.data() == input.data());
+  EXPECT_TRUE(result.target.data() == input.data() + 4);
+  EXPECT_TRUE(result.headers.at(0).first.data() == input.data() + 20);
+  EXPECT_TRUE(result.headers.at(0).second.data() == input.data() + 26);
 }
 
 TEST(request_line_and_headers_terminator_outside_input_view) {
   constexpr std::string_view REQUEST{
       "GET /view HTTP/1.1\r\nX-Id: value\r\n\r\n"};
   const auto storage{std::string{"prefix"} + std::string{REQUEST} + "suffix"};
-  const auto INPUT{std::string_view{storage}.substr(6, REQUEST.size() - 1)};
+  const auto input{std::string_view{storage}.substr(6, REQUEST.size() - 1)};
   const auto result{
-      sourcemeta::core::http_parse_request_line_and_headers(INPUT)};
+      sourcemeta::core::http_parse_request_line_and_headers(input)};
   EXPECT_TRUE(result.status ==
               sourcemeta::core::HTTPRequestLineAndHeadersStatus::Incomplete);
   EXPECT_EQ(result.consumed, 0);
