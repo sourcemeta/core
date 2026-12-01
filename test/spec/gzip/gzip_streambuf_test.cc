@@ -10,7 +10,7 @@
 #include <sstream>  // std::istringstream
 #include <string>   // std::string, std::char_traits
 
-// RFC 1951 Section 3.1.1 packs everything but a Huffman code starting at the
+// RFC 1951 section 3.1.1 packs everything but a Huffman code starting at the
 // least significant bit, and a Huffman code starting at the most significant
 // bit of the code, which is the only way to write a block whose table is
 // chosen rather than derived from the data
@@ -53,7 +53,7 @@ private:
   unsigned int count_{0};
 };
 
-// The checksum and length a member ends with (RFC 1952 Section 2.3.1) depend
+// The checksum and length a member ends with (RFC 1952 section 2.3.1) depend
 // only on the payload, so they are taken from what the compressor writes for
 // the same payload rather than worked out again here
 static auto gzip_trailer(const std::string &payload) -> std::string {
@@ -337,7 +337,7 @@ TEST(huffman_payload_wider_than_one_input_block) {
 }
 
 // The decoder reads a codeword wider than its primary table through a second
-// one, which RFC 1951 Section 3.2.2 allows for any complete code rather than
+// one, which RFC 1951 section 3.2.2 allows for any complete code rather than
 // only the one the data would have chosen. A code whose only literal sits at
 // twelve bits sends every symbol of the block that way, so the margin the fast
 // loop keeps is reached while decoding one of them
@@ -351,7 +351,7 @@ TEST(every_literal_read_through_a_secondary_table) {
   writer.value(1, 5);
   writer.value(14, 4);
 
-  // The lengths of the code length code, in the order of RFC 1951 Section
+  // The lengths of the code length code, in the order of RFC 1951 section
   // 3.2.7, giving three bits to symbols 1, 12 and 18 and four to 2 through 11
   const std::array<std::uint8_t, 18> code_length_lengths{
       {0, 0, 3, 0, 4, 4, 4, 4, 4, 4, 4, 4, 3, 4, 0, 4, 0, 3}};

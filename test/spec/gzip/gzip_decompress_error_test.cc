@@ -755,10 +755,10 @@ TEST(dynamic_block_incomplete_code_length_code) {
   EXPECT_GZIP_DECOMPRESS_ERROR(input, "Incomplete Huffman code");
 }
 
-// RFC 1951 Section 3.2.7 sanctions an incomplete code only where it is empty
-// or holds a single one-bit codeword, so one holding a single codeword of two
-// bits is short of the codespace it claimed with nothing to excuse it. The
-// code length code names four lengths here, of which only the first is set
+// The codespace is left incomplete here with nothing in RFC 1951 section
+// 3.2.7 to excuse it, as the two codes described there hold a single codeword
+// of one bit or none at all, while this code length code holds a single
+// codeword of two bits. Four lengths are named, of which only the first is set
 TEST(dynamic_block_incomplete_code_length_code_of_one_two_bit_codeword) {
   const std::vector<std::uint8_t> input{
       0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xff,

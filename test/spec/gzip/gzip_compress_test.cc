@@ -1,7 +1,6 @@
 #include <sourcemeta/core/gzip.h>
 #include <sourcemeta/core/test.h>
 
-#include <algorithm>     // std::shuffle
 #include <cstddef>       // std::size_t
 #include <cstdint>       // std::uint8_t, std::uint32_t
 #include <cstring>       // std::memcpy
@@ -11,7 +10,7 @@
 #include <sstream>       // std::istringstream
 #include <string>        // std::string
 #include <unordered_set> // std::unordered_set
-#include <utility>       // std::move
+#include <utility>       // std::move, std::swap
 #include <vector>        // std::vector
 
 namespace {
@@ -42,6 +41,21 @@ auto decompress_stream(const std::vector<std::uint8_t> &input) -> std::string {
   return result;
 }
 
+// Which numbers a shuffle draws out of a generator is left unsaid, so the
+// ordering one produces differs between implementations, while what the
+// constructions below are good for turns on the ordering they get. The
+// generator is specified down to the sequence it emits, so the draw is spelled
+// out here instead
+auto shuffle_deterministically(std::string &input, const std::uint32_t seed)
+    -> void {
+  // NOLINTNEXTLINE(cert-msc32-c,cert-msc51-cpp,bugprone-random-generator-seed)
+  std::mt19937 generator{seed};
+  for (auto remaining = input.size(); remaining > 1; --remaining) {
+    std::swap(input[remaining - 1],
+              input[static_cast<std::size_t>(generator()) % remaining]);
+  }
+}
+
 // RFC 1951 section 3.2.7 caps a codeword at fifteen bits, which the encoder
 // reaches for by building a plain Huffman code first and falling back to a
 // length limited one when that code comes out deeper than the cap. Ten symbols
@@ -66,9 +80,7 @@ auto length_limited_code_input() -> std::string {
     input.append(200, static_cast<char>(symbol));
   }
 
-  // NOLINTNEXTLINE(cert-msc32-c,cert-msc51-cpp,bugprone-random-generator-seed)
-  std::mt19937 generator{3};
-  std::shuffle(input.begin(), input.end(), generator);
+  shuffle_deterministically(input, 3);
   return input;
 }
 
@@ -93,9 +105,7 @@ auto dominant_length_limited_code_input() -> std::string {
 
   input.append(1000, static_cast<char>(255));
 
-  // NOLINTNEXTLINE(cert-msc32-c,cert-msc51-cpp,bugprone-random-generator-seed)
-  std::mt19937 generator{5};
-  std::shuffle(input.begin(), input.end(), generator);
+  shuffle_deterministically(input, 5);
   return input;
 }
 
@@ -588,9 +598,7 @@ TEST(compress_a_long_tail_of_rare_symbols_round_trips) {
     input.append(count == 0 ? 1 : count, static_cast<char>(symbol));
   }
 
-  // NOLINTNEXTLINE(cert-msc32-c,cert-msc51-cpp,bugprone-random-generator-seed)
-  std::mt19937 generator{1};
-  std::shuffle(input.begin(), input.end(), generator);
+  shuffle_deterministically(input, 1);
 
   const auto compressed{compress(input, 9)};
   EXPECT_GZIP_DECOMPRESS(compressed, input);
@@ -652,7 +660,7 @@ TEST(compress_match_deferred_as_the_search_window_closes_round_trips) {
   EXPECT_GZIP_DECOMPRESS(compressed, input);
 }
 
-// RFC 1951 Section 3.2.4 allows a stored block of no bytes at all, which is
+// RFC 1951 section 3.2.4 allows a stored block of no bytes at all, which is
 // what the level that never compresses emits for an empty input, and copying
 // no bytes is a case the copy itself has to stand aside for
 TEST(compress_empty_input_at_level_0) {
@@ -669,4 +677,7 @@ TEST(compress_dominant_length_limited_codes_round_trips) {
   const auto input{dominant_length_limited_code_input()};
   const auto compressed{compress(input, 9)};
   EXPECT_GZIP_DECOMPRESS(compressed, input);
+  // Smaller than the input means the encoder settled on a Huffman code rather
+  // than giving up and storing the block verbatim
+  EXPECT_LT(compressed.size(), input.size());
 }
