@@ -62,13 +62,54 @@ function(sourcemeta_external_binary)
   message(STATUS
     "Downloading `${SOURCEMETA_EXTERNAL_BINARY_NAME}` pre-built binary from ${SOURCEMETA_EXTERNAL_BINARY_URL}")
 
-  # An archive that does not arrive, or that arrives as something other than
-  # what was pinned, stops the configuration rather than leaving the build to
-  # go on without the tool it was set up to use, which would otherwise only be
-  # noticed once a later step reached for it
-  file(DOWNLOAD "${SOURCEMETA_EXTERNAL_BINARY_URL}" "${ARCHIVE}"
-    EXPECTED_HASH "SHA256=${SOURCEMETA_EXTERNAL_BINARY_SHA256}"
-    SHOW_PROGRESS TLS_VERIFY ON)
+  # Nothing in the transfer itself retries, while a refusal from the service a
+  # release is fetched from is as often a moment of throttling as a lasting
+  # failure, so it is asked more than once before the configuration gives up.
+  # Waiting longer each time is what gives a limit the room to lift
+  set(ATTEMPT_LIMIT 3)
+  foreach(ATTEMPT RANGE 1 ${ATTEMPT_LIMIT})
+    file(DOWNLOAD "${SOURCEMETA_EXTERNAL_BINARY_URL}" "${ARCHIVE}"
+      STATUS DOWNLOAD_STATUS SHOW_PROGRESS TLS_VERIFY ON
+      LOG DOWNLOAD_LOG)
+    list(GET DOWNLOAD_STATUS 0 DOWNLOAD_CODE)
+    if(DOWNLOAD_CODE EQUAL 0)
+      break()
+    endif()
+
+    list(GET DOWNLOAD_STATUS 1 DOWNLOAD_REASON)
+    message(STATUS
+      "Attempt ${ATTEMPT} of ${ATTEMPT_LIMIT} at the `${SOURCEMETA_EXTERNAL_BINARY_NAME}` pre-built binary: ${DOWNLOAD_REASON}")
+    if(ATTEMPT LESS ATTEMPT_LIMIT)
+      math(EXPR DOWNLOAD_WAIT "${ATTEMPT} * 5")
+      execute_process(COMMAND "${CMAKE_COMMAND}" -E sleep "${DOWNLOAD_WAIT}")
+    endif()
+  endforeach()
+
+  # An archive that never arrives stops the configuration rather than leaving
+  # the build to go on without the tool it was set up to use, which would
+  # otherwise only be noticed once a later step reached for it
+  if(NOT DOWNLOAD_CODE EQUAL 0)
+    file(REMOVE_RECURSE "${DOWNLOAD_DIRECTORY}")
+    message(FATAL_ERROR
+      "Failed to download the `${SOURCEMETA_EXTERNAL_BINARY_NAME}` pre-built binary\n"
+      "  from: ${SOURCEMETA_EXTERNAL_BINARY_URL}\n"
+      "  ${DOWNLOAD_LOG}")
+  endif()
+
+  # Compared here rather than asked of the transfer above, which reads a
+  # request that never arrived as a hash it cannot compute and stops on the
+  # first refusal, leaving the attempts above nothing to be good for. An
+  # archive that arrives as something other than what was pinned is not a
+  # transfer to try again, so that stops here instead
+  file(SHA256 "${ARCHIVE}" ARCHIVE_CHECKSUM)
+  string(TOLOWER "${SOURCEMETA_EXTERNAL_BINARY_SHA256}" ARCHIVE_CHECKSUM_EXPECTED)
+  if(NOT ARCHIVE_CHECKSUM STREQUAL ARCHIVE_CHECKSUM_EXPECTED)
+    file(REMOVE_RECURSE "${DOWNLOAD_DIRECTORY}")
+    message(FATAL_ERROR
+      "The `${SOURCEMETA_EXTERNAL_BINARY_NAME}` pre-built binary does not match its pinned checksum\n"
+      "  expected: ${ARCHIVE_CHECKSUM_EXPECTED}\n"
+      "  actual: ${ARCHIVE_CHECKSUM}")
+  endif()
 
   set(EXTRACT_DIRECTORY "${DOWNLOAD_DIRECTORY}/extracted")
   file(MAKE_DIRECTORY "${EXTRACT_DIRECTORY}")
