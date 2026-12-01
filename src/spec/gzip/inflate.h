@@ -464,10 +464,9 @@ inflate_build_table(const std::uint8_t *lengths, const std::size_t symbol_count,
 
   const std::size_t primary_size{std::size_t{1} << table_bits};
   if (remaining_codespace > 0) {
-    // RFC 1951 section 3.2.7 describes a distance code of a single codeword
-    // of one bit, which leaves a second codeword unused, and one of no
-    // codewords at all, and those are the two that stand without the whole
-    // codespace behind them
+    // A code is let through short of the whole codespace only in the two
+    // shapes RFC 1951 section 3.2.7 describes, holding a single codeword of
+    // one bit or no codewords at all
     if (used_symbols > 1 || (used_symbols == 1 && counts[1] != 1)) {
       return StaticString{"Incomplete Huffman code"};
     }
