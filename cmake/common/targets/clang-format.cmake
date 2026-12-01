@@ -51,37 +51,13 @@ function(sourcemeta_target_clang_format_attempt_install)
   endif()
   set(CLANG_FORMAT_BINARY_URL "https://files.pythonhosted.org/packages/${${CLANG_FORMAT_BINARY_CHECKSUM_VAR}}/${${CLANG_FORMAT_BINARY_URL_VAR}}")
 
-  # Download and extract the pre-built binary ZIP if needed
-  set(CLANG_FORMAT_BINARY_NAME "${${CLANG_FORMAT_BINARY_NAME_VAR}}")
-  set(CLANG_FORMAT_BINARY_OUTPUT "${SOURCEMETA_TARGET_CLANG_FORMAT_ATTEMPT_INSTALL_OUTPUT_DIRECTORY}/${CLANG_FORMAT_BINARY_NAME}")
-  if(EXISTS "${CLANG_FORMAT_BINARY_OUTPUT}")
-    message(STATUS "Found existing `clang-format` pre-built binary at ${CLANG_FORMAT_BINARY_OUTPUT}")
-    return()
-  endif()
-  set(CLANG_FORMAT_BINARY_DOWNLOAD_DIR "${CMAKE_CURRENT_BINARY_DIR}/clang-format")
-  file(REMOVE_RECURSE "${CLANG_FORMAT_BINARY_DOWNLOAD_DIR}")
-  file(MAKE_DIRECTORY "${CLANG_FORMAT_BINARY_DOWNLOAD_DIR}")
-  set(CLANG_FORMAT_BINARY_WHEEL "${CLANG_FORMAT_BINARY_DOWNLOAD_DIR}/clang-format.whl")
-  message(STATUS "Downloading `clang-format` pre-built binary from ${CLANG_FORMAT_BINARY_URL}")
-  # An archive that does not arrive, or that arrives as something other than
-  # what was pinned, stops the configuration rather than leaving the build to
-  # go on without the tool it was set up to use. The path the archive sits
-  # behind is built out of a digest of a kind this cannot compare against,
-  # which is why one of its own is pinned above
-  file(DOWNLOAD "${CLANG_FORMAT_BINARY_URL}" "${CLANG_FORMAT_BINARY_WHEEL}"
-    EXPECTED_HASH "SHA256=${${CLANG_FORMAT_BINARY_SHA256_VAR}}"
-    SHOW_PROGRESS TLS_VERIFY ON)
-  set(CLANG_FORMAT_BINARY_EXTRACT_DIR "${CLANG_FORMAT_BINARY_DOWNLOAD_DIR}/extracted")
-  file(MAKE_DIRECTORY "${CLANG_FORMAT_BINARY_EXTRACT_DIR}")
-  file(ARCHIVE_EXTRACT INPUT "${CLANG_FORMAT_BINARY_WHEEL}" DESTINATION "${CLANG_FORMAT_BINARY_EXTRACT_DIR}")
-
-  # Install the binary
-  file(MAKE_DIRECTORY "${SOURCEMETA_TARGET_CLANG_FORMAT_ATTEMPT_INSTALL_OUTPUT_DIRECTORY}")
-  file(COPY "${CLANG_FORMAT_BINARY_EXTRACT_DIR}/clang_format/data/bin/${CLANG_FORMAT_BINARY_NAME}"
-       DESTINATION "${SOURCEMETA_TARGET_CLANG_FORMAT_ATTEMPT_INSTALL_OUTPUT_DIRECTORY}")
-  file(CHMOD "${CLANG_FORMAT_BINARY_OUTPUT}" PERMISSIONS
-       OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
-  message(STATUS "Installed `clang-format` pre-built binary to ${CLANG_FORMAT_BINARY_OUTPUT}")
+  sourcemeta_external_binary(
+    NAME "clang-format"
+    URL "${CLANG_FORMAT_BINARY_URL}"
+    SHA256 "${${CLANG_FORMAT_BINARY_SHA256_VAR}}"
+    OUTPUT_DIRECTORY "${SOURCEMETA_TARGET_CLANG_FORMAT_ATTEMPT_INSTALL_OUTPUT_DIRECTORY}"
+    BINARY "${${CLANG_FORMAT_BINARY_NAME_VAR}}"
+    ARCHIVE_BINARY "clang_format/data/bin/${${CLANG_FORMAT_BINARY_NAME_VAR}}")
 endfunction()
 
 function(sourcemeta_target_clang_format)

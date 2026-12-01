@@ -43,40 +43,17 @@ function(sourcemeta_ccache_attempt_install)
   set(CCACHE_BINARY_URL
     "https://github.com/ccache/ccache/releases/download/v${CCACHE_BINARY_VERSION}/${CCACHE_BINARY_ARCHIVE}")
 
-  # Download and extract the pre-built binary archive if needed
-  set(CCACHE_BINARY_NAME "${${CCACHE_BINARY_NAME_VAR}}")
-  set(CCACHE_BINARY_OUTPUT "${SOURCEMETA_CCACHE_ATTEMPT_INSTALL_OUTPUT_DIRECTORY}/${CCACHE_BINARY_NAME}")
-  if(EXISTS "${CCACHE_BINARY_OUTPUT}")
-    message(STATUS "Found existing `ccache` pre-built binary at ${CCACHE_BINARY_OUTPUT}")
-    return()
-  endif()
-  set(CCACHE_BINARY_DOWNLOAD_DIR "${CMAKE_CURRENT_BINARY_DIR}/ccache")
-  file(REMOVE_RECURSE "${CCACHE_BINARY_DOWNLOAD_DIR}")
-  file(MAKE_DIRECTORY "${CCACHE_BINARY_DOWNLOAD_DIR}")
-  set(CCACHE_BINARY_DOWNLOAD "${CCACHE_BINARY_DOWNLOAD_DIR}/${CCACHE_BINARY_ARCHIVE}")
-  message(STATUS "Downloading `ccache` pre-built binary from ${CCACHE_BINARY_URL}")
-  # An archive that does not arrive, or that arrives as something other than
-  # what was pinned, stops the configuration rather than leaving the build to
-  # go on uncached, which costs far more than it saves and would otherwise
-  # only be noticed once a later step reached for the cache
-  file(DOWNLOAD "${CCACHE_BINARY_URL}" "${CCACHE_BINARY_DOWNLOAD}"
-    EXPECTED_HASH "SHA256=${${CCACHE_BINARY_CHECKSUM_VAR}}"
-    SHOW_PROGRESS TLS_VERIFY ON)
-  set(CCACHE_BINARY_EXTRACT_DIR "${CCACHE_BINARY_DOWNLOAD_DIR}/extracted")
-  file(MAKE_DIRECTORY "${CCACHE_BINARY_EXTRACT_DIR}")
-  file(ARCHIVE_EXTRACT INPUT "${CCACHE_BINARY_DOWNLOAD}" DESTINATION "${CCACHE_BINARY_EXTRACT_DIR}")
-
   # Every release archive holds the binary inside a single directory named
   # after the archive itself, alongside documentation that we have no use for
   string(REGEX REPLACE "\\.(tar\\.gz|zip)$" "" CCACHE_BINARY_ARCHIVE_ROOT "${CCACHE_BINARY_ARCHIVE}")
 
-  file(MAKE_DIRECTORY "${SOURCEMETA_CCACHE_ATTEMPT_INSTALL_OUTPUT_DIRECTORY}")
-  file(COPY "${CCACHE_BINARY_EXTRACT_DIR}/${CCACHE_BINARY_ARCHIVE_ROOT}/${CCACHE_BINARY_NAME}"
-       DESTINATION "${SOURCEMETA_CCACHE_ATTEMPT_INSTALL_OUTPUT_DIRECTORY}")
-  file(CHMOD "${CCACHE_BINARY_OUTPUT}" PERMISSIONS
-       OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
-  file(REMOVE_RECURSE "${CCACHE_BINARY_DOWNLOAD_DIR}")
-  message(STATUS "Installed `ccache` pre-built binary to ${CCACHE_BINARY_OUTPUT}")
+  sourcemeta_external_binary(
+    NAME "ccache"
+    URL "${CCACHE_BINARY_URL}"
+    SHA256 "${${CCACHE_BINARY_CHECKSUM_VAR}}"
+    OUTPUT_DIRECTORY "${SOURCEMETA_CCACHE_ATTEMPT_INSTALL_OUTPUT_DIRECTORY}"
+    BINARY "${${CCACHE_BINARY_NAME_VAR}}"
+    ARCHIVE_BINARY "${CCACHE_BINARY_ARCHIVE_ROOT}/${${CCACHE_BINARY_NAME_VAR}}")
 endfunction()
 
 function(sourcemeta_ccache_attempt_enable)

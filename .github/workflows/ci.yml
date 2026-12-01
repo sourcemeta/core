@@ -164,12 +164,36 @@ jobs:
             ${{ env.CACHE_KEY }}-${{ github.ref_name }}-
             ${{ env.CACHE_KEY }}-main-
 
+      # The pinned tools are immutable for a given set of pins, so this is an
+      # exact hit or a miss rather than something to fall back onto. Keeping
+      # them out of the reach of every run is what stops the release they are
+      # fetched from turning a transient refusal into a failed configuration.
+      # A changed pin reaches a different key, and an entry restored from an
+      # older one is replaced by the configuration rather than used
+      - name: Restore external tools
+        id: tools
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ${{ github.workspace }}/build/bin
+            ${{ github.workspace }}/build/lib/clang
+          key: tools-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('cmake/common/ccache.cmake', 'cmake/common/clang-tidy.cmake', 'cmake/common/targets/clang-format.cmake') }}
+
       - run: cmake --version
       - name: Configure
         run: >
           cmake -S . -B ./build
           ${{ env.CONFIGURE_BASE_FLAGS }}
           ${{ matrix.platform.options }}
+
+      - name: Save external tools
+        if: steps.tools.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ${{ github.workspace }}/build/bin
+            ${{ github.workspace }}/build/lib/clang
+          key: ${{ steps.tools.outputs.cache-primary-key }}
       - run: cmake --build ./build --config Release --target ccache_stats_zero
       - run: cmake --build ./build --config Release --target clang_format_test
       - run: cmake --build ./build --config Release --parallel 4
