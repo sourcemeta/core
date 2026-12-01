@@ -51,11 +51,6 @@ function(sourcemeta_external_binary)
     message(STATUS
       "Replacing the `${SOURCEMETA_EXTERNAL_BINARY_NAME}` pre-built binary, which came out of a different release")
     file(REMOVE "${STAMP}")
-    foreach(DIRECTORY IN LISTS SOURCEMETA_EXTERNAL_BINARY_ARCHIVE_DIRECTORIES)
-      get_filename_component(INSTALLED_DIRECTORY "${DIRECTORY}" NAME)
-      file(REMOVE_RECURSE
-        "${SOURCEMETA_EXTERNAL_BINARY_DIRECTORY_DESTINATION}/${INSTALLED_DIRECTORY}")
-    endforeach()
   endif()
 
   set(DOWNLOAD_DIRECTORY
@@ -80,11 +75,23 @@ function(sourcemeta_external_binary)
   file(ARCHIVE_EXTRACT INPUT "${ARCHIVE}" DESTINATION "${EXTRACT_DIRECTORY}")
 
   file(MAKE_DIRECTORY "${SOURCEMETA_EXTERNAL_BINARY_OUTPUT_DIRECTORY}")
-  file(COPY "${EXTRACT_DIRECTORY}/${SOURCEMETA_EXTERNAL_BINARY_ARCHIVE_BINARY}"
-       DESTINATION "${SOURCEMETA_EXTERNAL_BINARY_OUTPUT_DIRECTORY}")
+
+  # Copied to the exact name it is asked to go by, and unconditionally, as the
+  # copy that takes a destination directory both names the file after the
+  # archive and stands aside for one already there carrying the same timestamp,
+  # which two releases built to be reproducible are free to share
+  file(COPY_FILE
+       "${EXTRACT_DIRECTORY}/${SOURCEMETA_EXTERNAL_BINARY_ARCHIVE_BINARY}"
+       "${OUTPUT}")
   file(CHMOD "${OUTPUT}" PERMISSIONS
        OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
+  # Taken down before being laid out again, both so that what an earlier
+  # release left behind does not outlive it and because the copy below stands
+  # aside for a file already there carrying the same timestamp
   foreach(DIRECTORY IN LISTS SOURCEMETA_EXTERNAL_BINARY_ARCHIVE_DIRECTORIES)
+    get_filename_component(INSTALLED_DIRECTORY "${DIRECTORY}" NAME)
+    file(REMOVE_RECURSE
+      "${SOURCEMETA_EXTERNAL_BINARY_DIRECTORY_DESTINATION}/${INSTALLED_DIRECTORY}")
     file(COPY "${EXTRACT_DIRECTORY}/${DIRECTORY}"
          DESTINATION "${SOURCEMETA_EXTERNAL_BINARY_DIRECTORY_DESTINATION}")
   endforeach()
