@@ -755,6 +755,18 @@ TEST(dynamic_block_incomplete_code_length_code) {
   EXPECT_GZIP_DECOMPRESS_ERROR(input, "Incomplete Huffman code");
 }
 
+// The codespace is left incomplete here with nothing in RFC 1951 section
+// 3.2.7 to excuse it, as the two codes described there hold a single codeword
+// of one bit or none at all, while this code length code holds a single
+// codeword of two bits. Four lengths are named, of which only the first is set
+TEST(dynamic_block_incomplete_code_length_code_of_one_two_bit_codeword) {
+  const std::vector<std::uint8_t> input{
+      0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xff,
+      0x05, 0x00, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+      0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+  EXPECT_GZIP_DECOMPRESS_ERROR(input, "Incomplete Huffman code");
+}
+
 TEST(dynamic_block_over_subscribed_literal_length_code) {
   const std::vector<std::uint8_t> input{
       0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xff, 0x05, 0xe0,
