@@ -1,0 +1,25 @@
+{
+  "schema": {
+    "$schema": "https://example.com/meta",
+    "type": "string"
+  },
+  "resolver": {
+    "https://example.com/meta": [
+      "not",
+      "a",
+      "schema"
+    ]
+  },
+  "errors": {
+    "nonOfficialMetaschemas": {
+      "type": "SchemaUnknownBaseDialectError",
+      "message": "Could not determine the base dialect of the schema"
+    },
+    "references": {
+      "type": "SchemaUnknownBaseDialectError",
+      "message": "Could not determine the base dialect of the schema"
+    }
+  },
+  "inserted": {},
+  "result": {}
+}

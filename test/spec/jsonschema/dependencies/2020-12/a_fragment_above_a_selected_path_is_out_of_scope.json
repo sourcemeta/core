@@ -1,0 +1,21 @@
+{
+  "schema": {
+    "outer": {
+      "inner": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$ref": "https://example.com/doc#/outer"
+      }
+    }
+  },
+  "defaultBase": "https://example.com/doc",
+  "paths": [
+    "/outer/inner"
+  ],
+  "accounted": [],
+  "accountedReported": [
+    "https://example.com/doc"
+  ],
+  "dependencies": [],
+  "locations": 1,
+  "fetched": []
+}

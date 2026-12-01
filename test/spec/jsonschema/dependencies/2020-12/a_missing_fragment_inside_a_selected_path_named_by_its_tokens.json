@@ -1,0 +1,29 @@
+{
+  "schema": {
+    "responses": {
+      "200": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$ref": "#/responses/200/absent"
+      }
+    }
+  },
+  "defaultBase": "https://example.com/a",
+  "paths": [
+    [
+      "responses",
+      "200"
+    ]
+  ],
+  "accounted": [],
+  "accountedReported": [
+    "https://example.com/a"
+  ],
+  "dependencies": [],
+  "fetched": [],
+  "error": {
+    "type": "SchemaReferenceError",
+    "message": "Could not resolve schema reference",
+    "identifier": "https://example.com/a#/responses/200/absent",
+    "location": "/responses/200/$ref"
+  }
+}

@@ -116,6 +116,18 @@ static auto draft7_answered_as_2020_12(const std::string_view identifier)
   return sourcemeta::core::schema_resolver(identifier);
 }
 
+static auto respelled_chain_link_resolver(const std::string_view identifier)
+    -> sourcemeta::core::SchemaResolverResult {
+  if (identifier == "https://www.sourcemeta.com/meta/b") {
+    return sourcemeta::core::parse_json(R"JSON({
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://www.sourcemeta.com/meta/b"
+    })JSON");
+  }
+
+  return std::nullopt;
+}
+
 // Reading a vocabulary set hands each entry to a callback, and the type of
 // that callback is what the iteration is written out for, so one type shared
 // by every case below is what makes the arms each case takes add up
@@ -2083,4 +2095,27 @@ TEST(embedded_metaschema_declaring_a_uri_that_settles_as_none) {
     EXPECT_TRUE(error.location().empty());
     EXPECT_FALSE(error.fragment().has_value());
   }
+}
+
+// A link of an embedded chain is answered for by whatever the resolver holds
+// for it, and RFC 3986 Section 6.2.2 has a spelling that differs only in the
+// case of its host naming the same resource, so the answer stands however the
+// link that names it is spelled
+TEST(base_dialect_an_embedded_chain_through_a_respelled_remote_link) {
+  const auto document{sourcemeta::core::parse_json(R"JSON({
+    "$schema": "https://www.sourcemeta.com/meta/a",
+    "$defs": {
+      "a": {
+        "$schema": "https://WWW.SOURCEMETA.COM/meta/b",
+        "$id": "https://www.sourcemeta.com/meta/a"
+      }
+    }
+  })JSON")};
+
+  const sourcemeta::core::SchemaFrame frame{
+      sourcemeta::core::SchemaFrame::Mode::Root, document,
+      sourcemeta::core::schema_walker, respelled_chain_link_resolver, ""};
+  EXPECT_TRUE(frame.root_location().has_value());
+  EXPECT_EQ(frame.root_location().value().get().base_dialect,
+            sourcemeta::core::SchemaBaseDialect::JSON_SCHEMA_2020_12);
 }

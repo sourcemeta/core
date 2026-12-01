@@ -27,7 +27,9 @@ sourcemeta_test(NAMESPACE sourcemeta PROJECT core NAME jsonschema
     jsonschema_dependencies_limit_test.cc
     jsonschema_bundle_caller_errors_test.cc
     jsonschema_bundle_test.cc
-    jsonschema_dependencies_caller_errors_test.cc)
+    jsonschema_dependencies_caller_errors_test.cc
+    jsonschema_dependencies_order_test.cc
+    jsonschema_dependencies_walker_test.cc)
 
 target_link_libraries(sourcemeta_core_jsonschema_unit
   PRIVATE sourcemeta::core::json)

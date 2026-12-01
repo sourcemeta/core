@@ -1,0 +1,25 @@
+{
+  "schema": {
+    "responses": {
+      "200": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$ref": "#/responses/200/type",
+        "type": "integer"
+      }
+    }
+  },
+  "defaultBase": "https://example.com/doc",
+  "paths": [
+    [
+      "responses",
+      "200"
+    ]
+  ],
+  "accounted": [],
+  "accountedReported": [
+    "https://example.com/doc"
+  ],
+  "dependencies": [],
+  "locations": 2,
+  "fetched": []
+}

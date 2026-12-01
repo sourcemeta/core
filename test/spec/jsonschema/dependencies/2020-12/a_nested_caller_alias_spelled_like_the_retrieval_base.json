@@ -1,0 +1,34 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://www.sourcemeta.com/nested/declared",
+    "items": {
+      "$ref": "https://www.sourcemeta.com/leaf"
+    },
+    "$defs": {
+      "child": {
+        "$id": "child",
+        "$defs": {
+          "leaf": {
+            "$id": "leaf",
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "defaultId": "https://www.sourcemeta.com/caller",
+  "defaultBase": "https://www.sourcemeta.com/child",
+  "accounted": [],
+  "accountedReported": [
+    "https://www.sourcemeta.com/child",
+    "https://www.sourcemeta.com/caller",
+    "https://www.sourcemeta.com/leaf",
+    "https://www.sourcemeta.com/nested/child",
+    "https://www.sourcemeta.com/nested/declared",
+    "https://www.sourcemeta.com/nested/leaf"
+  ],
+  "dependencies": [],
+  "locations": 17,
+  "fetched": []
+}

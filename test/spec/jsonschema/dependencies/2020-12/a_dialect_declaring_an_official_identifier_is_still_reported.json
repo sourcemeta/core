@@ -1,0 +1,48 @@
+{
+  "schema": {
+    "$schema": "https://www.sourcemeta.com/mirror-metaschema",
+    "$id": "https://www.sourcemeta.com/entry",
+    "type": "string"
+  },
+  "resolver": {
+    "https://www.sourcemeta.com/mirror-metaschema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://json-schema.org/draft/2020-12/schema",
+      "$vocabulary": {
+        "https://json-schema.org/draft/2020-12/vocab/core": true,
+        "https://json-schema.org/draft/2020-12/vocab/applicator": true,
+        "https://json-schema.org/draft/2020-12/vocab/validation": true
+      },
+      "items": {
+        "$ref": "https://www.sourcemeta.com/leaf"
+      }
+    },
+    "https://www.sourcemeta.com/leaf": true
+  },
+  "accounted": [],
+  "accountedReported": [
+    "https://www.sourcemeta.com/entry",
+    "https://www.sourcemeta.com/mirror-metaschema",
+    "https://json-schema.org/draft/2020-12/schema",
+    "https://www.sourcemeta.com/leaf"
+  ],
+  "dependencies": [
+    {
+      "origin": "https://www.sourcemeta.com/entry",
+      "pointer": "/$schema",
+      "destination": "https://www.sourcemeta.com/mirror-metaschema",
+      "resolved": true
+    },
+    {
+      "origin": "https://www.sourcemeta.com/mirror-metaschema",
+      "pointer": "/items/$ref",
+      "destination": "https://www.sourcemeta.com/leaf",
+      "resolved": true
+    }
+  ],
+  "locations": 5,
+  "fetched": [
+    "https://www.sourcemeta.com/mirror-metaschema",
+    "https://www.sourcemeta.com/leaf"
+  ]
+}
