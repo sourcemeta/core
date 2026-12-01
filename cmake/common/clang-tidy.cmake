@@ -77,15 +77,15 @@ function(sourcemeta_clang_tidy_attempt_install)
     return()
   endif()
 
-  # The digest the download path carries is not one of the kinds a checksum
-  # can be verified against here, so the pinned one above is compared instead.
-  # Asking the download itself to compare it would stop the configuration over
-  # a request that never arrived, which is what the fallback above absorbs
+  # The download path above is built out of a digest of a kind this cannot
+  # compare against, so the archive carries a pinned one of its own. It is
+  # verified here rather than as part of the download, which stops the
+  # configuration outright when the request does not arrive and would leave
+  # the fallback above unreachable
   file(SHA256 "${CLANG_TIDY_BINARY_WHEEL}" CLANG_TIDY_BINARY_DOWNLOAD_CHECKSUM)
   string(TOLOWER "${${CLANG_TIDY_BINARY_SHA256_VAR}}" CLANG_TIDY_BINARY_CHECKSUM_EXPECTED)
   if(NOT CLANG_TIDY_BINARY_DOWNLOAD_CHECKSUM STREQUAL CLANG_TIDY_BINARY_CHECKSUM_EXPECTED)
-    # Taken off disk before stopping, so that nothing is left behind for a
-    # later configuration to find and nothing unverified outlives this one
+    # Removed before stopping, so that nothing unverified outlives the attempt
     file(REMOVE_RECURSE "${CLANG_TIDY_BINARY_DOWNLOAD_DIR}")
     message(FATAL_ERROR
       "The `clang-tidy` pre-built binary does not match its pinned checksum\n"
