@@ -11,25 +11,8 @@
 // The fixture suite walks every fixture with the standard walker, so what it
 // cannot express is a caller whose own walker declares further keywords to
 // hold schemas. References beneath such a keyword are reached only where the
-// walker argument actually drives the traversal
-static constexpr sourcemeta::core::SchemaWalkerResult CHILD_KEYWORD{
-    sourcemeta::core::SchemaKeywordType::ApplicatorValueTraverseAnyItem,
-    std::nullopt,
-    {},
-    {},
-    {}};
-
-static auto
-x_child_walker(const std::string_view keyword,
-               const sourcemeta::core::SchemaVocabularies &vocabularies)
-    -> const sourcemeta::core::SchemaWalkerResult & {
-  if (keyword == "x-child") {
-    return CHILD_KEYWORD;
-  }
-
-  return sourcemeta::core::schema_walker(keyword, vocabularies);
-}
-
+// walker argument actually drives the traversal, which takes one resolver and
+// one document read by two walkers to tell apart
 static auto x_child_resolver(std::string_view identifier)
     -> sourcemeta::core::SchemaResolverResult {
   if (identifier == "https://www.sourcemeta.com/remote") {
@@ -60,7 +43,23 @@ TEST(a_caller_supplied_walker_reaches_references_of_its_own) {
 
   std::vector<std::string> reported;
   sourcemeta::core::schema_dependencies(
-      document, x_child_walker, x_child_resolver,
+      document,
+      [](const std::string_view keyword,
+         const sourcemeta::core::SchemaVocabularies &vocabularies)
+          -> const sourcemeta::core::SchemaWalkerResult & {
+        static constexpr sourcemeta::core::SchemaWalkerResult CHILD{
+            sourcemeta::core::SchemaKeywordType::ApplicatorValueTraverseAnyItem,
+            std::nullopt,
+            {},
+            {},
+            {}};
+        if (keyword == "x-child") {
+          return CHILD;
+        }
+
+        return sourcemeta::core::schema_walker(keyword, vocabularies);
+      },
+      x_child_resolver,
       [&reported](const sourcemeta::core::SchemaDependency &dependency)
           -> void { reported.emplace_back(dependency.destination); });
 

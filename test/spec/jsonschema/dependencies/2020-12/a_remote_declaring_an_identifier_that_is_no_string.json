@@ -1,0 +1,38 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://www.sourcemeta.com/entry",
+    "items": {
+      "$ref": "https://www.sourcemeta.com/invalid-id"
+    }
+  },
+  "resolver": {
+    "https://www.sourcemeta.com/invalid-id": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": 42,
+      "type": "string"
+    }
+  },
+  "accounted": [],
+  "accountedReported": [
+    "https://www.sourcemeta.com/entry",
+    "https://www.sourcemeta.com/invalid-id"
+  ],
+  "dependencies": [
+    {
+      "origin": "https://www.sourcemeta.com/entry",
+      "pointer": "/items/$ref",
+      "destination": "https://www.sourcemeta.com/invalid-id",
+      "resolved": true
+    }
+  ],
+  "fetched": [
+    "https://www.sourcemeta.com/invalid-id"
+  ],
+  "error": {
+    "type": "SchemaKeywordError",
+    "message": "The schema identifier is invalid",
+    "keyword": "$id",
+    "value": "42"
+  }
+}

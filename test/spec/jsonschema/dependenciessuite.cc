@@ -35,11 +35,12 @@ const std::vector<std::string> KNOWN_KEYS{
 // from the fields that happen to be there
 const std::vector<std::string> KNOWN_ERROR_TYPES{
     "SchemaResolutionError", "SchemaRelativeMetaschemaResolutionError",
-    "SchemaReferenceError", "SchemaUnknownBaseDialectError",
-    "SchemaFrameLimitError"};
+    "SchemaReferenceError",  "SchemaUnknownBaseDialectError",
+    "SchemaKeywordError",    "SchemaFrameLimitError"};
 
 const std::vector<std::string> KNOWN_ERROR_KEYS{
-    "type", "message", "identifier", "location", "fragment", "limit"};
+    "type",  "message", "identifier", "location",
+    "limit", "keyword", "value",      "fragment"};
 
 // Every key an entry of what analysis reported declares. The last of them says
 // whether analysis resolved the document the entry names, which is the one
@@ -308,6 +309,8 @@ auto check_shape(const sourcemeta::core::JSON &test) -> void {
             type == "SchemaReferenceError" || type == "SchemaResolutionError");
   EXPECT_EQ(error.defines("fragment"), type == "SchemaResolutionError");
   EXPECT_EQ(error.defines("limit"), type == "SchemaFrameLimitError");
+  EXPECT_EQ(error.defines("keyword"), type == "SchemaKeywordError");
+  EXPECT_EQ(error.defines("value"), type == "SchemaKeywordError");
 }
 
 // Where a reference led to a refusal, the error names where that reference
@@ -372,6 +375,16 @@ auto check_error(const sourcemeta::core::JSON &schema,
       EXPECT_EQ(error.identifier(), expected.at("identifier").to_string());
       EXPECT_EQ(sourcemeta::core::to_string(error.location()),
                 expected.at("location").to_string());
+    }
+  } else if (type == "SchemaKeywordError") {
+    try {
+      [[maybe_unused]] const auto locations{
+          collect(schema, resolver, unlogged, inputs, reported, accounted)};
+      FAIL();
+    } catch (const sourcemeta::core::SchemaKeywordError &error) {
+      EXPECT_STREQ(error.what(), message.c_str());
+      EXPECT_EQ(error.keyword(), expected.at("keyword").to_string());
+      EXPECT_EQ(error.value(), expected.at("value").to_string());
     }
   } else if (type == "SchemaUnknownBaseDialectError") {
     try {

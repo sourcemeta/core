@@ -35,27 +35,6 @@ static auto sibling_resolver(std::string_view identifier)
   return sourcemeta::core::schema_resolver(identifier);
 }
 
-static auto chained_leaf_resolver(std::string_view identifier)
-    -> sourcemeta::core::SchemaResolverResult {
-  if (identifier == "https://www.sourcemeta.com/leaf") {
-    return sourcemeta::core::parse_json(R"JSON({
-      "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "$id": "https://www.sourcemeta.com/leaf",
-      "items": { "$ref": "https://www.sourcemeta.com/inner" }
-    })JSON");
-  }
-
-  if (identifier == "https://www.sourcemeta.com/inner") {
-    return sourcemeta::core::parse_json(R"JSON({
-      "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "$id": "https://www.sourcemeta.com/inner",
-      "type": "string"
-    })JSON");
-  }
-
-  return sourcemeta::core::schema_resolver(identifier);
-}
-
 TEST(a_reference_the_caller_comes_to_account_for_settles_at_the_end) {
   const auto document = sourcemeta::core::parse_json(R"JSON({
     "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -134,7 +113,27 @@ TEST(a_document_already_reported_is_read_whatever_the_predicate_says) {
   };
 
   [[maybe_unused]] const auto locations{sourcemeta::core::schema_dependencies(
-      document, sourcemeta::core::schema_walker, chained_leaf_resolver,
+      document, sourcemeta::core::schema_walker,
+      [](const std::string_view identifier)
+          -> sourcemeta::core::SchemaResolverResult {
+        if (identifier == "https://www.sourcemeta.com/leaf") {
+          return sourcemeta::core::parse_json(R"JSON({
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "$id": "https://www.sourcemeta.com/leaf",
+            "items": { "$ref": "https://www.sourcemeta.com/inner" }
+          })JSON");
+        }
+
+        if (identifier == "https://www.sourcemeta.com/inner") {
+          return sourcemeta::core::parse_json(R"JSON({
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "$id": "https://www.sourcemeta.com/inner",
+            "type": "string"
+          })JSON");
+        }
+
+        return sourcemeta::core::schema_resolver(identifier);
+      },
       [&held, &reported](
           const sourcemeta::core::SchemaDependency &dependency) -> void {
         reported.emplace_back(dependency.destination);
