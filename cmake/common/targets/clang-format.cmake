@@ -63,32 +63,14 @@ function(sourcemeta_target_clang_format_attempt_install)
   file(MAKE_DIRECTORY "${CLANG_FORMAT_BINARY_DOWNLOAD_DIR}")
   set(CLANG_FORMAT_BINARY_WHEEL "${CLANG_FORMAT_BINARY_DOWNLOAD_DIR}/clang-format.whl")
   message(STATUS "Downloading `clang-format` pre-built binary from ${CLANG_FORMAT_BINARY_URL}")
+  # An archive that does not arrive, or that arrives as something other than
+  # what was pinned, stops the configuration rather than leaving the build to
+  # go on without the tool it was set up to use. The path the archive sits
+  # behind is built out of a digest of a kind this cannot compare against,
+  # which is why one of its own is pinned above
   file(DOWNLOAD "${CLANG_FORMAT_BINARY_URL}" "${CLANG_FORMAT_BINARY_WHEEL}"
-    STATUS CLANG_FORMAT_BINARY_DOWNLOAD_STATUS SHOW_PROGRESS TLS_VERIFY ON
-    LOG CLANG_FORMAT_BINARY_DOWNLOAD_LOG)
-  list(GET CLANG_FORMAT_BINARY_DOWNLOAD_STATUS 0 _code)
-  if(NOT _code EQUAL 0)
-    message(WARNING "Failed to download the `clang-format` pre-built binary")
-    message(WARNING "${CLANG_FORMAT_BINARY_DOWNLOAD_LOG}")
-    file(REMOVE_RECURSE "${CLANG_FORMAT_BINARY_DOWNLOAD_DIR}")
-    return()
-  endif()
-
-  # The download path above is built out of a digest of a kind this cannot
-  # compare against, so the archive carries a pinned one of its own. It is
-  # verified here rather than as part of the download, which stops the
-  # configuration outright when the request does not arrive and would leave
-  # the fallback above unreachable
-  file(SHA256 "${CLANG_FORMAT_BINARY_WHEEL}" CLANG_FORMAT_BINARY_DOWNLOAD_CHECKSUM)
-  string(TOLOWER "${${CLANG_FORMAT_BINARY_SHA256_VAR}}" CLANG_FORMAT_BINARY_CHECKSUM_EXPECTED)
-  if(NOT CLANG_FORMAT_BINARY_DOWNLOAD_CHECKSUM STREQUAL CLANG_FORMAT_BINARY_CHECKSUM_EXPECTED)
-    # Removed before stopping, so that nothing unverified outlives the attempt
-    file(REMOVE_RECURSE "${CLANG_FORMAT_BINARY_DOWNLOAD_DIR}")
-    message(FATAL_ERROR
-      "The `clang-format` pre-built binary does not match its pinned checksum\n"
-      "  expected: ${CLANG_FORMAT_BINARY_CHECKSUM_EXPECTED}\n"
-      "  actual: ${CLANG_FORMAT_BINARY_DOWNLOAD_CHECKSUM}")
-  endif()
+    EXPECTED_HASH "SHA256=${${CLANG_FORMAT_BINARY_SHA256_VAR}}"
+    SHOW_PROGRESS TLS_VERIFY ON)
   set(CLANG_FORMAT_BINARY_EXTRACT_DIR "${CLANG_FORMAT_BINARY_DOWNLOAD_DIR}/extracted")
   file(MAKE_DIRECTORY "${CLANG_FORMAT_BINARY_EXTRACT_DIR}")
   file(ARCHIVE_EXTRACT INPUT "${CLANG_FORMAT_BINARY_WHEEL}" DESTINATION "${CLANG_FORMAT_BINARY_EXTRACT_DIR}")
@@ -106,18 +88,14 @@ function(sourcemeta_target_clang_format)
   cmake_parse_arguments(SOURCEMETA_TARGET_CLANG_FORMAT "REQUIRED" "" "SOURCES" ${ARGN})
   sourcemeta_target_clang_format_attempt_install(OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/bin")
 
+  # Only the binary installed above counts, so that every machine formats with
+  # the same version rather than with whatever happens to sit on the path
   if(SOURCEMETA_TARGET_CLANG_FORMAT_REQUIRED)
     find_program(CLANG_FORMAT_BIN NAMES clang-format NO_DEFAULT_PATH
-      PATHS "${CMAKE_CURRENT_BINARY_DIR}/bin")
-    if(NOT CLANG_FORMAT_BIN)
-      find_program(CLANG_FORMAT_BIN NAMES clang-format REQUIRED)
-    endif()
+      PATHS "${CMAKE_CURRENT_BINARY_DIR}/bin" REQUIRED)
   else()
     find_program(CLANG_FORMAT_BIN NAMES clang-format NO_DEFAULT_PATH
       PATHS "${CMAKE_CURRENT_BINARY_DIR}/bin")
-    if(NOT CLANG_FORMAT_BIN)
-      find_program(CLANG_FORMAT_BIN NAMES clang-format)
-    endif()
   endif()
 
   # This covers the empty list too

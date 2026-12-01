@@ -66,32 +66,14 @@ function(sourcemeta_clang_tidy_attempt_install)
   file(MAKE_DIRECTORY "${CLANG_TIDY_BINARY_DOWNLOAD_DIR}")
   set(CLANG_TIDY_BINARY_WHEEL "${CLANG_TIDY_BINARY_DOWNLOAD_DIR}/clang-tidy.whl")
   message(STATUS "Downloading `clang-tidy` pre-built binary from ${CLANG_TIDY_BINARY_URL}")
+  # An archive that does not arrive, or that arrives as something other than
+  # what was pinned, stops the configuration rather than leaving the build to
+  # go on without the tool it was set up to use. The path the archive sits
+  # behind is built out of a digest of a kind this cannot compare against,
+  # which is why one of its own is pinned above
   file(DOWNLOAD "${CLANG_TIDY_BINARY_URL}" "${CLANG_TIDY_BINARY_WHEEL}"
-    STATUS CLANG_TIDY_BINARY_DOWNLOAD_STATUS SHOW_PROGRESS TLS_VERIFY ON
-    LOG CLANG_TIDY_BINARY_DOWNLOAD_LOG)
-  list(GET CLANG_TIDY_BINARY_DOWNLOAD_STATUS 0 _code)
-  if(NOT _code EQUAL 0)
-    message(WARNING "Failed to download the `clang-tidy` pre-built binary")
-    message(WARNING "${CLANG_TIDY_BINARY_DOWNLOAD_LOG}")
-    file(REMOVE_RECURSE "${CLANG_TIDY_BINARY_DOWNLOAD_DIR}")
-    return()
-  endif()
-
-  # The download path above is built out of a digest of a kind this cannot
-  # compare against, so the archive carries a pinned one of its own. It is
-  # verified here rather than as part of the download, which stops the
-  # configuration outright when the request does not arrive and would leave
-  # the fallback above unreachable
-  file(SHA256 "${CLANG_TIDY_BINARY_WHEEL}" CLANG_TIDY_BINARY_DOWNLOAD_CHECKSUM)
-  string(TOLOWER "${${CLANG_TIDY_BINARY_SHA256_VAR}}" CLANG_TIDY_BINARY_CHECKSUM_EXPECTED)
-  if(NOT CLANG_TIDY_BINARY_DOWNLOAD_CHECKSUM STREQUAL CLANG_TIDY_BINARY_CHECKSUM_EXPECTED)
-    # Removed before stopping, so that nothing unverified outlives the attempt
-    file(REMOVE_RECURSE "${CLANG_TIDY_BINARY_DOWNLOAD_DIR}")
-    message(FATAL_ERROR
-      "The `clang-tidy` pre-built binary does not match its pinned checksum\n"
-      "  expected: ${CLANG_TIDY_BINARY_CHECKSUM_EXPECTED}\n"
-      "  actual: ${CLANG_TIDY_BINARY_DOWNLOAD_CHECKSUM}")
-  endif()
+    EXPECTED_HASH "SHA256=${${CLANG_TIDY_BINARY_SHA256_VAR}}"
+    SHOW_PROGRESS TLS_VERIFY ON)
   set(CLANG_TIDY_BINARY_EXTRACT_DIR "${CLANG_TIDY_BINARY_DOWNLOAD_DIR}/extracted")
   file(MAKE_DIRECTORY "${CLANG_TIDY_BINARY_EXTRACT_DIR}")
   file(ARCHIVE_EXTRACT INPUT "${CLANG_TIDY_BINARY_WHEEL}" DESTINATION "${CLANG_TIDY_BINARY_EXTRACT_DIR}")

@@ -55,31 +55,13 @@ function(sourcemeta_ccache_attempt_install)
   file(MAKE_DIRECTORY "${CCACHE_BINARY_DOWNLOAD_DIR}")
   set(CCACHE_BINARY_DOWNLOAD "${CCACHE_BINARY_DOWNLOAD_DIR}/${CCACHE_BINARY_ARCHIVE}")
   message(STATUS "Downloading `ccache` pre-built binary from ${CCACHE_BINARY_URL}")
+  # An archive that does not arrive, or that arrives as something other than
+  # what was pinned, stops the configuration rather than leaving the build to
+  # go on uncached, which costs far more than it saves and would otherwise
+  # only be noticed once a later step reached for the cache
   file(DOWNLOAD "${CCACHE_BINARY_URL}" "${CCACHE_BINARY_DOWNLOAD}"
-    STATUS CCACHE_BINARY_DOWNLOAD_STATUS SHOW_PROGRESS TLS_VERIFY ON
-    LOG CCACHE_BINARY_DOWNLOAD_LOG)
-  list(GET CCACHE_BINARY_DOWNLOAD_STATUS 0 _code)
-  if(NOT _code EQUAL 0)
-    message(WARNING "Failed to download the `ccache` pre-built binary")
-    message(WARNING "${CCACHE_BINARY_DOWNLOAD_LOG}")
-    file(REMOVE_RECURSE "${CCACHE_BINARY_DOWNLOAD_DIR}")
-    return()
-  endif()
-
-  # Verified here rather than as part of the download above, which stops the
-  # configuration outright when the request does not arrive and would leave
-  # the fallback above unreachable. An archive that arrives as something
-  # other than what was pinned still stops the build
-  file(SHA256 "${CCACHE_BINARY_DOWNLOAD}" CCACHE_BINARY_DOWNLOAD_CHECKSUM)
-  string(TOLOWER "${${CCACHE_BINARY_CHECKSUM_VAR}}" CCACHE_BINARY_CHECKSUM_EXPECTED)
-  if(NOT CCACHE_BINARY_DOWNLOAD_CHECKSUM STREQUAL CCACHE_BINARY_CHECKSUM_EXPECTED)
-    # Removed before stopping, so that nothing unverified outlives the attempt
-    file(REMOVE_RECURSE "${CCACHE_BINARY_DOWNLOAD_DIR}")
-    message(FATAL_ERROR
-      "The `ccache` pre-built binary does not match its pinned checksum\n"
-      "  expected: ${CCACHE_BINARY_CHECKSUM_EXPECTED}\n"
-      "  actual: ${CCACHE_BINARY_DOWNLOAD_CHECKSUM}")
-  endif()
+    EXPECTED_HASH "SHA256=${${CCACHE_BINARY_CHECKSUM_VAR}}"
+    SHOW_PROGRESS TLS_VERIFY ON)
   set(CCACHE_BINARY_EXTRACT_DIR "${CCACHE_BINARY_DOWNLOAD_DIR}/extracted")
   file(MAKE_DIRECTORY "${CCACHE_BINARY_EXTRACT_DIR}")
   file(ARCHIVE_EXTRACT INPUT "${CCACHE_BINARY_DOWNLOAD}" DESTINATION "${CCACHE_BINARY_EXTRACT_DIR}")
@@ -109,24 +91,11 @@ function(sourcemeta_ccache_attempt_enable)
   endif()
 
   sourcemeta_ccache_attempt_install(OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")
+
+  # Only the binary installed above counts, so that every machine caches with
+  # the same version rather than with whatever happens to sit on the path
   find_program(CCACHE_BIN NAMES ccache NO_DEFAULT_PATH
-    PATHS "${PROJECT_BINARY_DIR}/bin")
-  if(NOT CCACHE_BIN)
-    find_program(CCACHE_BIN NAMES ccache)
-  endif()
-  if(NOT CCACHE_BIN)
-    message(STATUS "Could not locate `ccache`. Compiling without a compiler cache")
-    add_custom_target(ccache_stats
-      VERBATIM
-      COMMAND "${CMAKE_COMMAND}" -E echo "Could not locate the compiler cache"
-      COMMAND "${CMAKE_COMMAND}" -E false)
-    add_custom_target(ccache_stats_zero
-      VERBATIM
-      COMMAND "${CMAKE_COMMAND}" -E echo "Could not locate the compiler cache"
-      COMMAND "${CMAKE_COMMAND}" -E false)
-    set_target_properties(ccache_stats ccache_stats_zero PROPERTIES FOLDER "Compiler cache")
-    return()
-  endif()
+    PATHS "${PROJECT_BINARY_DIR}/bin" REQUIRED)
 
   message(STATUS "Using `ccache` from ${CCACHE_BIN}")
 
