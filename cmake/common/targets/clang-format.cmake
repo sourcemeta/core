@@ -18,6 +18,13 @@ function(sourcemeta_target_clang_format_attempt_install)
   set(CLANG_FORMAT_BINARY_CHECKSUM_Darwin_x86_64 "ac/f7/01502ff0869985df8b47ae62cdace425f02dfcd61b463a046f873ad5d2e2")
   set(CLANG_FORMAT_BINARY_CHECKSUM_Linux_aarch64 "b1/51/2a0f401f5a5e27f97b8ebfed6ca9c4ccc2809cabafa2f97c7ac8e5b0d882")
   set(CLANG_FORMAT_BINARY_CHECKSUM_Linux_x86_64 "b9/5e/7713e11945fa8018589e37a60052a1b1a2485be2292fcf382d154231eab6")
+  # What the download is compared against once it arrives
+  set(CLANG_FORMAT_BINARY_SHA256_Windows_AMD64 "11530ff352c64176ba4297ad398452d9fcd442b4a8bb2a804cc7915bc94b96e1")
+  set(CLANG_FORMAT_BINARY_SHA256_MSYS_x86_64 "11530ff352c64176ba4297ad398452d9fcd442b4a8bb2a804cc7915bc94b96e1")
+  set(CLANG_FORMAT_BINARY_SHA256_Darwin_arm64 "bfc4a9922ee1f7c0ec5a8250cb72e755a1ddc73e5d50866efe00561be6fc69eb")
+  set(CLANG_FORMAT_BINARY_SHA256_Darwin_x86_64 "8ce12618431d8955026c30a2d19a3ae9ddc6d918ad24a4e00a10f8f130454469")
+  set(CLANG_FORMAT_BINARY_SHA256_Linux_aarch64 "8ce920b103447d21ff44d41a7ad412794bde1b737426a126c8ab141f00bbfba8")
+  set(CLANG_FORMAT_BINARY_SHA256_Linux_x86_64 "0ea008a20951527d35a1e2b8febdca3c47c6f8e9a1bd174601c891e20053ef2e")
   set(CLANG_FORMAT_BINARY_NAME_Windows_AMD64 "clang-format.exe")
   set(CLANG_FORMAT_BINARY_NAME_MSYS_x86_64 "clang-format.exe")
   set(CLANG_FORMAT_BINARY_NAME_Darwin_arm64 "clang-format")
@@ -30,12 +37,15 @@ function(sourcemeta_target_clang_format_attempt_install)
   string(REPLACE "." "_" CLANG_FORMAT_BINARY_ARCH "${CMAKE_SYSTEM_PROCESSOR}")
   set(CLANG_FORMAT_BINARY_URL_VAR "CLANG_FORMAT_BINARY_${CLANG_FORMAT_BINARY_SYSTEM}_${CLANG_FORMAT_BINARY_ARCH}")
   set(CLANG_FORMAT_BINARY_CHECKSUM_VAR "CLANG_FORMAT_BINARY_CHECKSUM_${CLANG_FORMAT_BINARY_SYSTEM}_${CLANG_FORMAT_BINARY_ARCH}")
+  set(CLANG_FORMAT_BINARY_SHA256_VAR "CLANG_FORMAT_BINARY_SHA256_${CLANG_FORMAT_BINARY_SYSTEM}_${CLANG_FORMAT_BINARY_ARCH}")
   set(CLANG_FORMAT_BINARY_NAME_VAR "CLANG_FORMAT_BINARY_NAME_${CLANG_FORMAT_BINARY_SYSTEM}_${CLANG_FORMAT_BINARY_ARCH}")
   if(NOT DEFINED ${CLANG_FORMAT_BINARY_URL_VAR} OR "${${CLANG_FORMAT_BINARY_URL_VAR}}" STREQUAL "")
     message(WARNING "Skipping `clang-format` download. No known pre-build binary URL")
     return()
   elseif(NOT DEFINED ${CLANG_FORMAT_BINARY_CHECKSUM_VAR} OR "${${CLANG_FORMAT_BINARY_CHECKSUM_VAR}}" STREQUAL "")
     message(FATAL_ERROR "No known `clang-format` pre-build binary checksum")
+  elseif(NOT DEFINED ${CLANG_FORMAT_BINARY_SHA256_VAR} OR "${${CLANG_FORMAT_BINARY_SHA256_VAR}}" STREQUAL "")
+    message(FATAL_ERROR "No known `clang-format` pre-build binary digest")
   elseif(NOT DEFINED ${CLANG_FORMAT_BINARY_NAME_VAR} OR "${${CLANG_FORMAT_BINARY_NAME_VAR}}" STREQUAL "")
     message(FATAL_ERROR "No known `clang-format` pre-build binary name")
   endif()
@@ -62,6 +72,22 @@ function(sourcemeta_target_clang_format_attempt_install)
     message(WARNING "${CLANG_FORMAT_BINARY_DOWNLOAD_LOG}")
     file(REMOVE_RECURSE "${CLANG_FORMAT_BINARY_DOWNLOAD_DIR}")
     return()
+  endif()
+
+  # The digest the download path carries is not one of the kinds a checksum
+  # can be verified against here, so the pinned one above is compared instead.
+  # Asking the download itself to compare it would stop the configuration over
+  # a request that never arrived, which is what the fallback above absorbs
+  file(SHA256 "${CLANG_FORMAT_BINARY_WHEEL}" CLANG_FORMAT_BINARY_DOWNLOAD_CHECKSUM)
+  string(TOLOWER "${${CLANG_FORMAT_BINARY_SHA256_VAR}}" CLANG_FORMAT_BINARY_CHECKSUM_EXPECTED)
+  if(NOT CLANG_FORMAT_BINARY_DOWNLOAD_CHECKSUM STREQUAL CLANG_FORMAT_BINARY_CHECKSUM_EXPECTED)
+    # Taken off disk before stopping, so that nothing is left behind for a
+    # later configuration to find and nothing unverified outlives this one
+    file(REMOVE_RECURSE "${CLANG_FORMAT_BINARY_DOWNLOAD_DIR}")
+    message(FATAL_ERROR
+      "The `clang-format` pre-built binary does not match its pinned checksum\n"
+      "  expected: ${CLANG_FORMAT_BINARY_CHECKSUM_EXPECTED}\n"
+      "  actual: ${CLANG_FORMAT_BINARY_DOWNLOAD_CHECKSUM}")
   endif()
   set(CLANG_FORMAT_BINARY_EXTRACT_DIR "${CLANG_FORMAT_BINARY_DOWNLOAD_DIR}/extracted")
   file(MAKE_DIRECTORY "${CLANG_FORMAT_BINARY_EXTRACT_DIR}")

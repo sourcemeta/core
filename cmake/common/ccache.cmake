@@ -56,7 +56,6 @@ function(sourcemeta_ccache_attempt_install)
   set(CCACHE_BINARY_DOWNLOAD "${CCACHE_BINARY_DOWNLOAD_DIR}/${CCACHE_BINARY_ARCHIVE}")
   message(STATUS "Downloading `ccache` pre-built binary from ${CCACHE_BINARY_URL}")
   file(DOWNLOAD "${CCACHE_BINARY_URL}" "${CCACHE_BINARY_DOWNLOAD}"
-    EXPECTED_HASH "SHA256=${${CCACHE_BINARY_CHECKSUM_VAR}}"
     STATUS CCACHE_BINARY_DOWNLOAD_STATUS SHOW_PROGRESS TLS_VERIFY ON
     LOG CCACHE_BINARY_DOWNLOAD_LOG)
   list(GET CCACHE_BINARY_DOWNLOAD_STATUS 0 _code)
@@ -65,6 +64,23 @@ function(sourcemeta_ccache_attempt_install)
     message(WARNING "${CCACHE_BINARY_DOWNLOAD_LOG}")
     file(REMOVE_RECURSE "${CCACHE_BINARY_DOWNLOAD_DIR}")
     return()
+  endif()
+
+  # The checksum is compared here rather than asked of the download above,
+  # which reads a request that never arrived as a hash it cannot compute and
+  # stops the configuration over it, putting the fallback above out of reach.
+  # An archive that arrives as something other than what was pinned is a
+  # separate matter, as nothing good comes of running it
+  file(SHA256 "${CCACHE_BINARY_DOWNLOAD}" CCACHE_BINARY_DOWNLOAD_CHECKSUM)
+  string(TOLOWER "${${CCACHE_BINARY_CHECKSUM_VAR}}" CCACHE_BINARY_CHECKSUM_EXPECTED)
+  if(NOT CCACHE_BINARY_DOWNLOAD_CHECKSUM STREQUAL CCACHE_BINARY_CHECKSUM_EXPECTED)
+    # Taken off disk before stopping, so that nothing is left behind for a
+    # later configuration to find and nothing unverified outlives this one
+    file(REMOVE_RECURSE "${CCACHE_BINARY_DOWNLOAD_DIR}")
+    message(FATAL_ERROR
+      "The `ccache` pre-built binary does not match its pinned checksum\n"
+      "  expected: ${CCACHE_BINARY_CHECKSUM_EXPECTED}\n"
+      "  actual: ${CCACHE_BINARY_DOWNLOAD_CHECKSUM}")
   endif()
   set(CCACHE_BINARY_EXTRACT_DIR "${CCACHE_BINARY_DOWNLOAD_DIR}/extracted")
   file(MAKE_DIRECTORY "${CCACHE_BINARY_EXTRACT_DIR}")

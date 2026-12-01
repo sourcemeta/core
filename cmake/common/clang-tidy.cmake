@@ -18,6 +18,13 @@ function(sourcemeta_clang_tidy_attempt_install)
   set(CLANG_TIDY_BINARY_CHECKSUM_Darwin_x86_64 "bc/4e/de59bc2bda314fa0622b967d0542e16c78e156038827422740fc9749a3b0")
   set(CLANG_TIDY_BINARY_CHECKSUM_Linux_aarch64 "27/8d/f21976010dfd1746d5eac80bccaa364f56df61ab968c6d9279513e21f945")
   set(CLANG_TIDY_BINARY_CHECKSUM_Linux_x86_64 "43/69/3be98747ee4e8aedcfc4525a8e0c1576118bcd4de9a560d84a2a398158ce")
+  # What the download is compared against once it arrives
+  set(CLANG_TIDY_BINARY_SHA256_Windows_AMD64 "3c135de4bde262938d9b66d578b42bebfa253503d5f8736a8338bfd316895b6a")
+  set(CLANG_TIDY_BINARY_SHA256_MSYS_x86_64 "3c135de4bde262938d9b66d578b42bebfa253503d5f8736a8338bfd316895b6a")
+  set(CLANG_TIDY_BINARY_SHA256_Darwin_arm64 "bfa4279c8f3c790c3f4d7b8ba250fd08d8b42442cb01eb7b3655d3921ad4f047")
+  set(CLANG_TIDY_BINARY_SHA256_Darwin_x86_64 "37094b7f8606b6d9eeff4d9b4ff5423791e891ffdffb57c60218da4231dea0d1")
+  set(CLANG_TIDY_BINARY_SHA256_Linux_aarch64 "ccefb0832dbac7ee3cf17677f429d1b868c49542879a020991139ecd980e0727")
+  set(CLANG_TIDY_BINARY_SHA256_Linux_x86_64 "cff22f68ae7a3d8bf1b99ed77b9b81f8027f093c3e7b02f1d31dab76e0761433")
   set(CLANG_TIDY_BINARY_NAME_Windows_AMD64 "clang-tidy.exe")
   set(CLANG_TIDY_BINARY_NAME_MSYS_x86_64 "clang-tidy.exe")
   set(CLANG_TIDY_BINARY_NAME_Darwin_arm64 "clang-tidy")
@@ -30,12 +37,15 @@ function(sourcemeta_clang_tidy_attempt_install)
   string(REPLACE "." "_" CLANG_TIDY_BINARY_ARCH "${CMAKE_SYSTEM_PROCESSOR}")
   set(CLANG_TIDY_BINARY_URL_VAR "CLANG_TIDY_BINARY_${CLANG_TIDY_BINARY_SYSTEM}_${CLANG_TIDY_BINARY_ARCH}")
   set(CLANG_TIDY_BINARY_CHECKSUM_VAR "CLANG_TIDY_BINARY_CHECKSUM_${CLANG_TIDY_BINARY_SYSTEM}_${CLANG_TIDY_BINARY_ARCH}")
+  set(CLANG_TIDY_BINARY_SHA256_VAR "CLANG_TIDY_BINARY_SHA256_${CLANG_TIDY_BINARY_SYSTEM}_${CLANG_TIDY_BINARY_ARCH}")
   set(CLANG_TIDY_BINARY_NAME_VAR "CLANG_TIDY_BINARY_NAME_${CLANG_TIDY_BINARY_SYSTEM}_${CLANG_TIDY_BINARY_ARCH}")
   if(NOT DEFINED ${CLANG_TIDY_BINARY_URL_VAR} OR "${${CLANG_TIDY_BINARY_URL_VAR}}" STREQUAL "")
     message(WARNING "Skipping `clang-tidy` download. No known pre-build binary URL")
     return()
   elseif(NOT DEFINED ${CLANG_TIDY_BINARY_CHECKSUM_VAR} OR "${${CLANG_TIDY_BINARY_CHECKSUM_VAR}}" STREQUAL "")
     message(FATAL_ERROR "No known `clang-tidy` pre-build binary checksum")
+  elseif(NOT DEFINED ${CLANG_TIDY_BINARY_SHA256_VAR} OR "${${CLANG_TIDY_BINARY_SHA256_VAR}}" STREQUAL "")
+    message(FATAL_ERROR "No known `clang-tidy` pre-build binary digest")
   elseif(NOT DEFINED ${CLANG_TIDY_BINARY_NAME_VAR} OR "${${CLANG_TIDY_BINARY_NAME_VAR}}" STREQUAL "")
     message(FATAL_ERROR "No known `clang-tidy` pre-build binary name")
   endif()
@@ -65,6 +75,22 @@ function(sourcemeta_clang_tidy_attempt_install)
     message(WARNING "${CLANG_TIDY_BINARY_DOWNLOAD_LOG}")
     file(REMOVE_RECURSE "${CLANG_TIDY_BINARY_DOWNLOAD_DIR}")
     return()
+  endif()
+
+  # The digest the download path carries is not one of the kinds a checksum
+  # can be verified against here, so the pinned one above is compared instead.
+  # Asking the download itself to compare it would stop the configuration over
+  # a request that never arrived, which is what the fallback above absorbs
+  file(SHA256 "${CLANG_TIDY_BINARY_WHEEL}" CLANG_TIDY_BINARY_DOWNLOAD_CHECKSUM)
+  string(TOLOWER "${${CLANG_TIDY_BINARY_SHA256_VAR}}" CLANG_TIDY_BINARY_CHECKSUM_EXPECTED)
+  if(NOT CLANG_TIDY_BINARY_DOWNLOAD_CHECKSUM STREQUAL CLANG_TIDY_BINARY_CHECKSUM_EXPECTED)
+    # Taken off disk before stopping, so that nothing is left behind for a
+    # later configuration to find and nothing unverified outlives this one
+    file(REMOVE_RECURSE "${CLANG_TIDY_BINARY_DOWNLOAD_DIR}")
+    message(FATAL_ERROR
+      "The `clang-tidy` pre-built binary does not match its pinned checksum\n"
+      "  expected: ${CLANG_TIDY_BINARY_CHECKSUM_EXPECTED}\n"
+      "  actual: ${CLANG_TIDY_BINARY_DOWNLOAD_CHECKSUM}")
   endif()
   set(CLANG_TIDY_BINARY_EXTRACT_DIR "${CLANG_TIDY_BINARY_DOWNLOAD_DIR}/extracted")
   file(MAKE_DIRECTORY "${CLANG_TIDY_BINARY_EXTRACT_DIR}")
