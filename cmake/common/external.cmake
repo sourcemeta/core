@@ -68,7 +68,14 @@ function(sourcemeta_external_binary)
   # Waiting longer each time is what gives a limit the room to lift
   set(ATTEMPT_LIMIT 3)
   foreach(ATTEMPT RANGE 1 ${ATTEMPT_LIMIT})
+    # A transfer that stalls would otherwise hold the configuration open for
+    # as long as the other end cares to keep it, leaving the attempts here
+    # with nothing to advance to. Going quiet is what says it has stalled,
+    # while the ceiling on the whole transfer has to stay clear of a large
+    # archive crossing a slow line, as the widest of these runs to tens of
+    # megabytes
     file(DOWNLOAD "${SOURCEMETA_EXTERNAL_BINARY_URL}" "${ARCHIVE}"
+      INACTIVITY_TIMEOUT 30 TIMEOUT 600
       STATUS DOWNLOAD_STATUS SHOW_PROGRESS TLS_VERIFY ON
       LOG DOWNLOAD_LOG)
     list(GET DOWNLOAD_STATUS 0 DOWNLOAD_CODE)
