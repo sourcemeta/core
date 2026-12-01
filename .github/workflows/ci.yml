@@ -108,10 +108,10 @@ jobs:
       CCACHE_BASEDIR: ${{ github.workspace }}
       CCACHE_NOHASHDIR: "1"
       CCACHE_MAXSIZE: 500M
-      # Bump the version segment to invalidate every compiler cache by hand.
-      # The job index disambiguates matrix entries that otherwise share an
-      # operating system, a compiler, and a linkage
-      CACHE_KEY: ccache-v2-${{ matrix.platform.os }}-${{ matrix.platform.cc || 'msvc' }}-${{ matrix.platform.type }}-${{ strategy.job-index }}
+      # Bump the version segment to invalidate every cache by hand. The job
+      # index disambiguates matrix entries that otherwise share an operating
+      # system, a compiler, and a linkage
+      CACHE_KEY: cache-v1-${{ matrix.platform.os }}-${{ matrix.platform.cc || 'msvc' }}-${{ matrix.platform.type }}-${{ strategy.job-index }}
 
       # What every configure in this job passes. The compiler cache hashes the
       # arguments it is handed, so a single one that differs between two
@@ -148,17 +148,15 @@ jobs:
         if: matrix.platform.apt
         timeout-minutes: 5
         run: sudo apt-get update && sudo apt-get install --yes ${{ matrix.platform.apt }}
-      # The primary key never matches, as it carries the run identifier, so a
-      # restore always walks the fallbacks in order. A previous run of this same
-      # pull request comes first, as it is the closest to what we are about to
-      # compile, and `main` is the fallback. A cache written by a pull request
-      # run is only visible to re-runs of that same pull request, so no entry
-      # here can leak sideways into an unrelated branch
-      - name: Restore ccache
-        id: ccache
+
+      - name: Restore cache
+        id: cache
         uses: actions/cache/restore@v6
         with:
-          path: ${{ github.workspace }}/.ccache
+          path: |
+            ${{ github.workspace }}/.ccache
+            ${{ github.workspace }}/build/bin
+            ${{ github.workspace }}/build/lib/clang
           key: ${{ env.CACHE_KEY }}-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             ${{ env.CACHE_KEY }}-${{ github.ref_name }}-
@@ -244,9 +242,12 @@ jobs:
 
       # Saving on a cancelled run is pointless, as the cache would only hold
       # whatever the build got through before the interruption
-      - name: Save ccache
+      - name: Save cache
         if: success() || failure()
         uses: actions/cache/save@v6
         with:
-          path: ${{ github.workspace }}/.ccache
-          key: ${{ steps.ccache.outputs.cache-primary-key }}
+          path: |
+            ${{ github.workspace }}/.ccache
+            ${{ github.workspace }}/build/bin
+            ${{ github.workspace }}/build/lib/clang
+          key: ${{ steps.cache.outputs.cache-primary-key }}
