@@ -189,3 +189,54 @@ TEST(an_official_spelling_is_asked_about_once_per_decision) {
       std::ranges::count(accounted, "http://json-schema.org/draft-07/schema"),
       1);
 }
+
+// The walk asks the resolver for a given URI at most once and keeps the
+// answer, official schemas included, which no fixture can observe as the
+// fixture fetched list leaves official schemas out
+TEST(a_given_uri_is_asked_of_the_resolver_once_across_the_walk) {
+  const auto document = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://www.sourcemeta.com/entry",
+    "$defs": {
+      "one": { "$ref": "https://www.sourcemeta.com/alpha-leaf" },
+      "two": { "$ref": "https://www.sourcemeta.com/beta-leaf" },
+      "three": { "$ref": "https://json-schema.org/draft/2020-12/meta/core" }
+    }
+  })JSON");
+
+  // Both leaves are written against the very meta-schema the third reference
+  // names, so reading either one asks for it again unless the answer is kept
+  std::vector<std::string> asked;
+  [[maybe_unused]] const auto locations{sourcemeta::core::schema_dependencies(
+      document, sourcemeta::core::schema_walker,
+      [&asked](const std::string_view identifier)
+          -> sourcemeta::core::SchemaResolverResult {
+        asked.emplace_back(identifier);
+        if (identifier == "https://www.sourcemeta.com/alpha-leaf") {
+          return sourcemeta::core::parse_json(R"JSON({
+            "$schema": "https://json-schema.org/draft/2020-12/meta/core",
+            "$id": "https://www.sourcemeta.com/alpha-leaf",
+            "type": "string"
+          })JSON");
+        }
+
+        if (identifier == "https://www.sourcemeta.com/beta-leaf") {
+          return sourcemeta::core::parse_json(R"JSON({
+            "$schema": "https://json-schema.org/draft/2020-12/meta/core",
+            "$id": "https://www.sourcemeta.com/beta-leaf",
+            "type": "string"
+          })JSON");
+        }
+
+        return sourcemeta::core::schema_resolver(identifier);
+      },
+      [](const auto &) -> void {})};
+
+  EXPECT_EQ(std::ranges::count(
+                asked, "https://json-schema.org/draft/2020-12/meta/core"),
+            1);
+  EXPECT_EQ(std::ranges::count(asked, "https://www.sourcemeta.com/alpha-leaf"),
+            1);
+  EXPECT_EQ(std::ranges::count(asked, "https://www.sourcemeta.com/beta-leaf"),
+            1);
+}
