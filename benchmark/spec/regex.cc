@@ -5,13 +5,30 @@
 
 #include <sourcemeta/core/regex.h>
 
-#define BENCHMARK_REGEX(name, pattern, input)                                  \
+#define BENCHMARK_REGEX_RESULT(name, pattern, input, expected)                 \
   BENCHMARK(name) {                                                            \
     const auto regex{sourcemeta::core::to_regex(pattern)};                     \
     assert(regex.has_value());                                                 \
     for (auto iteration : state) {                                             \
       auto result{sourcemeta::core::matches(regex.value(), input)};            \
-      assert(result);                                                          \
+      assert(result == expected);                                              \
+      sourcemeta::core::benchmark_do_not_optimize(result);                     \
+    }                                                                          \
+  }
+
+#define BENCHMARK_REGEX(name, pattern, input)                                  \
+  BENCHMARK_REGEX_RESULT(name, pattern, input,                                 \
+                         sourcemeta::core::RegexMatchResult::Match)
+
+// A subject too long to spell out is built once, outside what is measured
+#define BENCHMARK_REGEX_SUBJECT(name, pattern, subject, expected)              \
+  BENCHMARK(name) {                                                            \
+    const auto regex{sourcemeta::core::to_regex(pattern)};                     \
+    assert(regex.has_value());                                                 \
+    const std::string value{subject};                                          \
+    for (auto iteration : state) {                                             \
+      auto result{sourcemeta::core::matches(regex.value(), value)};            \
+      assert(result == expected);                                              \
       sourcemeta::core::benchmark_do_not_optimize(result);                     \
     }                                                                          \
   }
@@ -33,3 +50,15 @@ BENCHMARK_REGEX(Regex_Caret_Slash_Period_Asterisk, "^/.*", "/foo/bar")
 BENCHMARK_REGEX(Regex_Caret_Period_Range_Dollar, "^.{1,256}$", "foobar")
 // As a stress test, it is supposed to have O(2^n) complexity
 BENCHMARK_REGEX(Regex_Nested_Backtrack, "^(x+x+)+y$", "xxxxxxxxxxxxxxxxy")
+
+// A quantifier over a group keeps one frame per iteration, which outgrows the
+// fixed stack of the fast path at around a kilobyte of subject
+BENCHMARK_REGEX_SUBJECT(Regex_Quantified_Group_Long_Subject, "^(a)+$",
+                        std::string(1365, 'a'),
+                        sourcemeta::core::RegexMatchResult::Match)
+
+// The first alternative backtracks exponentially before the second one
+// matches, so the step limit stops this short of a verdict
+BENCHMARK_REGEX_SUBJECT(Regex_Nested_Backtrack_Without_Verdict,
+                        "^(?:(a+)+b|a+)$", std::string(24, 'a'),
+                        sourcemeta::core::RegexMatchResult::Exhausted)

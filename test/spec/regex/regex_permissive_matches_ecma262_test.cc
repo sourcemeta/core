@@ -1,16 +1,32 @@
 #include <sourcemeta/core/regex.h>
 #include <sourcemeta/core/test.h>
 
-#include <string>
+#include <cstddef>     // std::size_t
+#include <string>      // std::string
+#include <string_view> // std::string_view
+
+static auto repeat(const std::string_view unit, const std::size_t times)
+    -> std::string {
+  std::string result;
+  result.reserve(unit.size() * times);
+  for (std::size_t index = 0; index < times; index++) {
+    result.append(unit);
+  }
+
+  return result;
+}
 
 TEST(ecma262_anchor_start) {
   const auto regex{sourcemeta::core::to_regex(
       "^foo", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^foo"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "foo"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "foobar"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "barfoo"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "foo"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "foobar"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "barfoo"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_anchor_end) {
@@ -18,9 +34,12 @@ TEST(ecma262_anchor_end) {
       "foo$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("foo$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "foo"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "barfoo"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "foobar"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "foo"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "barfoo"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "foobar"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_anchor_both) {
@@ -28,9 +47,12 @@ TEST(ecma262_anchor_both) {
       "^foo$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^foo$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "foo"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "foobar"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "barfoo"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "foo"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "foobar"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "barfoo"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_anchor_start_with_alternation) {
@@ -38,9 +60,12 @@ TEST(ecma262_anchor_start_with_alternation) {
       "^(foo|bar)", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^(foo|bar)"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "foo"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "bar"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "baz"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "foo"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "bar"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "baz"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_digit_escape) {
@@ -48,10 +73,14 @@ TEST(ecma262_digit_escape) {
       "\\d+", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\d+"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "123"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "0"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "9"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "abc"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "123"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "9"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_non_digit_escape) {
@@ -59,9 +88,12 @@ TEST(ecma262_non_digit_escape) {
       "\\D+", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\D+"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "abc"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "foo"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "123"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "foo"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "123"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_word_escape) {
@@ -69,11 +101,16 @@ TEST(ecma262_word_escape) {
       "\\w+", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\w+"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "abc"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "ABC"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "123"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a_b_c"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "!!!"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ABC"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "123"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a_b_c"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "!!!"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_non_word_escape) {
@@ -81,9 +118,12 @@ TEST(ecma262_non_word_escape) {
       "\\W+", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\W+"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "!!!"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "   "));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "abc"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "!!!"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "   "),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_whitespace_escape) {
@@ -91,11 +131,16 @@ TEST(ecma262_whitespace_escape) {
       "\\s+", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\s+"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), " "));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\t"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\n"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\r"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "abc"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), " "),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\t"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\n"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\r"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_non_whitespace_escape) {
@@ -103,9 +148,12 @@ TEST(ecma262_non_whitespace_escape) {
       "\\S+", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\S+"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "abc"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "123"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "   "));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "123"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "   "),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_word_boundary_start) {
@@ -113,10 +161,14 @@ TEST(ecma262_word_boundary_start) {
       "\\bfoo", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\bfoo"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "foo"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "foo bar"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), " foo"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "xfoo"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "foo"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "foo bar"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), " foo"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "xfoo"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_word_boundary_end) {
@@ -124,10 +176,14 @@ TEST(ecma262_word_boundary_end) {
       "foo\\b", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("foo\\b"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "foo"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "foo "));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "bar foo"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "foox"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "foo"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "foo "),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "bar foo"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "foox"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_word_boundary_both) {
@@ -135,10 +191,14 @@ TEST(ecma262_word_boundary_both) {
       "\\bfoo\\b", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\bfoo\\b"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "foo"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "foo bar"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "bar foo baz"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "foobar"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "foo"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "foo bar"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "bar foo baz"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "foobar"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_non_word_boundary) {
@@ -146,8 +206,10 @@ TEST(ecma262_non_word_boundary) {
       "\\Boo", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\Boo"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "foo"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "oo"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "foo"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "oo"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_hex_escape_2digit) {
@@ -155,8 +217,10 @@ TEST(ecma262_hex_escape_2digit) {
       "\\x41", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\x41"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "A"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "B"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "A"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "B"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_hex_escape_in_pattern) {
@@ -164,8 +228,10 @@ TEST(ecma262_hex_escape_in_pattern) {
       "a\\x20b", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("a\\x20b"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a b"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "ab"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ab"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_unicode_escape_4digit) {
@@ -173,8 +239,10 @@ TEST(ecma262_unicode_escape_4digit) {
       "\\u0041", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\u0041"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "A"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "B"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "A"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "B"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_unicode_escape_brace) {
@@ -182,8 +250,10 @@ TEST(ecma262_unicode_escape_brace) {
       "\\u{1F600}", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\u{1F600}"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "😀"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "A"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "😀"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "A"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_null_escape) {
@@ -191,8 +261,10 @@ TEST(ecma262_null_escape) {
       "a\\0b", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("a\\0b"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), std::string("a\0b", 3)));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "ab"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), std::string("a\0b", 3)),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ab"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_non_capturing_group) {
@@ -200,9 +272,12 @@ TEST(ecma262_non_capturing_group) {
       "(?:abc)+", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("(?:abc)+"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "abc"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "abcabc"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "ab"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abcabc"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ab"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_lookahead_positive) {
@@ -210,8 +285,10 @@ TEST(ecma262_lookahead_positive) {
       "foo(?=bar)", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("foo(?=bar)"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "foobar"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "foobaz"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "foobar"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "foobaz"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_lookahead_negative) {
@@ -219,8 +296,10 @@ TEST(ecma262_lookahead_negative) {
       "foo(?!bar)", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("foo(?!bar)"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "foobaz"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "foobar"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "foobaz"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "foobar"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_lookbehind_positive) {
@@ -228,8 +307,10 @@ TEST(ecma262_lookbehind_positive) {
       "(?<=foo)bar", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("(?<=foo)bar"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "foobar"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "bazbar"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "foobar"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "bazbar"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_lookbehind_negative) {
@@ -237,8 +318,10 @@ TEST(ecma262_lookbehind_negative) {
       "(?<!foo)bar", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("(?<!foo)bar"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "bazbar"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "foobar"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "bazbar"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "foobar"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_combined_digit_word_anchors) {
@@ -246,8 +329,10 @@ TEST(ecma262_combined_digit_word_anchors) {
       R"(^\w+@\w+\.\w+$)", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^\\w+@\\w+\\.\\w+$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "user@example.com"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "invalid"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "user@example.com"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "invalid"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_digit_range_pattern) {
@@ -255,8 +340,10 @@ TEST(ecma262_digit_range_pattern) {
       R"(\d{3}-\d{2}-\d{4})", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\d{3}-\\d{2}-\\d{4}"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "123-45-6789"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "abc-de-fghi"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "123-45-6789"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc-de-fghi"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_mixed_escapes) {
@@ -264,9 +351,12 @@ TEST(ecma262_mixed_escapes) {
       R"(\w+\s+\d+)", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\w+\\s+\\d+"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "hello 123"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "test  456"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "hello"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "hello 123"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "test  456"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "hello"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_anchor_with_digit) {
@@ -274,9 +364,12 @@ TEST(ecma262_anchor_with_digit) {
       "^\\d+$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^\\d+$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "123"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "0"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "123abc"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "123"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "123abc"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_word_boundary_with_digit) {
@@ -284,9 +377,12 @@ TEST(ecma262_word_boundary_with_digit) {
       R"(\b\d{3}\b)", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\b\\d{3}\\b"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "123"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "abc 123 def"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "1234"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "123"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc 123 def"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "1234"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_whitespace_variants) {
@@ -294,11 +390,16 @@ TEST(ecma262_whitespace_variants) {
       "a\\sb", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("a\\sb"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a b"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a\tb"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a\nb"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a\rb"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "ab"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a\tb"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a\nb"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a\rb"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ab"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_complex_email_pattern) {
@@ -308,10 +409,13 @@ TEST(ecma262_complex_email_pattern) {
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(
       sourcemeta::core::is_regex_ecma("^[\\w.+-]+@[\\w.-]+\\.[a-zA-Z]{2,}$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "user@example.com"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(),
-                                        "test.user+tag@sub.example.org"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "@example.com"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "user@example.com"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(
+      sourcemeta::core::matches(regex.value(), "test.user+tag@sub.example.org"),
+      sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "@example.com"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_complex_url_pattern) {
@@ -321,10 +425,12 @@ TEST(ecma262_complex_url_pattern) {
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(
       sourcemeta::core::is_regex_ecma("^https?://[\\w.-]+\\.[a-z]{2,}"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "http://example.com"));
-  EXPECT_TRUE(
-      sourcemeta::core::matches(regex.value(), "https://sub.example.org"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "ftp://example.com"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "http://example.com"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "https://sub.example.org"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ftp://example.com"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_phone_number_pattern) {
@@ -334,9 +440,12 @@ TEST(ecma262_phone_number_pattern) {
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(
       sourcemeta::core::is_regex_ecma("^\\(\\d{3}\\)\\s*\\d{3}-\\d{4}$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "(123) 456-7890"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "(123)456-7890"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "123-456-7890"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "(123) 456-7890"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "(123)456-7890"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "123-456-7890"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_hex_color_with_anchor) {
@@ -344,9 +453,12 @@ TEST(ecma262_hex_color_with_anchor) {
       "^#[0-9a-fA-F]{6}$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^#[0-9a-fA-F]{6}$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "#FF5733"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "#000000"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "#FF57"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "#FF5733"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "#000000"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "#FF57"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_non_capturing_with_alternation) {
@@ -354,10 +466,14 @@ TEST(ecma262_non_capturing_with_alternation) {
       "(?:red|green|blue)", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("(?:red|green|blue)"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "red"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "green"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "blue"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "yellow"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "red"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "green"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "blue"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "yellow"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_lookahead_with_quantifier) {
@@ -365,9 +481,12 @@ TEST(ecma262_lookahead_with_quantifier) {
       "\\d+(?=px)", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\d+(?=px)"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "100px"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "50px"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "100em"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "100px"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "50px"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "100em"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_multiple_word_boundaries) {
@@ -375,9 +494,12 @@ TEST(ecma262_multiple_word_boundaries) {
       R"(\btest\b.*\bcase\b)", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\btest\\b.*\\bcase\\b"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "test case"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "test this case"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "testing cases"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "test case"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "test this case"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "testing cases"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_unicode_with_anchors) {
@@ -385,9 +507,12 @@ TEST(ecma262_unicode_with_anchors) {
       "^\\u{1F600}+$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^\\u{1F600}+$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "😀"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "😀😀"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "A😀"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "😀"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "😀😀"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "A😀"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_word_ascii_only_in_charclass) {
@@ -395,9 +520,12 @@ TEST(ecma262_word_ascii_only_in_charclass) {
       "^[\\w.-]+$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^[\\w.-]+$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "hello-world"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "test.file"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "café"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "hello-world"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "test.file"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "café"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_digit_ascii_only_in_charclass) {
@@ -405,8 +533,10 @@ TEST(ecma262_digit_ascii_only_in_charclass) {
       "^[\\d.-]+$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^[\\d.-]+$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "123-456"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "\u07C0"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "123-456"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\u07C0"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_whitespace_in_charclass) {
@@ -414,8 +544,10 @@ TEST(ecma262_whitespace_in_charclass) {
       "^[\\s]+$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^[\\s]+$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), " \t\n"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "abc"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), " \t\n"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_dollar_anchor_no_trailing_newline) {
@@ -423,8 +555,10 @@ TEST(ecma262_dollar_anchor_no_trailing_newline) {
       "^abc$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^abc$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "abc"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "abc\n"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc\n"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_tab_escape) {
@@ -432,8 +566,10 @@ TEST(ecma262_tab_escape) {
       "^\\t$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^\\t$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\t"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "\\t"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\t"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\\t"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_control_escape_upper) {
@@ -441,8 +577,10 @@ TEST(ecma262_control_escape_upper) {
       "^\\cC$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^\\cC$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\u0003"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "\\cC"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\u0003"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\\cC"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_control_escape_lower) {
@@ -450,8 +588,10 @@ TEST(ecma262_control_escape_lower) {
       "^\\cc$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^\\cc$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\u0003"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "\\cc"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\u0003"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\\cc"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_whitespace_unicode_nbsp) {
@@ -459,17 +599,28 @@ TEST(ecma262_whitespace_unicode_nbsp) {
       "^\\s$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^\\s$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), " "));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\t"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\u000b"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\u000c"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\u00a0"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\ufeff"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\u000a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\u2029"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\u2003"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "\u0001"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "\u2013"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), " "),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\t"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\u000b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\u000c"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\u00a0"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\ufeff"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\u000a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\u2029"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\u2003"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\u0001"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\u2013"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_non_whitespace_unicode) {
@@ -477,17 +628,28 @@ TEST(ecma262_non_whitespace_unicode) {
       "^\\S$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^\\S$"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), " "));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "\t"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "\u000b"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "\u000c"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "\u00a0"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "\ufeff"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "\u000a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "\u2029"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "\u2003"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\u0001"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\u2013"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), " "),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\t"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\u000b"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\u000c"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\u00a0"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\ufeff"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\u000a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\u2029"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\u2003"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\u0001"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\u2013"),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 TEST(ecma262_digit_not_bengali) {
@@ -495,9 +657,12 @@ TEST(ecma262_digit_not_bengali) {
       "^\\d+$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^\\d+$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "42"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "-%#"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "৪২"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "42"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "-%#"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "৪২"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_unicode_digit_property) {
@@ -505,9 +670,12 @@ TEST(ecma262_unicode_digit_property) {
       "^\\p{Nd}+$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^\\p{Nd}+$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "42"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "-%#"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "৪২"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "42"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "-%#"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "৪২"),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 TEST(ecma262_unicode_digit_property_lowercase) {
@@ -515,9 +683,12 @@ TEST(ecma262_unicode_digit_property_lowercase) {
       "^\\p{digit}+$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^\\p{digit}+$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "42"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "-%#"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "৪২"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "42"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "-%#"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "৪২"),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 TEST(ecma262_unicode_space_property_lowercase) {
@@ -525,8 +696,10 @@ TEST(ecma262_unicode_space_property_lowercase) {
       "^\\p{space}+$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^\\p{space}+$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), " \t"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "abc"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), " \t"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_unicode_ASCII_property) {
@@ -534,8 +707,10 @@ TEST(ecma262_unicode_ASCII_property) {
       "^\\p{ASCII}+$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^\\p{ASCII}+$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "abc123"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "café"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc123"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "café"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_unicode_Hex_Digit_property) {
@@ -543,9 +718,10 @@ TEST(ecma262_unicode_Hex_Digit_property) {
       "^\\p{Hex_Digit}+$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^\\p{Hex_Digit}+$"));
-  EXPECT_TRUE(
-      sourcemeta::core::matches(regex.value(), "0123456789abcdefABCDEF"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "xyz"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0123456789abcdefABCDEF"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "xyz"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_unicode_Alphabetic_property) {
@@ -553,9 +729,12 @@ TEST(ecma262_unicode_Alphabetic_property) {
       "^\\p{Alphabetic}+$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^\\p{Alphabetic}+$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "abc"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "ABC"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "123"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ABC"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "123"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_unicode_White_Space_property) {
@@ -563,8 +742,10 @@ TEST(ecma262_unicode_White_Space_property) {
       "^\\p{White_Space}+$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^\\p{White_Space}+$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), " \t\n"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "abc"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), " \t\n"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_escaped_backslash_before_charclass) {
@@ -572,11 +753,16 @@ TEST(ecma262_escaped_backslash_before_charclass) {
       "\\\\[abc]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\\\[abc]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\\a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\\b"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\\c"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "\\d"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "[abc]"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\\a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\\b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\\c"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\\d"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "[abc]"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_escaped_backslash_before_digit_class) {
@@ -584,8 +770,10 @@ TEST(ecma262_escaped_backslash_before_digit_class) {
       "\\\\d", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\\\d"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\\d"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "5"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\\d"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "5"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_digit_hyphen_in_charclass) {
@@ -593,11 +781,16 @@ TEST(ecma262_digit_hyphen_in_charclass) {
       "^[\\d-]+$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^[\\d-]+$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "123"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "1-2-3"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "---"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "abc"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), ":"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "123"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "1-2-3"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "---"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), ":"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_word_boundary_ascii_only) {
@@ -605,9 +798,12 @@ TEST(ecma262_word_boundary_ascii_only) {
       "\\bcafé\\b", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\bcafé\\b"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "café"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "bon café"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "café123"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "café"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "bon café"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "café123"),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 TEST(ecma262_non_greedy_quantifiers) {
@@ -615,9 +811,12 @@ TEST(ecma262_non_greedy_quantifiers) {
       "^a+?b", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^a+?b"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "ab"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "aaab"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "b"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ab"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "aaab"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_quantifier_exact) {
@@ -625,9 +824,12 @@ TEST(ecma262_quantifier_exact) {
       "^a{3}$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^a{3}$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "aaa"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "aa"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "aaaa"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "aaa"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "aa"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "aaaa"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_quantifier_range) {
@@ -635,11 +837,16 @@ TEST(ecma262_quantifier_range) {
       "^a{2,4}$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^a{2,4}$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "aa"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "aaa"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "aaaa"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "aaaaa"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "aa"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "aaa"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "aaaa"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "aaaaa"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_quantifier_min_only) {
@@ -647,9 +854,12 @@ TEST(ecma262_quantifier_min_only) {
       "^a{2,}$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^a{2,}$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "aa"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "aaaaaa"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "aa"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "aaaaaa"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_negated_charclass) {
@@ -657,10 +867,14 @@ TEST(ecma262_negated_charclass) {
       "^[^abc]+$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^[^abc]+$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "xyz"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "123"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "abc"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "xaz"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "xyz"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "123"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "xaz"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_escaped_metacharacters) {
@@ -668,8 +882,10 @@ TEST(ecma262_escaped_metacharacters) {
       R"(^\.\.\.$)", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^\\.\\.\\.$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "..."));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "abc"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "..."),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_hex_escape_hi) {
@@ -677,8 +893,10 @@ TEST(ecma262_hex_escape_hi) {
       "^\\x48\\x69$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^\\x48\\x69$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "Hi"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "\\x48\\x69"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "Hi"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\\x48\\x69"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_unicode_property_letter_all) {
@@ -686,10 +904,14 @@ TEST(ecma262_unicode_property_letter_all) {
       "^\\p{L}+$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^\\p{L}+$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "ABC"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "café"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "中文"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "123"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ABC"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "café"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "中文"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "123"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_unicode_property_letter_uppercase) {
@@ -697,9 +919,12 @@ TEST(ecma262_unicode_property_letter_uppercase) {
       "^\\p{Lu}+$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^\\p{Lu}+$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "ABC"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "abc"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "Abc"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ABC"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "Abc"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_unicode_property_general_category) {
@@ -708,8 +933,10 @@ TEST(ecma262_unicode_property_general_category) {
                                  sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^\\p{General_Category=Lu}+$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "ABC"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "abc"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ABC"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_unicode_property_general_category_alias) {
@@ -718,8 +945,10 @@ TEST(ecma262_unicode_property_general_category_alias) {
                                  sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^\\p{gc=Uppercase_Letter}+$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "ABC"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "abc"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ABC"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_unicode_property_general_category_negated) {
@@ -727,8 +956,10 @@ TEST(ecma262_unicode_property_general_category_negated) {
       "^\\P{gc=Lu}+$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^\\P{gc=Lu}+$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "abc"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "ABC"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ABC"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_unicode_property_cased_letter) {
@@ -736,8 +967,10 @@ TEST(ecma262_unicode_property_cased_letter) {
       "^\\p{Cased_Letter}+$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^\\p{Cased_Letter}+$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "aBc"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "123"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "aBc"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "123"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_unicode_property_punctuation_lowercase) {
@@ -745,8 +978,10 @@ TEST(ecma262_unicode_property_punctuation_lowercase) {
       "^\\p{punct}+$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^\\p{punct}+$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), ".,;"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "abc"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), ".,;"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_unicode_property_letter_lowercase) {
@@ -754,8 +989,10 @@ TEST(ecma262_unicode_property_letter_lowercase) {
       "^\\p{Ll}+$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^\\p{Ll}+$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "abc"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "ABC"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ABC"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_unicode_property_mark) {
@@ -763,8 +1000,10 @@ TEST(ecma262_unicode_property_mark) {
       "\\p{M}", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\p{M}"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a\u0301"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "é"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a\u0301"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "é"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_unicode_property_number) {
@@ -772,9 +1011,12 @@ TEST(ecma262_unicode_property_number) {
       "^\\p{N}+$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^\\p{N}+$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "123"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "৪২"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "abc"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "123"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "৪২"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_unicode_property_punctuation) {
@@ -782,8 +1024,10 @@ TEST(ecma262_unicode_property_punctuation) {
       "^\\p{P}+$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^\\p{P}+$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "!.,;"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "abc"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "!.,;"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_unicode_property_symbol) {
@@ -791,9 +1035,12 @@ TEST(ecma262_unicode_property_symbol) {
       "\\p{S}", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\p{S}"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "+"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "€"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "$"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "+"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "€"),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 TEST(ecma262_unicode_property_separator) {
@@ -801,8 +1048,10 @@ TEST(ecma262_unicode_property_separator) {
       "\\p{Z}", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\p{Z}"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), " "));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\u00A0"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), " "),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\u00A0"),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 TEST(ecma262_unicode_property_other) {
@@ -810,8 +1059,10 @@ TEST(ecma262_unicode_property_other) {
       "\\p{C}", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\p{C}"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), std::string(1, '\0')));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\u0001"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), std::string(1, '\0')),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\u0001"),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 TEST(ecma262_unicode_property_negated_letter) {
@@ -819,9 +1070,12 @@ TEST(ecma262_unicode_property_negated_letter) {
       "^\\P{L}+$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^\\P{L}+$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "123"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "!@#"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "abc"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "123"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "!@#"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_unicode_property_negated_number) {
@@ -829,9 +1083,12 @@ TEST(ecma262_unicode_property_negated_number) {
       "^\\P{N}+$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^\\P{N}+$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "abc"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "123"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "৪২"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "123"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "৪২"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_quantifier_star_any_string) {
@@ -839,8 +1096,10 @@ TEST(ecma262_quantifier_star_any_string) {
       ".*", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma(".*"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "foobar"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), ""));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "foobar"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), ""),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 TEST(ecma262_quantifier_plus_non_empty) {
@@ -848,8 +1107,10 @@ TEST(ecma262_quantifier_plus_non_empty) {
       ".+", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma(".+"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "foobar"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), ""));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "foobar"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), ""),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_dot_matches_newline) {
@@ -857,7 +1118,8 @@ TEST(ecma262_dot_matches_newline) {
       ".", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("."));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\n"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\n"),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 TEST(ecma262_dot_matches_carriage_return) {
@@ -865,7 +1127,8 @@ TEST(ecma262_dot_matches_carriage_return) {
       ".", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("."));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\r"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\r"),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 TEST(ecma262_unicode_range_4byte_deseret) {
@@ -873,9 +1136,12 @@ TEST(ecma262_unicode_range_4byte_deseret) {
       "[\\u{10400}-\\u{1044F}]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[\\u{10400}-\\u{1044F}]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\U00010400"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\U0001044F"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "A"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\U00010400"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\U0001044F"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "A"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_anchor_start_prefix_match) {
@@ -883,8 +1149,10 @@ TEST(ecma262_anchor_start_prefix_match) {
       "^foo", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^foo"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "foobar"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "bar"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "foobar"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "bar"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_anchor_both_full_match) {
@@ -892,7 +1160,8 @@ TEST(ecma262_anchor_both_full_match) {
       "^.*$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^.*$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "foobar"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "foobar"),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 TEST(ecma262_anchor_both_with_group) {
@@ -900,7 +1169,8 @@ TEST(ecma262_anchor_both_with_group) {
       "^(.*)$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^(.*)$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "foobar"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "foobar"),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 TEST(ecma262_anchor_start_slash_path) {
@@ -908,9 +1178,12 @@ TEST(ecma262_anchor_start_slash_path) {
       "^/.*", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^/.*"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "/foo/bar"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "/"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "foo/bar"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "/foo/bar"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "/"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "foo/bar"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_anchor_both_length_range) {
@@ -918,10 +1191,14 @@ TEST(ecma262_anchor_both_length_range) {
       "^.{1,256}$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^.{1,256}$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "foo"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "f"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), std::string(256, 'x')));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), std::string(257, 'x')));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "foo"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "f"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), std::string(256, 'x')),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), std::string(257, 'x')),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_anchor_start_at_sign) {
@@ -929,8 +1206,10 @@ TEST(ecma262_anchor_start_at_sign) {
       "^@", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^@"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "@foo"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "foo"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "@foo"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "foo"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_anchor_end_letter_o) {
@@ -938,8 +1217,10 @@ TEST(ecma262_anchor_end_letter_o) {
       "o$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("o$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "foo"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "bar"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "foo"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "bar"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_anchor_both_identifier_pattern) {
@@ -947,7 +1228,8 @@ TEST(ecma262_anchor_both_identifier_pattern) {
       "^[a-z][a-z0-9-_]{1,63}$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^[a-z][a-z0-9-_]{1,63}$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "abcd"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abcd"),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 TEST(ecma262_anchor_both_package_name) {
@@ -957,7 +1239,8 @@ TEST(ecma262_anchor_both_package_name) {
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma(
       "^(?:@[0-9a-z-_.]+\\/)?[a-z][0-9a-z-_.]*$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "@namespace/mypackage"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "@namespace/mypackage"),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 TEST(ecma262_anchor_both_multiline_string) {
@@ -965,7 +1248,8 @@ TEST(ecma262_anchor_both_multiline_string) {
       "^.+$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^.+$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "foo\nbar\r"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "foo\nbar\r"),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 TEST(ecma262_unicode_escape_4digit_arabic_digit_range) {
@@ -973,9 +1257,12 @@ TEST(ecma262_unicode_escape_4digit_arabic_digit_range) {
       "[\\u0660-\\u0669]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[\\u0660-\\u0669]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\u0660"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\u0669"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "0"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\u0660"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\u0669"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_unicode_property_letter_identifier) {
@@ -985,12 +1272,18 @@ TEST(ecma262_unicode_property_letter_identifier) {
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma(
       "^\\p{Letter}[\\p{Letter}\\p{Number}]*$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "hello"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "hello123"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "Àlement"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "中文"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\U00010400test"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "123hello"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "hello"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "hello123"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "Àlement"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "中文"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\U00010400test"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "123hello"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_unicode_property_negative_lookahead_identifier) {
@@ -1000,10 +1293,14 @@ TEST(ecma262_unicode_property_negative_lookahead_identifier) {
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma(
       "^(?!\\p{Number})\\p{Letter}[\\p{Letter}\\p{Number}\\-_.]*$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "element123"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "element٠"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "٠element"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "0element"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "element123"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "element٠"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "٠element"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0element"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_unicode_dot_single_codepoint) {
@@ -1011,10 +1308,14 @@ TEST(ecma262_unicode_dot_single_codepoint) {
       "^.$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^.$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "A"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "À"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "中"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\U00010400"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "A"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "À"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "中"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\U00010400"),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 TEST(ecma262_unicode_quantifier_three_codepoints) {
@@ -1022,11 +1323,15 @@ TEST(ecma262_unicode_quantifier_three_codepoints) {
       "^.{3}$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^.{3}$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "ABC"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "ÀÁÂ"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "中文字"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(),
-                                        "\U00010400\U00010401\U00010402"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ABC"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ÀÁÂ"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "中文字"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(),
+                                      "\U00010400\U00010401\U00010402"),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 TEST(ecma262_digit_class_ascii_only) {
@@ -1034,8 +1339,10 @@ TEST(ecma262_digit_class_ascii_only) {
       "^\\d$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^\\d$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "0"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "\u07C0"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\u07C0"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_word_class_ascii_only) {
@@ -1043,8 +1350,10 @@ TEST(ecma262_word_class_ascii_only) {
       "^\\w$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^\\w$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "é"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "é"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_nonbmp_emoji_quantifier_codepoint) {
@@ -1052,11 +1361,16 @@ TEST(ecma262_nonbmp_emoji_quantifier_codepoint) {
       "^\U0001F432*$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^\U0001F432*$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), ""));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\U0001F432"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\U0001F432\U0001F432"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "\U0001F409"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "D"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), ""),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\U0001F432"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\U0001F432\U0001F432"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\U0001F409"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "D"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_nonbmp_literal_exact_match) {
@@ -1064,10 +1378,12 @@ TEST(ecma262_nonbmp_literal_exact_match) {
       "^\U0001F432$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^\U0001F432$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\U0001F432"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "\U0001F409"));
-  EXPECT_FALSE(
-      sourcemeta::core::matches(regex.value(), "\U0001F432\U0001F432"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\U0001F432"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\U0001F409"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\U0001F432\U0001F432"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_xml_ncname_unicode_identifier) {
@@ -1078,16 +1394,26 @@ TEST(ecma262_xml_ncname_unicode_identifier) {
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma(
       "^(?![:\\p{Nd}])[\\p{L}_][\\p{L}\\p{Nd}\\-._·]*$"));
 
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "element"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "_element"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "element123"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "élément"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "element٠"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\U00010400element"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), ":element"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "0element"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "٠element"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "\U000104A0element"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "element"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "_element"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "element123"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "élément"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "element٠"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\U00010400element"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), ":element"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0element"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "٠element"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\U000104A0element"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_escaped_backslash_before_bracket) {
@@ -1095,11 +1421,16 @@ TEST(ecma262_escaped_backslash_before_bracket) {
       "\\\\[abc]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\\\[abc]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\\a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\\b"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\\c"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "\\d"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\\a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\\b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\\c"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\\d"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_triple_backslash_before_bracket) {
@@ -1107,9 +1438,12 @@ TEST(ecma262_triple_backslash_before_bracket) {
       R"(\\\[)", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\\\\\["));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\\["));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "\\a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "["));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\\["),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\\a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "["),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_dollar_in_middle_never_matches) {
@@ -1117,9 +1451,12 @@ TEST(ecma262_dollar_in_middle_never_matches) {
       "foo$bar", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("foo$bar"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "foo$bar"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "foobar"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "foo"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "foo$bar"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "foobar"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "foo"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_dollar_in_character_class) {
@@ -1127,8 +1464,10 @@ TEST(ecma262_dollar_in_character_class) {
       "[$]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[$]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "$"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "$"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_escaped_dollar) {
@@ -1136,8 +1475,10 @@ TEST(ecma262_escaped_dollar) {
       "\\$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "$"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "$"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_multiple_dollars) {
@@ -1145,8 +1486,10 @@ TEST(ecma262_multiple_dollars) {
       "$$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("$$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), ""));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "anything"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), ""),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "anything"),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 TEST(ecma262_negated_digit_in_char_class) {
@@ -1154,10 +1497,14 @@ TEST(ecma262_negated_digit_in_char_class) {
       "[\\D]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[\\D]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "Z"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "!"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "5"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "Z"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "!"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "5"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_negated_word_in_char_class) {
@@ -1165,12 +1512,18 @@ TEST(ecma262_negated_word_in_char_class) {
       "[\\W]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[\\W]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "!"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "@"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), " "));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "5"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "_"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "!"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "@"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), " "),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "5"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "_"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_negated_space_in_char_class) {
@@ -1178,12 +1531,18 @@ TEST(ecma262_negated_space_in_char_class) {
       "[\\S]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[\\S]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "5"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "!"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), " "));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "\t"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "\n"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "5"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "!"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), " "),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\t"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\n"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_mixed_escapes_in_char_class) {
@@ -1191,10 +1550,14 @@ TEST(ecma262_mixed_escapes_in_char_class) {
       "[\\d\\D]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[\\d\\D]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "0"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "!"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), " "));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "!"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), " "),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 TEST(ecma262_escaped_bracket_in_char_class) {
@@ -1202,9 +1565,12 @@ TEST(ecma262_escaped_bracket_in_char_class) {
       "[\\]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[\\]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "]"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "["));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "]"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "["),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_backslash_in_char_class) {
@@ -1212,8 +1578,10 @@ TEST(ecma262_backslash_in_char_class) {
       "[\\\\]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[\\\\]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\\"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\\"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_complex_char_class_with_escaped_chars) {
@@ -1221,13 +1589,20 @@ TEST(ecma262_complex_char_class_with_escaped_chars) {
       R"([a\]b\\c])", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[a\\]b\\\\c]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\\"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "c"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "d"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "["));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "]"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\\"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "c"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "d"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "["),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_incomplete_unicode_property) {
@@ -1256,12 +1631,18 @@ TEST(ecma262_nested_char_class_attempt) {
       "[[abc]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[abc]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "c"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "d"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "["));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "]"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "c"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "d"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "["),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "]"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_dollar_before_alternation) {
@@ -1269,10 +1650,14 @@ TEST(ecma262_dollar_before_alternation) {
       "foo$|bar", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("foo$|bar"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "foo"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "bar"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "barxyz"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "foox"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "foo"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "bar"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "barxyz"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "foox"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_multiple_backslashes_complex) {
@@ -1280,8 +1665,10 @@ TEST(ecma262_multiple_backslashes_complex) {
       R"(\\\\\\\\)", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\\\\\\\\\\\\\\\"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\\\\\\\\"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "\\\\"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\\\\\\\\"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\\\\"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_right_bracket_as_first_char_in_class) {
@@ -1289,10 +1676,14 @@ TEST(ecma262_right_bracket_as_first_char_in_class) {
       "[]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_FALSE(sourcemeta::core::is_regex_ecma("[]]"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "]"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "["));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), ""));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "]"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "["),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), ""),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_right_bracket_negated_class) {
@@ -1300,12 +1691,18 @@ TEST(ecma262_right_bracket_negated_class) {
       "[^]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_FALSE(sourcemeta::core::is_regex_ecma("[^]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "x]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "]]"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "]"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), ""));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a]"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "x]"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "]]"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "]"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), ""),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_dollar_before_opening_paren) {
@@ -1313,8 +1710,10 @@ TEST(ecma262_dollar_before_opening_paren) {
       "$(abc)", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("$(abc)"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "$abc"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "abc"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "$abc"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_caret_not_at_start_of_class) {
@@ -1322,10 +1721,14 @@ TEST(ecma262_caret_not_at_start_of_class) {
       "[a^b]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[a^b]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "^"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "c"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "^"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "c"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_caret_in_middle_of_pattern) {
@@ -1333,9 +1736,12 @@ TEST(ecma262_caret_in_middle_of_pattern) {
       "a^b", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("a^b"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a^b"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "ab"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a^b"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ab"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_backslash_before_digit_escape) {
@@ -1343,9 +1749,12 @@ TEST(ecma262_backslash_before_digit_escape) {
       R"(\\\d)", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\\\\\d"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\\0"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\\9"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "0"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\\0"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\\9"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_dash_at_end_of_class) {
@@ -1353,9 +1762,12 @@ TEST(ecma262_dash_at_end_of_class) {
       "[abc-]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[abc-]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "-"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "d"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "-"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "d"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_dash_at_start_of_class) {
@@ -1363,9 +1775,12 @@ TEST(ecma262_dash_at_start_of_class) {
       "[-abc]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[-abc]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "-"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "d"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "-"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "d"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_double_caret) {
@@ -1373,10 +1788,14 @@ TEST(ecma262_double_caret) {
       "^^abc", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^^abc"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "abc"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "abcdef"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "^abc"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "xabc"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abcdef"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "^abc"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "xabc"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_caret_after_alternation) {
@@ -1384,9 +1803,12 @@ TEST(ecma262_caret_after_alternation) {
       "a|^b", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("a|^b"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "xb"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "xb"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_caret_after_opening_paren) {
@@ -1394,8 +1816,10 @@ TEST(ecma262_caret_after_opening_paren) {
       "(^abc)", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("(^abc)"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "abc"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "xabc"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "xabc"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_dollar_then_caret) {
@@ -1403,8 +1827,10 @@ TEST(ecma262_dollar_then_caret) {
       "a$^b", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("a$^b"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a$^b"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "ab"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a$^b"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ab"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_backspace_in_char_class) {
@@ -1412,8 +1838,10 @@ TEST(ecma262_backspace_in_char_class) {
       "[\\b]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[\\b]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\b"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "b"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_whitespace_and_non_whitespace_class) {
@@ -1421,10 +1849,14 @@ TEST(ecma262_whitespace_and_non_whitespace_class) {
       "[\\s\\S]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[\\s\\S]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), " "));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "5"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\n"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), " "),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "5"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\n"),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 TEST(ecma262_word_boundary_outside_class) {
@@ -1432,10 +1864,14 @@ TEST(ecma262_word_boundary_outside_class) {
       "\\bword\\b", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\bword\\b"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "word"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), " word "));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "sword"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "words"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "word"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), " word "),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "sword"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "words"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_unmatched_closing_paren) {
@@ -1464,10 +1900,14 @@ TEST(ecma262_escaped_closing_bracket_in_class) {
       "[a\\]b]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[a\\]b]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "c"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "]"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "c"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_unicode_hex_too_large) {
@@ -1482,8 +1922,10 @@ TEST(ecma262_multiple_backslashes_before_d) {
       R"(\\\\d)", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\\\\\\\d"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\\\\d"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "\\\\5"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\\\\d"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\\\\5"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_backslash_before_closing_bracket) {
@@ -1498,9 +1940,12 @@ TEST(ecma262_empty_alternation_branch) {
       "a||b", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("a||b"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), ""));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), ""),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 TEST(ecma262_pipe_at_start) {
@@ -1508,8 +1953,10 @@ TEST(ecma262_pipe_at_start) {
       "|abc", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("|abc"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "abc"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), ""));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), ""),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 TEST(ecma262_pipe_at_end) {
@@ -1517,8 +1964,10 @@ TEST(ecma262_pipe_at_end) {
       "abc|", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("abc|"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "abc"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), ""));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), ""),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 TEST(ecma262_dot_matches_any_except_newline) {
@@ -1526,9 +1975,12 @@ TEST(ecma262_dot_matches_any_except_newline) {
       "a.b", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("a.b"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "axb"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a5b"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a b"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "axb"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a5b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a b"),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 TEST(ecma262_escaped_dot_in_char_class) {
@@ -1536,8 +1988,10 @@ TEST(ecma262_escaped_dot_in_char_class) {
       "[.]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[.]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "."));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "."),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_non_greedy_star) {
@@ -1545,9 +1999,12 @@ TEST(ecma262_non_greedy_star) {
       "a*?", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("a*?"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), ""));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "aaa"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), ""),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "aaa"),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 TEST(ecma262_non_greedy_plus) {
@@ -1555,9 +2012,12 @@ TEST(ecma262_non_greedy_plus) {
       "a+?", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("a+?"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), ""));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "aaa"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), ""),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "aaa"),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 TEST(ecma262_lowercase_range) {
@@ -1565,11 +2025,16 @@ TEST(ecma262_lowercase_range) {
       "[a-z]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[a-z]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "m"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "z"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "A"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "5"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "m"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "z"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "A"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "5"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_hex_escape) {
@@ -1577,8 +2042,10 @@ TEST(ecma262_hex_escape) {
       "\\x41", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\x41"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "A"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "B"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "A"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "B"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_dollar_before_bracket) {
@@ -1586,9 +2053,12 @@ TEST(ecma262_dollar_before_bracket) {
       "$[abc]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("$[abc]"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "$a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "$b"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "$a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "$b"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_quantifier_on_group) {
@@ -1596,9 +2066,12 @@ TEST(ecma262_quantifier_on_group) {
       "(ab)+", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("(ab)+"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "ab"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "abab"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ab"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abab"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_nested_groups) {
@@ -1606,8 +2079,10 @@ TEST(ecma262_nested_groups) {
       "((abc))", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("((abc))"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "abc"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "ab"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ab"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_escaped_pipe) {
@@ -1615,9 +2090,12 @@ TEST(ecma262_escaped_pipe) {
       "a\\|b", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("a\\|b"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a|b"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "b"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a|b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_escaped_paren) {
@@ -1625,8 +2103,10 @@ TEST(ecma262_escaped_paren) {
       "\\(abc\\)", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\(abc\\)"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "(abc)"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "abc"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "(abc)"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_dollar_at_start) {
@@ -1634,8 +2114,10 @@ TEST(ecma262_dollar_at_start) {
       "$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), ""));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "anything"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), ""),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "anything"),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 TEST(ecma262_caret_at_end) {
@@ -1643,8 +2125,10 @@ TEST(ecma262_caret_at_end) {
       "abc^", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("abc^"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "abc^"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "abc"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc^"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_escaped_quantifiers) {
@@ -1652,8 +2136,10 @@ TEST(ecma262_escaped_quantifiers) {
       R"(\*\+\?)", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\*\\+\\?"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "*+?"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "abc"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "*+?"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_escaped_curly_brace) {
@@ -1661,8 +2147,10 @@ TEST(ecma262_escaped_curly_brace) {
       "\\{3\\}", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\{3\\}"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "{3}"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "333"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "{3}"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "333"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_question_quantifier) {
@@ -1670,9 +2158,12 @@ TEST(ecma262_question_quantifier) {
       "ab?c", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("ab?c"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "ac"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "abc"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "abbc"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ac"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abbc"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_zero_quantifier) {
@@ -1680,9 +2171,12 @@ TEST(ecma262_zero_quantifier) {
       "a{0}b", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("a{0}b"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "ab"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "xyzb"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ab"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "xyzb"),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 TEST(ecma262_spaces_are_literal) {
@@ -1690,8 +2184,10 @@ TEST(ecma262_spaces_are_literal) {
       "a b c", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("a b c"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a b c"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "abc"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a b c"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_tab_is_literal) {
@@ -1699,8 +2195,10 @@ TEST(ecma262_tab_is_literal) {
       "a\tb", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("a\tb"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a\tb"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "ab"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a\tb"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ab"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_backslash_before_closing_paren) {
@@ -1715,8 +2213,10 @@ TEST(ecma262_caret_dollar_together) {
       "^$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), ""));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), ""),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_multiple_carets_at_start) {
@@ -1724,10 +2224,14 @@ TEST(ecma262_multiple_carets_at_start) {
       "^^^abc", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^^^abc"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "abc"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "abcdef"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "^^abc"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "xabc"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abcdef"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "^^abc"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "xabc"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_multiple_dollars_at_end) {
@@ -1735,8 +2239,10 @@ TEST(ecma262_multiple_dollars_at_end) {
       "abc$$$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("abc$$$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "abc"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "abc$"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc$"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_set_subtraction) {
@@ -1744,9 +2250,12 @@ TEST(ecma262_v_flag_set_subtraction) {
       "[[a-z]--a]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[a-z]--a]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "z"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "z"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_set_intersection) {
@@ -1754,9 +2263,12 @@ TEST(ecma262_v_flag_set_intersection) {
       "[[\\d]&&[0-5]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\d]&&[0-5]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "0"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "5"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "9"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "5"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "9"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_subtract_vowels) {
@@ -1764,14 +2276,22 @@ TEST(ecma262_v_flag_subtract_vowels) {
       "[[a-z]--[aeiou]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[a-z]--[aeiou]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "c"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "z"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "e"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "i"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "o"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "u"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "c"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "z"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "e"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "i"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "o"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "u"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_subtract_range) {
@@ -1779,14 +2299,22 @@ TEST(ecma262_v_flag_subtract_range) {
       "[[0-9]--[3-7]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[0-9]--[3-7]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "0"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "1"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "2"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "8"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "9"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "3"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "5"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "7"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "1"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "2"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "8"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "9"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "3"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "5"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "7"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_subtract_from_digit) {
@@ -1794,10 +2322,14 @@ TEST(ecma262_v_flag_subtract_from_digit) {
       "[[\\d]--[0]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\d]--[0]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "1"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "9"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "0"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "1"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "9"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_subtract_from_word) {
@@ -1805,12 +2337,18 @@ TEST(ecma262_v_flag_subtract_from_word) {
       "[[\\w]--[0-9]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\w]--[0-9]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "Z"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "_"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "0"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "9"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "!"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "Z"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "_"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "9"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "!"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_intersect_word_lowercase) {
@@ -1818,11 +2356,16 @@ TEST(ecma262_v_flag_intersect_word_lowercase) {
       "[[\\w]&&[a-z]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\w]&&[a-z]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "z"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "A"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "0"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "_"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "z"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "A"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "_"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_intersect_even_digits) {
@@ -1830,11 +2373,16 @@ TEST(ecma262_v_flag_intersect_even_digits) {
       "[[\\d]&&[02468]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\d]&&[02468]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "0"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "2"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "8"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "1"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "9"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "2"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "8"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "1"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "9"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_subtract_uppercase) {
@@ -1842,10 +2390,14 @@ TEST(ecma262_v_flag_subtract_uppercase) {
       "[[A-Za-z]--[A-Z]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[A-Za-z]--[A-Z]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "z"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "A"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "Z"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "z"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "A"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "Z"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_subtract_same_char) {
@@ -1853,8 +2405,10 @@ TEST(ecma262_v_flag_subtract_same_char) {
       "[[a]--[a]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[a]--[a]]"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "b"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_intersect_same_range) {
@@ -1862,10 +2416,14 @@ TEST(ecma262_v_flag_intersect_same_range) {
       "[[a-z]&&[a-z]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[a-z]&&[a-z]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "m"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "z"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "A"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "m"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "z"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "A"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_intersect_disjoint) {
@@ -1873,9 +2431,12 @@ TEST(ecma262_v_flag_intersect_disjoint) {
       "[[a-c]&&[x-z]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[a-c]&&[x-z]]"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "x"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "m"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "x"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "m"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_subtract_hex_letters) {
@@ -1883,10 +2444,14 @@ TEST(ecma262_v_flag_subtract_hex_letters) {
       "[[0-9a-f]--[a-f]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[0-9a-f]--[a-f]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "0"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "9"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "f"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "9"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "f"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_intersect_partial_overlap) {
@@ -1894,13 +2459,20 @@ TEST(ecma262_v_flag_intersect_partial_overlap) {
       "[[a-m]&&[h-z]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[a-m]&&[h-z]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "h"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "j"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "m"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "g"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "n"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "z"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "h"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "j"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "m"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "g"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "n"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "z"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_subtract_start_of_range) {
@@ -1908,9 +2480,12 @@ TEST(ecma262_v_flag_subtract_start_of_range) {
       "[[a-e]--[a]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[a-e]--[a]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "e"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "e"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_subtract_end_of_range) {
@@ -1918,9 +2493,12 @@ TEST(ecma262_v_flag_subtract_end_of_range) {
       "[[a-e]--[e]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[a-e]--[e]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "d"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "e"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "d"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "e"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_subtract_middle_of_range) {
@@ -1928,11 +2506,16 @@ TEST(ecma262_v_flag_subtract_middle_of_range) {
       "[[a-e]--[c]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[a-e]--[c]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "d"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "e"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "c"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "d"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "e"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "c"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_intersect_single_char) {
@@ -1940,9 +2523,12 @@ TEST(ecma262_v_flag_intersect_single_char) {
       "[[a-z]&&[m]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[a-z]&&[m]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "m"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "z"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "m"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "z"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_subtraction_in_pattern) {
@@ -1950,10 +2536,14 @@ TEST(ecma262_v_flag_subtraction_in_pattern) {
       "^[[a-z]--[aeiou]]+$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^[[a-z]--[aeiou]]+$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "bcdfg"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "xyz"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "hello"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "aaa"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "bcdfg"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "xyz"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "hello"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "aaa"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_intersection_in_pattern) {
@@ -1961,10 +2551,14 @@ TEST(ecma262_v_flag_intersection_in_pattern) {
       "^[\\d&&[0-5]]+$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^[\\d&&[0-5]]+$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "012345"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "5"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "6789"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "123456"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "012345"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "5"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "6789"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "123456"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_subtract_digit_from_word) {
@@ -1972,11 +2566,16 @@ TEST(ecma262_v_flag_subtract_digit_from_word) {
       "[[\\w]--[\\d]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\w]--[\\d]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "Z"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "_"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "0"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "5"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "Z"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "_"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "5"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_intersect_digit_word) {
@@ -1984,10 +2583,14 @@ TEST(ecma262_v_flag_intersect_digit_word) {
       "[[\\d]&&[\\w]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\d]&&[\\w]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "0"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "9"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "_"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "9"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "_"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_subtract_specific_punct) {
@@ -1995,13 +2598,20 @@ TEST(ecma262_v_flag_subtract_specific_punct) {
       "[[\\!-\\/]--[#$%]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\!-\\/]--[#$%]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "!"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\""));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "&"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "/"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "#"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "$"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "%"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "!"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\""),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "&"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "/"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "#"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "$"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "%"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_subtract_empty) {
@@ -2009,10 +2619,14 @@ TEST(ecma262_v_flag_subtract_empty) {
       "[[a-c]--[x-z]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[a-c]--[x-z]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "c"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "x"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "c"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "x"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_intersect_printable_alpha) {
@@ -2020,12 +2634,18 @@ TEST(ecma262_v_flag_intersect_printable_alpha) {
       "[[ -~]&&[A-Z]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[ -~]&&[A-Z]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "A"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "M"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "Z"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "0"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), " "));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "A"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "M"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "Z"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), " "),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_subtract_multiple_ranges) {
@@ -2033,15 +2653,24 @@ TEST(ecma262_v_flag_subtract_multiple_ranges) {
       "[[a-z]--[a-cx-z]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[a-z]--[a-cx-z]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "d"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "m"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "w"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "c"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "x"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "y"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "z"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "d"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "m"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "w"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "c"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "x"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "y"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "z"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_subtract_space) {
@@ -2049,9 +2678,12 @@ TEST(ecma262_v_flag_subtract_space) {
       "[[ -\\/]--[ ]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[ -\\/]--[ ]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "!"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "/"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), " "));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "!"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "/"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), " "),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_intersect_to_single) {
@@ -2059,11 +2691,16 @@ TEST(ecma262_v_flag_intersect_to_single) {
       "[[a-c]&&[c-e]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[a-c]&&[c-e]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "c"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "d"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "e"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "c"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "d"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "e"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_subtraction_with_quantifier) {
@@ -2071,11 +2708,16 @@ TEST(ecma262_v_flag_subtraction_with_quantifier) {
       "^[[0-9]--[0]]{3}$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^[[0-9]--[0]]{3}$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "123"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "999"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "012"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "100"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "12"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "123"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "999"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "012"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "100"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "12"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_subtract_caret) {
@@ -2083,9 +2725,12 @@ TEST(ecma262_v_flag_subtract_caret) {
       "[[!-@]--[\\^]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[!-@]--[\\^]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "!"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "@"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "^"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "!"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "@"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "^"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_intersect_alphanum_upper) {
@@ -2093,11 +2738,16 @@ TEST(ecma262_v_flag_intersect_alphanum_upper) {
       "[[0-9A-Za-z]&&[A-Z0-9]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[0-9A-Za-z]&&[A-Z0-9]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "A"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "Z"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "5"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "z"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "A"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "Z"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "5"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "z"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_subtract_entire_range) {
@@ -2105,10 +2755,14 @@ TEST(ecma262_v_flag_subtract_entire_range) {
       "[[a-c]--[a-z]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[a-c]--[a-z]]"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "c"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "d"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "c"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "d"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_multiple_set_ops_pattern) {
@@ -2118,11 +2772,16 @@ TEST(ecma262_v_flag_multiple_set_ops_pattern) {
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(
       sourcemeta::core::is_regex_ecma("^[[a-z]--[aeiou]][[0-9]--[0]]$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "b1"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "z9"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a1"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "b0"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "e5"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b1"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "z9"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a1"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b0"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "e5"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_intersect_digit_ranges) {
@@ -2130,13 +2789,20 @@ TEST(ecma262_v_flag_intersect_digit_ranges) {
       "[[0-5]&&[3-9]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[0-5]&&[3-9]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "3"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "4"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "5"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "0"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "2"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "6"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "9"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "3"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "4"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "5"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "2"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "6"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "9"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_subtract_preserving_hyphen) {
@@ -2144,11 +2810,16 @@ TEST(ecma262_v_flag_subtract_preserving_hyphen) {
       "[[0-9\\-]--[5-9]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[0-9\\-]--[5-9]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "0"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "4"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "-"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "5"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "9"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "4"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "-"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "5"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "9"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_intersect_word_underscore) {
@@ -2156,9 +2827,12 @@ TEST(ecma262_v_flag_intersect_word_underscore) {
       "[[\\w]&&[_]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\w]&&[_]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "_"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "0"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "_"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_subtract_from_union) {
@@ -2166,11 +2840,16 @@ TEST(ecma262_v_flag_subtract_from_union) {
       "[[a-zA-Z0-9]--[A-Z]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[a-zA-Z0-9]--[A-Z]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "z"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "5"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "A"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "Z"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "z"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "5"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "A"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "Z"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_large_subtraction) {
@@ -2179,13 +2858,20 @@ TEST(ecma262_v_flag_large_subtraction) {
                                  sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\x20-\\x7e]--[a-zA-Z0-9]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), " "));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "!"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "@"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "~"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "Z"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "5"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), " "),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "!"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "@"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "~"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "Z"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "5"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_hex_range_subtract_literal) {
@@ -2193,10 +2879,14 @@ TEST(ecma262_v_flag_hex_range_subtract_literal) {
       "[[\\x61-\\x7a]--[aeiou]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\x61-\\x7a]--[aeiou]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "z"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "e"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "z"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "e"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_subtract_single_from_single) {
@@ -2204,8 +2894,10 @@ TEST(ecma262_v_flag_subtract_single_from_single) {
       "[[a]--[b]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[a]--[b]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "b"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_intersect_single_chars_same) {
@@ -2213,8 +2905,10 @@ TEST(ecma262_v_flag_intersect_single_chars_same) {
       "[[a]&&[a]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[a]&&[a]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "b"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_intersect_single_chars_different) {
@@ -2222,8 +2916,10 @@ TEST(ecma262_v_flag_intersect_single_chars_different) {
       "[[a]&&[b]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[a]&&[b]]"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "b"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_hex_intersect_hex) {
@@ -2233,13 +2929,20 @@ TEST(ecma262_v_flag_hex_intersect_hex) {
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(
       sourcemeta::core::is_regex_ecma("[[\\x30-\\x39]&&[\\x33-\\x37]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "3"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "5"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "7"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "0"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "2"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "8"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "9"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "3"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "5"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "7"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "2"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "8"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "9"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_subtract_all_digits_from_word) {
@@ -2247,10 +2950,14 @@ TEST(ecma262_v_flag_subtract_all_digits_from_word) {
       "[[[\\w]--[\\d]]--[_]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[[\\w]--[\\d]]--[_]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "Z"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "0"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "_"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "Z"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "_"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_intersect_with_escaped_backslash) {
@@ -2258,9 +2965,12 @@ TEST(ecma262_v_flag_intersect_with_escaped_backslash) {
       R"([[\\a-z]&&[\\]])", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\\\a-z]&&[\\\\]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\\"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "z"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\\"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "z"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_subtract_control_chars) {
@@ -2270,10 +2980,14 @@ TEST(ecma262_v_flag_subtract_control_chars) {
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(
       sourcemeta::core::is_regex_ecma("[[\\x00-\\x1f]--[\\x00-\\x08]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\t"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\n"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "\x00"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "\x08"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\t"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\n"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\x00"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\x08"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_intersect_with_tab_newline) {
@@ -2281,10 +2995,14 @@ TEST(ecma262_v_flag_intersect_with_tab_newline) {
       R"([[\t\n\r ]&&[\t\n]])", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\t\\n\\r ]&&[\\t\\n]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\t"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\n"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "\r"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), " "));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\t"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\n"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\r"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), " "),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_subtract_leaves_single) {
@@ -2292,9 +3010,12 @@ TEST(ecma262_v_flag_subtract_leaves_single) {
       "[[a-c]--[ab]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[a-c]--[ab]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "c"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "b"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "c"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_intersect_overlapping_three_char) {
@@ -2302,10 +3023,14 @@ TEST(ecma262_v_flag_intersect_overlapping_three_char) {
       "[[abc]&&[bcd]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[abc]&&[bcd]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "c"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "d"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "c"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "d"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_mixed_hex_and_literal_in_subtract) {
@@ -2313,11 +3038,16 @@ TEST(ecma262_v_flag_mixed_hex_and_literal_in_subtract) {
       "[[\\x41-\\x5a]--[AEIOU]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\x41-\\x5a]--[AEIOU]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "B"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "Z"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "A"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "E"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "B"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "Z"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "A"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "E"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_subtract_boundary_chars) {
@@ -2325,11 +3055,16 @@ TEST(ecma262_v_flag_subtract_boundary_chars) {
       "[[!-~]--[!~]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[!-~]--[!~]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\""));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "}"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "!"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "~"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\""),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "}"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "!"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "~"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_intersect_complement_like) {
@@ -2339,11 +3074,16 @@ TEST(ecma262_v_flag_intersect_complement_like) {
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma(
       "[[\\x00-\\x60\\x7b-\\x7f]&&[\\x00-\\x7f]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "A"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "0"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "!"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "z"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "A"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "!"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "z"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_subtract_from_shorthand_with_hex) {
@@ -2351,10 +3091,14 @@ TEST(ecma262_v_flag_subtract_from_shorthand_with_hex) {
       R"([[\d]--[\x30-\x34]])", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\d]--[\\x30-\\x34]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "5"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "9"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "0"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "4"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "5"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "9"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "4"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_complex_alphanumeric_filter) {
@@ -2362,14 +3106,22 @@ TEST(ecma262_v_flag_complex_alphanumeric_filter) {
       "[[0-9A-Fa-f]--[g-zG-Z]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[0-9A-Fa-f]--[g-zG-Z]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "0"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "9"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "f"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "A"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "F"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "g"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "G"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "9"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "f"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "A"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "F"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "g"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "G"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_intersect_ranges_at_boundary) {
@@ -2377,11 +3129,16 @@ TEST(ecma262_v_flag_intersect_ranges_at_boundary) {
       "[[a-f]&&[f-k]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[a-f]&&[f-k]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "f"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "e"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "g"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "k"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "f"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "e"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "g"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "k"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_subtract_all_but_one_from_range) {
@@ -2389,11 +3146,16 @@ TEST(ecma262_v_flag_subtract_all_but_one_from_range) {
       "[[a-e]--[abde]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[a-e]--[abde]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "c"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "d"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "e"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "c"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "d"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "e"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_multiple_hex_escapes_in_subtraction) {
@@ -2403,12 +3165,18 @@ TEST(ecma262_v_flag_multiple_hex_escapes_in_subtraction) {
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma(
       "[[\\x20-\\x7e]--[\\x30-\\x39]--[\\x41-\\x5a]--[\\x61-\\x7a]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), " "));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "!"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "@"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "0"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "A"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), " "),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "!"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "@"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "A"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_mixed_subtract_then_intersect) {
@@ -2416,11 +3184,16 @@ TEST(ecma262_v_flag_mixed_subtract_then_intersect) {
       "[[[a-z]--[aeiou]]&&[a-m]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[[a-z]--[aeiou]]&&[a-m]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "m"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "n"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "z"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "m"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "n"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "z"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_mixed_intersect_then_subtract) {
@@ -2428,11 +3201,16 @@ TEST(ecma262_v_flag_mixed_intersect_then_subtract) {
       "[[[a-z]&&[a-m]]--[aeiou]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[[a-z]&&[a-m]]--[aeiou]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "m"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "e"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "n"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "m"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "e"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "n"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_nested_class_in_operand) {
@@ -2440,10 +3218,14 @@ TEST(ecma262_v_flag_nested_class_in_operand) {
       "[[[a-z][0-9]]--[aeiou]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[[a-z][0-9]]--[aeiou]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "5"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "e"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "5"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "e"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_deeply_nested_brackets) {
@@ -2451,10 +3233,14 @@ TEST(ecma262_v_flag_deeply_nested_brackets) {
       "[[[[a-z]]]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[[[a-z]]]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "z"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "A"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "0"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "z"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "A"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_subtract_nested_from_nested) {
@@ -2462,10 +3248,14 @@ TEST(ecma262_v_flag_subtract_nested_from_nested) {
       "[[[a-z]]--[[x-z]]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[[a-z]]--[[x-z]]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "w"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "x"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "z"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "w"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "x"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "z"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_shorthand_nested_subtract) {
@@ -2473,9 +3263,12 @@ TEST(ecma262_v_flag_shorthand_nested_subtract) {
       "[[[\\d]]--[0]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[[\\d]]--[0]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "1"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "9"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "0"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "1"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "9"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_triple_chained_intersection) {
@@ -2483,12 +3276,18 @@ TEST(ecma262_v_flag_triple_chained_intersection) {
       "[[a-z]&&[a-m]&&[f-z]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[a-z]&&[a-m]&&[f-z]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "f"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "m"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "e"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "n"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "z"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "f"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "m"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "e"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "n"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "z"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_subtract_empty_result_in_chain) {
@@ -2496,8 +3295,10 @@ TEST(ecma262_v_flag_subtract_empty_result_in_chain) {
       "[[a]--[a]--[b]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[a]--[a]--[b]]"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "b"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_intersect_empty_result_in_chain) {
@@ -2505,8 +3306,10 @@ TEST(ecma262_v_flag_intersect_empty_result_in_chain) {
       "[[a-c]&&[x-z]&&[a-z]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[a-c]&&[x-z]&&[a-z]]"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "x"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "x"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_operator_inside_nested_not_toplevel) {
@@ -2514,9 +3317,12 @@ TEST(ecma262_v_flag_operator_inside_nested_not_toplevel) {
       "[[a\\-\\-b]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[a\\-\\-b]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "-"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "b"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "-"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 TEST(ecma262_v_flag_alternation_after_set_op) {
@@ -2525,10 +3331,14 @@ TEST(ecma262_v_flag_alternation_after_set_op) {
                                  sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^([[a-z]--[aeiou]]|[0-9])$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "5"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "ab"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "5"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ab"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_set_op_with_dot_star) {
@@ -2536,10 +3346,14 @@ TEST(ecma262_v_flag_set_op_with_dot_star) {
       "^.*[[a-z]--[aeiou]]$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^.*[[a-z]--[aeiou]]$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "xxxb"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "123z"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "xxxa"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "123e"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "xxxb"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "123z"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "xxxa"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "123e"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_shorthand_only_intersection) {
@@ -2547,10 +3361,14 @@ TEST(ecma262_v_flag_shorthand_only_intersection) {
       "[[\\d]&&[\\w]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\d]&&[\\w]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "0"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "9"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "_"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "9"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "_"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_double_nested_with_subtract) {
@@ -2558,10 +3376,14 @@ TEST(ecma262_v_flag_double_nested_with_subtract) {
       "[[[a-z]]--[[aeiou]]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[[a-z]]--[[aeiou]]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "z"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "e"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "z"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "e"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_union_in_nested) {
@@ -2569,12 +3391,18 @@ TEST(ecma262_v_flag_union_in_nested) {
       "[[[a-c][x-z]]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[[a-c][x-z]]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "c"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "x"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "z"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "d"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "w"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "c"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "x"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "z"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "d"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "w"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_subtract_from_union_nested) {
@@ -2582,12 +3410,18 @@ TEST(ecma262_v_flag_subtract_from_union_nested) {
       "[[[a-z][0-9]]--[aeiou0]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[[a-z][0-9]]--[aeiou0]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "1"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "9"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "e"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "0"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "1"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "9"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "e"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_four_way_intersection) {
@@ -2596,11 +3430,16 @@ TEST(ecma262_v_flag_four_way_intersection) {
                                  sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[a-z]&&[a-m]&&[f-z]&&[g-l]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "g"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "l"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "f"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "m"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "g"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "l"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "f"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "m"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_alternating_ops) {
@@ -2610,11 +3449,16 @@ TEST(ecma262_v_flag_alternating_ops) {
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(
       sourcemeta::core::is_regex_ecma("[[[[a-z]--[aeiou]]&&[a-m]]--[klm]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "j"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "k"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "n"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "j"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "k"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "n"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_repeated_char_class) {
@@ -2622,11 +3466,16 @@ TEST(ecma262_v_flag_repeated_char_class) {
       "^[[a-c]][[d-f]]$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^[[a-c]][[d-f]]$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "ad"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "cf"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "aa"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "dd"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ad"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "cf"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "aa"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "dd"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_whitespace_subtract_space) {
@@ -2634,10 +3483,14 @@ TEST(ecma262_v_flag_whitespace_subtract_space) {
       "[[\\s]--[ ]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\s]--[ ]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\t"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\n"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), " "));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\t"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\n"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), " "),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_negated_digit_intersect) {
@@ -2645,10 +3498,14 @@ TEST(ecma262_v_flag_negated_digit_intersect) {
       "[[\\D]&&[a-z]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\D]&&[a-z]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "z"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "0"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "9"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "z"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "9"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_negated_word_intersect) {
@@ -2656,10 +3513,14 @@ TEST(ecma262_v_flag_negated_word_intersect) {
       R"([[\W]&&[\!-\/]])", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\W]&&[\\!-\\/]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "!"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "/"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "0"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "!"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "/"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_negated_space_intersect) {
@@ -2667,10 +3528,14 @@ TEST(ecma262_v_flag_negated_space_intersect) {
       "[[\\S]&&[a-z]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\S]&&[a-z]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "z"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), " "));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "\t"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "z"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), " "),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\t"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_caret_negation_with_subtract) {
@@ -2678,10 +3543,14 @@ TEST(ecma262_v_flag_caret_negation_with_subtract) {
       "[[^a-z]--[0-9]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[^a-z]--[0-9]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "A"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "!"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "0"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "A"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "!"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_single_char_range) {
@@ -2689,8 +3558,10 @@ TEST(ecma262_v_flag_single_char_range) {
       "[[a-a]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[a-a]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "b"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_literal_hyphen_at_end) {
@@ -2698,10 +3569,14 @@ TEST(ecma262_v_flag_literal_hyphen_at_end) {
       "[[a-z\\-]--[aeiou]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[a-z\\-]--[aeiou]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "-"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "e"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "-"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "e"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_literal_hyphen_at_start) {
@@ -2709,9 +3584,12 @@ TEST(ecma262_v_flag_literal_hyphen_at_start) {
       "[[\\-a-z]--[aeiou]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\-a-z]--[aeiou]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "-"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "-"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_subtract_with_caret_in_operand) {
@@ -2719,10 +3597,14 @@ TEST(ecma262_v_flag_subtract_with_caret_in_operand) {
       "[[a-z]--[^aeiou]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[a-z]--[^aeiou]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "e"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "z"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "e"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "z"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_intersect_with_caret_in_operand) {
@@ -2730,10 +3612,14 @@ TEST(ecma262_v_flag_intersect_with_caret_in_operand) {
       "[[a-z]&&[^x-z]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[a-z]&&[^x-z]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "w"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "x"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "z"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "w"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "x"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "z"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_unicode_escape_4digit_subtract) {
@@ -2742,11 +3628,16 @@ TEST(ecma262_v_flag_unicode_escape_4digit_subtract) {
                                  sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\u0041-\\u005A]--[ABC]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "D"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "Z"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "A"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "B"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "C"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "D"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "Z"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "A"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "B"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "C"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_unicode_escape_brace_subtract) {
@@ -2756,11 +3647,16 @@ TEST(ecma262_v_flag_unicode_escape_brace_subtract) {
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(
       sourcemeta::core::is_regex_ecma("[[\\u{0041}-\\u{005A}]--[ABC]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "D"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "Z"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "A"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "B"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "C"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "D"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "Z"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "A"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "B"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "C"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_backspace_in_class) {
@@ -2768,8 +3664,10 @@ TEST(ecma262_v_flag_backspace_in_class) {
       "[[\\b]--[\\x08]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\b]--[\\x08]]"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "\b"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\b"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_control_escape_intersect) {
@@ -2778,10 +3676,14 @@ TEST(ecma262_v_flag_control_escape_intersect) {
                                  sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\cA-\\cZ]&&[\\x01-\\x03]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\x01"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\x03"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "\x04"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "A"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\x01"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\x03"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\x04"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "A"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_empty_first_operand) {
@@ -2810,11 +3712,16 @@ TEST(ecma262_v_flag_subtract_abc_from_az) {
       "[[a-z]--[abc]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[a-z]--[abc]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "d"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "z"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "c"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "d"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "z"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "c"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_rightbracket_first_in_nested) {
@@ -2822,8 +3729,10 @@ TEST(ecma262_v_flag_rightbracket_first_in_nested) {
       "[[\\]-a]--[a]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\]-a]--[a]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "]"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "]"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_subtract_from_single_shorthand) {
@@ -2831,10 +3740,14 @@ TEST(ecma262_v_flag_subtract_from_single_shorthand) {
       "[[\\d]--[5]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\d]--[5]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "0"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "9"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "5"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "9"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "5"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_intersect_two_shorthands) {
@@ -2842,10 +3755,14 @@ TEST(ecma262_v_flag_intersect_two_shorthands) {
       "[[\\d]&&[\\w]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\d]&&[\\w]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "0"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "9"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "_"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "9"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "_"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_subtract_shorthand_from_shorthand) {
@@ -2853,11 +3770,16 @@ TEST(ecma262_v_flag_subtract_shorthand_from_shorthand) {
       "[[\\w]--[\\d]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\w]--[\\d]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "Z"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "_"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "0"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "9"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "Z"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "_"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "9"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_triple_nested_subtract) {
@@ -2865,10 +3787,14 @@ TEST(ecma262_v_flag_triple_nested_subtract) {
       "[[[a-z]]--[[aeiou]]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[[a-z]]--[[aeiou]]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "c"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "e"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "c"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "e"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_subtract_empty_nested) {
@@ -2876,9 +3802,12 @@ TEST(ecma262_v_flag_subtract_empty_nested) {
       "[[a-z]--[]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[a-z]--[]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "z"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "0"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "z"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_word_minus_alphanumeric) {
@@ -2886,9 +3815,12 @@ TEST(ecma262_v_flag_word_minus_alphanumeric) {
       "[[\\w]--[a-zA-Z0-9]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\w]--[a-zA-Z0-9]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "_"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "0"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "_"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_multiple_escape_sequences_subtract) {
@@ -2896,9 +3828,12 @@ TEST(ecma262_v_flag_multiple_escape_sequences_subtract) {
       R"([[[\t\n\r]]--[\t]])", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[[\\t\\n\\r]]--[\\t]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\n"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\r"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "\t"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\n"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\r"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\t"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_mixed_unicode_escape_types) {
@@ -2907,10 +3842,14 @@ TEST(ecma262_v_flag_mixed_unicode_escape_types) {
                                  sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\u0041-\\u{005A}]--[ABC]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "D"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "Z"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "A"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "B"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "D"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "Z"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "A"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "B"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_control_char_range_intersect) {
@@ -2920,10 +3859,14 @@ TEST(ecma262_v_flag_control_char_range_intersect) {
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(
       sourcemeta::core::is_regex_ecma("[[\\x00-\\x1F]&&[\\x00-\\x0F]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), std::string("\x00", 1)));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\x0F"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "\x10"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "\x1F"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), std::string("\x00", 1)),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\x0F"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\x10"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\x1F"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_del_char_subtract) {
@@ -2931,9 +3874,12 @@ TEST(ecma262_v_flag_del_char_subtract) {
       R"([[\x7E-\x7F]--[\x7E]])", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\x7E-\\x7F]--[\\x7E]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\x7F"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "~"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\x7F"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "~"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_form_feed_and_vertical_tab) {
@@ -2941,8 +3887,10 @@ TEST(ecma262_v_flag_form_feed_and_vertical_tab) {
       R"([[\f\v]--[\f]])", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\f\\v]--[\\f]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\v"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "\f"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\v"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\f"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_null_char_in_operation) {
@@ -2950,10 +3898,12 @@ TEST(ecma262_v_flag_null_char_in_operation) {
       R"([[\x00-\x02]--[\x00]])", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\x00-\\x02]--[\\x00]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\x01"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\x02"));
-  EXPECT_FALSE(
-      sourcemeta::core::matches(regex.value(), std::string("\x00", 1)));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\x01"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\x02"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), std::string("\x00", 1)),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_printable_minus_alphanumeric) {
@@ -2962,11 +3912,16 @@ TEST(ecma262_v_flag_printable_minus_alphanumeric) {
                                  sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\x20-\\x7E]--[a-zA-Z0-9]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), " "));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "!"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "@"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "5"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), " "),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "!"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "@"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "5"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_five_way_chained_intersection) {
@@ -2976,10 +3931,14 @@ TEST(ecma262_v_flag_five_way_chained_intersection) {
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(
       sourcemeta::core::is_regex_ecma("[[a-z]&&[a-w]&&[a-t]&&[a-q]&&[a-n]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "n"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "o"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "z"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "n"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "o"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "z"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_lowercase_control_escape) {
@@ -2988,9 +3947,12 @@ TEST(ecma262_v_flag_lowercase_control_escape) {
                                  sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\ca-\\cz]&&[\\x01-\\x03]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\x01"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\x03"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "\x04"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\x01"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\x03"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\x04"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_subtract_all_word_chars) {
@@ -2998,9 +3960,12 @@ TEST(ecma262_v_flag_subtract_all_word_chars) {
       "[[\\w]--[\\w]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\w]--[\\w]]"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "0"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "_"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "_"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_intersect_with_itself) {
@@ -3008,9 +3973,12 @@ TEST(ecma262_v_flag_intersect_with_itself) {
       "[[\\d]&&[\\d]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\d]&&[\\d]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "0"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "9"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "9"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_double_backslash_in_operation) {
@@ -3018,8 +3986,10 @@ TEST(ecma262_v_flag_double_backslash_in_operation) {
       "[[\\\\]--[a]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\\\]--[a]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\\"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\\"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_subtract_from_full_ascii_printable) {
@@ -3033,12 +4003,18 @@ TEST(ecma262_v_flag_subtract_from_full_ascii_printable) {
       "[[[[[[\\x20-\\x7E]--[\\x20-\\x2F]]--[\\x3A-"
       "\\x40]]--[\\x5B-\\x60]]--[\\x7"
       "B-\\x7E]]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "Z"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "5"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), " "));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "!"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "@"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "Z"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "5"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), " "),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "!"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "@"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_all_hex_digits_only) {
@@ -3046,10 +4022,14 @@ TEST(ecma262_v_flag_all_hex_digits_only) {
       "[[\\d]&&[a-fA-F0-9]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\d]&&[a-fA-F0-9]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "0"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "9"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "F"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "9"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "F"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_hex_letter_only) {
@@ -3057,13 +4037,20 @@ TEST(ecma262_v_flag_hex_letter_only) {
       "[[a-fA-F0-9]--[\\d]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[a-fA-F0-9]--[\\d]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "f"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "A"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "F"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "0"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "9"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "g"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "f"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "A"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "F"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "9"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "g"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_escaped_special_regex_chars) {
@@ -3071,11 +4058,16 @@ TEST(ecma262_v_flag_escaped_special_regex_chars) {
       "[[.+*?]--[.]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[.+*?]--[.]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "+"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "*"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "?"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "."));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "+"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "*"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "?"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "."),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_escaped_open_bracket) {
@@ -3083,9 +4075,12 @@ TEST(ecma262_v_flag_escaped_open_bracket) {
       "[[\\[]--[x]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\[]--[x]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "["));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "x"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "]"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "["),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "x"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "]"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_only_special_punctuation) {
@@ -3093,12 +4088,18 @@ TEST(ecma262_v_flag_only_special_punctuation) {
       R"([[\!-\/]&&[\(-+]])", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\!-\\/]&&[\\(-+]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "("));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), ")"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "*"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "+"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "!"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "/"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "("),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), ")"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "*"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "+"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "!"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "/"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_range_with_same_start_end) {
@@ -3106,8 +4107,10 @@ TEST(ecma262_v_flag_range_with_same_start_end) {
       "[[a-a]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[a-a]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "b"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_at_sign_and_backtick) {
@@ -3115,8 +4118,10 @@ TEST(ecma262_v_flag_at_sign_and_backtick) {
       "[[@`]--[@]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[@`]--[@]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "`"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "@"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "`"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "@"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_escaped_hyphen_subtract) {
@@ -3124,10 +4129,14 @@ TEST(ecma262_v_flag_escaped_hyphen_subtract) {
       "[[a\\-z]--[a]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[a\\-z]--[a]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "-"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "z"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "b"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "-"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "z"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_hex_to_literal_range) {
@@ -3135,10 +4144,14 @@ TEST(ecma262_v_flag_hex_to_literal_range) {
       "[[\\x41-Z]--[ABC]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\x41-Z]--[ABC]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "D"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "Z"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "A"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "C"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "D"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "Z"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "A"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "C"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_literal_to_hex_range) {
@@ -3146,10 +4159,14 @@ TEST(ecma262_v_flag_literal_to_hex_range) {
       "[[A-\\x5A]--[ABC]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[A-\\x5A]--[ABC]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "D"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "Z"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "A"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "C"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "D"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "Z"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "A"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "C"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_multiple_char_classes_in_pattern) {
@@ -3159,10 +4176,14 @@ TEST(ecma262_v_flag_multiple_char_classes_in_pattern) {
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(
       sourcemeta::core::is_regex_ecma("[[a-z]--[aeiou]][[A-Z]--[AEIOU]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "bB"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "cD"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "aA"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "bE"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "bB"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "cD"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "aA"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "bE"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_in_group) {
@@ -3170,10 +4191,14 @@ TEST(ecma262_v_flag_in_group) {
       "(x[[a-z]--[aeiou]]y)", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("(x[[a-z]--[aeiou]]y)"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "xby"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "xcy"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "xay"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "xey"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "xby"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "xcy"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "xay"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "xey"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_with_quantifier_range) {
@@ -3181,10 +4206,14 @@ TEST(ecma262_v_flag_with_quantifier_range) {
       "^[[a-z]--[aeiou]]{2,4}$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^[[a-z]--[aeiou]]{2,4}$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "bc"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "bcdf"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "bcdfg"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "bc"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "bcdf"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "bcdfg"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_anchored_both_ends) {
@@ -3192,10 +4221,14 @@ TEST(ecma262_v_flag_anchored_both_ends) {
       "^[[a-z]--[aeiou]]$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^[[a-z]--[aeiou]]$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "z"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "bb"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "z"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "bb"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_alternation_both_branches) {
@@ -3205,10 +4238,14 @@ TEST(ecma262_v_flag_alternation_both_branches) {
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(
       sourcemeta::core::is_regex_ecma("[[a-m]--[aeiou]]|[[n-z]--[aeiou]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "p"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "o"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "p"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "o"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_ten_way_chained_subtraction) {
@@ -3218,10 +4255,14 @@ TEST(ecma262_v_flag_ten_way_chained_subtraction) {
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma(
       "[[a-z]--[a]--[b]--[c]--[d]--[e]--[f]--[g]--[h]--[i]--[j]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "k"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "z"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "j"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "k"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "z"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "j"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_single_char_minus_single_char_same) {
@@ -3229,8 +4270,10 @@ TEST(ecma262_v_flag_single_char_minus_single_char_same) {
       "[[x]--[x]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[x]--[x]]"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "x"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "y"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "x"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "y"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_single_char_minus_single_char_different) {
@@ -3238,8 +4281,10 @@ TEST(ecma262_v_flag_single_char_minus_single_char_different) {
       "[[x]--[y]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[x]--[y]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "x"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "y"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "x"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "y"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_caret_not_at_start_in_nested) {
@@ -3247,9 +4292,12 @@ TEST(ecma262_v_flag_caret_not_at_start_in_nested) {
       "[[a^b]--[a]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[a^b]--[a]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "^"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "^"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_dollar_in_class) {
@@ -3257,8 +4305,10 @@ TEST(ecma262_v_flag_dollar_in_class) {
       "[[$a]--[a]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[$a]--[a]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "$"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "$"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_pipe_in_class) {
@@ -3266,8 +4316,10 @@ TEST(ecma262_v_flag_pipe_in_class) {
       "[[\\|a]--[a]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\|a]--[a]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "|"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "|"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_lookahead_with_operation) {
@@ -3275,10 +4327,14 @@ TEST(ecma262_v_flag_lookahead_with_operation) {
       "(?=[[a-z]--[aeiou]]).", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("(?=[[a-z]--[aeiou]])."));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "z"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "e"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "z"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "e"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_lookbehind_with_operation) {
@@ -3286,9 +4342,12 @@ TEST(ecma262_v_flag_lookbehind_with_operation) {
       "(?<=[[a-z]--[aeiou]])x", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("(?<=[[a-z]--[aeiou]])x"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "bx"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "ax"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "ex"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "bx"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ax"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ex"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_full_ascii_intersect_to_alpha) {
@@ -3296,10 +4355,14 @@ TEST(ecma262_v_flag_full_ascii_intersect_to_alpha) {
       "[[\\x00-\\x7F]&&[a-zA-Z]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\x00-\\x7F]&&[a-zA-Z]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "Z"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "0"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "!"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "Z"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "!"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_subtract_to_result_one_char) {
@@ -3307,10 +4370,14 @@ TEST(ecma262_v_flag_subtract_to_result_one_char) {
       "[[a-c]--[ab]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[a-c]--[ab]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "c"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "d"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "c"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "d"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_intersect_to_result_one_char) {
@@ -3318,9 +4385,12 @@ TEST(ecma262_v_flag_intersect_to_result_one_char) {
       "[[abc]&&[cde]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[abc]&&[cde]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "c"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "d"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "c"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "d"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_space_in_operation) {
@@ -3328,8 +4398,10 @@ TEST(ecma262_v_flag_space_in_operation) {
       "[[ a]--[a]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[ a]--[a]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), " "));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), " "),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_bell_char_subtract) {
@@ -3337,9 +4409,12 @@ TEST(ecma262_v_flag_bell_char_subtract) {
       R"([[\x07-\x09]--[\x08]])", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\x07-\\x09]--[\\x08]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\x07"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\t"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "\b"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\x07"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\t"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\b"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_escape_sequence_vs_hex) {
@@ -3347,8 +4422,10 @@ TEST(ecma262_v_flag_escape_sequence_vs_hex) {
       "[\\t--[\\x09]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[\\t--[\\x09]]"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "\t"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "t"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\t"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "t"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_carriage_return_line_feed) {
@@ -3356,8 +4433,10 @@ TEST(ecma262_v_flag_carriage_return_line_feed) {
       R"([[\r\n]--[\n]])", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\r\\n]--[\\n]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\r"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "\n"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\r"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\n"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_repeated_same_subtraction) {
@@ -3365,8 +4444,10 @@ TEST(ecma262_v_flag_repeated_same_subtraction) {
       "[[a-z]--[aeiou]--[aeiou]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[a-z]--[aeiou]--[aeiou]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_quadruple_nested) {
@@ -3374,9 +4455,12 @@ TEST(ecma262_v_flag_quadruple_nested) {
       "[[[[a-z]]]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[[[a-z]]]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "z"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "A"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "z"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "A"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_subtract_superset) {
@@ -3384,9 +4468,12 @@ TEST(ecma262_v_flag_subtract_superset) {
       "[[abc]--[a-z]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[abc]--[a-z]]"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "c"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "c"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_intersect_disjoint_sets) {
@@ -3394,8 +4481,10 @@ TEST(ecma262_v_flag_intersect_disjoint_sets) {
       "[[abc]&&[xyz]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[abc]&&[xyz]]"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "x"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "x"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_negative_lookahead_with_operation) {
@@ -3403,10 +4492,14 @@ TEST(ecma262_v_flag_negative_lookahead_with_operation) {
       "a(?![[a-z]--[aeiou]])", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("a(?![[a-z]--[aeiou]])"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "ae"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a1"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "ab"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "az"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ae"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a1"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ab"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "az"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_negative_lookbehind_with_operation) {
@@ -3414,10 +4507,14 @@ TEST(ecma262_v_flag_negative_lookbehind_with_operation) {
       "(?<![[a-z]--[aeiou]])x", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("(?<![[a-z]--[aeiou]])x"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "ax"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "1x"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "bx"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "zx"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ax"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "1x"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "bx"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "zx"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_non_capturing_group) {
@@ -3425,8 +4522,10 @@ TEST(ecma262_v_flag_non_capturing_group) {
       "(?:[[a-z]--[aeiou]])+", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("(?:[[a-z]--[aeiou]])+"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "bcdf"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "aeiou"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "bcdf"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "aeiou"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_nested_groups_with_operation) {
@@ -3434,8 +4533,10 @@ TEST(ecma262_v_flag_nested_groups_with_operation) {
       "(([[a-z]--[aeiou]]))", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("(([[a-z]--[aeiou]]))"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_unknown_escape_sequence) {
@@ -3450,10 +4551,14 @@ TEST(ecma262_v_flag_tilde_and_special_chars) {
       "[[~!@#]--[~]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[~!@#]--[~]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "!"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "@"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "#"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "~"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "!"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "@"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "#"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "~"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_equals_and_less_greater) {
@@ -3461,9 +4566,12 @@ TEST(ecma262_v_flag_equals_and_less_greater) {
       "[[<=>]--[=]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[<=>]--[=]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "<"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), ">"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "="));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "<"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), ">"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "="),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_curly_braces_in_class) {
@@ -3471,8 +4579,10 @@ TEST(ecma262_v_flag_curly_braces_in_class) {
       R"([[\{\}]--[\{]])", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\{\\}]--[\\{]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "}"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "{"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "}"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "{"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_parentheses_in_class) {
@@ -3480,8 +4590,10 @@ TEST(ecma262_v_flag_parentheses_in_class) {
       R"([[\(\)]--[\(]])", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\(\\)]--[\\(]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), ")"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "("));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), ")"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "("),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_complex_subtract_intersect_subtract) {
@@ -3491,11 +4603,16 @@ TEST(ecma262_v_flag_complex_subtract_intersect_subtract) {
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(
       sourcemeta::core::is_regex_ecma("[[[[a-z]--[aeiou]]&&[b-y]]--[xyz]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "w"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "x"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "z"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "w"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "x"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "z"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_ampersand_in_class) {
@@ -3503,8 +4620,10 @@ TEST(ecma262_v_flag_ampersand_in_class) {
       "[[&a]--[a]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[&a]--[a]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "&"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "&"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_percent_and_hash) {
@@ -3512,8 +4631,10 @@ TEST(ecma262_v_flag_percent_and_hash) {
       "[[%#]--[%]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[%#]--[%]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "#"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "%"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "#"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "%"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_colon_semicolon_comma) {
@@ -3521,9 +4642,12 @@ TEST(ecma262_v_flag_colon_semicolon_comma) {
       "[[:;,]--[;]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[:;,]--[;]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), ":"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), ","));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), ";"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), ":"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), ","),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), ";"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_question_exclamation) {
@@ -3531,8 +4655,10 @@ TEST(ecma262_v_flag_question_exclamation) {
       "[[?!]--[?]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[?!]--[?]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "!"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "?"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "!"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "?"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_underscore_intersect) {
@@ -3540,9 +4666,12 @@ TEST(ecma262_v_flag_underscore_intersect) {
       "[[\\w]&&[^a-zA-Z0-9]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\w]&&[^a-zA-Z0-9]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "_"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "0"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "_"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_digits_odd_only) {
@@ -3550,11 +4679,16 @@ TEST(ecma262_v_flag_digits_odd_only) {
       "[[\\d]--[02468]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\d]--[02468]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "1"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "3"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "9"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "0"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "8"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "1"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "3"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "9"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "8"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_digits_even_only) {
@@ -3562,11 +4696,16 @@ TEST(ecma262_v_flag_digits_even_only) {
       "[[\\d]&&[02468]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\d]&&[02468]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "0"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "4"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "8"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "1"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "9"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "4"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "8"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "1"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "9"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_single_quote_double_quote) {
@@ -3574,8 +4713,10 @@ TEST(ecma262_v_flag_single_quote_double_quote) {
       "[['\"']--[']]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[['\"']--[']]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\""));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "'"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\""),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "'"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_forward_slash_backslash) {
@@ -3583,8 +4724,10 @@ TEST(ecma262_v_flag_forward_slash_backslash) {
       R"([[\\]--[\/]])", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[\\\\]--[\\/]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\\"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "/"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\\"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "/"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_invalid_unbalanced_parens) {
@@ -3606,8 +4749,10 @@ TEST(ecma262_v_flag_shorthand_intersection_valid) {
       "[\\d&&[0-5]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[\\d&&[0-5]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "3"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "7"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "3"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "7"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_shorthand_subtraction_valid) {
@@ -3615,8 +4760,10 @@ TEST(ecma262_v_flag_shorthand_subtraction_valid) {
       "[\\w--[0-9]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[\\w--[0-9]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "5"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "5"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_shorthand_intersection_with_range_valid) {
@@ -3624,8 +4771,10 @@ TEST(ecma262_v_flag_shorthand_intersection_with_range_valid) {
       "[\\w&&[a-z]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[\\w&&[a-z]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "B"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "B"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_shorthand_subtract_single_valid) {
@@ -3633,8 +4782,10 @@ TEST(ecma262_v_flag_shorthand_subtract_single_valid) {
       "[\\d--[0]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[\\d--[0]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "5"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "0"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "5"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_shorthand_to_shorthand_subtract_valid) {
@@ -3642,8 +4793,10 @@ TEST(ecma262_v_flag_shorthand_to_shorthand_subtract_valid) {
       "[\\w--\\d]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[\\w--\\d]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "5"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "5"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_shorthand_to_shorthand_intersect_valid) {
@@ -3651,8 +4804,10 @@ TEST(ecma262_v_flag_shorthand_to_shorthand_intersect_valid) {
       "[\\d&&\\w]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[\\d&&\\w]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "5"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "5"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_chained_shorthand_ops_valid) {
@@ -3660,9 +4815,12 @@ TEST(ecma262_v_flag_chained_shorthand_ops_valid) {
       "[\\w--\\d--[_]]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[\\w--\\d--[_]]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "5"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "_"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "5"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "_"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_invalid_range_without_nesting) {
@@ -3700,10 +4858,14 @@ TEST(ecma262_lookahead_with_negated_class) {
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma(
       R"(^(?=[^!*,;{}[\]~\n]+$)(?=(.*\w)).+$)"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "hello"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "test123"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "!invalid"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "no,comma"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "hello"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "test123"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "!invalid"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "no,comma"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_literal_open_bracket_in_class) {
@@ -3711,9 +4873,12 @@ TEST(ecma262_literal_open_bracket_in_class) {
       "[[(]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[[(]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "["));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "("));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "["),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "("),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_literal_close_bracket_in_class) {
@@ -3721,9 +4886,12 @@ TEST(ecma262_literal_close_bracket_in_class) {
       R"([)\]])", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma(R"([)\]])"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), ")"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "]"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), ")"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "]"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_bracket_classes_in_complex_pattern) {
@@ -3731,11 +4899,16 @@ TEST(ecma262_bracket_classes_in_complex_pattern) {
       R"(^[[(]\d+,\d+[)\]]$)", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma(R"(^[[(]\d+,\d+[)\]]$)"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "[1,2]"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "(1,2)"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "[1,2)"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "(1,2]"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "1,2"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "[1,2]"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "(1,2)"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "[1,2)"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "(1,2]"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "1,2"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_datetime_range_pattern) {
@@ -3745,24 +4918,35 @@ TEST(ecma262_datetime_range_pattern) {
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma(
       R"(^((\d{4}-\d{2}-\d{2})|([[(](((\d{4}-\d{2}-\d{2}([Tt]\d{2}:\d{2}:\d{2}(.\d{1,6})?[Zz])?),(\d{4}-\d{2}-\d{2}([Tt]\d{2}:\d{2}:\d{2}(.\d{1,6})?[Zz])?)?)|(,(\d{4}-\d{2}-\d{2}([Tt]\d{2}:\d{2}:\d{2}(.\d{1,6})?[Zz])?)))[)\]]))$)"));
-  EXPECT_TRUE(
-      sourcemeta::core::matches(regex.value(), "[2023-04-28T00:00:00Z,]"));
-  EXPECT_TRUE(
-      sourcemeta::core::matches(regex.value(), "[2023-04-28,2023-04-30]"));
-  EXPECT_TRUE(sourcemeta::core::matches(
-      regex.value(), "[2023-04-28T10:10:10.10Z,2023-04-28T10:10:10.10Z]"));
-  EXPECT_TRUE(
-      sourcemeta::core::matches(regex.value(), "[,2023-04-28T10:10:10.10Z]"));
-  EXPECT_TRUE(sourcemeta::core::matches(
-      regex.value(), "(2023-04-28T10:10:10.10Z,2023-04-28T20:20:10.10Z)"));
-  EXPECT_TRUE(sourcemeta::core::matches(
-      regex.value(), "(2023-04-28T10:10:10.10Z,2023-04-28)"));
-  EXPECT_TRUE(sourcemeta::core::matches(
-      regex.value(), "[2023-04-28,2023-04-28T20:20:10.10Z)"));
-  EXPECT_TRUE(sourcemeta::core::matches(
-      regex.value(), "(2023-04-28T10:10:10.10Z,2023-04-28T20:20:10.10Z]"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "hello"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "2023"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "[2023-04-28T00:00:00Z,]"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "[2023-04-28,2023-04-30]"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(
+      sourcemeta::core::matches(
+          regex.value(), "[2023-04-28T10:10:10.10Z,2023-04-28T10:10:10.10Z]"),
+      sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(
+      sourcemeta::core::matches(regex.value(), "[,2023-04-28T10:10:10.10Z]"),
+      sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(
+      sourcemeta::core::matches(
+          regex.value(), "(2023-04-28T10:10:10.10Z,2023-04-28T20:20:10.10Z)"),
+      sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(),
+                                      "(2023-04-28T10:10:10.10Z,2023-04-28)"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(),
+                                      "[2023-04-28,2023-04-28T20:20:10.10Z)"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(
+      sourcemeta::core::matches(
+          regex.value(), "(2023-04-28T10:10:10.10Z,2023-04-28T20:20:10.10Z]"),
+      sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "hello"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "2023"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_empty_class) {
@@ -3770,10 +4954,14 @@ TEST(ecma262_empty_class) {
       "[]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[]"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), ""));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "abc"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "\n"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), ""),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\n"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_empty_class_negated) {
@@ -3781,11 +4969,16 @@ TEST(ecma262_empty_class_negated) {
       "[^]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[^]"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), ""));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "abc"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "1"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\n"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), ""),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "1"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\n"),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 TEST(ecma262_empty_class_negated_anchored) {
@@ -3793,10 +4986,14 @@ TEST(ecma262_empty_class_negated_anchored) {
       "^[^]$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^[^]$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\n"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), ""));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "ab"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\n"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), ""),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ab"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_empty_class_negated_quantified) {
@@ -3804,19 +5001,25 @@ TEST(ecma262_empty_class_negated_quantified) {
       "[^]+", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[^]+"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "abc"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), ""));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), ""),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_bounded_quantifier_counts_codepoints) {
   const auto regex{sourcemeta::core::to_regex(
       "^.{3,3}$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(
-      regex.value(), "\xE4\xB8\xAD\xE6\x96\x87\xE5\xAD\x97"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "ab"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "abc"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(),
+                                      "\xE4\xB8\xAD\xE6\x96\x87\xE5\xAD\x97"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ab"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 TEST(ecma262_bounded_quantifier_out_of_order_is_invalid) {
@@ -3830,19 +5033,26 @@ TEST(ecma262_bounded_quantifier_with_comma) {
   const auto regex{sourcemeta::core::to_regex(
       "^a{2,3}$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "aa"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "aaa"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "aaaa"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "aa"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "aaa"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "aaaa"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_bounded_quantifier_open_ended) {
   const auto regex{sourcemeta::core::to_regex(
       "^a{2,}$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "aa"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "aaaa"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "aa"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "aaaa"),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 TEST(ecma262_named_backreference) {
@@ -3850,8 +5060,10 @@ TEST(ecma262_named_backreference) {
       sourcemeta::core::to_regex(R"(^(?<letter>a)\k<letter>$)",
                                  sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "aa"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "ab"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "aa"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ab"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_named_backreference_with_empty_name) {
@@ -3876,7 +5088,8 @@ TEST(ecma262_class_null_escape) {
   const auto regex{sourcemeta::core::to_regex(
       "^[\\0]$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), std::string(1, '\0')));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), std::string(1, '\0')),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 TEST(ecma262_class_hex_escape_with_non_hex_digits) {
@@ -3900,8 +5113,10 @@ TEST(ecma262_class_intersection) {
       R"(^[\d&&[0-5]]$)", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma(R"(^[\d&&[0-5]]$)"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "3"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "7"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "3"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "7"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_class_subtraction) {
@@ -3909,8 +5124,10 @@ TEST(ecma262_class_subtraction) {
       R"(^[[a-z]--[aeiou]]$)", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma(R"(^[[a-z]--[aeiou]]$)"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_class_intersection_of_shorthands) {
@@ -3918,8 +5135,10 @@ TEST(ecma262_class_intersection_of_shorthands) {
       R"(^[\d&&\w]$)", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma(R"(^[\d&&\w]$)"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "4"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "4"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_class_subtraction_of_shorthands) {
@@ -3927,8 +5146,10 @@ TEST(ecma262_class_subtraction_of_shorthands) {
       R"(^[\w--\d]$)", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma(R"(^[\w--\d]$)"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "4"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "4"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_class_intersection_of_nested_classes) {
@@ -3936,8 +5157,10 @@ TEST(ecma262_class_intersection_of_nested_classes) {
       R"(^[[abc]&&[bcd]]$)", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma(R"(^[[abc]&&[bcd]]$)"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_class_intersection_with_a_hex_escape) {
@@ -3945,8 +5168,10 @@ TEST(ecma262_class_intersection_with_a_hex_escape) {
       R"(^[\u0041&&[A-Z]]$)", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma(R"(^[\u0041&&[A-Z]]$)"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "A"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "B"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "A"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "B"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_class_intersection_with_a_braced_hex_escape) {
@@ -3954,8 +5179,10 @@ TEST(ecma262_class_intersection_with_a_braced_hex_escape) {
       R"(^[\u{41}&&[A-Z]]$)", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma(R"(^[\u{41}&&[A-Z]]$)"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "A"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "B"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "A"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "B"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_class_intersection_with_a_null_escape) {
@@ -3977,7 +5204,8 @@ TEST(ecma262_class_intersection_with_a_simple_escape) {
       R"(^[\t&&[\x00-\x10]]$)", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma(R"(^[\t&&[\x00-\x10]]$)"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\t"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\t"),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 TEST(ecma262_class_intersection_with_a_negated_shorthand) {
@@ -3985,8 +5213,10 @@ TEST(ecma262_class_intersection_with_a_negated_shorthand) {
       R"(^[\D&&[a-z]]$)", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma(R"(^[\D&&[a-z]]$)"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "4"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "4"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 // The permissive dialect reads the class set notation of these patterns while
@@ -4066,8 +5296,10 @@ TEST(ecma262_class_intersection_within_ascii_still_expands) {
   const auto regex{sourcemeta::core::to_regex(
       R"(^[\x61&&[a-z]]$)", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "b"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 // The four digit escape is read by a different branch from the braced one, and
@@ -4077,4 +5309,140 @@ TEST(ecma262_class_intersection_with_a_four_digit_escape_past_ascii) {
   const auto regex{sourcemeta::core::to_regex(
       R"(^[\u00e9&&[\u00e9]]$)", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_FALSE(regex.has_value());
+}
+
+// A quantifier over a group keeps one backtracking frame per iteration, and
+// the fixed stack the just-in-time fast path answers from only holds so many
+TEST(ecma262_quantified_group_over_a_long_subject) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^(a)+$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), std::string(1364, 'a')),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), std::string(1365, 'a')),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), std::string(100000, 'a')),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), std::string(100000, 'b')),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(ecma262_non_capturing_quantified_group_over_a_long_subject) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^(?:a)+$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), std::string(4095, 'a')),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), std::string(4096, 'a')),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), std::string(100000, 'a')),
+            sourcemeta::core::RegexMatchResult::Match);
+}
+
+TEST(ecma262_quantified_alternation_group_over_a_long_subject) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^(a|b)+$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), std::string(1023, 'a')),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), std::string(1024, 'a')),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), std::string(100000, 'b')),
+            sourcemeta::core::RegexMatchResult::Match);
+}
+
+TEST(ecma262_quantified_nested_group_over_a_long_subject) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^((a))+$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), std::string(818, 'a')),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), std::string(819, 'a')),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), std::string(100000, 'a')),
+            sourcemeta::core::RegexMatchResult::Match);
+}
+
+TEST(ecma262_quantified_twice_nested_group_over_a_long_subject) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^(((a)))+$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), std::string(584, 'a')),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), std::string(585, 'a')),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), std::string(100000, 'a')),
+            sourcemeta::core::RegexMatchResult::Match);
+}
+
+TEST(ecma262_dotted_identifier_path_over_a_long_subject) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*$",
+      sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), repeat("a.", 818) + "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), repeat("a.", 819) + "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), repeat("a.", 5000) + "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+}
+
+TEST(ecma262_word_list_over_a_long_subject) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^(\\w+\\s?)*$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), repeat("word ", 681)),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), repeat("word ", 682)),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), repeat("word ", 5000)),
+            sourcemeta::core::RegexMatchResult::Match);
+}
+
+TEST(ecma262_comma_separated_list_over_a_long_subject) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^([a-z]+,)*[a-z]+$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(
+      sourcemeta::core::matches(regex.value(), repeat("abc,", 1364) + "abc"),
+      sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(
+      sourcemeta::core::matches(regex.value(), repeat("abc,", 1365) + "abc"),
+      sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(
+      sourcemeta::core::matches(regex.value(), repeat("abc,", 5000) + "abc"),
+      sourcemeta::core::RegexMatchResult::Match);
+}
+
+// A quantifier over a single character is turned possessive when nothing can
+// follow it, so no frame is kept and the length of the subject stops mattering
+TEST(ecma262_quantified_character_over_a_long_subject) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^a+$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), std::string(100000, 'a')),
+            sourcemeta::core::RegexMatchResult::Match);
+}
+
+TEST(ecma262_backreference_over_a_long_subject) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^(a)+\\1$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), std::string(100000, 'a')),
+            sourcemeta::core::RegexMatchResult::Match);
+}
+
+// The first alternative revisits every way of splitting the subject before it
+// gives up, which outgrows the step limit while the second one would match
+TEST(ecma262_exponential_backtracking_reaches_no_verdict) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^(?:(a+)+b|a+)$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), std::string(10, 'a')),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), std::string(23, 'a')),
+            sourcemeta::core::RegexMatchResult::Exhausted);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), std::string(40, 'a')),
+            sourcemeta::core::RegexMatchResult::Exhausted);
 }
