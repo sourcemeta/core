@@ -11,8 +11,10 @@ TEST(copy_construct) {
   EXPECT_TRUE(regex.has_value());
   // NOLINTNEXTLINE(performance-unnecessary-copy-initialization)
   const sourcemeta::core::Regex copy{regex.value()};
-  EXPECT_TRUE(sourcemeta::core::matches(copy, "foo bar"));
-  EXPECT_FALSE(sourcemeta::core::matches(copy, "bar foo"));
+  EXPECT_EQ(sourcemeta::core::matches(copy, "foo bar"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(copy, "bar foo"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(copy_assign) {
@@ -20,16 +22,20 @@ TEST(copy_assign) {
   EXPECT_TRUE(regex.has_value());
   sourcemeta::core::Regex copy{sourcemeta::core::RegexTypeNoop{}};
   copy = regex.value();
-  EXPECT_TRUE(sourcemeta::core::matches(copy, "foo bar"));
-  EXPECT_FALSE(sourcemeta::core::matches(copy, "bar foo"));
+  EXPECT_EQ(sourcemeta::core::matches(copy, "foo bar"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(copy, "bar foo"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(move_construct) {
   auto regex{sourcemeta::core::to_regex("^foo")};
   EXPECT_TRUE(regex.has_value());
   const sourcemeta::core::Regex moved{std::move(regex).value()};
-  EXPECT_TRUE(sourcemeta::core::matches(moved, "foo bar"));
-  EXPECT_FALSE(sourcemeta::core::matches(moved, "bar foo"));
+  EXPECT_EQ(sourcemeta::core::matches(moved, "foo bar"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(moved, "bar foo"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(move_assign) {
@@ -37,15 +43,18 @@ TEST(move_assign) {
   EXPECT_TRUE(regex.has_value());
   sourcemeta::core::Regex moved{sourcemeta::core::RegexTypeNoop{}};
   moved = std::move(regex).value();
-  EXPECT_TRUE(sourcemeta::core::matches(moved, "foo bar"));
-  EXPECT_FALSE(sourcemeta::core::matches(moved, "bar foo"));
+  EXPECT_EQ(sourcemeta::core::matches(moved, "foo bar"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(moved, "bar foo"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(to_regex_with_string_view) {
   const std::string_view pattern{"^foo"};
   const auto regex{sourcemeta::core::to_regex(pattern)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "foo bar"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "foo bar"),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 TEST(to_regex_with_string_view_subview) {
@@ -53,14 +62,16 @@ TEST(to_regex_with_string_view_subview) {
   const std::string_view pattern{buffer.data() + 6, 4};
   const auto regex{sourcemeta::core::to_regex(pattern)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "foo bar"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "foo bar"),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 TEST(matches_with_string_view) {
   const auto regex{sourcemeta::core::to_regex("^foo")};
   EXPECT_TRUE(regex.has_value());
   const std::string_view value{"foo bar"};
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), value));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), value),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 TEST(matches_with_string_view_subview) {
@@ -68,13 +79,15 @@ TEST(matches_with_string_view_subview) {
   EXPECT_TRUE(regex.has_value());
   const std::string buffer{"xxxfoo barxxx"};
   const std::string_view value{buffer.data() + 3, 7};
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), value));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), value),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 TEST(matches_if_valid_with_string_view) {
   const std::string_view pattern{"^foo"};
   const std::string_view value{"foo bar"};
-  EXPECT_TRUE(sourcemeta::core::matches_if_valid(pattern, value));
+  EXPECT_EQ(sourcemeta::core::matches_if_valid(pattern, value),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 TEST(to_regex_default_string_view_does_not_invoke_ub) {
@@ -84,11 +97,14 @@ TEST(to_regex_default_string_view_does_not_invoke_ub) {
   EXPECT_TRUE(regex.has_value());
 }
 
-TEST(catastrophic_backtracking_terminates) {
+// Proving that nothing matches here means trying every way of splitting the
+// leading run, which costs more than the engine is allowed to spend
+TEST(catastrophic_backtracking_reaches_no_verdict) {
   const auto regex{sourcemeta::core::to_regex("(a+)+$")};
   EXPECT_TRUE(regex.has_value());
   const std::string value{std::string(64, 'a') + "!"};
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), value));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), value),
+            sourcemeta::core::RegexMatchResult::Exhausted);
 }
 
 TEST(pcre2_equality_of_a_copy) {
@@ -125,11 +141,12 @@ TEST(noop_shortcuts_are_equal) {
   EXPECT_EQ(left.value(), right.value());
 }
 
-// Exhausting a matching resource counts as finding nothing to rewrite, the
-// same way matching counts it as finding nothing to match
-TEST(catastrophic_backtracking_rewrites_nothing) {
+// Exhausting a matching resource leaves what to rewrite unknown, the same way
+// matching is left without a verdict
+TEST(catastrophic_backtracking_rewrites_without_a_result) {
   const auto regex{sourcemeta::core::to_regex("(a+)+$")};
   EXPECT_TRUE(regex.has_value());
   const std::string value{std::string(64, 'a') + "!"};
-  EXPECT_EQ(sourcemeta::core::replace_all(regex.value(), value, "#"), value);
+  EXPECT_FALSE(
+      sourcemeta::core::replace_all(regex.value(), value, "#").has_value());
 }

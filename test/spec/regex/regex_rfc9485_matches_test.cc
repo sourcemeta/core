@@ -8,61 +8,80 @@ TEST(rfc9485_matches_empty_pattern) {
   const auto regex{
       sourcemeta::core::to_regex("", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), ""));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "anything"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), ""),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "anything"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_literal_single) {
   const auto regex{
       sourcemeta::core::to_regex("a", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "bar"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "ab"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), ""));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "bar"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ab"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), ""),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_literal_word) {
   const auto regex{sourcemeta::core::to_regex(
       "hello", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "hello"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "hello world"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "say hello"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "hello"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "hello world"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "say hello"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_literal_astral) {
   const auto regex{sourcemeta::core::to_regex(
       "🤔", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "🤔"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "🤔"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_empty_branch_trailing) {
   const auto regex{sourcemeta::core::to_regex(
       "a|", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), ""));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "xyz"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), ""),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "xyz"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_empty_branch_leading) {
   const auto regex{sourcemeta::core::to_regex(
       "|b", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), ""));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "xyz"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), ""),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "xyz"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_empty_branches_only) {
   const auto regex{sourcemeta::core::to_regex(
       "||", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), ""));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "x"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), ""),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "x"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_literal_leading_caret) {
@@ -75,486 +94,648 @@ TEST(rfc9485_matches_literal_leading_caret) {
   const auto regex{sourcemeta::core::to_regex(
       "^ab.*", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "^ab"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "^abc"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "ab"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "abc"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "^ab"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "^abc"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ab"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_literal_trailing_dollar) {
   const auto regex{sourcemeta::core::to_regex(
       ".*bc$", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "abc$"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "bc$"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "abc"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "bc$x"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc$"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "bc$"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "bc$x"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_literal_dollar_at_end) {
   const auto regex{sourcemeta::core::to_regex(
       "ab$", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "ab$"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "ab"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "ab\n"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ab$"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ab"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ab\n"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_literal_middle_caret) {
   const auto regex{sourcemeta::core::to_regex(
       "a^b", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a^b"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "ab"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a^b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ab"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_literal_middle_dollar) {
   const auto regex{sourcemeta::core::to_regex(
       "a$b", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a$b"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "ab"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a$b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ab"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_dollar_in_class) {
   const auto regex{sourcemeta::core::to_regex(
       "a[$]b", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a$b"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "ab"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a$b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ab"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_bare_comma) {
   const auto regex{sourcemeta::core::to_regex(
       "a,b", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a,b"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "ab"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a,b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ab"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_bare_dash) {
   const auto regex{sourcemeta::core::to_regex(
       "a-b", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a-b"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "ab"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a-b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ab"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_single_char_escapes_punctuation) {
   const auto regex{sourcemeta::core::to_regex(
       R"(\(\)\*\+\.\?\[\\)", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "()*+.?[\\"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "()*+.?["));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "()*+.?[\\"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "()*+.?["),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_single_char_escapes_delimiters) {
   const auto regex{sourcemeta::core::to_regex(
       R"(\]\{\|\}\t\r\n)", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "]{|}\t\r\n"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "]{|}trn"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "]{|}\t\r\n"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "]{|}trn"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_escaped_caret) {
   const auto regex{sourcemeta::core::to_regex(
       "a\\^b", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a^b"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "ab"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a^b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ab"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_escaped_dash) {
   const auto regex{sourcemeta::core::to_regex(
       "a\\-b", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a-b"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "ab"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a-b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ab"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_escaped_newline) {
   const auto regex{sourcemeta::core::to_regex(
       "a\\nb", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a\nb"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "anb"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a\nb"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "anb"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_quantifier_star) {
   const auto regex{sourcemeta::core::to_regex(
       "ab*", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "ab"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "abbb"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "xab"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ab"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abbb"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "xab"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_quantifier_plus) {
   const auto regex{sourcemeta::core::to_regex(
       "ab+", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "ab"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "abbb"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ab"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abbb"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_quantifier_question) {
   const auto regex{sourcemeta::core::to_regex(
       "ab?", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "ab"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "abb"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ab"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abb"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_quantifier_exact) {
   const auto regex{sourcemeta::core::to_regex(
       "a{3}", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "aaa"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "aa"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "aaaa"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "aaa"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "aa"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "aaaa"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_quantifier_at_least) {
   const auto regex{sourcemeta::core::to_regex(
       "a{2,}", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "aa"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "aaaa"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "aa"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "aaaa"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_quantifier_bounded) {
   const auto regex{sourcemeta::core::to_regex(
       "a{2,4}", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "aa"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "aaa"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "aaaa"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "aaaaa"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "aa"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "aaa"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "aaaa"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "aaaaa"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_quantifier_zero) {
   const auto regex{sourcemeta::core::to_regex(
       "a{0}", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), ""));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), ""),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_quantifier_leading_zeros) {
   const auto regex{sourcemeta::core::to_regex(
       "a{002,004}", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "aaa"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "aaa"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_quantifier_on_astral) {
   const auto regex{sourcemeta::core::to_regex(
       "🤔*", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), ""));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "🤔🤔"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), ""),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "🤔🤔"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_quantifier_on_group) {
   const auto regex{sourcemeta::core::to_regex(
       "(ab)+", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "ab"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "abab"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "aba"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), ""));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ab"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abab"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "aba"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), ""),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_quantifier_on_class) {
   const auto regex{sourcemeta::core::to_regex(
       "[ab]{2}", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "ab"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "ba"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "aa"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "abc"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ab"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ba"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "aa"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_quantifier_on_category) {
   const auto regex{sourcemeta::core::to_regex(
       "\\p{Lu}+", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "AB"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "Ab"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "AB"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "Ab"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_alternation) {
   const auto regex{sourcemeta::core::to_regex(
       "cat|dog", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "cat"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "dog"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "cats"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a cat"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "bird"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "cat"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "dog"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "cats"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a cat"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "bird"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_alternation_quantified) {
   const auto regex{sourcemeta::core::to_regex(
       "aa|bb{6,8}", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "aa"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "bbbbbbb"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "bb"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "aa"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "bbbbbbb"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "bb"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_group) {
   const auto regex{sourcemeta::core::to_regex(
       "(aa)", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "aa"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "aa"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_group_nested) {
   const auto regex{sourcemeta::core::to_regex(
       "((a)b)", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "ab"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ab"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_group_alternation) {
   const auto regex{sourcemeta::core::to_regex(
       "aa(bb|cc)dd", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "aabbdd"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "aaccdd"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "aadd"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "aabbdd"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "aaccdd"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "aadd"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_class_simple) {
   const auto regex{sourcemeta::core::to_regex(
       "[abc]", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "c"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "d"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "ab"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "c"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "d"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ab"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_class_negated) {
   const auto regex{sourcemeta::core::to_regex(
       "[^abc]", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "d"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\n"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "d"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\n"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_class_range) {
   const auto regex{sourcemeta::core::to_regex(
       "[a-z]", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "m"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "M"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "0"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "m"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "M"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_class_astral_member) {
   const auto regex{sourcemeta::core::to_regex(
       "[a🤔b]", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "🤔"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "c"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "🤔"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "c"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_class_astral_range) {
   const auto regex{sourcemeta::core::to_regex(
       "[α-ω]", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "β"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "β"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_class_leading_dash) {
   const auto regex{sourcemeta::core::to_regex(
       "[-ab]", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "-"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "x"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "-"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "x"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_class_trailing_dash) {
   const auto regex{sourcemeta::core::to_regex(
       "[ab-]", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "-"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "x"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "-"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "x"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_class_negated_leading_dash) {
   const auto regex{sourcemeta::core::to_regex(
       "[^-ab]", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "x"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "-"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "x"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "-"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_class_only_dash) {
   const auto regex{sourcemeta::core::to_regex(
       "[-]", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "-"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "-"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_class_escaped_range_endpoints) {
   const auto regex{sourcemeta::core::to_regex(
       "[a\\n-\\r-]", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\n"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\x0B"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\r"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "-"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "x"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\n"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\x0B"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\r"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "-"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "x"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_class_escaped_brackets) {
   const auto regex{sourcemeta::core::to_regex(
       "[\\[\\]]", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "["));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "]"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "["),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "]"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_class_escaped_dash) {
   const auto regex{sourcemeta::core::to_regex(
       "[a\\-z]", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "-"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "z"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "m"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "-"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "z"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "m"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_class_category) {
   const auto regex{sourcemeta::core::to_regex(
       "[\\p{Nd}]", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "5"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "5"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_class_category_complement) {
   const auto regex{sourcemeta::core::to_regex(
       "[\\P{Nd}]", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "5"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "5"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_class_negated_categories) {
   const auto regex{sourcemeta::core::to_regex(
       "[^\\p{Nd}\\p{Ll}]", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "A"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "5"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "A"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "5"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_class_literal_dot) {
   const auto regex{sourcemeta::core::to_regex(
       "a[.b]c", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a.c"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "abc"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "axc"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a.c"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "axc"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_category_letter) {
   const auto regex{sourcemeta::core::to_regex(
       "\\p{L}", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "é"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "中"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "5"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "ab"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "é"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "中"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "5"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ab"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_category_uppercase) {
   const auto regex{sourcemeta::core::to_regex(
       "\\p{Lu}", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "A"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "AB"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "A"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "AB"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_category_complement) {
   const auto regex{sourcemeta::core::to_regex(
       "\\P{Lu}", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "A"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "A"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_category_private_use) {
   const auto regex{sourcemeta::core::to_regex(
       "\\p{Co}", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\xEE\x80\x80"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\xEE\x80\x80"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_dot) {
   const auto regex{
       sourcemeta::core::to_regex(".", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "🤔"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "\n"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "\r"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), ""));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "ab"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "🤔"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\n"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\r"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), ""),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ab"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_dot_line_separator) {
   const auto regex{
       sourcemeta::core::to_regex(".", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\xE2\x80\xA8"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\xE2\x80\xA9"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\xE2\x80\xA8"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\xE2\x80\xA9"),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 TEST(rfc9485_matches_dot_star) {
   const auto regex{sourcemeta::core::to_regex(
       ".*", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), ""));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "abc"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a\nb"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), ""),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a\nb"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_dot_plus) {
   const auto regex{sourcemeta::core::to_regex(
       ".+", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "abc"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "\n"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), ""));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\n"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), ""),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_dot_star_is_not_noop) {
@@ -577,35 +758,45 @@ TEST(rfc9485_matches_dot_between_letters_astral) {
   const auto regex{sourcemeta::core::to_regex(
       "a.b", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a\xF0\x90\x84\x81"
-                                                       "b"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "ab"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a\xF0\x90\x84\x81"
+                                                     "b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ab"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_escaped_dot) {
   const auto regex{sourcemeta::core::to_regex(
       "a\\.c", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a.c"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "axc"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a.c"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "axc"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_dot_after_escaped_backslash) {
   const auto regex{sourcemeta::core::to_regex(
       "a\\\\.c", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a\\xc"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a\\.c"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "axc"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a\\xc"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a\\.c"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "axc"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_if_valid_dialect) {
-  EXPECT_TRUE(sourcemeta::core::matches_if_valid(
-      "ab*", "abb", sourcemeta::core::RegexDialect::IRegexp));
+  EXPECT_EQ(sourcemeta::core::matches_if_valid(
+                "ab*", "abb", sourcemeta::core::RegexDialect::IRegexp),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches_if_valid(
+                "ab*", "xabb", sourcemeta::core::RegexDialect::IRegexp),
+            sourcemeta::core::RegexMatchResult::NoMatch);
   EXPECT_FALSE(sourcemeta::core::matches_if_valid(
-      "ab*", "xabb", sourcemeta::core::RegexDialect::IRegexp));
-  EXPECT_FALSE(sourcemeta::core::matches_if_valid(
-      "\\d+", "5", sourcemeta::core::RegexDialect::IRegexp));
+                   "\\d+", "5", sourcemeta::core::RegexDialect::IRegexp)
+                   .has_value());
 }
 
 TEST(rfc9485_invalid_trailing_backslash) {
@@ -1071,35 +1262,46 @@ TEST(rfc9485_matches_quantified_caret) {
   const auto regex{sourcemeta::core::to_regex(
       "^*", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), ""));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "^"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "^^^"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), ""),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "^"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "^^^"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_quantified_dollar) {
   const auto regex{sourcemeta::core::to_regex(
       "a$?", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a$"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a$$"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a$"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a$$"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_empty_group) {
   const auto regex{sourcemeta::core::to_regex(
       "()", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), ""));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), ""),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_matches_quantifier_zero_bounds) {
   const auto regex{sourcemeta::core::to_regex(
       "a{0,0}", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), ""));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), ""),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_invalid_double_brace_quantifier) {
@@ -1124,8 +1326,10 @@ TEST(rfc9485_matches_class_double_dash) {
   const auto regex{sourcemeta::core::to_regex(
       "[--]", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "-"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "-"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(iregexp_mark_category) {
@@ -1208,8 +1412,10 @@ TEST(rfc9485_matches_mark_subcategory) {
   const auto regex{sourcemeta::core::to_regex(
       "\\p{Mn}", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\u0301"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\u0301"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_rejects_mark_subcategory_outside_its_set) {
@@ -1225,8 +1431,10 @@ TEST(rfc9485_matches_number_subcategory) {
   const auto regex{sourcemeta::core::to_regex(
       "\\p{No}", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "\u00B2"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\u00B2"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_rejects_number_subcategory_outside_its_set) {
@@ -1242,8 +1450,10 @@ TEST(rfc9485_matches_punctuation_subcategory) {
   const auto regex{sourcemeta::core::to_regex(
       "\\p{Po}", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "!"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "!"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_rejects_punctuation_subcategory_outside_its_set) {
@@ -1259,8 +1469,10 @@ TEST(rfc9485_matches_separator_subcategory) {
   const auto regex{sourcemeta::core::to_regex(
       "\\p{Zs}", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), " "));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), " "),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_rejects_separator_subcategory_outside_its_set) {
@@ -1276,8 +1488,10 @@ TEST(rfc9485_matches_symbol_subcategory) {
   const auto regex{sourcemeta::core::to_regex(
       "\\p{Sc}", sourcemeta::core::RegexDialect::IRegexp)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "$"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "$"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_rejects_symbol_subcategory_outside_its_set) {
@@ -1292,4 +1506,36 @@ TEST(rfc9485_rejects_an_escape_above_the_brace_range) {
   EXPECT_FALSE(
       sourcemeta::core::to_regex("\\~", sourcemeta::core::RegexDialect::IRegexp)
           .has_value());
+}
+
+// RFC 9485 Section 8 permits turning down a pattern whose cost cannot be met,
+// but a verdict the engine is able to reach has to be reached
+TEST(rfc9485_matches_quantified_group_over_a_long_subject) {
+  const auto regex{sourcemeta::core::to_regex(
+      "(a)+", sourcemeta::core::RegexDialect::IRegexp)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), std::string(4095, 'a')),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), std::string(4096, 'a')),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), std::string(100000, 'a')),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), std::string(100000, 'b')),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+// The subject ends in a character the pattern has no place for, so the
+// mismatch is only found after every way of splitting the leading run has been
+// tried. A pattern that instead demanded a character the subject lacks would
+// be turned down before any matching started
+TEST(rfc9485_matches_exponential_backtracking_reaches_no_verdict) {
+  const auto regex{sourcemeta::core::to_regex(
+      "(a+)+", sourcemeta::core::RegexDialect::IRegexp)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(
+      sourcemeta::core::matches(regex.value(), std::string(10, 'a') + "b"),
+      sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(
+      sourcemeta::core::matches(regex.value(), std::string(40, 'a') + "b"),
+      sourcemeta::core::RegexMatchResult::Exhausted);
 }

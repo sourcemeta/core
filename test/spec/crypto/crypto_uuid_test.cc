@@ -31,9 +31,11 @@ TEST(every_bit_set) {
 
 TEST(regex) {
   const auto uuid{sourcemeta::core::uuidv4()};
-  EXPECT_TRUE(sourcemeta::core::matches_if_valid(
-      "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-      uuid));
+  EXPECT_EQ(
+      sourcemeta::core::matches_if_valid("^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}"
+                                         "-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+                                         uuid),
+      sourcemeta::core::RegexMatchResult::Match);
   EXPECT_TRUE(sourcemeta::core::is_uuid_like(uuid));
 }
 

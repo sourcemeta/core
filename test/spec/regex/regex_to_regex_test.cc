@@ -21,68 +21,89 @@ TEST(invalid_1) {
 TEST(posix_character_class) {
   const auto regex{sourcemeta::core::to_regex("^[[:digit:]]+$")};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(*regex, "123"));
-  EXPECT_FALSE(sourcemeta::core::matches(*regex, "abc"));
+  EXPECT_EQ(sourcemeta::core::matches(*regex, "123"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(*regex, "abc"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(posix_alpha_character_class) {
   const auto regex{sourcemeta::core::to_regex("^[[:alpha:]]+$")};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(*regex, "abc"));
-  EXPECT_FALSE(sourcemeta::core::matches(*regex, "123"));
+  EXPECT_EQ(sourcemeta::core::matches(*regex, "abc"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(*regex, "123"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(posix_class_in_osv_style_pattern) {
   const auto regex{
       sourcemeta::core::to_regex("^(AlmaLinux|Alpine)(:[[:digit:]]+)?")};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(*regex, "AlmaLinux:9"));
-  EXPECT_TRUE(sourcemeta::core::matches(*regex, "Alpine:3"));
-  EXPECT_TRUE(sourcemeta::core::matches(*regex, "AlmaLinux"));
+  EXPECT_EQ(sourcemeta::core::matches(*regex, "AlmaLinux:9"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(*regex, "Alpine:3"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(*regex, "AlmaLinux"),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 TEST(pcre_named_capture_group) {
   const auto regex{sourcemeta::core::to_regex("^(?P<year>[0-9]+)$")};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(*regex, "2026"));
-  EXPECT_FALSE(sourcemeta::core::matches(*regex, "abc"));
+  EXPECT_EQ(sourcemeta::core::matches(*regex, "2026"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(*regex, "abc"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(pcre_possessive_quantifier) {
   const auto regex{sourcemeta::core::to_regex("^a*+b$")};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(*regex, "aaab"));
-  EXPECT_TRUE(sourcemeta::core::matches(*regex, "b"));
-  EXPECT_FALSE(sourcemeta::core::matches(*regex, "aaa"));
+  EXPECT_EQ(sourcemeta::core::matches(*regex, "aaab"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(*regex, "b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(*regex, "aaa"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(pcre_backtracking_control_verb) {
   const auto regex{sourcemeta::core::to_regex("^(*COMMIT)abc$")};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(*regex, "abc"));
-  EXPECT_FALSE(sourcemeta::core::matches(*regex, "xyz"));
+  EXPECT_EQ(sourcemeta::core::matches(*regex, "abc"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(*regex, "xyz"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(pcre_unknown_escape) {
   const auto regex{sourcemeta::core::to_regex("\\Aabc$")};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(*regex, "abc"));
-  EXPECT_FALSE(sourcemeta::core::matches(*regex, "xabc"));
+  EXPECT_EQ(sourcemeta::core::matches(*regex, "abc"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(*regex, "xabc"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(numbered_backreference) {
   const auto regex{sourcemeta::core::to_regex("^(a)\\1$")};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(*regex, "aa"));
-  EXPECT_FALSE(sourcemeta::core::matches(*regex, "ab"));
-  EXPECT_FALSE(sourcemeta::core::matches(*regex, "a"));
+  EXPECT_EQ(sourcemeta::core::matches(*regex, "aa"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(*regex, "ab"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(*regex, "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(unicode_brace_escape_with_leading_zeros) {
   const auto regex{sourcemeta::core::to_regex("^\\u{00000041}$")};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(*regex, "A"));
-  EXPECT_FALSE(sourcemeta::core::matches(*regex, "B"));
+  EXPECT_EQ(sourcemeta::core::matches(*regex, "A"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(*regex, "B"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(oversized_unicode_brace_escape_does_not_overflow) {
@@ -514,29 +535,42 @@ TEST(permissive_bracketed_operand_with_a_control_escape_with_a_digit) {
 TEST(permissive_class_with_an_escaped_dash_before_a_range) {
   const auto regex{sourcemeta::core::to_regex("[a\\--b]")};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "-"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "Z"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), " "));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "c"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "-"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "Z"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), " "),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "c"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(permissive_class_with_three_intersection_operands) {
   const auto regex{sourcemeta::core::to_regex("[[a-z]&&[b-y]&&[c-x]]")};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "c"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "x"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "y"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "c"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "x"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "y"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(permissive_class_with_three_subtraction_operands) {
   const auto regex{sourcemeta::core::to_regex("[[a-z]--[b]--[c]]")};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "d"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "c"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "d"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "c"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 // One class carries one kind of operator, so a class naming two of them names
@@ -549,8 +583,10 @@ TEST(permissive_class_mixing_intersection_and_subtraction) {
 TEST(permissive_class_intersected_with_a_bare_shorthand) {
   const auto regex{sourcemeta::core::to_regex("[[a-z]&&\\d]")};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "5"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "5"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(permissive_class_operand_with_an_unknown_escape) {
@@ -591,50 +627,64 @@ TEST(permissive_class_range_ending_past_ascii) {
 TEST(permissive_class_operand_naming_a_value_past_every_code_point) {
   const auto regex{sourcemeta::core::to_regex("[[a-z]&&[\\u{110000}]]")};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "u"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "u"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(permissive_class_range_opening_on_a_control_escape) {
   const auto regex{sourcemeta::core::to_regex("[[a-c]&&[\\cA-c]]")};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "c"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "d"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "c"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "d"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(permissive_class_range_of_hexadecimal_escapes) {
   const auto regex{sourcemeta::core::to_regex("[[a-z]&&[\\x61-\\x63]]")};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "d"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "d"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(permissive_class_range_of_four_digit_escapes) {
   const auto regex{sourcemeta::core::to_regex("[[a-z]&&[\\u0061-\\u0063]]")};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "d"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "d"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(permissive_class_range_of_braced_escapes) {
   const auto regex{sourcemeta::core::to_regex("[[a-z]&&[\\u{41}-\\u{43}]]")};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "B"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "b"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "B"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(permissive_class_operand_carrying_an_escaped_bracket) {
   const auto regex{sourcemeta::core::to_regex("[[a-z]&&[\\]]]")};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "]"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "]"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(permissive_class_operand_with_an_empty_braced_escape) {
   const auto regex{sourcemeta::core::to_regex("[[a-z]&&[\\u{}]]")};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(permissive_class_operand_with_a_braced_escape_of_no_hex_digits) {
@@ -655,24 +705,31 @@ TEST(permissive_class_operand_with_a_control_escape_of_no_letter) {
 TEST(permissive_class_operand_with_a_lowercase_control_escape) {
   const auto regex{sourcemeta::core::to_regex("[[a-z]&&[\\cz]]")};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "z"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "z"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 // Two classes standing side by side name the union of what each holds
 TEST(permissive_class_holding_two_classes_without_an_operator) {
   const auto regex{sourcemeta::core::to_regex("[[a-z][A-Z]]")};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "A"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "0"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "A"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(permissive_class_whose_operand_carries_a_set_operator_of_its_own) {
   const auto regex{sourcemeta::core::to_regex("[[[a-z]--[b]]&&[a-c]]")};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "c"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "b"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "c"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(permissive_class_nested_operand_mixing_two_operators) {
@@ -683,22 +740,28 @@ TEST(permissive_class_nested_operand_mixing_two_operators) {
 TEST(permissive_class_intersected_with_its_own_complement) {
   const auto regex{sourcemeta::core::to_regex("[[a-z]&&[^a-z]]")};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "0"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "0"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(permissive_class_operand_ending_in_a_lone_backslash) {
   const auto regex{sourcemeta::core::to_regex("[[a-z]&&a\\]")};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "b"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(permissive_class_bracketed_operand_ending_in_a_lone_backslash) {
   const auto regex{sourcemeta::core::to_regex("[[a-z]&&[a\\]]")};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "b"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 // A shorthand class stands for no single code point, so one closing a range
@@ -706,28 +769,35 @@ TEST(permissive_class_bracketed_operand_ending_in_a_lone_backslash) {
 TEST(permissive_class_range_closed_by_a_shorthand) {
   const auto regex{sourcemeta::core::to_regex("[[a-z]&&[a-\\d]]")};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "b"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(permissive_class_operand_without_brackets_ending_in_a_dash) {
   const auto regex{sourcemeta::core::to_regex("[[a-z]&&b-]")};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(permissive_class_operand_without_brackets_opening_on_a_dash) {
   const auto regex{sourcemeta::core::to_regex("[[a-z]&&-b]")};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "b"));
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(permissive_class_operand_that_is_an_opening_bracket_alone) {
   const auto regex{sourcemeta::core::to_regex("[[a-z]&&[b")};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_FALSE(sourcemeta::core::matches(regex.value(), "b"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 // A class left unterminated is handed over as it stands, which is turned down
@@ -753,14 +823,16 @@ TEST(permissive_possessive_quantifier_on_a_plus) {
   const auto regex{sourcemeta::core::to_regex("a++")};
   EXPECT_TRUE(regex.has_value());
   EXPECT_FALSE(sourcemeta::core::is_regex_ecma("a++"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "aa"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "aa"),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 TEST(permissive_possessive_quantifier_on_an_optional) {
   const auto regex{sourcemeta::core::to_regex("a?+")};
   EXPECT_TRUE(regex.has_value());
   EXPECT_FALSE(sourcemeta::core::is_regex_ecma("a?+"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 // A closing brace that no quantifier opened is a character of its own, so the
@@ -768,25 +840,29 @@ TEST(permissive_possessive_quantifier_on_an_optional) {
 TEST(permissive_plus_after_a_brace_that_opens_nothing) {
   const auto regex{sourcemeta::core::to_regex("12}+")};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "12}}"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "12}}"),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 TEST(permissive_plus_after_a_brace_whose_bound_opens_nothing) {
   const auto regex{sourcemeta::core::to_regex("2,3}+")};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "2,3}"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "2,3}"),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 TEST(permissive_plus_after_a_brace_quantifier_whose_brace_is_escaped) {
   const auto regex{sourcemeta::core::to_regex("a\\{2}+")};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a{2}"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a{2}"),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 TEST(permissive_escaped_opening_bracket_outside_a_class) {
   const auto regex{sourcemeta::core::to_regex("a\\[b]")};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a[b]"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a[b]"),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 TEST(permissive_group_indicator_at_the_end_of_the_pattern) {
@@ -805,7 +881,8 @@ TEST(permissive_escaped_space) {
   const auto regex{sourcemeta::core::to_regex("a\\ b")};
   EXPECT_TRUE(regex.has_value());
   EXPECT_FALSE(sourcemeta::core::is_regex_ecma("a\\ b"));
-  EXPECT_TRUE(sourcemeta::core::matches(regex.value(), "a b"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a b"),
+            sourcemeta::core::RegexMatchResult::Match);
 }
 
 // An intersection chains only with further intersections and a subtraction

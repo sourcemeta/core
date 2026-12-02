@@ -144,3 +144,15 @@ TEST(ecma262_replace_all_unoptimised_range_without_a_match) {
   const auto regex{compile("^.{2,4}$")};
   EXPECT_EQ(sourcemeta::core::replace_all(regex, "abcdefgh", "#"), "abcdefgh");
 }
+
+TEST(ecma262_replace_all_quantified_group_over_a_long_subject) {
+  const auto regex{compile("(a)+")};
+  EXPECT_EQ(sourcemeta::core::replace_all(regex, std::string(100000, 'a'), "#"),
+            "#");
+}
+
+TEST(ecma262_replace_all_exponential_backtracking_reaches_no_verdict) {
+  const auto regex{compile("(?:(a+)+b|a+)")};
+  EXPECT_FALSE(sourcemeta::core::replace_all(regex, std::string(40, 'a'), "#")
+                   .has_value());
+}
