@@ -1,0 +1,46 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "contains": {
+      "$ref": "http://json-schema.org/draft-04/schema"
+    },
+    "items": {
+      "$ref": "https://www.sourcemeta.com/alias"
+    }
+  },
+  "resolver": {
+    "http://json-schema.org/draft-04/schema": {
+      "id": "https://www.sourcemeta.com/alias"
+    },
+    "https://www.sourcemeta.com/alias": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://www.sourcemeta.com/alias",
+      "type": "string"
+    }
+  },
+  "defaultDialect": "tag:spec.openapis.org,2024-10-18:oas/3.0/dialect",
+  "accounted": [],
+  "accountedReported": [
+    "http://json-schema.org/draft-04/schema",
+    "https://www.sourcemeta.com/alias"
+  ],
+  "dependencies": [
+    {
+      "origin": "",
+      "pointer": "/contains/$ref",
+      "destination": "http://json-schema.org/draft-04/schema",
+      "resolved": true
+    },
+    {
+      "origin": "",
+      "pointer": "/items/$ref",
+      "destination": "https://www.sourcemeta.com/alias",
+      "resolved": true
+    }
+  ],
+  "locations": 4,
+  "fetched": [
+    "tag:spec.openapis.org,2024-10-18:oas/3.0/dialect",
+    "https://www.sourcemeta.com/alias"
+  ]
+}

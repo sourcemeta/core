@@ -1,0 +1,36 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://www.sourcemeta.com/entry",
+    "$defs": {
+      "one": {
+        "$ref": "http://json-schema.org/draft-07/schema"
+      },
+      "two": {
+        "$ref": "https://json-schema.org/draft-07/schema"
+      }
+    }
+  },
+  "accounted": [],
+  "accountedReported": [
+    "https://www.sourcemeta.com/entry",
+    "http://json-schema.org/draft-07/schema",
+    "https://json-schema.org/draft-07/schema"
+  ],
+  "dependencies": [
+    {
+      "origin": "https://www.sourcemeta.com/entry",
+      "pointer": "/$defs/one/$ref",
+      "destination": "http://json-schema.org/draft-07/schema",
+      "resolved": true
+    },
+    {
+      "origin": "https://www.sourcemeta.com/entry",
+      "pointer": "/$defs/two/$ref",
+      "destination": "https://json-schema.org/draft-07/schema",
+      "resolved": false
+    }
+  ],
+  "locations": 3,
+  "fetched": []
+}

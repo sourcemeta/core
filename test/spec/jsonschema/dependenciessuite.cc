@@ -35,11 +35,12 @@ const std::vector<std::string> KNOWN_KEYS{
 // from the fields that happen to be there
 const std::vector<std::string> KNOWN_ERROR_TYPES{
     "SchemaResolutionError", "SchemaRelativeMetaschemaResolutionError",
-    "SchemaReferenceError", "SchemaUnknownBaseDialectError",
-    "SchemaFrameLimitError"};
+    "SchemaReferenceError",  "SchemaUnknownBaseDialectError",
+    "SchemaKeywordError",    "SchemaFrameLimitError"};
 
 const std::vector<std::string> KNOWN_ERROR_KEYS{
-    "type", "message", "identifier", "location", "fragment", "limit"};
+    "type",  "message", "identifier", "location",
+    "limit", "keyword", "value",      "fragment"};
 
 // Every key an entry of what analysis reported declares. The last of them says
 // whether analysis resolved the document the entry names, which is the one
@@ -47,6 +48,25 @@ const std::vector<std::string> KNOWN_ERROR_KEYS{
 const std::vector<std::string> KNOWN_DEPENDENCY_KEYS{"origin", "pointer",
                                                      "destination", "resolved"};
 // NOLINTEND(cert-err58-cpp,bugprone-throwing-static-initialization)
+
+// The interface counts locations in an unsigned integer, so a fixture may name
+// one past the signed maximum, which the parser keeps as an arbitrary
+// precision decimal rather than as an integer
+auto is_count(const sourcemeta::core::JSON &value) -> bool {
+  if (value.is_integer()) {
+    return value.to_integer() >= 0;
+  }
+
+  return value.is_decimal() && value.to_decimal().is_uint64();
+}
+
+auto to_count(const sourcemeta::core::JSON &value) -> std::uint64_t {
+  if (value.is_integer()) {
+    return static_cast<std::uint64_t>(value.to_integer());
+  }
+
+  return value.to_decimal().to_uint64();
+}
 
 using Asked = std::vector<sourcemeta::core::JSON::String>;
 
@@ -91,6 +111,28 @@ struct Inputs {
   std::vector<sourcemeta::core::JSON::String> accounted;
 };
 
+// A path spelled out as its tokens says which of them name a property and
+// which name an index, which a path spelled as a pointer cannot: a token of
+// digits alone parses as an index there
+auto to_path(const sourcemeta::core::JSON &path) -> sourcemeta::core::Pointer {
+  if (path.is_string()) {
+    return sourcemeta::core::to_pointer(path.to_string());
+  }
+
+  sourcemeta::core::Pointer result;
+  result.reserve(path.size());
+  for (const auto &token : path.as_array()) {
+    if (token.is_string()) {
+      result.push_back(token.to_string());
+    } else {
+      result.push_back(static_cast<sourcemeta::core::Pointer::Token::Index>(
+          to_count(token)));
+    }
+  }
+
+  return result;
+}
+
 auto make_inputs(const sourcemeta::core::JSON &test) -> Inputs {
   Inputs inputs;
   const auto *raw_dialect{test.try_at("defaultDialect")};
@@ -110,7 +152,7 @@ auto make_inputs(const sourcemeta::core::JSON &test) -> Inputs {
 
   const auto *raw_limit{test.try_at("maxLocations")};
   if (raw_limit != nullptr) {
-    inputs.max_locations = static_cast<std::uint64_t>(raw_limit->to_integer());
+    inputs.max_locations = to_count(*raw_limit);
   }
 
   for (const auto &identifier : test.at("accounted").as_array()) {
@@ -126,8 +168,7 @@ auto make_inputs(const sourcemeta::core::JSON &test) -> Inputs {
   // Every pointer has to be in its final place before anything points into it
   inputs.path_storage.reserve(raw_paths->size());
   for (const auto &path : raw_paths->as_array()) {
-    inputs.path_storage.push_back(
-        sourcemeta::core::to_pointer(path.to_string()));
+    inputs.path_storage.push_back(to_path(path));
   }
 
   inputs.paths.reserve(inputs.path_storage.size());
@@ -217,8 +258,7 @@ auto check_shape(const sourcemeta::core::JSON &test) -> void {
     EXPECT_TRUE(test.defines("locations"));
   }
   if (test.defines("locations")) {
-    EXPECT_TRUE(test.at("locations").is_integer());
-    EXPECT_TRUE(test.at("locations").to_integer() >= 0);
+    EXPECT_TRUE(is_count(test.at("locations")));
   }
 
   EXPECT_TRUE(test.defines("fetched"));
@@ -269,6 +309,8 @@ auto check_shape(const sourcemeta::core::JSON &test) -> void {
             type == "SchemaReferenceError" || type == "SchemaResolutionError");
   EXPECT_EQ(error.defines("fragment"), type == "SchemaResolutionError");
   EXPECT_EQ(error.defines("limit"), type == "SchemaFrameLimitError");
+  EXPECT_EQ(error.defines("keyword"), type == "SchemaKeywordError");
+  EXPECT_EQ(error.defines("value"), type == "SchemaKeywordError");
 }
 
 // Where a reference led to a refusal, the error names where that reference
@@ -334,6 +376,16 @@ auto check_error(const sourcemeta::core::JSON &schema,
       EXPECT_EQ(sourcemeta::core::to_string(error.location()),
                 expected.at("location").to_string());
     }
+  } else if (type == "SchemaKeywordError") {
+    try {
+      [[maybe_unused]] const auto locations{
+          collect(schema, resolver, unlogged, inputs, reported, accounted)};
+      FAIL();
+    } catch (const sourcemeta::core::SchemaKeywordError &error) {
+      EXPECT_STREQ(error.what(), message.c_str());
+      EXPECT_EQ(error.keyword(), expected.at("keyword").to_string());
+      EXPECT_EQ(error.value(), expected.at("value").to_string());
+    }
   } else if (type == "SchemaUnknownBaseDialectError") {
     try {
       [[maybe_unused]] const auto locations{
@@ -349,8 +401,7 @@ auto check_error(const sourcemeta::core::JSON &schema,
       FAIL();
     } catch (const sourcemeta::core::SchemaFrameLimitError &error) {
       EXPECT_STREQ(error.what(), message.c_str());
-      EXPECT_EQ(error.limit(),
-                static_cast<std::uint64_t>(expected.at("limit").to_integer()));
+      EXPECT_EQ(error.limit(), to_count(expected.at("limit")));
     }
   }
 }
@@ -374,8 +425,7 @@ auto run_dependencies_test(const sourcemeta::core::JSON &test) -> void {
     const auto locations{collect(test.at("schema"), resolver, unlogged, inputs,
                                  reported, accounted)};
     EXPECT_EQ(reported, test.at("dependencies"));
-    EXPECT_EQ(locations,
-              static_cast<std::uint64_t>(test.at("locations").to_integer()));
+    EXPECT_EQ(locations, to_count(test.at("locations")));
   }
 
   // What the walk asked the resolver for is what a caller tracking files has

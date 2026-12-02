@@ -1,0 +1,41 @@
+{
+  "schema": {
+    "$ref": "https://www.sourcemeta.com/remote",
+    "$id": "https://www.sourcemeta.com/sibling"
+  },
+  "defaultDialect": "http://json-schema.org/draft-07/schema#",
+  "resolver": {
+    "https://www.sourcemeta.com/remote": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "$id": "https://www.sourcemeta.com/remote",
+      "properties": {
+        "loop": {
+          "$ref": "https://www.sourcemeta.com/sibling"
+        }
+      }
+    }
+  },
+  "accounted": [],
+  "accountedReported": [
+    "https://www.sourcemeta.com/remote"
+  ],
+  "dependencies": [
+    {
+      "origin": "",
+      "pointer": "/$ref",
+      "destination": "https://www.sourcemeta.com/remote",
+      "resolved": true
+    }
+  ],
+  "fetched": [
+    "https://www.sourcemeta.com/remote",
+    "https://www.sourcemeta.com/sibling"
+  ],
+  "error": {
+    "type": "SchemaResolutionError",
+    "message": "Could not resolve the reference to an external schema",
+    "identifier": "https://www.sourcemeta.com/sibling",
+    "location": "/properties/loop/$ref",
+    "fragment": null
+  }
+}
