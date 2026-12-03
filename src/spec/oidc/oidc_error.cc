@@ -1,17 +1,26 @@
 #include <sourcemeta/core/oidc_error.h>
 
-#include "oidc_switch.h"
-
 #include <optional>    // std::optional, std::nullopt
 #include <string_view> // std::string_view
 
 namespace sourcemeta::core {
 
+// Clang reads an exhaustive switch as carrying an arm for the value that never
+// arrives, which this fold closes there while the compilers that read case
+// labels keep holding the switch to naming every one of them. The directives
+// sit out here rather than in the switch, as a directive inside a function
+// takes a region of its own that nothing reaches
+#if defined(__clang__)
+#define SOURCEMETA_CORE_OIDC_ERROR_INTERACTION_REQUIRED default:
+#else
+#define SOURCEMETA_CORE_OIDC_ERROR_INTERACTION_REQUIRED                        \
+  case OIDCAuthenticationError::InteractionRequired:
+#endif
+
 auto oidc_error_code(const OIDCAuthenticationError error) noexcept
     -> std::string_view {
   switch (error) {
-    SOURCEMETA_CORE_OIDC_FIRST_CASE(
-        OIDCAuthenticationError::InteractionRequired)
+    SOURCEMETA_CORE_OIDC_ERROR_INTERACTION_REQUIRED
     return "interaction_required";
     case OIDCAuthenticationError::LoginRequired:
       return "login_required";
@@ -33,6 +42,8 @@ auto oidc_error_code(const OIDCAuthenticationError error) noexcept
 
   return "registration_not_supported";
 }
+
+#undef SOURCEMETA_CORE_OIDC_ERROR_INTERACTION_REQUIRED
 
 auto to_oidc_authentication_error(const std::string_view code) noexcept
     -> std::optional<OIDCAuthenticationError> {

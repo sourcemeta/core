@@ -2,18 +2,27 @@
 
 #include <sourcemeta/core/crypto.h>
 
-#include "oidc_switch.h"
-
 #include <optional>    // std::optional, std::nullopt
 #include <string>      // std::string
 #include <string_view> // std::string_view
 
 namespace sourcemeta::core {
 
+// Clang reads an exhaustive switch as carrying an arm for the value that never
+// arrives, which this fold closes there while the compilers that read case
+// labels keep holding the switch to naming every one of them. The directives
+// sit out here rather than in the switch, as a directive inside a function
+// takes a region of its own that nothing reaches
+#if defined(__clang__)
+#define SOURCEMETA_CORE_OIDC_SUBJECT_TYPE_PUBLIC default:
+#else
+#define SOURCEMETA_CORE_OIDC_SUBJECT_TYPE_PUBLIC case OIDCSubjectType::Public:
+#endif
+
 auto oidc_subject_type_name(const OIDCSubjectType type) noexcept
     -> std::string_view {
   switch (type) {
-    SOURCEMETA_CORE_OIDC_FIRST_CASE(OIDCSubjectType::Public)
+    SOURCEMETA_CORE_OIDC_SUBJECT_TYPE_PUBLIC
     return "public";
     case OIDCSubjectType::Pairwise:
       break;
@@ -21,6 +30,8 @@ auto oidc_subject_type_name(const OIDCSubjectType type) noexcept
 
   return "pairwise";
 }
+
+#undef SOURCEMETA_CORE_OIDC_SUBJECT_TYPE_PUBLIC
 
 auto to_oidc_subject_type(const std::string_view name) noexcept
     -> std::optional<OIDCSubjectType> {
