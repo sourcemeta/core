@@ -178,6 +178,17 @@ TEST(verify_rejects_a_plain_challenge_of_the_wrong_length) {
             sourcemeta::core::OAuthPKCEOutcome::MalformedChallenge);
 }
 
+TEST(verify_rejects_a_plain_challenge_over_the_maximum_length) {
+  // The 128 character maximum of RFC 7636 Section 4.2, which only the plain
+  // method can reach, since an S256 challenge is held to exactly 43 first
+  const std::string challenge(129, 'a');
+  EXPECT_EQ(sourcemeta::core::oauth_pkce_verify(
+                APPENDIX_B_VERIFIER, challenge,
+                sourcemeta::core::OAuthPKCEMethod::Plain,
+                sourcemeta::core::OAuthProfile::Compatible),
+            sourcemeta::core::OAuthPKCEOutcome::MalformedChallenge);
+}
+
 TEST(verify_accepts_a_verifier_with_all_unreserved_punctuation) {
   // RFC 7636 Section 4.1 draws the verifier from the RFC 3986 unreserved set,
   // so
@@ -207,6 +218,23 @@ TEST(verify_rejects_a_verifier_over_the_maximum_length) {
                 sourcemeta::core::OAuthPKCEMethod::S256,
                 sourcemeta::core::OAuthProfile::Strict),
             sourcemeta::core::OAuthPKCEOutcome::MalformedVerifier);
+}
+
+// The underlying type is fixed, so every value it can hold is a value of the
+// enumeration whether or not an enumerator names it, and the answer such a
+// value is given must not depend on which compiler read the switch
+TEST(pkce_method_code_of_a_value_no_enumerator_names) {
+  EXPECT_EQ(sourcemeta::core::oauth_pkce_method_code(
+                static_cast<sourcemeta::core::OAuthPKCEMethod>(255)),
+            "plain");
+}
+
+TEST(verify_of_a_method_no_enumerator_names_hashes_the_verifier) {
+  EXPECT_EQ(sourcemeta::core::oauth_pkce_verify(
+                APPENDIX_B_VERIFIER, OTHER_VERIFIER,
+                static_cast<sourcemeta::core::OAuthPKCEMethod>(255),
+                sourcemeta::core::OAuthProfile::Compatible),
+            sourcemeta::core::OAuthPKCEOutcome::Mismatch);
 }
 
 TEST(serialize_pkce_methods) {

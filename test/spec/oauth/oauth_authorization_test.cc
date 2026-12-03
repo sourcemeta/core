@@ -594,6 +594,24 @@ TEST(redirect_uri_rejects_a_non_loopback_host_port_variation) {
       sourcemeta::core::OAuthProfile::Strict));
 }
 
+TEST(redirect_uri_rejects_a_non_loopback_host_port_variation_under_compatible) {
+  EXPECT_FALSE(sourcemeta::core::oauth_redirect_uri_matches(
+      "http://example.com:49152/cb", "http://example.com:51004/cb",
+      sourcemeta::core::OAuthProfile::Compatible));
+}
+
+TEST(redirect_uri_rejects_two_different_loopback_hosts) {
+  EXPECT_FALSE(sourcemeta::core::oauth_redirect_uri_matches(
+      "http://127.0.0.1:49152/cb", "http://[::1]:49152/cb",
+      sourcemeta::core::OAuthProfile::Strict));
+}
+
+TEST(redirect_uri_matches_a_loopback_with_nothing_after_the_authority) {
+  EXPECT_TRUE(sourcemeta::core::oauth_redirect_uri_matches(
+      "http://127.0.0.1:49152", "http://127.0.0.1:51004",
+      sourcemeta::core::OAuthProfile::Strict));
+}
+
 TEST(is_private_use_scheme_accepts_a_reverse_domain) {
   EXPECT_TRUE(sourcemeta::core::oauth_is_private_use_scheme("com.example.app"));
 }
@@ -608,6 +626,18 @@ TEST(is_private_use_scheme_rejects_a_leading_non_alpha) {
 
 TEST(is_private_use_scheme_rejects_an_invalid_character) {
   EXPECT_FALSE(sourcemeta::core::oauth_is_private_use_scheme("com.exa mple"));
+}
+
+TEST(is_private_use_scheme_rejects_an_empty_scheme) {
+  EXPECT_FALSE(sourcemeta::core::oauth_is_private_use_scheme(""));
+}
+
+TEST(is_private_use_scheme_accepts_a_plus) {
+  EXPECT_TRUE(sourcemeta::core::oauth_is_private_use_scheme("com.exa+mple"));
+}
+
+TEST(is_private_use_scheme_accepts_a_hyphen) {
+  EXPECT_TRUE(sourcemeta::core::oauth_is_private_use_scheme("com.exa-mple"));
 }
 
 TEST(build_authorization_redirect_emits_code_and_state) {
@@ -673,6 +703,26 @@ TEST(build_authorization_error_redirect_rejects_a_missing_error) {
   std::string url;
   EXPECT_FALSE(sourcemeta::core::oauth_build_authorization_error_redirect(
       "https://client.example/cb", response, url));
+}
+
+TEST(build_authorization_error_redirect_honors_an_existing_query) {
+  sourcemeta::core::OAuthAuthorizationResponse response;
+  response.state = "xyz";
+  response.error = "access_denied";
+  std::string url;
+  EXPECT_TRUE(sourcemeta::core::oauth_build_authorization_error_redirect(
+      "https://client.example/cb?ui=1", response, url));
+  EXPECT_EQ(url,
+            "https://client.example/cb?ui=1&error=access_denied&state=xyz");
+}
+
+TEST(build_authorization_error_redirect_omits_an_empty_state) {
+  sourcemeta::core::OAuthAuthorizationResponse response;
+  response.error = "access_denied";
+  std::string url;
+  EXPECT_TRUE(sourcemeta::core::oauth_build_authorization_error_redirect(
+      "https://client.example/cb", response, url));
+  EXPECT_EQ(url, "https://client.example/cb?error=access_denied");
 }
 
 TEST(redirect_uri_rejects_userinfo_smuggling_a_loopback_host) {
@@ -925,6 +975,32 @@ TEST(default_response_mode_rejects_none_in_a_combination) {
 TEST(default_response_mode_rejects_a_duplicated_value) {
   EXPECT_FALSE(
       sourcemeta::core::oauth_default_response_mode("code code").has_value());
+}
+
+TEST(default_response_mode_rejects_a_duplicated_token) {
+  EXPECT_FALSE(
+      sourcemeta::core::oauth_default_response_mode("token token").has_value());
+}
+
+TEST(default_response_mode_rejects_a_duplicated_id_token) {
+  EXPECT_FALSE(
+      sourcemeta::core::oauth_default_response_mode("id_token id_token")
+          .has_value());
+}
+
+TEST(default_response_mode_rejects_a_duplicated_none) {
+  EXPECT_FALSE(
+      sourcemeta::core::oauth_default_response_mode("none none").has_value());
+}
+
+TEST(default_response_mode_rejects_none_with_token) {
+  EXPECT_FALSE(
+      sourcemeta::core::oauth_default_response_mode("none token").has_value());
+}
+
+TEST(default_response_mode_rejects_none_with_id_token) {
+  EXPECT_FALSE(sourcemeta::core::oauth_default_response_mode("none id_token")
+                   .has_value());
 }
 
 TEST(response_mode_query_is_allowed_for_code) {

@@ -242,6 +242,30 @@ TEST(transaction_check_ignores_a_present_iss_when_not_supported) {
   EXPECT_EQ(code, "abc");
 }
 
+// The underlying type is fixed, so every value it can hold is a value of the
+// enumeration whether or not an enumerator names it, and the answer such a
+// value is given must not depend on which compiler read the switch
+TEST(transaction_check_of_a_support_value_no_enumerator_names) {
+  const sourcemeta::core::OAuthTransaction transaction{
+      .state = "xyz",
+      .code_verifier = "",
+      .issuer = "https://server.example",
+      .redirect_uri = ""};
+  const sourcemeta::core::OAuthAuthorizationResponse response{
+      .code = "abc",
+      .state = "xyz",
+      .iss = "https://evil.example",
+      .error = "",
+      .error_description = "",
+      .error_uri = ""};
+  std::string_view code;
+  const auto error{sourcemeta::core::oauth_transaction_check(
+      transaction, response,
+      static_cast<sourcemeta::core::OAuthIssuerSupport>(255), "", code)};
+  EXPECT_FALSE(error.has_value());
+  EXPECT_EQ(code, "abc");
+}
+
 TEST(transaction_check_reports_a_decline) {
   const sourcemeta::core::OAuthTransaction transaction{
       .state = "xyz", .code_verifier = "", .issuer = "", .redirect_uri = ""};

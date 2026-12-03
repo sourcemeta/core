@@ -707,6 +707,122 @@ TEST(verify_rejects_a_missing_claim) {
             sourcemeta::core::OAuthDPoPError::MissingClaim);
 }
 
+TEST(verify_rejects_a_proof_with_an_unrecognized_algorithm) {
+  auto key{sourcemeta::core::JWKPrivate::from(
+      sourcemeta::core::parse_json(EC_PRIVATE_JWK))};
+  EXPECT_TRUE(key.has_value());
+  auto header{
+      sourcemeta::core::parse_json(R"({"typ":"dpop+jwt","alg":"none"})")};
+  header.assign("jwk", sourcemeta::core::parse_json(EC_PUBLIC_JWK));
+  const auto payload{sourcemeta::core::parse_json(
+      R"({"jti":"x","htm":"POST","htu":"https://server.example.com/token",)"
+      R"("iat":1562262616})")};
+
+  // A signer takes the algorithm from the header and signs with none of the
+  // names this library has no implementation of, so the proof is assembled at
+  // the signature layer (RFC 7515 Section 4.1.1, RFC 8725 Section 3.2)
+  std::ostringstream header_stream;
+  sourcemeta::core::stringify(header, header_stream);
+  std::ostringstream payload_stream;
+  sourcemeta::core::stringify(payload, payload_stream);
+  std::string proof{sourcemeta::core::base64url_encode(header_stream.str())};
+  proof.push_back('.');
+  proof.append(sourcemeta::core::base64url_encode(payload_stream.str()));
+  const auto signature{sourcemeta::core::jws_sign(
+      sourcemeta::core::JWSAlgorithm::ES256, proof, key.value())};
+  EXPECT_TRUE(signature.has_value());
+  proof.push_back('.');
+  proof.append(sourcemeta::core::base64url_encode(signature.value()));
+
+  const sourcemeta::core::OAuthDPoPVerifyOptions options;
+  EXPECT_EQ(sourcemeta::core::oauth_dpop_verify(
+                proof, "POST", "https://server.example.com/token", FIXED_TIME,
+                options)
+                .value(),
+            sourcemeta::core::OAuthDPoPError::UnsupportedAlgorithm);
+}
+
+TEST(verify_rejects_a_non_object_jwk_header) {
+  auto key{sourcemeta::core::JWKPrivate::from(
+      sourcemeta::core::parse_json(EC_PRIVATE_JWK))};
+  EXPECT_TRUE(key.has_value());
+  auto header{
+      sourcemeta::core::parse_json(R"({"typ":"dpop+jwt","alg":"ES256"})")};
+  header.assign("jwk", sourcemeta::core::JSON{"not a key"});
+  const auto payload{sourcemeta::core::parse_json(
+      R"({"jti":"x","htm":"POST","htu":"https://server.example.com/token",)"
+      R"("iat":1562262616})")};
+  const auto proof{sourcemeta::core::jwt_sign(header, payload, key.value())};
+  EXPECT_TRUE(proof.has_value());
+
+  const sourcemeta::core::OAuthDPoPVerifyOptions options;
+  EXPECT_EQ(sourcemeta::core::oauth_dpop_verify(
+                proof.value(), "POST", "https://server.example.com/token",
+                FIXED_TIME, options)
+                .value(),
+            sourcemeta::core::OAuthDPoPError::MissingClaim);
+}
+
+TEST(verify_rejects_a_jwk_header_that_is_not_a_key) {
+  auto key{sourcemeta::core::JWKPrivate::from(
+      sourcemeta::core::parse_json(EC_PRIVATE_JWK))};
+  EXPECT_TRUE(key.has_value());
+  auto header{
+      sourcemeta::core::parse_json(R"({"typ":"dpop+jwt","alg":"ES256"})")};
+  header.assign("jwk",
+                sourcemeta::core::parse_json(R"({"kty":"nonexistent"})"));
+  const auto payload{sourcemeta::core::parse_json(
+      R"({"jti":"x","htm":"POST","htu":"https://server.example.com/token",)"
+      R"("iat":1562262616})")};
+  const auto proof{sourcemeta::core::jwt_sign(header, payload, key.value())};
+  EXPECT_TRUE(proof.has_value());
+
+  const sourcemeta::core::OAuthDPoPVerifyOptions options;
+  EXPECT_EQ(sourcemeta::core::oauth_dpop_verify(
+                proof.value(), "POST", "https://server.example.com/token",
+                FIXED_TIME, options)
+                .value(),
+            sourcemeta::core::OAuthDPoPError::Signature);
+}
+
+TEST(verify_rejects_a_target_claim_that_is_not_a_uri) {
+  auto key{sourcemeta::core::JWKPrivate::from(
+      sourcemeta::core::parse_json(EC_PRIVATE_JWK))};
+  EXPECT_TRUE(key.has_value());
+  auto header{
+      sourcemeta::core::parse_json(R"({"typ":"dpop+jwt","alg":"ES256"})")};
+  header.assign("jwk", sourcemeta::core::parse_json(EC_PUBLIC_JWK));
+  const auto payload{sourcemeta::core::parse_json(
+      R"({"jti":"x","htm":"POST","htu":"not a uri","iat":1562262616})")};
+  const auto proof{sourcemeta::core::jwt_sign(header, payload, key.value())};
+  EXPECT_TRUE(proof.has_value());
+
+  const sourcemeta::core::OAuthDPoPVerifyOptions options;
+  EXPECT_EQ(sourcemeta::core::oauth_dpop_verify(
+                proof.value(), "POST", "https://server.example.com/token",
+                FIXED_TIME, options)
+                .value(),
+            sourcemeta::core::OAuthDPoPError::TargetMismatch);
+}
+
+TEST(verify_rejects_a_request_target_that_is_not_a_uri) {
+  auto key{sourcemeta::core::JWKPrivate::from(
+      sourcemeta::core::parse_json(EC_PRIVATE_JWK))};
+  EXPECT_TRUE(key.has_value());
+  sourcemeta::core::OAuthDPoPProofer proofer{
+      std::move(key.value()), sourcemeta::core::JWSAlgorithm::ES256};
+  std::string proof;
+  EXPECT_TRUE(proofer.proof("https://server.example.com", "POST",
+                            "https://server.example.com/token", "", FIXED_TIME,
+                            proof));
+
+  const sourcemeta::core::OAuthDPoPVerifyOptions options;
+  EXPECT_EQ(sourcemeta::core::oauth_dpop_verify(proof, "POST", "not a uri",
+                                                FIXED_TIME, options)
+                .value(),
+            sourcemeta::core::OAuthDPoPError::TargetMismatch);
+}
+
 TEST(verify_rejects_a_missing_jwk_header) {
   auto key{sourcemeta::core::JWKPrivate::from(
       sourcemeta::core::parse_json(EC_PRIVATE_JWK))};
@@ -1337,6 +1453,27 @@ TEST(replay_store_zero_capacity_falls_back_to_the_default) {
 // RFC 9449 Section 4.2 signs the target URI, which RFC 9110 Section 4.2.1
 // gives an authority, so a URI that names a scheme and no authority at all
 // names no target to bind the proof to however well it parses
+TEST(proofer_roots_an_empty_path_under_another_scheme) {
+  // RFC 3986 Section 6.2.3 names the empty path equivalent to a root for the
+  // schemes that define it so, which leaves a scheme that does not to be
+  // rooted here rather than compared one way in the claim and the other in the
+  // request
+  auto key{sourcemeta::core::JWKPrivate::from(
+      sourcemeta::core::parse_json(EC_PRIVATE_JWK))};
+  EXPECT_TRUE(key.has_value());
+  sourcemeta::core::OAuthDPoPProofer proofer{
+      std::move(key.value()), sourcemeta::core::JWSAlgorithm::ES256};
+  std::string proof;
+  EXPECT_TRUE(proofer.proof("coap://server.example.com", "POST",
+                            "coap://server.example.com", "", FIXED_TIME,
+                            proof));
+
+  const auto token{sourcemeta::core::JWT::from(proof)};
+  EXPECT_TRUE(token.has_value());
+  EXPECT_EQ(token.value().payload().at("htu").to_string(),
+            "coap://server.example.com/");
+}
+
 TEST(proofer_rejects_a_target_without_an_authority) {
   auto key{sourcemeta::core::JWKPrivate::from(
       sourcemeta::core::parse_json(EC_PRIVATE_JWK))};
