@@ -1,5 +1,9 @@
 set(BENCHMARK_SOURCES)
 
+if(SOURCEMETA_CORE_HTTP)
+  list(APPEND BENCHMARK_SOURCES spec/http.cc)
+endif()
+
 if(SOURCEMETA_CORE_MCP)
   list(APPEND BENCHMARK_SOURCES spec/mcp.cc)
 endif()
@@ -73,6 +77,11 @@ if(BENCHMARK_SOURCES)
     SOURCES ${BENCHMARK_SOURCES})
   target_compile_definitions(sourcemeta_core_benchmarks
     PRIVATE CURRENT_DIRECTORY="${CMAKE_CURRENT_SOURCE_DIR}")
+
+  if(SOURCEMETA_CORE_HTTP)
+    target_link_libraries(sourcemeta_core_benchmarks
+      PRIVATE sourcemeta::core::http)
+  endif()
 
   if(SOURCEMETA_CORE_MCP)
     target_link_libraries(sourcemeta_core_benchmarks
