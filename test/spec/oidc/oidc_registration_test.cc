@@ -81,7 +81,7 @@ TEST(from_rejects_a_native_client_with_an_https_redirect_uri) {
                    .has_value());
 }
 
-TEST(from_rejects_a_web_implicit_client_with_a_hostless_https_redirect_uri) {
+TEST(from_rejects_a_web_implicit_client_with_an_empty_host_redirect_uri) {
   auto document{sourcemeta::core::parse_json(R"JSON({
     "application_type": "web",
     "grant_types": [ "implicit" ],
@@ -145,7 +145,7 @@ TEST(from_rejects_a_web_implicit_client_with_a_localhost_redirect_uri) {
   auto document{sourcemeta::core::parse_json(R"JSON({
     "application_type": "web",
     "grant_types": [ "implicit" ],
-    "redirect_uris": [ "http://localhost/cb" ]
+    "redirect_uris": [ "https://localhost/cb" ]
   })JSON")};
   EXPECT_FALSE(sourcemeta::core::OIDCClientMetadata::from(std::move(document))
                    .has_value());
@@ -338,7 +338,7 @@ TEST(from_rejects_a_non_string_client_jwks_uri) {
   EXPECT_FALSE(metadata.has_value());
 }
 
-TEST(from_rejects_a_hostless_client_jwks_uri) {
+TEST(from_rejects_a_client_jwks_uri_with_an_empty_host) {
   auto document{sourcemeta::core::parse_json(R"JSON({
     "redirect_uris": [ "https://client.example/cb" ],
     "jwks_uri": "https:///jwks"
@@ -592,6 +592,62 @@ TEST(from_rejects_both_a_key_set_and_a_key_set_uri) {
     "redirect_uris": [ "https://client.example/cb" ],
     "jwks_uri": "https://client.example/jwks.json",
     "jwks": { "keys": [] }
+  })JSON")};
+  EXPECT_FALSE(sourcemeta::core::OIDCClientMetadata::from(std::move(document))
+                   .has_value());
+}
+
+// A value that carries no authority at all names no host either, which the
+// jwks_uri the provider fetches the client's keys from has to
+TEST(from_rejects_a_client_jwks_uri_without_an_authority) {
+  auto document{sourcemeta::core::parse_json(R"JSON({
+    "redirect_uris": [ "https://client.example/cb" ],
+    "jwks_uri": "https:/jwks"
+  })JSON")};
+  const auto metadata{
+      sourcemeta::core::OIDCClientMetadata::from(std::move(document))};
+  EXPECT_FALSE(metadata.has_value());
+}
+
+// The same shape for a callback: OpenID Connect Dynamic Client Registration
+// 1.0 Section 2 has a web client using the implicit grant register https
+// callbacks, which one carrying no authority is not
+TEST(from_rejects_a_web_implicit_client_with_an_authorityless_redirect_uri) {
+  auto document{sourcemeta::core::parse_json(R"JSON({
+    "application_type": "web",
+    "grant_types": [ "implicit" ],
+    "redirect_uris": [ "https:/cb" ]
+  })JSON")};
+  EXPECT_FALSE(sourcemeta::core::OIDCClientMetadata::from(std::move(document))
+                   .has_value());
+}
+
+// OpenID Connect Dynamic Client Registration 1.0 Section 2 has a native client
+// register "loopback URLs using the http scheme", and RFC 8252 Section 7.3
+// names localhost as one of the two spellings of a loopback callback
+TEST(from_accepts_a_native_client_with_a_localhost_redirect_uri) {
+  auto document{sourcemeta::core::parse_json(R"JSON({
+    "application_type": "native",
+    "redirect_uris": [ "http://localhost/cb" ]
+  })JSON")};
+  const auto expected{sourcemeta::core::parse_json(R"JSON({
+    "application_type": "native",
+    "redirect_uris": [ "http://localhost/cb" ]
+  })JSON")};
+  const auto metadata{
+      sourcemeta::core::OIDCClientMetadata::from(std::move(document))};
+  EXPECT_TRUE(metadata.has_value());
+  EXPECT_EQ(metadata.value().data(), expected);
+  EXPECT_EQ(metadata.value().application_type(), "native");
+  EXPECT_TRUE(metadata.value().has_redirect_uri("http://localhost/cb"));
+}
+
+// A cleartext callback that names neither a loopback literal nor localhost is
+// not a loopback URL, so it is outside what a native client may register
+TEST(from_rejects_a_native_client_with_a_cleartext_remote_redirect_uri) {
+  auto document{sourcemeta::core::parse_json(R"JSON({
+    "application_type": "native",
+    "redirect_uris": [ "http://client.example/cb" ]
   })JSON")};
   EXPECT_FALSE(sourcemeta::core::OIDCClientMetadata::from(std::move(document))
                    .has_value());

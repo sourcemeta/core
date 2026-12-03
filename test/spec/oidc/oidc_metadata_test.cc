@@ -473,7 +473,7 @@ TEST(from_rejects_a_relative_userinfo_endpoint) {
   EXPECT_FALSE(metadata.has_value());
 }
 
-TEST(from_rejects_a_userinfo_endpoint_without_a_host) {
+TEST(from_rejects_a_userinfo_endpoint_with_an_empty_host) {
   auto document{sourcemeta::core::parse_json(R"JSON({
     "issuer": "https://example.com",
     "userinfo_endpoint": "https:///userinfo",
@@ -933,4 +933,115 @@ TEST(make_refuses_an_issuer_the_underlying_document_rejects) {
 
   EXPECT_FALSE(
       sourcemeta::core::oidc_make_provider_metadata(config).has_value());
+}
+
+// OpenID Connect Discovery 1.0 Section 3 has subject_types_supported be "A
+// JSON array containing a list of the Subject Identifier types", so a member
+// that is not an array is malformed rather than read as a one-element list
+TEST(from_rejects_a_subject_types_supported_that_is_not_an_array) {
+  auto document{sourcemeta::core::parse_json(R"JSON({
+    "issuer": "https://example.com",
+    "jwks_uri": "https://example.com/jwks",
+    "response_types_supported": [ "code" ],
+    "subject_types_supported": "public",
+    "id_token_signing_alg_values_supported": [ "RS256" ]
+  })JSON")};
+  const auto metadata{sourcemeta::core::OIDCProviderMetadata::from(
+      std::move(document), "https://example.com")};
+  EXPECT_FALSE(metadata.has_value());
+}
+
+// An endpoint that carries no authority at all names no host either, which
+// OpenID Connect Discovery 1.0 Section 3 requires of every advertised endpoint
+TEST(from_rejects_a_userinfo_endpoint_without_an_authority) {
+  auto document{sourcemeta::core::parse_json(R"JSON({
+    "issuer": "https://example.com",
+    "userinfo_endpoint": "https:/userinfo",
+    "jwks_uri": "https://example.com/jwks",
+    "response_types_supported": [ "code" ],
+    "subject_types_supported": [ "public" ],
+    "id_token_signing_alg_values_supported": [ "RS256" ]
+  })JSON")};
+  const auto metadata{sourcemeta::core::OIDCProviderMetadata::from(
+      std::move(document), "https://example.com")};
+  EXPECT_FALSE(metadata.has_value());
+}
+
+// OpenID Connect Discovery 1.0 Section 3 makes subject_types_supported
+// REQUIRED, so there is nothing to publish without one
+TEST(make_rejects_an_empty_subject_types_supported) {
+  const std::array<std::string_view, 1> response_types{{"code"}};
+  const std::array<std::string_view, 1> id_token_algs{{"RS256"}};
+  sourcemeta::core::OIDCProviderMetadataConfig config;
+  config.base.issuer = "https://server.example";
+  config.base.authorization_endpoint = "https://server.example/authorize";
+  config.base.token_endpoint = "https://server.example/token";
+  config.base.jwks_uri = "https://server.example/jwks";
+  config.base.response_types_supported = response_types;
+  config.id_token_signing_alg_values_supported = id_token_algs;
+
+  EXPECT_FALSE(
+      sourcemeta::core::oidc_make_provider_metadata(config).has_value());
+}
+
+// The signing algorithm list is REQUIRED on the same terms
+TEST(make_rejects_an_empty_id_token_signing_alg_values_supported) {
+  const std::array<std::string_view, 1> response_types{{"code"}};
+  const std::array<std::string_view, 1> subject_types{{"public"}};
+  sourcemeta::core::OIDCProviderMetadataConfig config;
+  config.base.issuer = "https://server.example";
+  config.base.authorization_endpoint = "https://server.example/authorize";
+  config.base.token_endpoint = "https://server.example/token";
+  config.base.jwks_uri = "https://server.example/jwks";
+  config.base.response_types_supported = response_types;
+  config.subject_types_supported = subject_types;
+
+  EXPECT_FALSE(
+      sourcemeta::core::oidc_make_provider_metadata(config).has_value());
+}
+
+// The logout endpoint is published where it is given over https, which is the
+// other side of the refusal above it
+TEST(make_emits_the_end_session_endpoint) {
+  const std::array<std::string_view, 1> response_types{{"code"}};
+  const std::array<std::string_view, 1> subject_types{{"public"}};
+  const std::array<std::string_view, 1> id_token_algs{{"RS256"}};
+  sourcemeta::core::OIDCProviderMetadataConfig config;
+  config.base.issuer = "https://server.example";
+  config.base.authorization_endpoint = "https://server.example/authorize";
+  config.base.token_endpoint = "https://server.example/token";
+  config.base.jwks_uri = "https://server.example/jwks";
+  config.base.response_types_supported = response_types;
+  config.subject_types_supported = subject_types;
+  config.id_token_signing_alg_values_supported = id_token_algs;
+  config.end_session_endpoint = "https://server.example/logout";
+
+  const auto document{sourcemeta::core::oidc_make_provider_metadata(config)};
+  EXPECT_TRUE(document.has_value());
+  EXPECT_EQ(document.value().at("end_session_endpoint").to_string(),
+            "https://server.example/logout");
+  EXPECT_FALSE(document.value().defines("check_session_iframe"));
+}
+
+// And the session iframe on its own terms, each endpoint asked for by itself
+// so that neither stands in for the other
+TEST(make_emits_the_check_session_iframe) {
+  const std::array<std::string_view, 1> response_types{{"code"}};
+  const std::array<std::string_view, 1> subject_types{{"public"}};
+  const std::array<std::string_view, 1> id_token_algs{{"RS256"}};
+  sourcemeta::core::OIDCProviderMetadataConfig config;
+  config.base.issuer = "https://server.example";
+  config.base.authorization_endpoint = "https://server.example/authorize";
+  config.base.token_endpoint = "https://server.example/token";
+  config.base.jwks_uri = "https://server.example/jwks";
+  config.base.response_types_supported = response_types;
+  config.subject_types_supported = subject_types;
+  config.id_token_signing_alg_values_supported = id_token_algs;
+  config.check_session_iframe = "https://server.example/session";
+
+  const auto document{sourcemeta::core::oidc_make_provider_metadata(config)};
+  EXPECT_TRUE(document.has_value());
+  EXPECT_EQ(document.value().at("check_session_iframe").to_string(),
+            "https://server.example/session");
+  EXPECT_FALSE(document.value().defines("end_session_endpoint"));
 }

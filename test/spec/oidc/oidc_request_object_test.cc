@@ -1,3 +1,4 @@
+#include <sourcemeta/core/crypto.h>
 #include <sourcemeta/core/jose.h>
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/oidc.h>
@@ -279,4 +280,22 @@ TEST(verify_rejects_a_request_object_whose_named_key_does_not_verify) {
       token.value(), key_set.value(), ALLOWED_HS256, "client",
       "https://op.example")};
   EXPECT_FALSE(verified.has_value());
+}
+
+// RFC 8725 Section 3.1: the algorithm is taken from the allow-list rather than
+// from the header, so an object whose header names an algorithm this library
+// has no implementation of, "none" among them, is turned away before any key
+// is reached for
+TEST(verify_rejects_a_request_object_with_an_unrecognized_algorithm) {
+  const auto compact{
+      sourcemeta::core::base64url_encode(R"({"alg":"none"})") + "." +
+      sourcemeta::core::base64url_encode(
+          R"({"iss":"s6BhdRkqt3","aud":"https://server.example"})") +
+      "."};
+  const auto token{sourcemeta::core::JWT::from(compact)};
+  EXPECT_TRUE(token.has_value());
+  EXPECT_FALSE(sourcemeta::core::oidc_verify_request_object(
+                   token.value(), oct_key_set(), ALLOWED_HS256, "s6BhdRkqt3",
+                   "https://server.example")
+                   .has_value());
 }

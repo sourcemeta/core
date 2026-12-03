@@ -74,3 +74,12 @@ TEST(pairwise_subject_stays_within_the_length_limit) {
       "client.example", "user-1", "provider-secret")};
   EXPECT_TRUE(subject.size() <= 255);
 }
+
+// The underlying type is fixed, so every value it can hold is a value of the
+// enumeration whether or not an enumerator names it, and the name such a value
+// is answered with must not depend on which compiler read the switch
+TEST(subject_type_name_of_a_value_no_enumerator_names) {
+  EXPECT_EQ(sourcemeta::core::oidc_subject_type_name(
+                static_cast<sourcemeta::core::OIDCSubjectType>(255)),
+            "pairwise");
+}
