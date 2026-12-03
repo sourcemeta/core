@@ -226,6 +226,11 @@ TEST(device_user_code_matches_folds_the_stored_side_and_length) {
       sourcemeta::core::oauth_device_user_code_matches("WDJBMJH", "WDJBMJHT"));
 }
 
+TEST(device_user_code_matches_rejects_a_punctuation_only_stored_code) {
+  EXPECT_FALSE(
+      sourcemeta::core::oauth_device_user_code_matches("WDJB-MJHT", "----"));
+}
+
 TEST(device_poller_defaults_a_negative_interval_to_five_seconds) {
   const sourcemeta::core::OAuthDevicePoller poller{
       std::chrono::seconds{-3}, std::chrono::seconds{1800},
@@ -255,6 +260,16 @@ TEST(make_device_authorization_response_emits_a_non_default_interval) {
   EXPECT_TRUE(response.value().defines("interval"));
   EXPECT_EQ(response.value().at("interval").to_integer(), 7);
   EXPECT_TRUE(response.value().defines("verification_uri_complete"));
+}
+
+TEST(make_device_authorization_response_omits_a_zero_interval) {
+  const auto response{
+      sourcemeta::core::oauth_make_device_authorization_response(
+          "GmRh", "WDJB-MJHT", "https://example.com/device",
+          "https://example.com/device?user_code=WDJB-MJHT",
+          std::chrono::seconds{1800}, std::chrono::seconds{0})};
+  EXPECT_TRUE(response.has_value());
+  EXPECT_FALSE(response.value().defines("interval"));
 }
 
 TEST(make_device_authorization_response_requires_the_mandatory_members) {
@@ -328,6 +343,16 @@ TEST(device_authorization_response_defaults_a_negative_interval) {
     "device_code": "GmRh", "user_code": "WDJB-MJHT",
     "verification_uri": "https://example.com/device", "expires_in": 1800,
     "interval": -3
+  })JSON")};
+  const sourcemeta::core::OAuthDeviceAuthorizationResponse response{document};
+  EXPECT_EQ(response.interval(), std::chrono::seconds{5});
+}
+
+TEST(device_authorization_response_defaults_a_zero_interval) {
+  const auto document{sourcemeta::core::parse_json(R"JSON({
+    "device_code": "GmRh", "user_code": "WDJB-MJHT",
+    "verification_uri": "https://example.com/device", "expires_in": 1800,
+    "interval": 0
   })JSON")};
   const sourcemeta::core::OAuthDeviceAuthorizationResponse response{document};
   EXPECT_EQ(response.interval(), std::chrono::seconds{5});

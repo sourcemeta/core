@@ -504,6 +504,33 @@ TEST(make_registration_request_rejects_a_malformed_policy_uri) {
   EXPECT_FALSE(body.has_value());
 }
 
+TEST(make_registration_request_accepts_a_logo_uri_on_its_own) {
+  sourcemeta::core::OAuthClientRegistrationConfig config;
+  config.logo_uri = "https://client.example.org/logo.png";
+  const auto body{sourcemeta::core::oauth_make_registration_request(config)};
+  EXPECT_TRUE(body.has_value());
+  EXPECT_EQ(body.value().at("logo_uri").to_string(),
+            "https://client.example.org/logo.png");
+}
+
+TEST(make_registration_request_accepts_a_tos_uri_on_its_own) {
+  sourcemeta::core::OAuthClientRegistrationConfig config;
+  config.tos_uri = "https://client.example.org/tos";
+  const auto body{sourcemeta::core::oauth_make_registration_request(config)};
+  EXPECT_TRUE(body.has_value());
+  EXPECT_EQ(body.value().at("tos_uri").to_string(),
+            "https://client.example.org/tos");
+}
+
+TEST(make_registration_request_accepts_a_policy_uri_on_its_own) {
+  sourcemeta::core::OAuthClientRegistrationConfig config;
+  config.policy_uri = "https://client.example.org/policy";
+  const auto body{sourcemeta::core::oauth_make_registration_request(config)};
+  EXPECT_TRUE(body.has_value());
+  EXPECT_EQ(body.value().at("policy_uri").to_string(),
+            "https://client.example.org/policy");
+}
+
 TEST(make_registration_request_rejects_a_malformed_redirect_uri) {
   const std::array<std::string_view, 2> redirect_uris{
       {"https://client.example.org/callback", "not a uri"}};
@@ -643,6 +670,30 @@ TEST(grant_response_consistent_rejects_a_response_type_without_its_grant) {
   auto document{sourcemeta::core::parse_json(R"JSON({
     "grant_types": [ "authorization_code" ],
     "response_types": [ "code", "token" ]
+  })JSON")};
+  const auto metadata{
+      sourcemeta::core::OAuthClientMetadata::from(std::move(document))};
+  EXPECT_TRUE(metadata.has_value());
+  EXPECT_FALSE(sourcemeta::core::oauth_registration_grant_response_consistent(
+      metadata.value()));
+}
+
+TEST(grant_response_consistent_accepts_the_authorization_code_pair_alone) {
+  auto document{sourcemeta::core::parse_json(R"JSON({
+    "grant_types": [ "authorization_code" ],
+    "response_types": [ "code" ]
+  })JSON")};
+  const auto metadata{
+      sourcemeta::core::OAuthClientMetadata::from(std::move(document))};
+  EXPECT_TRUE(metadata.has_value());
+  EXPECT_TRUE(sourcemeta::core::oauth_registration_grant_response_consistent(
+      metadata.value()));
+}
+
+TEST(grant_response_consistent_rejects_implicit_beside_a_code_only_response) {
+  auto document{sourcemeta::core::parse_json(R"JSON({
+    "grant_types": [ "authorization_code", "implicit" ],
+    "response_types": [ "code" ]
   })JSON")};
   const auto metadata{
       sourcemeta::core::OAuthClientMetadata::from(std::move(document))};

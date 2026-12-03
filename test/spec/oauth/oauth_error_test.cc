@@ -1,6 +1,39 @@
 #include <sourcemeta/core/oauth.h>
 #include <sourcemeta/core/test.h>
 
+// The underlying type is fixed, so every value it can hold is a value of the
+// enumeration whether or not an enumerator names it, and the answer such a
+// value is given must not depend on which compiler read the switch
+TEST(authorization_error_code_of_a_value_no_enumerator_names) {
+  EXPECT_EQ(sourcemeta::core::oauth_error_code(
+                static_cast<sourcemeta::core::OAuthAuthorizationError>(255)),
+            "temporarily_unavailable");
+}
+
+TEST(token_error_code_of_a_value_no_enumerator_names) {
+  EXPECT_EQ(sourcemeta::core::oauth_error_code(
+                static_cast<sourcemeta::core::OAuthTokenError>(255)),
+            "unsupported_token_type");
+}
+
+TEST(bearer_error_code_of_a_value_no_enumerator_names) {
+  EXPECT_EQ(sourcemeta::core::oauth_error_code(
+                static_cast<sourcemeta::core::OAuthBearerError>(255)),
+            "use_dpop_nonce");
+}
+
+TEST(registration_error_code_of_a_value_no_enumerator_names) {
+  EXPECT_EQ(sourcemeta::core::oauth_error_code(
+                static_cast<sourcemeta::core::OAuthRegistrationError>(255)),
+            "unapproved_software_statement");
+}
+
+TEST(bearer_error_status_of_a_value_no_enumerator_names) {
+  EXPECT_EQ(sourcemeta::core::oauth_bearer_error_status(
+                static_cast<sourcemeta::core::OAuthBearerError>(255)),
+            sourcemeta::core::HTTP_STATUS_FORBIDDEN);
+}
+
 TEST(serialize_authorization_error_codes) {
   EXPECT_EQ(sourcemeta::core::oauth_error_code(
                 sourcemeta::core::OAuthAuthorizationError::InvalidRequest),

@@ -79,6 +79,18 @@ TEST(well_known_url_openid_configuration_appended_without_a_path) {
   EXPECT_EQ(url, "https://example.com/.well-known/openid-configuration");
 }
 
+// The underlying type is fixed, so every value it can hold is a value of the
+// enumeration whether or not an enumerator names it, and the answer such a
+// value is given must not depend on which compiler read the switch
+TEST(well_known_url_of_a_kind_no_enumerator_names) {
+  std::string url;
+  EXPECT_TRUE(sourcemeta::core::oauth_well_known_url(
+      "https://example.com/issuer1",
+      static_cast<sourcemeta::core::OAuthWellKnownKind>(255), url));
+  EXPECT_EQ(url,
+            "https://example.com/.well-known/openid-configuration/issuer1");
+}
+
 TEST(well_known_url_rejects_a_non_https_scheme) {
   std::string url;
   EXPECT_FALSE(sourcemeta::core::oauth_well_known_url(
@@ -195,6 +207,26 @@ TEST(server_metadata_rejects_a_non_https_issuer) {
   EXPECT_FALSE(metadata.has_value());
 }
 
+TEST(server_metadata_rejects_an_issuer_without_an_authority) {
+  auto document{sourcemeta::core::parse_json(R"JSON({
+    "issuer": "https:/example.com",
+    "response_types_supported": [ "code" ]
+  })JSON")};
+  const auto metadata{sourcemeta::core::OAuthServerMetadata::from(
+      std::move(document), "https:/example.com")};
+  EXPECT_FALSE(metadata.has_value());
+}
+
+TEST(server_metadata_rejects_an_issuer_with_an_empty_host) {
+  auto document{sourcemeta::core::parse_json(R"JSON({
+    "issuer": "https://",
+    "response_types_supported": [ "code" ]
+  })JSON")};
+  const auto metadata{sourcemeta::core::OAuthServerMetadata::from(
+      std::move(document), "https://")};
+  EXPECT_FALSE(metadata.has_value());
+}
+
 TEST(server_metadata_rejects_a_non_object) {
   auto document{sourcemeta::core::parse_json(R"JSON([ 1, 2, 3 ])JSON")};
   const auto metadata{sourcemeta::core::OAuthServerMetadata::from(
@@ -261,6 +293,18 @@ TEST(server_metadata_rejects_none_in_signing_algs) {
     "response_types_supported": [ "code" ],
     "token_endpoint_auth_methods_supported": [ "client_secret_jwt" ],
     "token_endpoint_auth_signing_alg_values_supported": [ "none" ]
+  })JSON")};
+  const auto metadata{sourcemeta::core::OAuthServerMetadata::from(
+      std::move(document), "https://example.com")};
+  EXPECT_FALSE(metadata.has_value());
+}
+
+TEST(server_metadata_rejects_a_non_array_signing_algs) {
+  auto document{sourcemeta::core::parse_json(R"JSON({
+    "issuer": "https://example.com",
+    "response_types_supported": [ "code" ],
+    "token_endpoint_auth_methods_supported": [ "client_secret_jwt" ],
+    "token_endpoint_auth_signing_alg_values_supported": "RS256"
   })JSON")};
   const auto metadata{sourcemeta::core::OAuthServerMetadata::from(
       std::move(document), "https://example.com")};
@@ -972,6 +1016,17 @@ TEST(server_metadata_rejects_a_cleartext_authorization_endpoint) {
     "issuer": "https://example.com",
     "response_types_supported": [ "code" ],
     "authorization_endpoint": "http://example.com/authorize"
+  })JSON")};
+  const auto metadata{sourcemeta::core::OAuthServerMetadata::from(
+      std::move(document), "https://example.com")};
+  EXPECT_FALSE(metadata.has_value());
+}
+
+TEST(server_metadata_rejects_an_authorization_endpoint_without_an_authority) {
+  auto document{sourcemeta::core::parse_json(R"JSON({
+    "issuer": "https://example.com",
+    "response_types_supported": [ "code" ],
+    "authorization_endpoint": "https:/authorize"
   })JSON")};
   const auto metadata{sourcemeta::core::OAuthServerMetadata::from(
       std::move(document), "https://example.com")};
@@ -1961,6 +2016,19 @@ TEST(make_server_metadata_rejects_jwt_auth_with_a_none_alg) {
   EXPECT_FALSE(document.has_value());
 }
 
+TEST(make_server_metadata_rejects_client_secret_jwt_without_signing_algs) {
+  const std::array<std::string_view, 1> response_types{{"code"}};
+  const std::array<std::string_view, 1> auth_methods{{"client_secret_jwt"}};
+  sourcemeta::core::OAuthServerMetadataConfig config;
+  config.issuer = "https://server.example";
+  config.authorization_endpoint = "https://server.example/authorize";
+  config.token_endpoint = "https://server.example/token";
+  config.response_types_supported = response_types;
+  config.token_endpoint_auth_methods_supported = auth_methods;
+  const auto document{sourcemeta::core::oauth_make_server_metadata(config)};
+  EXPECT_FALSE(document.has_value());
+}
+
 TEST(make_server_metadata_rejects_an_issuer_with_a_query) {
   const std::array<std::string_view, 1> response_types{{"code"}};
   sourcemeta::core::OAuthServerMetadataConfig config;
@@ -2562,6 +2630,39 @@ TEST(server_metadata_rejects_a_protected_resource_entry_with_a_fragment) {
     "issuer": "https://server.example",
     "response_types_supported": [ "code" ],
     "protected_resources": [ "https://api.example.com#section" ]
+  })JSON")};
+  const auto metadata{sourcemeta::core::OAuthServerMetadata::from(
+      std::move(document), "https://server.example")};
+  EXPECT_FALSE(metadata.has_value());
+}
+
+TEST(server_metadata_rejects_a_protected_resource_entry_that_is_not_a_uri) {
+  auto document{sourcemeta::core::parse_json(R"JSON({
+    "issuer": "https://server.example",
+    "response_types_supported": [ "code" ],
+    "protected_resources": [ "https://api example.com" ]
+  })JSON")};
+  const auto metadata{sourcemeta::core::OAuthServerMetadata::from(
+      std::move(document), "https://server.example")};
+  EXPECT_FALSE(metadata.has_value());
+}
+
+TEST(server_metadata_rejects_a_protected_resource_entry_without_an_authority) {
+  auto document{sourcemeta::core::parse_json(R"JSON({
+    "issuer": "https://server.example",
+    "response_types_supported": [ "code" ],
+    "protected_resources": [ "https:/api.example.com" ]
+  })JSON")};
+  const auto metadata{sourcemeta::core::OAuthServerMetadata::from(
+      std::move(document), "https://server.example")};
+  EXPECT_FALSE(metadata.has_value());
+}
+
+TEST(server_metadata_rejects_a_protected_resource_entry_with_an_empty_host) {
+  auto document{sourcemeta::core::parse_json(R"JSON({
+    "issuer": "https://server.example",
+    "response_types_supported": [ "code" ],
+    "protected_resources": [ "https://" ]
   })JSON")};
   const auto metadata{sourcemeta::core::OAuthServerMetadata::from(
       std::move(document), "https://server.example")};

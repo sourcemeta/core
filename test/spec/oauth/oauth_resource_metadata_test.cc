@@ -459,6 +459,24 @@ TEST(resource_metadata_rejects_a_resource_with_a_space) {
   EXPECT_FALSE(metadata.has_value());
 }
 
+TEST(resource_metadata_rejects_a_resource_without_an_authority) {
+  auto document{sourcemeta::core::parse_json(R"JSON({
+    "resource": "https:/api.example.com"
+  })JSON")};
+  const auto metadata{sourcemeta::core::OAuthResourceMetadata::from(
+      std::move(document), "https:/api.example.com")};
+  EXPECT_FALSE(metadata.has_value());
+}
+
+TEST(resource_metadata_rejects_a_resource_with_an_empty_host) {
+  auto document{sourcemeta::core::parse_json(R"JSON({
+    "resource": "https://"
+  })JSON")};
+  const auto metadata{sourcemeta::core::OAuthResourceMetadata::from(
+      std::move(document), "https://")};
+  EXPECT_FALSE(metadata.has_value());
+}
+
 TEST(resource_metadata_rejects_a_non_string_authorization_server) {
   auto document{sourcemeta::core::parse_json(R"JSON({
     "resource": "https://api.example.com",
@@ -544,6 +562,36 @@ TEST(resource_metadata_rejects_an_authorization_server_with_a_fragment) {
   auto document{sourcemeta::core::parse_json(R"JSON({
     "resource": "https://api.example.com",
     "authorization_servers": [ "https://auth.example.com#tenant" ]
+  })JSON")};
+  const auto metadata{sourcemeta::core::OAuthResourceMetadata::from(
+      std::move(document), "https://api.example.com")};
+  EXPECT_FALSE(metadata.has_value());
+}
+
+TEST(resource_metadata_rejects_an_authorization_server_that_is_not_a_uri) {
+  auto document{sourcemeta::core::parse_json(R"JSON({
+    "resource": "https://api.example.com",
+    "authorization_servers": [ "https://auth example.com" ]
+  })JSON")};
+  const auto metadata{sourcemeta::core::OAuthResourceMetadata::from(
+      std::move(document), "https://api.example.com")};
+  EXPECT_FALSE(metadata.has_value());
+}
+
+TEST(resource_metadata_rejects_an_authorization_server_without_an_authority) {
+  auto document{sourcemeta::core::parse_json(R"JSON({
+    "resource": "https://api.example.com",
+    "authorization_servers": [ "https:/auth.example.com" ]
+  })JSON")};
+  const auto metadata{sourcemeta::core::OAuthResourceMetadata::from(
+      std::move(document), "https://api.example.com")};
+  EXPECT_FALSE(metadata.has_value());
+}
+
+TEST(resource_metadata_rejects_an_authorization_server_with_an_empty_host) {
+  auto document{sourcemeta::core::parse_json(R"JSON({
+    "resource": "https://api.example.com",
+    "authorization_servers": [ "https://" ]
   })JSON")};
   const auto metadata{sourcemeta::core::OAuthResourceMetadata::from(
       std::move(document), "https://api.example.com")};
