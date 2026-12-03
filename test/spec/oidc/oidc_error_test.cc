@@ -133,3 +133,12 @@ TEST(registration_parse_error_message) {
       error.what(),
       "The input is not a valid OpenID Connect client registration document");
 }
+
+// The underlying type is fixed, so every value it can hold is a value of the
+// enumeration whether or not an enumerator names it, and the code such a value
+// is answered with must not depend on which compiler read the switch
+TEST(authentication_error_code_of_a_value_no_enumerator_names) {
+  EXPECT_EQ(sourcemeta::core::oidc_error_code(
+                static_cast<sourcemeta::core::OIDCAuthenticationError>(255)),
+            "registration_not_supported");
+}
