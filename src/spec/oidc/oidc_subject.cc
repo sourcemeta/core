@@ -2,6 +2,8 @@
 
 #include <sourcemeta/core/crypto.h>
 
+#include "oidc_switch.h"
+
 #include <optional>    // std::optional, std::nullopt
 #include <string>      // std::string
 #include <string_view> // std::string_view
@@ -11,8 +13,8 @@ namespace sourcemeta::core {
 auto oidc_subject_type_name(const OIDCSubjectType type) noexcept
     -> std::string_view {
   switch (type) {
-    case OIDCSubjectType::Public:
-      return "public";
+    SOURCEMETA_CORE_OIDC_FIRST_CASE(OIDCSubjectType::Public)
+    return "public";
     case OIDCSubjectType::Pairwise:
       break;
   }

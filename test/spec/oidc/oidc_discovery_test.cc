@@ -378,3 +378,108 @@ TEST(webfinger_issuer_rejects_matching_rel_with_non_string_href) {
   })JSON")};
   EXPECT_FALSE(sourcemeta::core::oidc_webfinger_issuer(descriptor).has_value());
 }
+
+// RFC 3986 Section 3.1 admits a plus sign after the first letter of a scheme,
+// so an identifier spelling one carries a scheme and is kept as it stands
+// rather than being read as a host and given the https scheme, which leaves it
+// naming a scheme no discovery is fetched over
+TEST(webfinger_request_rejects_a_scheme_carrying_a_plus) {
+  EXPECT_FALSE(
+      sourcemeta::core::oidc_webfinger_request("foo+bar:joe@example.com")
+          .has_value());
+}
+
+// RFC 3986 Section 3.1 admits a hyphen there on the same terms
+TEST(webfinger_request_rejects_a_scheme_carrying_a_hyphen) {
+  EXPECT_FALSE(
+      sourcemeta::core::oidc_webfinger_request("foo-bar:joe@example.com")
+          .has_value());
+}
+
+// OpenID Connect Discovery 1.0 Section 2.1: a URL identifier "MUST contain a
+// host component", which an identifier carrying no authority at all does not,
+// so there is no WebFinger host to ask
+TEST(webfinger_request_rejects_an_https_identifier_without_an_authority) {
+  EXPECT_FALSE(
+      sourcemeta::core::oidc_webfinger_request("https:/joe").has_value());
+}
+
+// OpenID Connect Discovery 1.0 Section 2: an issuer identifier is an https URL
+// with a host, so a matching link whose href carries no authority at all is
+// passed over and the search goes on
+TEST(webfinger_issuer_skips_a_matching_link_whose_href_has_no_authority) {
+  const auto descriptor{sourcemeta::core::parse_json(R"JSON({
+    "links": [
+      {
+        "rel": "http://openid.net/specs/connect/1.0/issuer",
+        "href": "https:/example.com"
+      },
+      {
+        "rel": "http://openid.net/specs/connect/1.0/issuer",
+        "href": "https://example.com"
+      }
+    ]
+  })JSON")};
+  const auto issuer{sourcemeta::core::oidc_webfinger_issuer(descriptor)};
+  EXPECT_TRUE(issuer.has_value());
+  EXPECT_EQ(issuer.value(), "https://example.com");
+}
+
+// An authority that names no host is not one either
+TEST(webfinger_issuer_skips_a_matching_link_whose_href_has_an_empty_host) {
+  const auto descriptor{sourcemeta::core::parse_json(R"JSON({
+    "links": [
+      {
+        "rel": "http://openid.net/specs/connect/1.0/issuer",
+        "href": "https://"
+      },
+      {
+        "rel": "http://openid.net/specs/connect/1.0/issuer",
+        "href": "https://example.com"
+      }
+    ]
+  })JSON")};
+  const auto issuer{sourcemeta::core::oidc_webfinger_issuer(descriptor)};
+  EXPECT_TRUE(issuer.has_value());
+  EXPECT_EQ(issuer.value(), "https://example.com");
+}
+
+// OpenID Connect Discovery 1.0 Section 2 has an issuer identifier carry no
+// query component, so a matching link whose href does is passed over
+TEST(webfinger_issuer_skips_a_matching_link_whose_href_carries_a_query) {
+  const auto descriptor{sourcemeta::core::parse_json(R"JSON({
+    "links": [
+      {
+        "rel": "http://openid.net/specs/connect/1.0/issuer",
+        "href": "https://example.com?tenant=1"
+      },
+      {
+        "rel": "http://openid.net/specs/connect/1.0/issuer",
+        "href": "https://example.com"
+      }
+    ]
+  })JSON")};
+  const auto issuer{sourcemeta::core::oidc_webfinger_issuer(descriptor)};
+  EXPECT_TRUE(issuer.has_value());
+  EXPECT_EQ(issuer.value(), "https://example.com");
+}
+
+// OpenID Connect Discovery 1.0 Section 2 has the issuer carried by the href of
+// the matching link, so a link that names the relation and carries no href is
+// passed over rather than read as naming one
+TEST(webfinger_issuer_skips_a_matching_link_without_an_href) {
+  const auto descriptor{sourcemeta::core::parse_json(R"JSON({
+    "links": [
+      {
+        "rel": "http://openid.net/specs/connect/1.0/issuer"
+      },
+      {
+        "rel": "http://openid.net/specs/connect/1.0/issuer",
+        "href": "https://example.com"
+      }
+    ]
+  })JSON")};
+  const auto issuer{sourcemeta::core::oidc_webfinger_issuer(descriptor)};
+  EXPECT_TRUE(issuer.has_value());
+  EXPECT_EQ(issuer.value(), "https://example.com");
+}

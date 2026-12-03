@@ -716,3 +716,27 @@ TEST(authorization_url_convenience_without_a_redirection_uri) {
                    "n-0S6_WzA2Mj")
                    .has_value());
 }
+
+// A scope is a space-delimited list (RFC 6749 Section 3.3), so two separators
+// together carry no token between them and the compaction has nothing to keep
+// there, which is the shape a scope rewritten this way must not grow a stray
+// separator from
+TEST(parse_drops_offline_access_from_a_scope_with_adjacent_separators) {
+  std::string storage;
+  sourcemeta::core::OIDCAuthenticationRequest request;
+  EXPECT_TRUE(sourcemeta::core::oidc_parse_authentication_request(
+      "response_type=code&client_id=s6BhdRkqt3&"
+      "redirect_uri=https%3A%2F%2Fclient.example%2Fcb&"
+      "scope=openid%20%20offline_access%20profile&prompt=none&"
+      "code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_"
+      "challenge_method=S256",
+      storage, request));
+  EXPECT_EQ(request.client_id, "s6BhdRkqt3");
+  EXPECT_EQ(request.redirect_uri, "https://client.example/cb");
+  EXPECT_EQ(request.scope, "openid profile");
+  EXPECT_EQ(request.response_type, "code");
+  EXPECT_EQ(request.prompt, "none");
+  EXPECT_EQ(request.code_challenge,
+            "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM");
+  EXPECT_EQ(request.code_challenge_method, "S256");
+}

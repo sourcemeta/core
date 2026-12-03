@@ -1,5 +1,7 @@
 #include <sourcemeta/core/oidc_error.h>
 
+#include "oidc_switch.h"
+
 #include <optional>    // std::optional, std::nullopt
 #include <string_view> // std::string_view
 
@@ -8,8 +10,9 @@ namespace sourcemeta::core {
 auto oidc_error_code(const OIDCAuthenticationError error) noexcept
     -> std::string_view {
   switch (error) {
-    case OIDCAuthenticationError::InteractionRequired:
-      return "interaction_required";
+    SOURCEMETA_CORE_OIDC_FIRST_CASE(
+        OIDCAuthenticationError::InteractionRequired)
+    return "interaction_required";
     case OIDCAuthenticationError::LoginRequired:
       return "login_required";
     case OIDCAuthenticationError::AccountSelectionRequired:
