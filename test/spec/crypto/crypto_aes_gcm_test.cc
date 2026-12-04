@@ -2,7 +2,8 @@
 #include <sourcemeta/core/test.h>
 #include <sourcemeta/core/text.h>
 
-#include <cstdint>     // std::uint32_t
+#include <cstdint>     // std::uint8_t, std::uint32_t
+#include <span>        // std::span
 #include <string>      // std::string
 #include <string_view> // std::string_view
 
@@ -297,6 +298,18 @@ TEST(aes_256_gcm_round_trips_past_a_counter_byte_carry) {
   const auto opened{sourcemeta::core::aes_256_gcm_unseal(KEY, sealed.value())};
   EXPECT_TRUE(opened.has_value());
   EXPECT_EQ(opened.value(), plaintext);
+}
+
+// The nonce comes from the caller's generator, so a refusal to draw one leaves
+// nothing to seal the message under and is answered rather than raised
+TEST(aes_256_gcm_seal_answers_for_a_generator_that_refuses) {
+  EXPECT_FALSE(
+      sourcemeta::core::aes_256_gcm_seal(KEY, "hello",
+                                         [](const std::span<std::uint8_t>) {
+                                           throw sourcemeta::core::CryptoError{
+                                               "Refusing to draw random bytes"};
+                                         })
+          .has_value());
 }
 
 // The ceiling the providers impose is published, and the bound beside it can

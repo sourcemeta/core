@@ -2,7 +2,10 @@
 #include <sourcemeta/core/test.h>
 #include <sourcemeta/core/text.h>
 
+#include <algorithm>   // std::ranges::fill
+#include <cstdint>     // std::uint8_t
 #include <optional>    // std::optional
+#include <span>        // std::span
 #include <string>      // std::string
 #include <string_view> // std::string_view
 #include <utility>     // std::move
@@ -824,17 +827,77 @@ auto pkcs8_document(const std::string_view algorithm,
                                             der_element(0x04, private_key)));
 }
 
+// A magnitude as a canonical DER INTEGER, carrying the leading zero octet the
+// encoding rules ask for where the first octet would otherwise read as a sign
+// (ITU-T X.690 Section 8.3.2)
+auto der_integer(const std::string_view magnitude) -> std::string {
+  if (!magnitude.empty() &&
+      static_cast<unsigned char>(magnitude.front()) >= 0x80) {
+    return der_element(0x02, std::string{'\x00'} + std::string{magnitude});
+  }
+
+  return der_element(0x02, magnitude);
+}
+
+// An RSA private key whose four leading elements are given already encoded,
+// along with whatever follows the private exponent, which the two-prime form of
+// RFC 8017 Appendix A.1.2 fills with the five Chinese remainder components and
+// the multi-prime form fills with the further primes
+auto rsa_document_with_tail(const std::string_view version,
+                            const std::string_view modulus,
+                            const std::string_view public_exponent,
+                            const std::string_view private_exponent,
+                            const std::string_view tail) -> std::string {
+  return pkcs8_document(
+      rsa_algorithm(),
+      der_element(0x30, std::string{version} + std::string{modulus} +
+                            std::string{public_exponent} +
+                            std::string{private_exponent} + std::string{tail}));
+}
+
 // An RSA private key whose four leading elements are given already encoded, so
 // that any one of them can be malformed while the rest stay well formed
 auto rsa_document(const std::string_view version,
                   const std::string_view modulus,
                   const std::string_view public_exponent,
                   const std::string_view private_exponent) -> std::string {
-  return pkcs8_document(rsa_algorithm(),
-                        der_element(0x30, std::string{version} +
-                                              std::string{modulus} +
-                                              std::string{public_exponent} +
-                                              std::string{private_exponent}));
+  return rsa_document_with_tail(version, modulus, public_exponent,
+                                private_exponent, "");
+}
+
+// The components of the key at the top of this file, encoded the way a document
+// carries them, so that a document can be built around a tail of its own and
+// still sign to the known answers above
+auto component_modulus() -> std::string {
+  return der_integer(sourcemeta::core::hex_to_bytes(MODULUS_HEX).value());
+}
+
+auto component_public_exponent() -> std::string {
+  return der_integer(sourcemeta::core::hex_to_bytes(EXPONENT_HEX).value());
+}
+
+auto component_private_exponent() -> std::string {
+  return der_integer(
+      sourcemeta::core::hex_to_bytes(PRIVATE_EXPONENT_HEX).value());
+}
+
+auto component_crt_tail() -> std::string {
+  return der_integer(sourcemeta::core::hex_to_bytes(PRIME1_HEX).value()) +
+         der_integer(sourcemeta::core::hex_to_bytes(PRIME2_HEX).value()) +
+         der_integer(sourcemeta::core::hex_to_bytes(EXPONENT1_HEX).value()) +
+         der_integer(sourcemeta::core::hex_to_bytes(EXPONENT2_HEX).value()) +
+         der_integer(sourcemeta::core::hex_to_bytes(COEFFICIENT_HEX).value());
+}
+
+// The tail above with its first component replaced, which is where the reader
+// stops, so that one malformed component is the only thing wrong with it
+auto component_crt_tail_with_first(const std::string_view first)
+    -> std::string {
+  return std::string{first} +
+         der_integer(sourcemeta::core::hex_to_bytes(PRIME2_HEX).value()) +
+         der_integer(sourcemeta::core::hex_to_bytes(EXPONENT1_HEX).value()) +
+         der_integer(sourcemeta::core::hex_to_bytes(EXPONENT2_HEX).value()) +
+         der_integer(sourcemeta::core::hex_to_bytes(COEFFICIENT_HEX).value());
 }
 
 // The four elements an RSA private key document needs to get past every check,
@@ -1948,4 +2011,420 @@ TEST(make_rsa_private_key_from_components_with_a_leading_zero_octet) {
       sourcemeta::core::hex_to_bytes(COEFFICIENT_HEX).value())};
   EXPECT_TRUE(key.has_value());
   EXPECT_EQ(key.value().type(), sourcemeta::core::PrivateKey::Type::RSA);
+}
+
+// RFC 8017 Appendix A.1.2 has the two-prime form carry the Chinese remainder
+// components after the private exponent, and the multi-prime form carry the
+// further primes instead. Which of the two a backend accepts is left to the
+// platform it hands the document to, so each test below allows a refusal. What
+// none of them may do is answer with a signature of its own: a backend that
+// reads the components itself has to fall back to the private exponent, over
+// the same modulus, and so reach the answer the key at the top of this file
+// reaches
+
+// A document carrying a two-prime key that names no components at all
+TEST(make_private_key_reads_an_rsa_key_without_crt_components) {
+  const auto key{sourcemeta::core::make_private_key(
+      rsa_document(rsa_version(), component_modulus(),
+                   component_public_exponent(), component_private_exponent()))};
+  if (!key.has_value()) {
+    return;
+  }
+
+  const auto signature{sourcemeta::core::rsassa_pkcs1_v15_sign(
+      key.value(), sourcemeta::core::SignatureHashFunction::SHA256, MESSAGE)};
+  EXPECT_TRUE(signature.has_value());
+  EXPECT_EQ(sourcemeta::core::bytes_to_hex(signature.value()),
+            SIGNATURE_SHA256_HEX);
+}
+
+// A document carrying the multi-prime form, whose version is one
+TEST(make_private_key_reads_an_rsa_key_in_the_multi_prime_form) {
+  const auto key{sourcemeta::core::make_private_key(rsa_document_with_tail(
+      der_element(0x02, std::string{'\x01'}), component_modulus(),
+      component_public_exponent(), component_private_exponent(),
+      component_crt_tail()))};
+  if (!key.has_value()) {
+    return;
+  }
+
+  const auto signature{sourcemeta::core::rsassa_pkcs1_v15_sign(
+      key.value(), sourcemeta::core::SignatureHashFunction::SHA256, MESSAGE)};
+  EXPECT_TRUE(signature.has_value());
+  EXPECT_EQ(sourcemeta::core::bytes_to_hex(signature.value()),
+            SIGNATURE_SHA256_HEX);
+}
+
+// A document carrying a version of two octets, which names neither form
+TEST(make_private_key_reads_an_rsa_key_whose_version_is_wider_than_one_octet) {
+  const auto key{sourcemeta::core::make_private_key(rsa_document_with_tail(
+      der_element(0x02, std::string{"\x00\x00", 2}), component_modulus(),
+      component_public_exponent(), component_private_exponent(),
+      component_crt_tail()))};
+  if (!key.has_value()) {
+    return;
+  }
+
+  const auto signature{sourcemeta::core::rsassa_pkcs1_v15_sign(
+      key.value(), sourcemeta::core::SignatureHashFunction::SHA256, MESSAGE)};
+  EXPECT_TRUE(signature.has_value());
+  EXPECT_EQ(sourcemeta::core::bytes_to_hex(signature.value()),
+            SIGNATURE_SHA256_HEX);
+}
+
+// A document carrying a tail that ends after the first of the five components
+TEST(make_private_key_reads_an_rsa_key_whose_crt_tail_runs_out) {
+  const auto key{sourcemeta::core::make_private_key(rsa_document_with_tail(
+      rsa_version(), component_modulus(), component_public_exponent(),
+      component_private_exponent(),
+      der_integer(sourcemeta::core::hex_to_bytes(PRIME1_HEX).value())))};
+  if (!key.has_value()) {
+    return;
+  }
+
+  const auto signature{sourcemeta::core::rsassa_pkcs1_v15_sign(
+      key.value(), sourcemeta::core::SignatureHashFunction::SHA256, MESSAGE)};
+  EXPECT_TRUE(signature.has_value());
+  EXPECT_EQ(sourcemeta::core::bytes_to_hex(signature.value()),
+            SIGNATURE_SHA256_HEX);
+}
+
+// A document carrying a component written as an octet string
+TEST(make_private_key_reads_an_rsa_key_whose_crt_component_is_not_an_integer) {
+  const auto key{sourcemeta::core::make_private_key(rsa_document_with_tail(
+      rsa_version(), component_modulus(), component_public_exponent(),
+      component_private_exponent(),
+      component_crt_tail_with_first(der_element(
+          0x04, sourcemeta::core::hex_to_bytes(PRIME1_HEX).value()))))};
+  if (!key.has_value()) {
+    return;
+  }
+
+  const auto signature{sourcemeta::core::rsassa_pkcs1_v15_sign(
+      key.value(), sourcemeta::core::SignatureHashFunction::SHA256, MESSAGE)};
+  EXPECT_TRUE(signature.has_value());
+  EXPECT_EQ(sourcemeta::core::bytes_to_hex(signature.value()),
+            SIGNATURE_SHA256_HEX);
+}
+
+// A document carrying a component of zero, which names no magnitude
+TEST(make_private_key_reads_an_rsa_key_whose_crt_component_is_zero) {
+  const auto key{sourcemeta::core::make_private_key(rsa_document_with_tail(
+      rsa_version(), component_modulus(), component_public_exponent(),
+      component_private_exponent(),
+      component_crt_tail_with_first(der_element(0x02, std::string{'\x00'}))))};
+  if (!key.has_value()) {
+    return;
+  }
+
+  const auto signature{sourcemeta::core::rsassa_pkcs1_v15_sign(
+      key.value(), sourcemeta::core::SignatureHashFunction::SHA256, MESSAGE)};
+  EXPECT_TRUE(signature.has_value());
+  EXPECT_EQ(sourcemeta::core::bytes_to_hex(signature.value()),
+            SIGNATURE_SHA256_HEX);
+}
+
+// A document carrying a negative component, which names no magnitude either
+TEST(make_private_key_reads_an_rsa_key_whose_crt_component_is_negative) {
+  const auto key{sourcemeta::core::make_private_key(rsa_document_with_tail(
+      rsa_version(), component_modulus(), component_public_exponent(),
+      component_private_exponent(),
+      component_crt_tail_with_first(der_element(0x02, std::string{'\xff'}))))};
+  if (!key.has_value()) {
+    return;
+  }
+
+  const auto signature{sourcemeta::core::rsassa_pkcs1_v15_sign(
+      key.value(), sourcemeta::core::SignatureHashFunction::SHA256, MESSAGE)};
+  EXPECT_TRUE(signature.has_value());
+  EXPECT_EQ(sourcemeta::core::bytes_to_hex(signature.value()),
+            SIGNATURE_SHA256_HEX);
+}
+
+// A document carrying a component wider than the largest key any backend
+// accepts
+TEST(make_private_key_reads_an_rsa_key_whose_crt_component_is_oversized) {
+  const auto key{sourcemeta::core::make_private_key(rsa_document_with_tail(
+      rsa_version(), component_modulus(), component_public_exponent(),
+      component_private_exponent(),
+      component_crt_tail_with_first(
+          der_element(0x02, std::string{'\x01'} + std::string(512, '\x02')))))};
+  if (!key.has_value()) {
+    return;
+  }
+
+  const auto signature{sourcemeta::core::rsassa_pkcs1_v15_sign(
+      key.value(), sourcemeta::core::SignatureHashFunction::SHA256, MESSAGE)};
+  EXPECT_TRUE(signature.has_value());
+  EXPECT_EQ(sourcemeta::core::bytes_to_hex(signature.value()),
+            SIGNATURE_SHA256_HEX);
+}
+
+// RFC 5915 Section 3 writes an ECPrivateKey as a SEQUENCE of a version fixed
+// at one and the private scalar as an OCTET STRING. Here the inner key is a
+// single octet, too short to be read as an element at all
+TEST(make_private_key_rejects_an_ec_key_too_short_to_read) {
+  static constexpr std::string_view KEY{
+      R"(-----BEGIN PRIVATE KEY-----
+MBsCAQAwEwYHKoZIzj0CAQYIKoZIzj0DAQcEATA=
+-----END PRIVATE KEY-----
+)"};
+  EXPECT_FALSE(sourcemeta::core::make_private_key(KEY).has_value());
+}
+
+// A sequence whose content is too short to hold a version
+TEST(make_private_key_rejects_an_ec_version_too_short_to_read) {
+  static constexpr std::string_view KEY{
+      R"(-----BEGIN PRIVATE KEY-----
+MB0CAQAwEwYHKoZIzj0CAQYIKoZIzj0DAQcEAzABAg==
+-----END PRIVATE KEY-----
+)"};
+  EXPECT_FALSE(sourcemeta::core::make_private_key(KEY).has_value());
+}
+
+// A version of two octets, where RFC 5915 Section 3 fixes it at the value one
+TEST(make_private_key_rejects_an_ec_version_wider_than_one_octet) {
+  static constexpr std::string_view KEY{
+      R"(-----BEGIN PRIVATE KEY-----
+MEICAQAwEwYHKoZIzj0CAQYIKoZIzj0DAQcEKDAmAgIAAQQgttepxcp+OwXCj4+v
+4sGcxRxQRXA8D5Svu02yhcHvbd0=
+-----END PRIVATE KEY-----
+)"};
+  EXPECT_FALSE(sourcemeta::core::make_private_key(KEY).has_value());
+}
+
+// A scalar too short to be read as an element
+TEST(make_private_key_rejects_an_ec_scalar_too_short_to_read) {
+  static constexpr std::string_view KEY{
+      R"(-----BEGIN PRIVATE KEY-----
+MCACAQAwEwYHKoZIzj0CAQYIKoZIzj0DAQcEBjAEAgEBBA==
+-----END PRIVATE KEY-----
+)"};
+  EXPECT_FALSE(sourcemeta::core::make_private_key(KEY).has_value());
+}
+
+// RFC 8410 Section 7 writes the Edwards seed as an OCTET STRING of the length
+// the curve fixes, so octets too short to read as one name no key
+TEST(make_private_key_rejects_an_edwards_seed_too_short_to_read) {
+  static constexpr std::string_view KEY{
+      R"(-----BEGIN PRIVATE KEY-----
+MA0CAQAwBQYDK2VwBAEE
+-----END PRIVATE KEY-----
+)"};
+  EXPECT_FALSE(sourcemeta::core::make_private_key(KEY).has_value());
+}
+
+// A key that was moved from holds nothing, and every signing entry point has to
+// answer for one rather than read through it
+TEST(ecdsa_sign_rejects_a_key_that_holds_nothing) {
+  const sourcemeta::core::PrivateKey key{nullptr};
+  EXPECT_FALSE(
+      sourcemeta::core::ecdsa_sign(
+          key, sourcemeta::core::SignatureHashFunction::SHA256, MESSAGE)
+          .has_value());
+}
+
+TEST(eddsa_sign_rejects_a_key_that_holds_nothing) {
+  const sourcemeta::core::PrivateKey key{nullptr};
+  EXPECT_FALSE(sourcemeta::core::eddsa_sign(key, MESSAGE).has_value());
+}
+
+// The width of the field bounds both coordinates, so an oversized y names no
+// key just as an oversized x does
+TEST(make_ec_public_key_rejects_a_y_coordinate_wider_than_the_field) {
+  const auto coordinate_x{sourcemeta::core::hex_to_bytes(P256_QX_HEX).value()};
+  EXPECT_FALSE(sourcemeta::core::make_ec_public_key(
+                   sourcemeta::core::EllipticCurve::P256, coordinate_x,
+                   "\x01" + sourcemeta::core::hex_to_bytes(P256_QY_HEX).value())
+                   .has_value());
+}
+
+// RFC 8017 Section 5.1.2 step 2.b takes the shortcut over the two prime
+// factors, which needs each to be about half the modulus. Components that are
+// nowhere near it name no usable shortcut, so the signature has to come from
+// the private exponent over the same modulus instead, which is the answer the
+// key at the top of this file reaches
+TEST(rsassa_pkcs1_v15_sign_falls_back_from_primes_too_small_for_the_modulus) {
+  const auto key{sourcemeta::core::make_rsa_private_key(
+      sourcemeta::core::hex_to_bytes(MODULUS_HEX).value(),
+      sourcemeta::core::hex_to_bytes(EXPONENT_HEX).value(),
+      sourcemeta::core::hex_to_bytes(PRIVATE_EXPONENT_HEX).value(), "\x01",
+      "\x01", "\x01", "\x01", "\x01")};
+  if (!key.has_value()) {
+    return;
+  }
+
+  const auto signature{sourcemeta::core::rsassa_pkcs1_v15_sign(
+      key.value(), sourcemeta::core::SignatureHashFunction::SHA256, MESSAGE)};
+  EXPECT_TRUE(signature.has_value());
+  EXPECT_EQ(sourcemeta::core::bytes_to_hex(signature.value()),
+            SIGNATURE_SHA256_HEX);
+}
+
+// SEC 1 Section 3.2 draws the scalar from [1, n), and the draw is repeated
+// until one lands there. Only a build without a system provider draws from the
+// generator at all, so each test below allows a key: what it may not be is the
+// one the generator named, which is no key on the backend that listens to it
+// and a usable key on the backends that draw their own
+TEST(generate_ec_private_key_never_answers_with_a_scalar_of_zeroes) {
+  const auto key{sourcemeta::core::generate_ec_private_key(
+      sourcemeta::core::EllipticCurve::P256,
+      [](const std::span<std::uint8_t> buffer) {
+        std::ranges::fill(buffer, std::uint8_t{0x00});
+      })};
+  if (!key.has_value()) {
+    return;
+  }
+
+  const auto signature{sourcemeta::core::ecdsa_sign(
+      key.value(), sourcemeta::core::SignatureHashFunction::SHA256, MESSAGE)};
+  EXPECT_TRUE(signature.has_value());
+  const auto public_key{sourcemeta::core::derive_public_key(key.value())};
+  EXPECT_TRUE(public_key.has_value());
+  EXPECT_TRUE(sourcemeta::core::ecdsa_verify(
+      public_key.value(), sourcemeta::core::SignatureHashFunction::SHA256,
+      MESSAGE, signature.value()));
+}
+
+TEST(generate_ec_private_key_never_answers_with_a_scalar_of_ones) {
+  const auto key{sourcemeta::core::generate_ec_private_key(
+      sourcemeta::core::EllipticCurve::P256,
+      [](const std::span<std::uint8_t> buffer) {
+        std::ranges::fill(buffer, std::uint8_t{0xff});
+      })};
+  if (!key.has_value()) {
+    return;
+  }
+
+  const auto signature{sourcemeta::core::ecdsa_sign(
+      key.value(), sourcemeta::core::SignatureHashFunction::SHA256, MESSAGE)};
+  EXPECT_TRUE(signature.has_value());
+  const auto public_key{sourcemeta::core::derive_public_key(key.value())};
+  EXPECT_TRUE(public_key.has_value());
+  EXPECT_TRUE(sourcemeta::core::ecdsa_verify(
+      public_key.value(), sourcemeta::core::SignatureHashFunction::SHA256,
+      MESSAGE, signature.value()));
+}
+
+TEST(generate_ec_private_key_never_answers_with_a_refused_scalar) {
+  const auto key{sourcemeta::core::generate_ec_private_key(
+      sourcemeta::core::EllipticCurve::P256, [](const std::span<std::uint8_t>) {
+        throw sourcemeta::core::CryptoError{"Refusing to draw random bytes"};
+      })};
+  if (!key.has_value()) {
+    return;
+  }
+
+  const auto signature{sourcemeta::core::ecdsa_sign(
+      key.value(), sourcemeta::core::SignatureHashFunction::SHA256, MESSAGE)};
+  EXPECT_TRUE(signature.has_value());
+  const auto public_key{sourcemeta::core::derive_public_key(key.value())};
+  EXPECT_TRUE(public_key.has_value());
+  EXPECT_TRUE(sourcemeta::core::ecdsa_verify(
+      public_key.value(), sourcemeta::core::SignatureHashFunction::SHA256,
+      MESSAGE, signature.value()));
+}
+
+// SEC 1 Section 3.2 holds both coordinates to the width of the field, the same
+// as the scalar
+TEST(make_ec_private_key_rejects_an_x_coordinate_wider_than_the_field) {
+  EXPECT_FALSE(sourcemeta::core::make_ec_private_key(
+                   sourcemeta::core::EllipticCurve::P256,
+                   sourcemeta::core::hex_to_bytes(P256_D_HEX).value(),
+                   "\x01" + sourcemeta::core::hex_to_bytes(P256_QX_HEX).value(),
+                   sourcemeta::core::hex_to_bytes(P256_QY_HEX).value())
+                   .has_value());
+}
+
+TEST(make_ec_private_key_rejects_a_y_coordinate_wider_than_the_field) {
+  EXPECT_FALSE(sourcemeta::core::make_ec_private_key(
+                   sourcemeta::core::EllipticCurve::P256,
+                   sourcemeta::core::hex_to_bytes(P256_D_HEX).value(),
+                   sourcemeta::core::hex_to_bytes(P256_QX_HEX).value(),
+                   "\x01" + sourcemeta::core::hex_to_bytes(P256_QY_HEX).value())
+                   .has_value());
+}
+
+// The stored point is recomputed from the scalar and compared coordinate by
+// coordinate, so a y that does not belong to the x is caught as well
+TEST(make_ec_private_key_rejects_a_y_coordinate_the_scalar_does_not_generate) {
+  auto coordinate_y{sourcemeta::core::hex_to_bytes(P256_QY_HEX).value()};
+  coordinate_y.back() = static_cast<char>(coordinate_y.back() ^ 0x01);
+  EXPECT_FALSE(sourcemeta::core::make_ec_private_key(
+                   sourcemeta::core::EllipticCurve::P256,
+                   sourcemeta::core::hex_to_bytes(P256_D_HEX).value(),
+                   sourcemeta::core::hex_to_bytes(P256_QX_HEX).value(),
+                   coordinate_y)
+                   .has_value());
+}
+
+// Moving into a key that holds nothing has nothing to wipe first, which is the
+// other side of the move assignment from one that does
+TEST(private_key_move_assignment_into_a_key_that_holds_nothing) {
+  auto source{sourcemeta::core::make_private_key(RSA_PRIVATE_KEY)};
+  EXPECT_TRUE(source.has_value());
+  sourcemeta::core::PrivateKey target{nullptr};
+  target = std::move(source).value();
+  EXPECT_EQ(target.type(), sourcemeta::core::PrivateKey::Type::RSA);
+}
+
+// The shortcut needs both primes to be about half the modulus, so a second
+// prime nowhere near it turns it away just as the first does, and the signature
+// comes from the private exponent over the same modulus instead
+TEST(rsassa_pkcs1_v15_sign_falls_back_from_a_second_prime_too_small) {
+  const auto key{sourcemeta::core::make_rsa_private_key(
+      sourcemeta::core::hex_to_bytes(MODULUS_HEX).value(),
+      sourcemeta::core::hex_to_bytes(EXPONENT_HEX).value(),
+      sourcemeta::core::hex_to_bytes(PRIVATE_EXPONENT_HEX).value(),
+      sourcemeta::core::hex_to_bytes(PRIME1_HEX).value(), "\x01",
+      sourcemeta::core::hex_to_bytes(EXPONENT1_HEX).value(),
+      sourcemeta::core::hex_to_bytes(EXPONENT2_HEX).value(),
+      sourcemeta::core::hex_to_bytes(COEFFICIENT_HEX).value())};
+  if (!key.has_value()) {
+    return;
+  }
+
+  const auto signature{sourcemeta::core::rsassa_pkcs1_v15_sign(
+      key.value(), sourcemeta::core::SignatureHashFunction::SHA256, MESSAGE)};
+  EXPECT_TRUE(signature.has_value());
+  EXPECT_EQ(sourcemeta::core::bytes_to_hex(signature.value()),
+            SIGNATURE_SHA256_HEX);
+}
+
+// FIPS 186-5 Section 6.4.2 step 5 sums the two scalar multiplications, and a
+// signature can be built whose sum is the point at infinity: anyone holding the
+// private key can solve the congruence for r and take any s, which is why the
+// verification has to answer for a point with no affine form rather than read
+// one out of it
+TEST(ecdsa_verify_rejects_a_signature_summing_to_the_point_at_infinity) {
+  // That solution over the key below and this message, with s at one
+  static constexpr std::string_view SIGNATURE{
+      "4ad8bab4b008efd36a492d549e0a159b988b7abf761ce977ffd41ec459c3c29e"
+      "0000000000000000000000000000000000000000000000000000000000000001"};
+  const auto key{sourcemeta::core::make_ec_public_key(
+      sourcemeta::core::EllipticCurve::P256,
+      sourcemeta::core::hex_to_bytes(P256_QX_HEX).value(),
+      sourcemeta::core::hex_to_bytes(P256_QY_HEX).value())};
+  EXPECT_TRUE(key.has_value());
+  EXPECT_FALSE(sourcemeta::core::ecdsa_verify(
+      key.value(), sourcemeta::core::SignatureHashFunction::SHA256, MESSAGE,
+      sourcemeta::core::hex_to_bytes(SIGNATURE).value()));
+}
+
+// The verification compares the combined point to the one the signature names,
+// one coordinate at a time, and a forgery can make the first comparison hold
+// while the second fails: naming the two torsion point (0, -1) as R and solving
+// S = k * a leaves the combination at the identity (0, 1), which shares its
+// abscissa with R and differs in its ordinate. RFC 8032 Section 5.1.7 is
+// satisfied only by both, so this has to be refused
+TEST(eddsa_verify_rejects_a_forgery_matching_only_the_abscissa) {
+  static constexpr std::string_view SIGNATURE{
+      "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+      "c84fc30a01f4b5c30a68c94ce7db1e1a0540c2ffe33b4c4a0738426d7f2cfc08"};
+  const auto key{sourcemeta::core::make_eddsa_public_key(
+      sourcemeta::core::EdwardsCurve::Ed25519,
+      sourcemeta::core::hex_to_bytes(ED25519_PUBLIC_HEX).value())};
+  EXPECT_TRUE(key.has_value());
+  EXPECT_FALSE(sourcemeta::core::eddsa_verify(
+      key.value(), MESSAGE, sourcemeta::core::hex_to_bytes(SIGNATURE).value()));
 }

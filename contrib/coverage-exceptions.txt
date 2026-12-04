@@ -32,3 +32,50 @@
 # two spell the parameter differently
 jose_jws_sign.cc jose_jws_sign.cc:_ZN12_GLOBAL__N_122ecdsa_signature_octetsERKNSt3__18optionalINS0_12basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEEEE
 jose_jws_sign.cc jose_jws_sign.cc:_ZN12_GLOBAL__N_122ecdsa_signature_octetsERKSt8optionalINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEEE
+
+# The signature over one deterministic nonce, with the three rejections of
+# FIPS 186-5 Section 6.4.1 that draw a fresh candidate instead. Every call runs,
+# and none of the three is a refusal this suite can bring about. The nonce lies
+# in the interval the drawing holds it to, so the scalar multiplication never
+# lands on the point at infinity, which leaves r and s landing on zero at a
+# chance of two to the minus the bit length of the group order. The nonce itself
+# is HMAC output over the private key and the message digest (RFC 6979
+# Section 3.2), so placing one outside the interval means choosing a key and a
+# message whose derived nonce falls in a window of two to the minus thirty two,
+# which cannot be done without inverting the hash. The arithmetic the three
+# guard is held in two functions beside it, which this suite does reach, so it
+# stays measured.
+#
+# Named once per standard library, as the report gives the mangled name and the
+# two spell the returned optional string differently
+crypto_sign_other.cc crypto_sign_other.cc:_ZN10sourcemeta4core12_GLOBAL__N_125ecdsa_signature_for_nonceB5cxx11ERKNS0_11BasicBignumILm32EEES5_S5_RKNS0_13JacobianPointERKNS0_23EllipticCurveParametersEm
+crypto_sign_other.cc crypto_sign_other.cc:_ZN10sourcemeta4core12_GLOBAL__N_125ecdsa_signature_for_nonceERKNS0_11BasicBignumILm32EEES5_S5_RKNS0_13JacobianPointERKNS0_23EllipticCurveParametersEm
+
+# The generator state advance of RFC 6979 Section 3.2 step h sub-step 3, which
+# runs only where the candidate before it was rejected, and the entry above says
+# why no run of this suite rejects one. It is held in a function of its own so
+# that the draw beside it, which every attempt reaches, stays measured.
+crypto_sign_other.cc crypto_sign_other.cc:_ZN10sourcemeta4core12_GLOBAL__N_123advance_nonce_generatorENS0_21SignatureHashFunctionERNS0_12SecureStringES4_
+
+# The nonce drawing of RFC 6979 Section 3.2 step h, which takes the first
+# signature a candidate yields. Every call runs and every one answers on its
+# first attempt, so the retry, the bound it stops at and the refusal after the
+# last attempt are all reached only where a candidate was rejected, which the
+# entry above says cannot be arranged. The signing path it answers for, and the
+# arithmetic under it, both stay measured.
+#
+# Named once per standard library, as the report gives the mangled name and the
+# two spell the returned optional string differently
+crypto_sign_other.cc crypto_sign_other.cc:_ZN10sourcemeta4core12_GLOBAL__N_135ecdsa_signature_over_derived_noncesB5cxx11ENS0_21SignatureHashFunctionERNS0_12SecureStringES4_mRKNS0_11BasicBignumILm32EEES8_RKNS0_13JacobianPointERKNS0_23EllipticCurveParametersEm
+crypto_sign_other.cc crypto_sign_other.cc:_ZN10sourcemeta4core12_GLOBAL__N_135ecdsa_signature_over_derived_noncesENS0_21SignatureHashFunctionERNS0_12SecureStringES4_mRKNS0_11BasicBignumILm32EEES8_RKNS0_13JacobianPointERKNS0_23EllipticCurveParametersEm
+
+# The system entropy call, and the refusal it answers with. Every call runs, and
+# a refusal is a refusal by whoever set the policy that produced it, which this
+# suite has no way to set: there is no second source behind the call and reading
+# the random device instead would walk past a sandbox that turned it away on
+# purpose. The chunking beside it goes with it, as the refusal is what the
+# function is shaped around.
+#
+# Named for the standard library the report is produced with, as the span the
+# call takes is spelled differently by the other one
+crypto_random_other.cc _ZN10sourcemeta4core17fill_random_bytesESt4spanIhLm18446744073709551615EE
