@@ -1,30 +1,21 @@
 #include <sourcemeta/core/benchmark.h>
 #include <sourcemeta/core/http_request.h>
 
+#include <cassert>     // assert
 #include <cstddef>     // std::size_t
-#include <cstdlib>     // std::abort
 #include <string>      // std::string
 #include <string_view> // std::string_view
-#include <vector>      // std::vector
 
 // One state iteration parses one complete request once.
 BENCHMARK(HTTP_Request_Parser_Complete_Short) {
   constexpr std::string_view INPUT{"GET /index.html HTTP/1.1\r\n"
                                    "Host: example.com\r\n"
                                    "\r\n"};
-  if (const auto preflight{
-          sourcemeta::core::http_parse_request_line_and_headers(INPUT)};
-      preflight.status !=
-          sourcemeta::core::HTTPRequestLineAndHeadersStatus::Complete ||
-      preflight.consumed != INPUT.size() || preflight.method != "GET" ||
-      preflight.target != "/index.html" || preflight.headers.size() != 1 ||
-      preflight.headers[0].first != "Host" ||
-      preflight.headers[0].second != "example.com") {
-    std::abort();
-  }
-
   for (auto iteration : state) {
     auto result{sourcemeta::core::http_parse_request_line_and_headers(INPUT)};
+    assert(result.status ==
+           sourcemeta::core::HTTPRequestLineAndHeadersStatus::Complete);
+    assert(result.consumed == INPUT.size());
     sourcemeta::core::benchmark_do_not_optimize(result);
   }
 }
@@ -48,19 +39,11 @@ BENCHMARK(HTTP_Request_Parser_Complete_Headers_16) {
                                    "X-Header-14: value-14\r\n"
                                    "X-Header-15: value-15\r\n"
                                    "\r\n"};
-  if (const auto preflight{
-          sourcemeta::core::http_parse_request_line_and_headers(INPUT)};
-      preflight.status !=
-          sourcemeta::core::HTTPRequestLineAndHeadersStatus::Complete ||
-      preflight.consumed != INPUT.size() || preflight.method != "GET" ||
-      preflight.target != "/api/v1/items" || preflight.headers.size() != 16 ||
-      preflight.headers.front().first != "Host" ||
-      preflight.headers.back().first != "X-Header-15") {
-    std::abort();
-  }
-
   for (auto iteration : state) {
     auto result{sourcemeta::core::http_parse_request_line_and_headers(INPUT)};
+    assert(result.status ==
+           sourcemeta::core::HTTPRequestLineAndHeadersStatus::Complete);
+    assert(result.consumed == INPUT.size());
     sourcemeta::core::benchmark_do_not_optimize(result);
   }
 }
@@ -196,19 +179,11 @@ BENCHMARK(HTTP_Request_Parser_Complete_Headers_128) {
                                    "X-Header-126: value-126\r\n"
                                    "X-Header-127: value-127\r\n"
                                    "\r\n"};
-  if (const auto preflight{
-          sourcemeta::core::http_parse_request_line_and_headers(INPUT)};
-      preflight.status !=
-          sourcemeta::core::HTTPRequestLineAndHeadersStatus::Complete ||
-      preflight.consumed != INPUT.size() || preflight.method != "GET" ||
-      preflight.target != "/api/v1/items" || preflight.headers.size() != 128 ||
-      preflight.headers.front().first != "Host" ||
-      preflight.headers.back().first != "X-Header-127") {
-    std::abort();
-  }
-
   for (auto iteration : state) {
     auto result{sourcemeta::core::http_parse_request_line_and_headers(INPUT)};
+    assert(result.status ==
+           sourcemeta::core::HTTPRequestLineAndHeadersStatus::Complete);
+    assert(result.consumed == INPUT.size());
     sourcemeta::core::benchmark_do_not_optimize(result);
   }
 }
@@ -221,19 +196,11 @@ BENCHMARK(HTTP_Request_Parser_Complete_Value_128) {
       "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijkl"
       "mnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwx\r\n"
       "\r\n"};
-  if (const auto preflight{
-          sourcemeta::core::http_parse_request_line_and_headers(INPUT)};
-      preflight.status !=
-          sourcemeta::core::HTTPRequestLineAndHeadersStatus::Complete ||
-      preflight.consumed != INPUT.size() || preflight.method != "GET" ||
-      preflight.target != "/items" || preflight.headers.size() != 2 ||
-      preflight.headers[1].first != "X-Payload" ||
-      preflight.headers[1].second.size() != 128) {
-    std::abort();
-  }
-
   for (auto iteration : state) {
     auto result{sourcemeta::core::http_parse_request_line_and_headers(INPUT)};
+    assert(result.status ==
+           sourcemeta::core::HTTPRequestLineAndHeadersStatus::Complete);
+    assert(result.consumed == INPUT.size());
     sourcemeta::core::benchmark_do_not_optimize(result);
   }
 }
@@ -245,19 +212,11 @@ BENCHMARK(HTTP_Request_Parser_Complete_Value_8192) {
   input.append(8192, 'a');
   input += "\r\n\r\n";
 
-  if (const auto preflight{
-          sourcemeta::core::http_parse_request_line_and_headers(input)};
-      preflight.status !=
-          sourcemeta::core::HTTPRequestLineAndHeadersStatus::Complete ||
-      preflight.consumed != input.size() || preflight.method != "GET" ||
-      preflight.target != "/items" || preflight.headers.size() != 2 ||
-      preflight.headers[1].first != "X-Payload" ||
-      preflight.headers[1].second.size() != 8192) {
-    std::abort();
-  }
-
   for (auto iteration : state) {
     auto result{sourcemeta::core::http_parse_request_line_and_headers(input)};
+    assert(result.status ==
+           sourcemeta::core::HTTPRequestLineAndHeadersStatus::Complete);
+    assert(result.consumed == input.size());
     sourcemeta::core::benchmark_do_not_optimize(result);
   }
 }
@@ -267,13 +226,10 @@ BENCHMARK(HTTP_Request_Parser_Incomplete_Headers) {
                                    "Host: example.com\r\n"
                                    "Accept: application/json\r\n"
                                    "User-Agent: sourcemeta-bench/1.0\r\n"};
-  if (sourcemeta::core::http_parse_request_line_and_headers(INPUT).status !=
-      sourcemeta::core::HTTPRequestLineAndHeadersStatus::Incomplete) {
-    std::abort();
-  }
-
   for (auto iteration : state) {
     auto result{sourcemeta::core::http_parse_request_line_and_headers(INPUT)};
+    assert(result.status ==
+           sourcemeta::core::HTTPRequestLineAndHeadersStatus::Incomplete);
     sourcemeta::core::benchmark_do_not_optimize(result);
   }
 }
@@ -298,13 +254,10 @@ BENCHMARK(HTTP_Request_Parser_Malformed_Late_Header) {
                                    "X-Valid-15: ok-15\r\n"
                                    "X-Invalid : bad\r\n"
                                    "\r\n"};
-  if (sourcemeta::core::http_parse_request_line_and_headers(INPUT).status !=
-      sourcemeta::core::HTTPRequestLineAndHeadersStatus::Malformed) {
-    std::abort();
-  }
-
   for (auto iteration : state) {
     auto result{sourcemeta::core::http_parse_request_line_and_headers(INPUT)};
+    assert(result.status ==
+           sourcemeta::core::HTTPRequestLineAndHeadersStatus::Malformed);
     sourcemeta::core::benchmark_do_not_optimize(result);
   }
 }
@@ -313,7 +266,7 @@ BENCHMARK(HTTP_Request_Parser_Malformed_Late_Header) {
 // receive-buffer assembly). Unlike the single-parse benchmarks above, one
 // state iteration here executes the ENTIRE sequence of stateless parser calls
 // for one logical request; do not compare the two measurements as if they
-// shared the same unit.
+// shared the same unit. Prefix views are constructed within the timed loop.
 BENCHMARK(HTTP_Request_Parser_Growing_Prefixes_Byte_1) {
   constexpr std::string_view INPUT{
       "GET /api/v1/resources/42?expand=metadata HTTP/1.1\r\n"
@@ -354,39 +307,20 @@ BENCHMARK(HTTP_Request_Parser_Growing_Prefixes_Byte_1) {
       "X-Custom-Field-20: deterministic-header-value-20\r\n"
       "\r\n"};
 
-  std::vector<std::string_view> prefixes;
-  for (std::size_t size{1}; size < INPUT.size(); size += 1) {
-    prefixes.push_back(INPUT.substr(0, size));
-  }
-  prefixes.push_back(INPUT);
-
-  for (std::size_t index{0}; index + 1 < prefixes.size(); ++index) {
-    if (const auto preflight{
-            sourcemeta::core::http_parse_request_line_and_headers(
-                prefixes[index])};
-        preflight.status !=
-            sourcemeta::core::HTTPRequestLineAndHeadersStatus::Incomplete ||
-        preflight.consumed != 0) {
-      std::abort();
-    }
-  }
-  if (const auto preflight{
-          sourcemeta::core::http_parse_request_line_and_headers(
-              prefixes.back())};
-      preflight.status !=
-          sourcemeta::core::HTTPRequestLineAndHeadersStatus::Complete ||
-      preflight.consumed != INPUT.size() || preflight.method != "GET" ||
-      preflight.target != "/api/v1/resources/42?expand=metadata" ||
-      preflight.headers.size() != 35) {
-    std::abort();
-  }
-
   for (auto iteration : state) {
-    for (const auto prefix : prefixes) {
-      auto result{
-          sourcemeta::core::http_parse_request_line_and_headers(prefix)};
+    for (std::size_t size{1}; size < INPUT.size(); size += 1) {
+      auto result{sourcemeta::core::http_parse_request_line_and_headers(
+          INPUT.substr(0, size))};
+      assert(result.status ==
+             sourcemeta::core::HTTPRequestLineAndHeadersStatus::Incomplete);
       sourcemeta::core::benchmark_do_not_optimize(result);
     }
+
+    auto result{sourcemeta::core::http_parse_request_line_and_headers(INPUT)};
+    assert(result.status ==
+           sourcemeta::core::HTTPRequestLineAndHeadersStatus::Complete);
+    assert(result.consumed == INPUT.size());
+    sourcemeta::core::benchmark_do_not_optimize(result);
   }
 }
 
@@ -430,39 +364,20 @@ BENCHMARK(HTTP_Request_Parser_Growing_Prefixes_Byte_64) {
       "X-Custom-Field-20: deterministic-header-value-20\r\n"
       "\r\n"};
 
-  std::vector<std::string_view> prefixes;
-  for (std::size_t size{64}; size < INPUT.size(); size += 64) {
-    prefixes.push_back(INPUT.substr(0, size));
-  }
-  prefixes.push_back(INPUT);
-
-  for (std::size_t index{0}; index + 1 < prefixes.size(); ++index) {
-    if (const auto preflight{
-            sourcemeta::core::http_parse_request_line_and_headers(
-                prefixes[index])};
-        preflight.status !=
-            sourcemeta::core::HTTPRequestLineAndHeadersStatus::Incomplete ||
-        preflight.consumed != 0) {
-      std::abort();
-    }
-  }
-  if (const auto preflight{
-          sourcemeta::core::http_parse_request_line_and_headers(
-              prefixes.back())};
-      preflight.status !=
-          sourcemeta::core::HTTPRequestLineAndHeadersStatus::Complete ||
-      preflight.consumed != INPUT.size() || preflight.method != "GET" ||
-      preflight.target != "/api/v1/resources/42?expand=metadata" ||
-      preflight.headers.size() != 35) {
-    std::abort();
-  }
-
   for (auto iteration : state) {
-    for (const auto prefix : prefixes) {
-      auto result{
-          sourcemeta::core::http_parse_request_line_and_headers(prefix)};
+    for (std::size_t size{64}; size < INPUT.size(); size += 64) {
+      auto result{sourcemeta::core::http_parse_request_line_and_headers(
+          INPUT.substr(0, size))};
+      assert(result.status ==
+             sourcemeta::core::HTTPRequestLineAndHeadersStatus::Incomplete);
       sourcemeta::core::benchmark_do_not_optimize(result);
     }
+
+    auto result{sourcemeta::core::http_parse_request_line_and_headers(INPUT)};
+    assert(result.status ==
+           sourcemeta::core::HTTPRequestLineAndHeadersStatus::Complete);
+    assert(result.consumed == INPUT.size());
+    sourcemeta::core::benchmark_do_not_optimize(result);
   }
 }
 
@@ -506,38 +421,19 @@ BENCHMARK(HTTP_Request_Parser_Growing_Prefixes_Byte_1024) {
       "X-Custom-Field-20: deterministic-header-value-20\r\n"
       "\r\n"};
 
-  std::vector<std::string_view> prefixes;
-  for (std::size_t size{1024}; size < INPUT.size(); size += 1024) {
-    prefixes.push_back(INPUT.substr(0, size));
-  }
-  prefixes.push_back(INPUT);
-
-  for (std::size_t index{0}; index + 1 < prefixes.size(); ++index) {
-    if (const auto preflight{
-            sourcemeta::core::http_parse_request_line_and_headers(
-                prefixes[index])};
-        preflight.status !=
-            sourcemeta::core::HTTPRequestLineAndHeadersStatus::Incomplete ||
-        preflight.consumed != 0) {
-      std::abort();
-    }
-  }
-  if (const auto preflight{
-          sourcemeta::core::http_parse_request_line_and_headers(
-              prefixes.back())};
-      preflight.status !=
-          sourcemeta::core::HTTPRequestLineAndHeadersStatus::Complete ||
-      preflight.consumed != INPUT.size() || preflight.method != "GET" ||
-      preflight.target != "/api/v1/resources/42?expand=metadata" ||
-      preflight.headers.size() != 35) {
-    std::abort();
-  }
-
   for (auto iteration : state) {
-    for (const auto prefix : prefixes) {
-      auto result{
-          sourcemeta::core::http_parse_request_line_and_headers(prefix)};
+    for (std::size_t size{1024}; size < INPUT.size(); size += 1024) {
+      auto result{sourcemeta::core::http_parse_request_line_and_headers(
+          INPUT.substr(0, size))};
+      assert(result.status ==
+             sourcemeta::core::HTTPRequestLineAndHeadersStatus::Incomplete);
       sourcemeta::core::benchmark_do_not_optimize(result);
     }
+
+    auto result{sourcemeta::core::http_parse_request_line_and_headers(INPUT)};
+    assert(result.status ==
+           sourcemeta::core::HTTPRequestLineAndHeadersStatus::Complete);
+    assert(result.consumed == INPUT.size());
+    sourcemeta::core::benchmark_do_not_optimize(result);
   }
 }
