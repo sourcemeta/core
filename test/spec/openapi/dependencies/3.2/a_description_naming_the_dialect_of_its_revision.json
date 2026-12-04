@@ -1,0 +1,37 @@
+{
+  "document": {
+    "openapi": "3.2.0",
+    "info": {
+      "title": "Example",
+      "version": "1.0.0"
+    },
+    "paths": {},
+    "jsonSchemaDialect": "https://spec.openapis.org/oas/3.2/dialect/2025-09-17"
+  },
+  "schemaResolver": {},
+  "expected": [
+    {
+      "origin": "",
+      "pointer": "/jsonSchemaDialect",
+      "destination": "https://spec.openapis.org/oas/3.2/dialect/2025-09-17",
+      "kind": "schema",
+      "resolved": true
+    },
+    {
+      "origin": "https://spec.openapis.org/oas/3.2/dialect/2025-09-17",
+      "pointer": "/allOf/0/$ref",
+      "destination": "https://json-schema.org/draft/2020-12/schema",
+      "kind": "schema",
+      "resolved": true
+    },
+    {
+      "origin": "https://spec.openapis.org/oas/3.2/dialect/2025-09-17",
+      "pointer": "/allOf/1/$ref",
+      "destination": "https://spec.openapis.org/oas/3.2/meta/2025-09-17",
+      "kind": "schema",
+      "resolved": true
+    }
+  ],
+  "locations": 68,
+  "fetched": []
+}
