@@ -2,6 +2,7 @@
 #include <sourcemeta/core/test.h>
 #include <sourcemeta/core/text.h>
 
+#include <cstdint>     // std::uint32_t
 #include <string>      // std::string
 #include <string_view> // std::string_view
 
@@ -129,4 +130,38 @@ TEST(unwrap_with_a_key_encryption_key_of_the_wrong_size) {
   EXPECT_FALSE(
       sourcemeta::core::aes_key_unwrap(std::string(7, '\x00'), wrapped.value())
           .has_value());
+}
+
+// The ceiling the providers impose is published, and the bound beside it can
+// only be tightened. The wrap counts the semiblock it prepends against it,
+// since that is the length a provider is handed
+TEST(aes_key_wrap_refuses_a_key_past_a_tightened_bound) {
+  EXPECT_FALSE(sourcemeta::core::aes_key_wrap(KEK_128, KEY, std::uint32_t{16})
+                   .has_value());
+}
+
+TEST(aes_key_wrap_accepts_a_key_within_a_tightened_bound) {
+  EXPECT_TRUE(sourcemeta::core::aes_key_wrap(KEK_128, KEY, std::uint32_t{32})
+                  .has_value());
+}
+
+TEST(aes_key_unwrap_refuses_a_wrapped_key_past_a_tightened_bound) {
+  const auto wrapped{sourcemeta::core::aes_key_wrap(KEK_128, KEY)};
+  EXPECT_TRUE(wrapped.has_value());
+  EXPECT_FALSE(sourcemeta::core::aes_key_unwrap(KEK_128, wrapped.value(),
+                                                std::uint32_t{16})
+                   .has_value());
+}
+
+// The smallest wrap hands a provider three semiblocks, so a bound below that
+// admits no key at all
+TEST(aes_key_wrap_refuses_every_key_under_a_bound_below_three_semiblocks) {
+  EXPECT_FALSE(sourcemeta::core::aes_key_wrap(KEK_128, KEY, std::uint32_t{23})
+                   .has_value());
+}
+
+TEST(aes_key_wrap_accepts_the_smallest_key_at_three_semiblocks) {
+  EXPECT_TRUE(sourcemeta::core::aes_key_wrap(KEK_128, std::string(16, '\x2a'),
+                                             std::uint32_t{24})
+                  .has_value());
 }

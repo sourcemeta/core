@@ -2,6 +2,7 @@
 #include <sourcemeta/core/test.h>
 #include <sourcemeta/core/text.h>
 
+#include <cstdint>     // std::uint32_t
 #include <string>      // std::string
 #include <string_view> // std::string_view
 
@@ -296,4 +297,75 @@ TEST(aes_256_gcm_round_trips_past_a_counter_byte_carry) {
   const auto opened{sourcemeta::core::aes_256_gcm_unseal(KEY, sealed.value())};
   EXPECT_TRUE(opened.has_value());
   EXPECT_EQ(opened.value(), plaintext);
+}
+
+// The ceiling the providers impose is published, and the bound beside it can
+// only be tightened, so a caller working on input it does not trust can turn
+// away a plaintext or an associated data longer than it is willing to process
+TEST(aes_gcm_encrypt_refuses_a_plaintext_past_a_tightened_bound) {
+  EXPECT_FALSE(
+      sourcemeta::core::aes_gcm_encrypt(KEY, IV, "", "hello", std::uint32_t{4})
+          .has_value());
+}
+
+TEST(aes_gcm_encrypt_refuses_associated_data_past_a_tightened_bound) {
+  EXPECT_FALSE(
+      sourcemeta::core::aes_gcm_encrypt(KEY, IV, "hello", "", std::uint32_t{4})
+          .has_value());
+}
+
+TEST(aes_gcm_encrypt_accepts_an_input_within_a_tightened_bound) {
+  EXPECT_TRUE(
+      sourcemeta::core::aes_gcm_encrypt(KEY, IV, "", "hello", std::uint32_t{5})
+          .has_value());
+}
+
+TEST(aes_gcm_decrypt_refuses_a_ciphertext_past_a_tightened_bound) {
+  const auto result{sourcemeta::core::aes_gcm_encrypt(KEY, IV, "", "hello")};
+  EXPECT_TRUE(result.has_value());
+  EXPECT_FALSE(sourcemeta::core::aes_gcm_decrypt(
+                   KEY, IV, "", result.value().ciphertext(),
+                   result.value().tag(), std::uint32_t{4})
+                   .has_value());
+}
+
+// A two octet plaintext leaves a ciphertext within the bound, so the associated
+// data is the only thing past it
+TEST(aes_gcm_decrypt_refuses_associated_data_past_a_tightened_bound) {
+  const auto result{sourcemeta::core::aes_gcm_encrypt(KEY, IV, "hello", "hi")};
+  EXPECT_TRUE(result.has_value());
+  EXPECT_FALSE(sourcemeta::core::aes_gcm_decrypt(
+                   KEY, IV, "hello", result.value().ciphertext(),
+                   result.value().tag(), std::uint32_t{4})
+                   .has_value());
+}
+
+// The self-contained pair answers to the same ceiling as the primitives it is
+// built on, and a caller sealing input it does not trust can tighten it there
+// rather than reaching for the primitive
+TEST(aes_256_gcm_seal_refuses_a_plaintext_past_a_tightened_bound) {
+  EXPECT_FALSE(sourcemeta::core::aes_256_gcm_seal(
+                   KEY, "hello", sourcemeta::core::system_random_generator,
+                   std::uint32_t{4})
+                   .has_value());
+}
+
+TEST(aes_256_gcm_unseal_refuses_a_message_past_a_tightened_bound) {
+  const auto sealed{sourcemeta::core::aes_256_gcm_seal(
+      KEY, "hello", sourcemeta::core::system_random_generator)};
+  EXPECT_TRUE(sealed.has_value());
+  EXPECT_FALSE(sourcemeta::core::aes_256_gcm_unseal(KEY, sealed.value(),
+                                                    std::uint32_t{4})
+                   .has_value());
+}
+
+TEST(aes_256_gcm_seal_round_trips_within_a_tightened_bound) {
+  const auto sealed{sourcemeta::core::aes_256_gcm_seal(
+      KEY, "hello", sourcemeta::core::system_random_generator,
+      std::uint32_t{32})};
+  EXPECT_TRUE(sealed.has_value());
+  const auto opened{sourcemeta::core::aes_256_gcm_unseal(KEY, sealed.value(),
+                                                         std::uint32_t{32})};
+  EXPECT_TRUE(opened.has_value());
+  EXPECT_EQ(opened.value(), "hello");
 }

@@ -2,6 +2,7 @@
 #include <sourcemeta/core/test.h>
 #include <sourcemeta/core/text.h>
 
+#include <cstdint>     // std::uint32_t
 #include <optional>    // std::optional
 #include <string>      // std::string
 #include <string_view> // std::string_view
@@ -228,4 +229,35 @@ TEST(ecdh_derive_rejects_a_public_key_of_another_kind) {
   EXPECT_FALSE(
       sourcemeta::core::ecdh_derive(private_key.value(), public_key.value())
           .has_value());
+}
+
+// NIST SP 800-56A Section 5.8.1 encodes each input length as a 32-bit field, so
+// that is the ceiling, and the bound beside it can only be tightened. A caller
+// deriving from input it does not trust can turn away any of the three
+TEST(kdf_concat_refuses_an_algorithm_identifier_past_a_tightened_bound) {
+  const std::string shared_secret(32, '\x2a');
+  EXPECT_FALSE(sourcemeta::core::kdf_concat(shared_secret, "A128GCM", "", "",
+                                            16, std::uint32_t{4})
+                   .has_value());
+}
+
+TEST(kdf_concat_refuses_party_u_info_past_a_tightened_bound) {
+  const std::string shared_secret(32, '\x2a');
+  EXPECT_FALSE(sourcemeta::core::kdf_concat(shared_secret, "", "Alice", "", 16,
+                                            std::uint32_t{4})
+                   .has_value());
+}
+
+TEST(kdf_concat_refuses_party_v_info_past_a_tightened_bound) {
+  const std::string shared_secret(32, '\x2a');
+  EXPECT_FALSE(sourcemeta::core::kdf_concat(shared_secret, "", "", "Roberta",
+                                            16, std::uint32_t{4})
+                   .has_value());
+}
+
+TEST(kdf_concat_accepts_inputs_within_a_tightened_bound) {
+  const std::string shared_secret(32, '\x2a');
+  EXPECT_TRUE(sourcemeta::core::kdf_concat(shared_secret, "A128GCM", "Alice",
+                                           "Bob", 16, std::uint32_t{64})
+                  .has_value());
 }

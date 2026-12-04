@@ -2,6 +2,7 @@
 #include <sourcemeta/core/test.h>
 #include <sourcemeta/core/text.h>
 
+#include <cstdint>     // std::uint32_t
 #include <string>      // std::string
 #include <string_view> // std::string_view
 
@@ -415,4 +416,66 @@ TEST(aes_cbc_hmac_accepts_authenticated_full_block_padding_a256cbc_hs512) {
       KEY_512, IV, ASSOCIATED_DATA, ciphertext, tag)};
   EXPECT_TRUE(opened.has_value());
   EXPECT_TRUE(opened.value().empty());
+}
+
+// The ceiling the providers impose is published, and the bound beside it can
+// only be tightened. The encryption counts the padding against it, since the
+// padded length is what a provider is handed
+TEST(aes_cbc_hmac_encrypt_refuses_a_plaintext_past_a_tightened_bound) {
+  EXPECT_FALSE(sourcemeta::core::aes_cbc_hmac_encrypt(
+                   KEY_256, IV, ASSOCIATED_DATA, "hello", std::uint32_t{16})
+                   .has_value());
+}
+
+// An empty plaintext pads to exactly the bound, which leaves the associated
+// data as the only thing past it
+TEST(aes_cbc_hmac_encrypt_refuses_associated_data_past_a_tightened_bound) {
+  EXPECT_FALSE(
+      sourcemeta::core::aes_cbc_hmac_encrypt(
+          KEY_256, IV, "an associated data of seventeen", "", std::uint32_t{16})
+          .has_value());
+}
+
+TEST(aes_cbc_hmac_encrypt_accepts_an_input_within_a_tightened_bound) {
+  EXPECT_TRUE(sourcemeta::core::aes_cbc_hmac_encrypt(KEY_256, IV, "", "hello",
+                                                     std::uint32_t{32})
+                  .has_value());
+}
+
+// No associated data at all, so the ciphertext is the only thing past the bound
+TEST(aes_cbc_hmac_decrypt_refuses_a_ciphertext_past_a_tightened_bound) {
+  const auto result{
+      sourcemeta::core::aes_cbc_hmac_encrypt(KEY_256, IV, "", "hello")};
+  EXPECT_TRUE(result.has_value());
+  EXPECT_FALSE(sourcemeta::core::aes_cbc_hmac_decrypt(
+                   KEY_256, IV, "", result.value().ciphertext(),
+                   result.value().tag(), std::uint32_t{8})
+                   .has_value());
+}
+
+// A five octet plaintext pads to exactly the bound, which leaves the associated
+// data as the only thing past it
+TEST(aes_cbc_hmac_decrypt_refuses_associated_data_past_a_tightened_bound) {
+  const auto result{sourcemeta::core::aes_cbc_hmac_encrypt(
+      KEY_256, IV, "an associated data of seventeen", "hello")};
+  EXPECT_TRUE(result.has_value());
+  EXPECT_FALSE(sourcemeta::core::aes_cbc_hmac_decrypt(
+                   KEY_256, IV, "an associated data of seventeen",
+                   result.value().ciphertext(), result.value().tag(),
+                   std::uint32_t{16})
+                   .has_value());
+}
+
+// Even an empty plaintext pads to a whole block, so a bound below one block
+// admits nothing
+TEST(aes_cbc_hmac_encrypt_refuses_every_plaintext_under_a_bound_below_a_block) {
+  EXPECT_FALSE(sourcemeta::core::aes_cbc_hmac_encrypt(KEY_256, IV, "", "",
+                                                      std::uint32_t{15})
+                   .has_value());
+}
+
+TEST(aes_cbc_hmac_encrypt_accepts_an_empty_plaintext_at_one_block) {
+  EXPECT_TRUE(sourcemeta::core::aes_cbc_hmac_encrypt(KEY_256, IV, "", "",
+                                                     std::uint32_t{16})
+                  .has_value());
 }
