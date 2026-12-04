@@ -680,40 +680,6 @@ MA0CAQAwBQYDK2VwBAEE
 
 namespace {
 
-// A generator that refuses to draw, and two that draw a scalar no curve has a
-// key for: an all-zero one and an all-ones one, which sit either side of the
-// group order
-auto refusing_generator(const std::span<std::uint8_t>) -> void {
-  throw sourcemeta::core::CryptoError{"Refusing to draw random bytes"};
-}
-
-auto zero_generator(const std::span<std::uint8_t> buffer) -> void {
-  std::ranges::fill(buffer, std::uint8_t{0x00});
-}
-
-auto saturated_generator(const std::span<std::uint8_t> buffer) -> void {
-  std::ranges::fill(buffer, std::uint8_t{0xff});
-}
-
-// Whether a generated key is one that signs and verifies, which is what a
-// backend drawing its own scalar has to answer with where the generator it was
-// handed named no usable one
-auto generated_key_is_usable(
-    const std::optional<sourcemeta::core::PrivateKey> &key) -> bool {
-  if (!key.has_value()) {
-    return true;
-  }
-
-  const auto signature{sourcemeta::core::ecdsa_sign(
-      key.value(), sourcemeta::core::SignatureHashFunction::SHA256, MESSAGE)};
-  const auto public_key{sourcemeta::core::derive_public_key(key.value())};
-  return signature.has_value() && public_key.has_value() &&
-         sourcemeta::core::ecdsa_verify(
-             public_key.value(),
-             sourcemeta::core::SignatureHashFunction::SHA256, MESSAGE,
-             signature.value());
-}
-
 // Signing over the two elliptic curve schemes uses a random nonce, so the
 // output is not a fixed known answer, and the aspect under test is that a fresh
 // signature verifies for its message
@@ -2319,18 +2285,62 @@ TEST(rsassa_pkcs1_v15_sign_falls_back_from_primes_too_small_for_the_modulus) {
 // one the generator named, which is no key on the backend that listens to it
 // and a usable key on the backends that draw their own
 TEST(generate_ec_private_key_never_answers_with_a_scalar_of_zeroes) {
-  EXPECT_TRUE(generated_key_is_usable(sourcemeta::core::generate_ec_private_key(
-      sourcemeta::core::EllipticCurve::P256, zero_generator)));
+  const auto key{sourcemeta::core::generate_ec_private_key(
+      sourcemeta::core::EllipticCurve::P256,
+      [](const std::span<std::uint8_t> buffer) {
+        std::ranges::fill(buffer, std::uint8_t{0x00});
+      })};
+  if (!key.has_value()) {
+    return;
+  }
+
+  const auto signature{sourcemeta::core::ecdsa_sign(
+      key.value(), sourcemeta::core::SignatureHashFunction::SHA256, MESSAGE)};
+  EXPECT_TRUE(signature.has_value());
+  const auto public_key{sourcemeta::core::derive_public_key(key.value())};
+  EXPECT_TRUE(public_key.has_value());
+  EXPECT_TRUE(sourcemeta::core::ecdsa_verify(
+      public_key.value(), sourcemeta::core::SignatureHashFunction::SHA256,
+      MESSAGE, signature.value()));
 }
 
 TEST(generate_ec_private_key_never_answers_with_a_scalar_of_ones) {
-  EXPECT_TRUE(generated_key_is_usable(sourcemeta::core::generate_ec_private_key(
-      sourcemeta::core::EllipticCurve::P256, saturated_generator)));
+  const auto key{sourcemeta::core::generate_ec_private_key(
+      sourcemeta::core::EllipticCurve::P256,
+      [](const std::span<std::uint8_t> buffer) {
+        std::ranges::fill(buffer, std::uint8_t{0xff});
+      })};
+  if (!key.has_value()) {
+    return;
+  }
+
+  const auto signature{sourcemeta::core::ecdsa_sign(
+      key.value(), sourcemeta::core::SignatureHashFunction::SHA256, MESSAGE)};
+  EXPECT_TRUE(signature.has_value());
+  const auto public_key{sourcemeta::core::derive_public_key(key.value())};
+  EXPECT_TRUE(public_key.has_value());
+  EXPECT_TRUE(sourcemeta::core::ecdsa_verify(
+      public_key.value(), sourcemeta::core::SignatureHashFunction::SHA256,
+      MESSAGE, signature.value()));
 }
 
 TEST(generate_ec_private_key_never_answers_with_a_refused_scalar) {
-  EXPECT_TRUE(generated_key_is_usable(sourcemeta::core::generate_ec_private_key(
-      sourcemeta::core::EllipticCurve::P256, refusing_generator)));
+  const auto key{sourcemeta::core::generate_ec_private_key(
+      sourcemeta::core::EllipticCurve::P256, [](const std::span<std::uint8_t>) {
+        throw sourcemeta::core::CryptoError{"Refusing to draw random bytes"};
+      })};
+  if (!key.has_value()) {
+    return;
+  }
+
+  const auto signature{sourcemeta::core::ecdsa_sign(
+      key.value(), sourcemeta::core::SignatureHashFunction::SHA256, MESSAGE)};
+  EXPECT_TRUE(signature.has_value());
+  const auto public_key{sourcemeta::core::derive_public_key(key.value())};
+  EXPECT_TRUE(public_key.has_value());
+  EXPECT_TRUE(sourcemeta::core::ecdsa_verify(
+      public_key.value(), sourcemeta::core::SignatureHashFunction::SHA256,
+      MESSAGE, signature.value()));
 }
 
 // SEC 1 Section 3.2 holds both coordinates to the width of the field, the same

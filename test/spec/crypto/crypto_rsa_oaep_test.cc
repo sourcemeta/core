@@ -7,14 +7,6 @@
 #include <string>      // std::string
 #include <string_view> // std::string_view
 
-namespace {
-// A generator that refuses to draw, the way the system provider refuses when
-// the policy it answers to turns the call away
-auto refusing_generator(const std::span<std::uint8_t>) -> void {
-  throw sourcemeta::core::CryptoError{"Refusing to draw random bytes"};
-}
-} // namespace
-
 // A 2048-bit RSA test key in unencrypted PKCS#8, from which the public key is
 // derived for the encryption side of each round trip
 static constexpr std::string_view PRIVATE_KEY_PEM{
@@ -399,7 +391,9 @@ TEST(rsa_oaep_encrypt_answers_for_a_generator_that_refuses) {
   EXPECT_TRUE(public_key.has_value());
   const auto wrapped{sourcemeta::core::rsa_oaep_encrypt(
       public_key.value(), sourcemeta::core::RSAOAEPHash::SHA256, plaintext,
-      refusing_generator)};
+      [](const std::span<std::uint8_t>) {
+        throw sourcemeta::core::CryptoError{"Refusing to draw random bytes"};
+      })};
   if (!wrapped.has_value()) {
     return;
   }
