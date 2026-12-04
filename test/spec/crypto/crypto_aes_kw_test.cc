@@ -152,3 +152,16 @@ TEST(aes_key_unwrap_refuses_a_wrapped_key_past_a_tightened_bound) {
                                                 std::uint32_t{16})
                    .has_value());
 }
+
+// The smallest wrap hands a provider three semiblocks, so a bound below that
+// admits no key at all
+TEST(aes_key_wrap_refuses_every_key_under_a_bound_below_three_semiblocks) {
+  EXPECT_FALSE(sourcemeta::core::aes_key_wrap(KEK_128, KEY, std::uint32_t{23})
+                   .has_value());
+}
+
+TEST(aes_key_wrap_accepts_the_smallest_key_at_three_semiblocks) {
+  EXPECT_TRUE(sourcemeta::core::aes_key_wrap(KEK_128, std::string(16, '\x2a'),
+                                             std::uint32_t{24})
+                  .has_value());
+}

@@ -78,11 +78,14 @@ auto aes_cbc_hmac_encrypt(const std::string_view key, const std::string_view iv,
     -> std::optional<AESCBCHMACCiphertext> {
   // The plaintext bound leaves a whole block of headroom, since the padding
   // grows the buffer by up to that much and it is the padded length a provider
-  // is handed
+  // is handed. Even an empty plaintext pads to a whole block, so a bound below
+  // one admits nothing, and taking the block away from the bound rather than
+  // adding it to the length is what keeps the comparison from wrapping on a
+  // length no buffer could back
   const auto bound{
       std::min(maximum_input_bytes, AES_CBC_HMAC_MAXIMUM_INPUT_BYTES)};
   if (!is_valid_key_size(key.size()) || iv.size() != IV_BYTES ||
-      plaintext.size() + BLOCK_BYTES > bound ||
+      bound < BLOCK_BYTES || plaintext.size() > bound - BLOCK_BYTES ||
       associated_data.size() > bound) {
     return std::nullopt;
   }

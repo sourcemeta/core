@@ -24,11 +24,14 @@ auto aes_key_wrap(const std::string_view key_encryption_key,
     -> std::optional<std::string> {
   // The key must be at least two semiblocks (RFC 3394 Section 2), and the bound
   // covers the extra semiblock the wrap prepends, which is the length a
-  // provider is handed
+  // provider is handed. The smallest wrap hands over three semiblocks, so a
+  // bound below that admits nothing, and taking it away from the bound rather
+  // than adding it to the length is what keeps the comparison from wrapping on
+  // a length no buffer could back
   const auto bound{std::min(maximum_input_bytes, AES_KW_MAXIMUM_INPUT_BYTES)};
   if (!is_valid_key_size(key_encryption_key.size()) ||
       key.size() < 2 * SEMIBLOCK_BYTES || key.size() % SEMIBLOCK_BYTES != 0 ||
-      key.size() + SEMIBLOCK_BYTES > bound) {
+      bound < 3 * SEMIBLOCK_BYTES || key.size() > bound - SEMIBLOCK_BYTES) {
     return std::nullopt;
   }
 

@@ -465,3 +465,17 @@ TEST(aes_cbc_hmac_decrypt_refuses_associated_data_past_a_tightened_bound) {
                    std::uint32_t{16})
                    .has_value());
 }
+
+// Even an empty plaintext pads to a whole block, so a bound below one block
+// admits nothing
+TEST(aes_cbc_hmac_encrypt_refuses_every_plaintext_under_a_bound_below_a_block) {
+  EXPECT_FALSE(sourcemeta::core::aes_cbc_hmac_encrypt(KEY_256, IV, "", "",
+                                                      std::uint32_t{15})
+                   .has_value());
+}
+
+TEST(aes_cbc_hmac_encrypt_accepts_an_empty_plaintext_at_one_block) {
+  EXPECT_TRUE(sourcemeta::core::aes_cbc_hmac_encrypt(KEY_256, IV, "", "",
+                                                     std::uint32_t{16})
+                  .has_value());
+}
