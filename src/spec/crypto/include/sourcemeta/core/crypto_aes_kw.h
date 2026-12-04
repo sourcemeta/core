@@ -5,11 +5,21 @@
 #include <sourcemeta/core/crypto_export.h>
 #endif
 
+#include <cstdint>     // std::uint32_t
+#include <limits>      // std::numeric_limits
 #include <optional>    // std::optional
 #include <string>      // std::string
 #include <string_view> // std::string_view
 
 namespace sourcemeta::core {
+
+/// @ingroup crypto
+/// The largest key, in bytes, that AES Key Wrap will wrap or unwrap. The
+/// providers behind it take their lengths as a signed 32-bit count, so a larger
+/// input cannot be handed to one without narrowing. A caller working on input
+/// it does not trust may pass a tighter bound of its own.
+inline constexpr std::uint32_t AES_KW_MAXIMUM_INPUT_BYTES{
+    static_cast<std::uint32_t>(std::numeric_limits<std::int32_t>::max())};
 
 /// @ingroup crypto
 /// Wrap a key with AES Key Wrap (RFC 3394) under a key-encryption key whose
@@ -27,7 +37,8 @@ namespace sourcemeta::core {
 /// assert(wrapped.has_value());
 /// ```
 auto SOURCEMETA_CORE_CRYPTO_EXPORT aes_key_wrap(
-    const std::string_view key_encryption_key, const std::string_view key)
+    const std::string_view key_encryption_key, const std::string_view key,
+    const std::uint32_t maximum_input_bytes = AES_KW_MAXIMUM_INPUT_BYTES)
     -> std::optional<std::string>;
 
 /// @ingroup crypto
@@ -48,7 +59,9 @@ auto SOURCEMETA_CORE_CRYPTO_EXPORT aes_key_wrap(
 /// ```
 auto SOURCEMETA_CORE_CRYPTO_EXPORT aes_key_unwrap(
     const std::string_view key_encryption_key,
-    const std::string_view wrapped_key) -> std::optional<std::string>;
+    const std::string_view wrapped_key,
+    const std::uint32_t maximum_input_bytes = AES_KW_MAXIMUM_INPUT_BYTES)
+    -> std::optional<std::string>;
 
 } // namespace sourcemeta::core
 

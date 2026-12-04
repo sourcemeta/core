@@ -2,6 +2,7 @@
 #include <sourcemeta/core/test.h>
 #include <sourcemeta/core/text.h>
 
+#include <cstdint>     // std::uint32_t
 #include <string>      // std::string
 #include <string_view> // std::string_view
 
@@ -129,4 +130,25 @@ TEST(unwrap_with_a_key_encryption_key_of_the_wrong_size) {
   EXPECT_FALSE(
       sourcemeta::core::aes_key_unwrap(std::string(7, '\x00'), wrapped.value())
           .has_value());
+}
+
+// The ceiling the providers impose is published, and the bound beside it can
+// only be tightened. The wrap counts the semiblock it prepends against it,
+// since that is the length a provider is handed
+TEST(aes_key_wrap_refuses_a_key_past_a_tightened_bound) {
+  EXPECT_FALSE(sourcemeta::core::aes_key_wrap(KEK_128, KEY, std::uint32_t{16})
+                   .has_value());
+}
+
+TEST(aes_key_wrap_accepts_a_key_within_a_tightened_bound) {
+  EXPECT_TRUE(sourcemeta::core::aes_key_wrap(KEK_128, KEY, std::uint32_t{32})
+                  .has_value());
+}
+
+TEST(aes_key_unwrap_refuses_a_wrapped_key_past_a_tightened_bound) {
+  const auto wrapped{sourcemeta::core::aes_key_wrap(KEK_128, KEY)};
+  EXPECT_TRUE(wrapped.has_value());
+  EXPECT_FALSE(sourcemeta::core::aes_key_unwrap(KEK_128, wrapped.value(),
+                                                std::uint32_t{16})
+                   .has_value());
 }

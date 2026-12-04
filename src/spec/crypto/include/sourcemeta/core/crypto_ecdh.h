@@ -9,11 +9,23 @@
 #include <sourcemeta/core/crypto_verify.h>
 
 #include <cstddef>     // std::size_t
+#include <cstdint>     // std::uint32_t
+#include <limits>      // std::numeric_limits
 #include <optional>    // std::optional
 #include <string>      // std::string
 #include <string_view> // std::string_view
 
 namespace sourcemeta::core {
+
+/// @ingroup crypto
+/// The largest algorithm identifier or party information, in bytes, that the
+/// Concat key derivation will take. NIST SP 800-56A Section 5.8.1 encodes each
+/// of them, and the derived key length in bits, as a 32-bit field, so a longer
+/// input cannot be represented, and the type is what keeps a caller from
+/// passing a wider bound. The bound covers those three inputs, and the derived
+/// length answers to the field alone.
+inline constexpr std::uint32_t KDF_CONCAT_MAXIMUM_INPUT_BYTES{
+    std::numeric_limits<std::uint32_t>::max()};
 
 /// @ingroup crypto
 /// Compute the raw Elliptic Curve Diffie-Hellman shared secret from a private
@@ -53,7 +65,9 @@ auto SOURCEMETA_CORE_CRYPTO_EXPORT ecdh_derive(const PrivateKey &private_key,
 auto SOURCEMETA_CORE_CRYPTO_EXPORT kdf_concat(
     const std::string_view shared_secret, const std::string_view algorithm_id,
     const std::string_view party_u_info, const std::string_view party_v_info,
-    const std::size_t derived_key_bytes) -> std::optional<std::string>;
+    const std::size_t derived_key_bytes,
+    const std::uint32_t maximum_input_bytes = KDF_CONCAT_MAXIMUM_INPUT_BYTES)
+    -> std::optional<std::string>;
 
 } // namespace sourcemeta::core
 
