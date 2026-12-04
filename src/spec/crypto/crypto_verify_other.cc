@@ -6,8 +6,6 @@
 #include "crypto_eddsa.h"
 #include "crypto_helpers.h"
 #include "crypto_other.h"
-#include "crypto_switch.h"
-
 #include <array>       // std::array
 #include <cassert>     // assert
 #include <cstddef>     // std::size_t
@@ -17,6 +15,17 @@
 #include <string_view> // std::string_view
 
 namespace sourcemeta::core {
+
+// Clang reads an exhaustive switch as carrying an arm for the value that never
+// arrives, which this fold closes by labelling as the default the one arm that
+// leaves the switch for the answer below it, so every compiler answers a value
+// no enumerator names the same way. The directives sit at file scope, since one
+// inside a function takes a region nothing reaches
+#if defined(__clang__)
+#define SOURCEMETA_CORE_CRYPTO_LEAVING_CASE(value) default:
+#else
+#define SOURCEMETA_CORE_CRYPTO_LEAVING_CASE(value) case value:
+#endif
 
 // The big integer capacity must hold the product of two maximum-size operands
 // plus a normalisation limb and Knuth's implicit leading-zero digit, otherwise
@@ -517,5 +526,7 @@ auto edwards_public_components(const PublicKey &key)
   return EdwardsPublicComponents{.curve = internal->edwards_curve,
                                  .point = internal->coordinate_x};
 }
+
+#undef SOURCEMETA_CORE_CRYPTO_LEAVING_CASE
 
 } // namespace sourcemeta::core

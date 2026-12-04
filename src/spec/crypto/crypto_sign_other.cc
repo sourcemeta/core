@@ -10,8 +10,6 @@
 #include "crypto_other.h"
 #include "crypto_pkcs8.h"
 #include "crypto_rsa_other.h"
-#include "crypto_switch.h"
-
 #include <array>       // std::array
 #include <cassert>     // assert
 #include <cstddef>     // std::size_t
@@ -24,6 +22,17 @@
 #include <utility>     // std::move, std::pair
 
 namespace sourcemeta::core {
+
+// Clang reads an exhaustive switch as carrying an arm for the value that never
+// arrives, which this fold closes by labelling as the default the one arm that
+// leaves the switch for the answer below it, so every compiler answers a value
+// no enumerator names the same way. The directives sit at file scope, since one
+// inside a function takes a region nothing reaches
+#if defined(__clang__)
+#define SOURCEMETA_CORE_CRYPTO_LEAVING_CASE(value) default:
+#else
+#define SOURCEMETA_CORE_CRYPTO_LEAVING_CASE(value) case value:
+#endif
 namespace {
 
 // The DigestInfo prefixes for the EMSA-PKCS1-v1_5 encoding, taken verbatim
@@ -863,5 +872,7 @@ auto derive_public_key(const PrivateKey &key) -> std::optional<PublicKey> {
                        : edwards448_public_key(internal->edwards_seed)};
   return make_eddsa_public_key(internal->edwards_curve, point);
 }
+
+#undef SOURCEMETA_CORE_CRYPTO_LEAVING_CASE
 
 } // namespace sourcemeta::core

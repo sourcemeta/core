@@ -7,8 +7,6 @@
 #include "crypto_other.h"
 #include "crypto_rsa_other.h"
 #include "crypto_sha1_other.h"
-#include "crypto_switch.h"
-
 #include <cstddef>     // std::size_t
 #include <cstdint>     // std::uint8_t, std::uint32_t
 #include <exception>   // std::exception
@@ -25,6 +23,17 @@
 // distinguishing one
 
 namespace sourcemeta::core {
+
+// Clang reads an exhaustive switch as carrying an arm for the value that never
+// arrives, which this fold closes by labelling as the default the one arm that
+// leaves the switch for the answer below it, so every compiler answers a value
+// no enumerator names the same way. The directives sit at file scope, since one
+// inside a function takes a region nothing reaches
+#if defined(__clang__)
+#define SOURCEMETA_CORE_CRYPTO_LEAVING_CASE(value) default:
+#else
+#define SOURCEMETA_CORE_CRYPTO_LEAVING_CASE(value) case value:
+#endif
 
 namespace {
 auto hash_length(const RSAOAEPHash hash) -> std::size_t {
@@ -199,5 +208,7 @@ auto rsa_oaep_decrypt(const PrivateKey &key, const RSAOAEPHash hash,
 
   return data_block.substr(separator + 1);
 }
+
+#undef SOURCEMETA_CORE_CRYPTO_LEAVING_CASE
 
 } // namespace sourcemeta::core

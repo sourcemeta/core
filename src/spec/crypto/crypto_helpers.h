@@ -8,8 +8,6 @@
 #include <sourcemeta/core/crypto_verify.h>
 #include <sourcemeta/core/text.h>
 
-#include "crypto_switch.h"
-
 #include <array>       // std::array
 #include <cstddef>     // std::size_t
 #include <cstdint>     // std::uint8_t
@@ -17,6 +15,17 @@
 #include <string_view> // std::string_view
 
 namespace sourcemeta::core {
+
+// Clang reads an exhaustive switch as carrying an arm for the value that never
+// arrives, which this fold closes by labelling as the default the one arm that
+// leaves the switch for the answer below it, so every compiler answers a value
+// no enumerator names the same way. The directives sit at file scope, since one
+// inside a function takes a region nothing reaches
+#if defined(__clang__)
+#define SOURCEMETA_CORE_CRYPTO_LEAVING_CASE(value) default:
+#else
+#define SOURCEMETA_CORE_CRYPTO_LEAVING_CASE(value) case value:
+#endif
 
 // The largest RSA key any backend accepts, so that every backend agrees on
 // the range of valid key sizes
@@ -235,6 +244,8 @@ inline auto secure_digest_message(const SignatureHashFunction hash,
 
   return secure_digest_bytes(sha512_digest(message));
 }
+
+#undef SOURCEMETA_CORE_CRYPTO_LEAVING_CASE
 
 } // namespace sourcemeta::core
 

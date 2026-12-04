@@ -3,8 +3,6 @@
 #include "crypto_bignum.h"
 #include "crypto_ecc.h"
 #include "crypto_other.h"
-#include "crypto_switch.h"
-
 #include <cassert>  // assert
 #include <optional> // std::optional, std::nullopt
 #include <string>   // std::string
@@ -15,6 +13,17 @@
 // RFC 7518 Section 4.6 consumes)
 
 namespace sourcemeta::core {
+
+// Clang reads an exhaustive switch as carrying an arm for the value that never
+// arrives, which this fold closes by labelling as the default the one arm that
+// leaves the switch for the answer below it, so every compiler answers a value
+// no enumerator names the same way. The directives sit at file scope, since one
+// inside a function takes a region nothing reaches
+#if defined(__clang__)
+#define SOURCEMETA_CORE_CRYPTO_LEAVING_CASE(value) default:
+#else
+#define SOURCEMETA_CORE_CRYPTO_LEAVING_CASE(value) case value:
+#endif
 
 namespace {
 auto to_curve_parameters(const EllipticCurve curve) -> EllipticCurveParameters {
@@ -62,5 +71,7 @@ auto ecdh_derive(const PrivateKey &private_key, const PublicKey &public_key)
   const auto shared_x{point_affine_x_constant_time(product, parameters)};
   return bignum_to_bytes(shared_x, parameters.field_bytes);
 }
+
+#undef SOURCEMETA_CORE_CRYPTO_LEAVING_CASE
 
 } // namespace sourcemeta::core

@@ -1,13 +1,22 @@
 #ifndef SOURCEMETA_CORE_CRYPTO_KDF_H_
 #define SOURCEMETA_CORE_CRYPTO_KDF_H_
 
-#include "crypto_switch.h"
-
 #include <cstddef>     // std::size_t
 #include <cstdint>     // std::uint8_t
 #include <string_view> // std::string_view
 
 namespace sourcemeta::core {
+
+// Clang reads an exhaustive switch as carrying an arm for the value that never
+// arrives, which this fold closes by labelling as the default the one arm that
+// leaves the switch for the answer below it, so every compiler answers a value
+// no enumerator names the same way. The directives sit at file scope, since one
+// inside a function takes a region nothing reaches
+#if defined(__clang__)
+#define SOURCEMETA_CORE_CRYPTO_LEAVING_CASE(value) default:
+#else
+#define SOURCEMETA_CORE_CRYPTO_LEAVING_CASE(value) case value:
+#endif
 
 // The hash a key derivation instantiates its HMAC with (RFC 5869 Section 2.1)
 enum class KDFHash : std::uint8_t { SHA256, SHA384, SHA512 };
@@ -52,6 +61,8 @@ auto hkdf_expand(const KDFHash hash, const std::string_view pseudorandom_key,
 auto hkdf_derive(const KDFHash hash, const std::string_view input_key_material,
                  const std::string_view salt, const std::string_view info,
                  unsigned char *const output, const std::size_t length) -> bool;
+
+#undef SOURCEMETA_CORE_CRYPTO_LEAVING_CASE
 
 } // namespace sourcemeta::core
 

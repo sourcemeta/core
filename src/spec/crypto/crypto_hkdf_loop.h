@@ -7,8 +7,6 @@
 #include <sourcemeta/core/crypto_secure.h>
 
 #include "crypto_kdf.h"
-#include "crypto_switch.h"
-
 #include <algorithm>   // std::copy_n, std::min
 #include <array>       // std::array
 #include <cstddef>     // std::size_t
@@ -17,6 +15,17 @@
 #include <string_view> // std::string_view
 
 namespace sourcemeta::core {
+
+// Clang reads an exhaustive switch as carrying an arm for the value that never
+// arrives, which this fold closes by labelling as the default the one arm that
+// leaves the switch for the answer below it, so every compiler answers a value
+// no enumerator names the same way. The directives sit at file scope, since one
+// inside a function takes a region nothing reaches
+#if defined(__clang__)
+#define SOURCEMETA_CORE_CRYPTO_LEAVING_CASE(value) default:
+#else
+#define SOURCEMETA_CORE_CRYPTO_LEAVING_CASE(value) case value:
+#endif
 
 // RFC 5869 builds entirely on HMAC, so a backend without a dedicated key
 // derivation primitive composes one from the HMAC it already provides
@@ -130,6 +139,8 @@ hkdf_derive_loop(const KDFHash hash, const std::string_view input_key_material,
                        kdf_digest_bytes(hash)},
       info, output, length);
 }
+
+#undef SOURCEMETA_CORE_CRYPTO_LEAVING_CASE
 
 } // namespace sourcemeta::core
 

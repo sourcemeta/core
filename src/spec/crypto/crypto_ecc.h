@@ -10,8 +10,6 @@
 // layer, so it does not depend on the secret scalar
 
 #include "crypto_bignum.h"
-#include "crypto_switch.h"
-
 #include <array>       // std::array
 #include <cassert>     // assert
 #include <cstddef>     // std::size_t
@@ -19,6 +17,17 @@
 #include <string_view> // std::string_view
 
 namespace sourcemeta::core {
+
+// Clang reads an exhaustive switch as carrying an arm for the value that never
+// arrives, which this fold closes by labelling as the default the one arm that
+// leaves the switch for the answer below it, so every compiler answers a value
+// no enumerator names the same way. The directives sit at file scope, since one
+// inside a function takes a region nothing reaches
+#if defined(__clang__)
+#define SOURCEMETA_CORE_CRYPTO_LEAVING_CASE(value) default:
+#else
+#define SOURCEMETA_CORE_CRYPTO_LEAVING_CASE(value) case value:
+#endif
 
 // Identifies the field prime so that modular reduction can take the fast
 // generalized Mersenne path specific to each NIST curve
@@ -815,6 +824,8 @@ inline auto point_on_curve(const CurveBignum &x, const CurveBignum &y,
       curve.coefficient_b, prime)};
   return bignum_compare(left, right) == 0;
 }
+
+#undef SOURCEMETA_CORE_CRYPTO_LEAVING_CASE
 
 } // namespace sourcemeta::core
 
