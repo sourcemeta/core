@@ -2,6 +2,7 @@
 #include <sourcemeta/core/crypto_aes_cbc_hmac.h>
 
 #include "crypto_aes.h"
+#include "crypto_provider.h"
 
 #include <algorithm>   // std::min
 #include <cstddef>     // std::size_t
@@ -102,10 +103,7 @@ auto aes_cbc_hmac_encrypt(const std::string_view key, const std::string_view iv,
   padded.append(padding, static_cast<char>(padding));
 
   auto ciphertext{aes_cbc_encrypt(encryption_key, iv, padded)};
-  if (!ciphertext.has_value()) {
-    return std::nullopt;
-  }
-
+  SOURCEMETA_CORE_CRYPTO_PROVIDER_ANSWERED(ciphertext.has_value())
   const auto tag{authentication_tag(half, mac_key, iv, associated_data,
                                     ciphertext.value())};
   AESCBCHMACCiphertext result{.data = std::move(ciphertext).value(),
@@ -142,16 +140,16 @@ auto aes_cbc_hmac_decrypt(const std::string_view key, const std::string_view iv,
   }
 
   auto padded{aes_cbc_decrypt(encryption_key, iv, ciphertext)};
-  if (!padded.has_value()) {
-    return std::nullopt;
-  }
+  SOURCEMETA_CORE_CRYPTO_PROVIDER_ANSWERED(padded.has_value())
 
   // Strip and validate the PKCS#7 padding, safe to do in variable time here
-  // since the authentication already succeeded
+  // since the authentication already succeeded. A ciphertext of a whole number
+  // of blocks and at least one of them decrypts to that many octets, so a
+  // padding within the block is within the plaintext as well
   const auto &plaintext{padded.value()};
   const auto padding{
       static_cast<std::size_t>(static_cast<unsigned char>(plaintext.back()))};
-  if (padding == 0 || padding > BLOCK_BYTES || padding > plaintext.size()) {
+  if (padding == 0 || padding > BLOCK_BYTES) {
     return std::nullopt;
   }
 

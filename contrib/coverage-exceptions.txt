@@ -37,3 +37,31 @@
 # nonce, which is why the check stays. It is held in a function of its own so
 # that the width check beside it, which this suite does reach, stays measured.
 jose_jws_sign.cc jose_jws_sign.cc:_ZN12_GLOBAL__N_122ecdsa_signature_octets
+
+# The signature over one deterministic nonce, with the three rejections of
+# FIPS 186-5 Section 6.4.1 that draw a fresh candidate instead. Every call runs,
+# and none of the three is a refusal this suite can bring about. The nonce lies
+# in the interval the drawing holds it to, so the scalar multiplication never
+# lands on the point at infinity, which leaves r and s landing on zero at a
+# chance of two to the minus the bit length of the group order. The nonce itself
+# is HMAC output over the private key and the message digest (RFC 6979
+# Section 3.2), so placing one outside the interval means choosing a key and a
+# message whose derived nonce falls in a window of two to the minus thirty two,
+# which cannot be done without inverting the hash. The arithmetic the three
+# guard is held in two functions beside it, which this suite does reach, so it
+# stays measured.
+crypto_sign_other.cc crypto_sign_other.cc:_ZN10sourcemeta4core12_GLOBAL__N_125ecdsa_signature_for_nonce
+
+# The generator state advance of RFC 6979 Section 3.2 step h sub-step 3, which
+# runs only where the candidate before it was rejected, and the entry above says
+# why no run of this suite rejects one. It is held in a function of its own so
+# that the draw beside it, which every attempt reaches, stays measured.
+crypto_sign_other.cc crypto_sign_other.cc:_ZN10sourcemeta4core12_GLOBAL__N_123advance_nonce_generator
+
+# The nonce drawing of RFC 6979 Section 3.2 step h, which takes the first
+# signature a candidate yields. Every call runs and every one answers on its
+# first attempt, so the retry, the bound it stops at and the refusal after the
+# last attempt are all reached only where a candidate was rejected, which the
+# entry above says cannot be arranged. The signing path it answers for, and the
+# arithmetic under it, both stay measured.
+crypto_sign_other.cc crypto_sign_other.cc:_ZN10sourcemeta4core12_GLOBAL__N_135ecdsa_signature_over_derived_nonces

@@ -6,6 +6,8 @@
 // operation is passed in as a callback, so each backend supplies only the
 // cipher and reports its own failures
 
+#include "crypto_provider.h"
+
 #include <array>       // std::array
 #include <cstddef>     // std::size_t
 #include <cstdint>     // std::uint8_t, std::uint64_t
@@ -53,9 +55,7 @@ auto aes_kw_wrap_loop(const Cipher &encrypt, const std::string_view key)
       }
 
       const auto output{encrypt(input)};
-      if (!output.has_value()) {
-        return std::nullopt;
-      }
+      SOURCEMETA_CORE_CRYPTO_PROVIDER_ANSWERED(output.has_value())
 
       for (std::size_t byte = 0; byte < aes_kw_semiblock_bytes; ++byte) {
         integrity[byte] = output.value()[byte];
@@ -101,9 +101,7 @@ auto aes_kw_unwrap_loop(const Cipher &decrypt,
       }
 
       const auto output{decrypt(input)};
-      if (!output.has_value()) {
-        return std::nullopt;
-      }
+      SOURCEMETA_CORE_CRYPTO_PROVIDER_ANSWERED(output.has_value())
 
       for (std::size_t byte = 0; byte < aes_kw_semiblock_bytes; ++byte) {
         integrity[byte] = output.value()[byte];

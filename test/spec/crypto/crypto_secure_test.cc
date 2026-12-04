@@ -171,6 +171,15 @@ TEST(secure_allocator_instances_are_interchangeable) {
   EXPECT_FALSE(left != right);
 }
 
+// A request the largest object count leaves room for is carried through to
+// the allocation itself, which is the other answer the check above has
+TEST(secure_allocator_allocates_a_count_that_fits) {
+  sourcemeta::core::SecureAllocator<std::uint64_t> allocator;
+  auto *const result{allocator.allocate(4)};
+  EXPECT_TRUE(result != nullptr);
+  allocator.deallocate(result, 4);
+}
+
 TEST(secure_allocator_rejects_an_overflowing_allocation) {
   sourcemeta::core::SecureAllocator<std::uint64_t> allocator;
   // The standard library words this one, so there is no message of ours to

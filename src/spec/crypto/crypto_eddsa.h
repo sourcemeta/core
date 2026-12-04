@@ -481,7 +481,10 @@ inline auto edwards25519() -> const EdwardsParameters & {
 inline auto edwards25519_verify(const std::string_view public_key,
                                 const std::string_view message,
                                 const std::string_view signature) -> bool {
-  if (public_key.size() != 32 || signature.size() != 64) {
+  // A key of this kind only comes about once its octets were held to this
+  // width, which every backend does where it builds one
+  assert(public_key.size() == 32);
+  if (signature.size() != 64) {
     return false;
   }
 
@@ -540,7 +543,7 @@ inline auto edwards25519_prune_scalar(std::string &scalar_bytes) noexcept
 // point [s]B where s is the pruned first half of the seed hash (RFC 8032
 // Section 5.1.5)
 inline auto edwards25519_public_key(const std::string_view secret)
-    -> std::optional<std::string> {
+    -> std::string {
   // A key of this kind only comes about once its seed was read at this width
   assert(secret.size() == 32);
   const auto &parameters{edwards25519()};
@@ -745,7 +748,10 @@ inline auto edwards448() -> const EdwardsParameters & {
 inline auto edwards448_verify(const std::string_view public_key,
                               const std::string_view message,
                               const std::string_view signature) -> bool {
-  if (public_key.size() != 57 || signature.size() != 114) {
+  // A key of this kind only comes about once its octets were held to this
+  // width, which every backend does where it builds one
+  assert(public_key.size() == 57);
+  if (signature.size() != 114) {
     return false;
   }
 
@@ -807,7 +813,7 @@ inline auto edwards448_prune_scalar(std::string &scalar_bytes) noexcept
 // The Ed448 public key derived from the 57-byte private seed (RFC 8032
 // Section 5.2.5)
 inline auto edwards448_public_key(const std::string_view secret)
-    -> std::optional<std::string> {
+    -> std::string {
   // A key of this kind only comes about once its seed was read at this width
   assert(secret.size() == 57);
   const auto &parameters{edwards448()};
