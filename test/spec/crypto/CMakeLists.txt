@@ -8,6 +8,7 @@ sourcemeta_test(NAMESPACE sourcemeta PROJECT core NAME crypto
     crypto_sha384_test.cc
     crypto_sha512_test.cc
     crypto_sha1_test.cc
+    crypto_shake256_test.cc
     crypto_fnv128_test.cc
     crypto_uuid_test.cc
     crypto_crc32_test.cc
