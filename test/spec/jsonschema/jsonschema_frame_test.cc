@@ -9,6 +9,7 @@
 #include <set>
 #include <sstream>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #define EXPECT_VOCABULARY_REQUIRED(vocabularies, expected_known)               \
@@ -3302,4 +3303,60 @@ TEST(accessors_has_references_through_a_resource_holding_another_anchor) {
       sourcemeta::core::to_weak_pointer(inner), anchor_token));
   EXPECT_FALSE(frame.has_references_through(
       sourcemeta::core::to_weak_pointer(other), anchor_token));
+}
+
+// A dialect named through a JSON Pointer fragment spells that fragment the way
+// RFC 6901 Section 6 asks, which is not the spelling generic URI
+// normalisation leaves behind, so the destination has to be settled the same
+// way the destination of every other reference is. Otherwise the one question
+// is answered two ways, as whether the document stands alone is asked of the
+// destination as recorded while whether a reference resolves settles the
+// spelling first
+TEST(a_dialect_named_through_a_percent_encoded_pointer_fragment) {
+  const sourcemeta::core::JSON metaschema =
+      sourcemeta::core::parse_json(R"JSON({
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$vocabulary": {
+      "https://json-schema.org/draft/2020-12/vocab/core": true
+    },
+    "type": "object"
+  })JSON");
+
+  const sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "https://example.com/schema#/$defs/a%3Ab",
+    "$id": "https://example.com/schema",
+    "$defs": {
+      "a:b": { "type": "string" }
+    }
+  })JSON");
+
+  const auto resolver{[&metaschema](const std::string_view identifier)
+                          -> sourcemeta::core::SchemaResolverResult {
+    if (identifier == "https://example.com/schema#/$defs/a%3Ab") {
+      return metaschema;
+    }
+
+    return sourcemeta::core::schema_resolver(identifier);
+  }};
+
+  const sourcemeta::core::SchemaFrame frame{
+      sourcemeta::core::SchemaFrame::Mode::Pointers, document,
+      sourcemeta::core::schema_walker, resolver};
+
+  const sourcemeta::core::Pointer origin{"$schema"};
+  const auto reference{
+      frame.reference(sourcemeta::core::SchemaReferenceType::Static,
+                      sourcemeta::core::to_weak_pointer(origin))};
+  EXPECT_TRUE(reference.has_value());
+  EXPECT_EQ(reference.value().get().original,
+            "https://example.com/schema#/$defs/a%3Ab");
+  EXPECT_EQ(reference.value().get().destination,
+            "https://example.com/schema#/$defs/a:b");
+
+  std::size_t unresolved{0};
+  frame.for_each_unresolved_reference(
+      [&unresolved](const auto &, const auto &) -> void { unresolved += 1; });
+  EXPECT_EQ(unresolved, 0);
+  EXPECT_TRUE(frame.standalone());
+  EXPECT_TRUE(frame.standalone_ignoring_metaschemas());
 }
