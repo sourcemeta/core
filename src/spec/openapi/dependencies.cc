@@ -218,15 +218,17 @@ auto document_of(const JSON::StringView destination) -> JSON::StringView {
   return sourcemeta::core::take_until(destination, '#');
 }
 
-// An official dialect is reported when a reference names it and never read, as
-// one can only ever reach other official schemas
+// A dialect this library has built in is reported when a reference names it
+// and never read, as one can only ever reach other dialects it has built in
 auto is_traversable(const JSON::StringView identifier) -> bool {
-  return !schema_is_official(identifier);
+  return !schema_is_known(identifier);
 }
 
-// Naming an official dialect to declare one is no dependency, as every reader
-// of this specification is expected to know them already, while naming one by
-// reference asks for the document itself
+// Naming a dialect this library has built in to declare one is no dependency,
+// as every reader through it holds that dialect already, while naming one by
+// reference asks for the document itself. The dialects of this specification
+// are among them, so a description that writes out the one its own revision
+// publishes asks for nothing that reading it did not take anyway
 auto is_skippable_metaschema_reference(const WeakPointer &pointer,
                                        const JSON::StringView destination)
     -> bool {
@@ -236,7 +238,7 @@ auto is_skippable_metaschema_reference(const WeakPointer &pointer,
     return false;
   }
 
-  return schema_is_official(destination);
+  return schema_is_known(destination);
 }
 
 // Whether a document says of itself that it is written against a dialect other
@@ -399,8 +401,14 @@ auto report(Walk &walk, const Origin &origin, const Pointer &pointer,
         JSON::String{origin.identifier}, pointer, key};
   }
 
+  // A dialect this library has built in is never read below, so where that
+  // reading is what would have turned one down, the name is what turns it down
+  // here instead. Every one of them is written against a dialect of JSON
+  // Schema rather than against the one the earliest revision falls back on,
+  // the document carrying that one among them, so none is a Schema Object of
+  // this revision
   if (reached == Reached::Schema && version == OpenAPIVersion::OPENAPI_3_0 &&
-      schema_is_official(destination)) {
+      schema_is_known(destination)) {
     throw OpenAPIError{"A Schema Object of this revision must be written "
                        "against the OpenAPI 3.0 dialect",
                        JSON::String{origin.identifier}, pointer};
@@ -612,7 +620,7 @@ auto examine(Walk &walk, const JSON &document, const OpenAPIFrame &frame,
     // time it gets here, as framing settles whatever lands within. This one is
     // read from the document rather than framed, so a dialect that one of this
     // document's own Schema Objects answers to is turned down here instead
-    if (!schema_is_official(identifier) &&
+    if (!schema_is_known(identifier) &&
         !frame.schemas().traverse(identifier).has_value()) {
       static const Pointer POINTER{"jsonSchemaDialect"};
       report(walk, origin, POINTER, identifier, OpenAPIObjectKind::Schema,
@@ -875,9 +883,12 @@ auto read_closure(Walk &walk, const Fetched &entry) -> void {
               // dependency that the walk reporting it reads nothing
               // of, so it is queued for that pass alone. Its own
               // closure is what that walk already reported, which is
-              // why it is not read a second time
-              assert(is_traversable(dependency.destination));
-              if (holds_discriminator(*dependency.document)) {
+              // why it is not read a second time. A dialect this
+              // library has built in holds no Object of this
+              // specification, so naming one leaves nothing of it to
+              // be read either
+              if (is_traversable(dependency.destination) &&
+                  holds_discriminator(*dependency.document)) {
                 walk.schemas.emplace_back(
                     Fetched{.identifier = JSON::String{dependency.destination},
                             .document = *dependency.document,

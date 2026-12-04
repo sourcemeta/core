@@ -146,8 +146,9 @@ struct SchemaDependenciesOptions {
 /// document that arrived later settles it, so that one is reported after the
 /// references of every document read in between, and one that nothing ever
 /// answers for is no dependency at all, which the options above hand over
-/// separately. Official schemas are reported when a reference names them and
-/// left out when a dialect declaration does, and neither is traversed into.
+/// separately. A schema this library has built in is reported when a reference
+/// names it and left out when a dialect declaration does, and neither is
+/// traversed into.
 ///
 /// Analysis asks the resolver for a given URI at most once and keeps the
 /// answer for the rest of the run, an answer handed over by reference

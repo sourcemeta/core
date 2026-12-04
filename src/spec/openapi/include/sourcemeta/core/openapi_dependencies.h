@@ -113,7 +113,7 @@ struct OpenAPIDependencyOptions {
 /// reported after the references of every document read in between, and not at
 /// all where it ends analysis instead. A reference that names the document it
 /// sits in is that document's own business rather than a dependency, and is
-/// reported nowhere. An official JSON Schema dialect is reported where a
+/// reported nowhere. A dialect this library has built in is reported where a
 /// reference names one and left out where a dialect declaration does, and
 /// neither is read.
 ///

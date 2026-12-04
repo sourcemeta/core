@@ -84,13 +84,13 @@ auto account(Walk &walk, const JSON::StringView identifier) -> void {
   }
 }
 
-// An official schema is never read, but the identifier it declares at its top
-// still answers for it, whichever spelling a reference used to get here. What
-// a document declares is a URI reference that, per JSON Schema 2020-12
-// Section 8.2.1, "MUST resolve to an absolute-URI", and what it resolves
-// against for a fetched document is the URI the walk asked for, per RFC 3986
-// Section 5.1.3: "if a URI was used to retrieve the representation, that URI
-// shall be considered the base URI"
+// A schema this library has built in is never read, but the identifier it
+// declares at its top still answers for it, whichever spelling a reference
+// used to get here. What a document declares is a URI reference that, per JSON
+// Schema 2020-12 Section 8.2.1, "MUST resolve to an absolute-URI", and what it
+// resolves against for a fetched document is the URI the walk asked for, per
+// RFC 3986 Section 5.1.3: "if a URI was used to retrieve the representation,
+// that URI shall be considered the base URI"
 auto declared_identifier(const Walk &walk, const JSON &document,
                          const SchemaBaseDialect base_dialect,
                          const std::string_view requested) -> JSON::String {
@@ -109,9 +109,10 @@ auto declared_identifier(const Walk &walk, const JSON &document,
     return {};
   }
 
-  // Reading an official schema is the one thing the walk does not do, so an
-  // identifier it could make nothing of leaves the answer standing under the
-  // spelling that reached it rather than raising where nothing raises today
+  // Reading a schema this library has built in is the one thing the walk does
+  // not do, so an identifier it could make nothing of leaves the answer
+  // standing under the spelling that reached it rather than raising where
+  // nothing raises today
   if (!URI::is_uri_reference(identifier)) {
     return {};
   }
@@ -200,8 +201,8 @@ auto examine(Walk &walk, const SchemaFrame &frame,
                                        caller_name, entry_document](
                                           const auto &pointer,
                                           const auto &reference) -> void {
-    // We don't want to report official schemas, as we can expect
-    // virtually all implementations to understand them out of the box
+    // Declaring a dialect this library has built in asks nothing of whoever
+    // reads the document through it, which is what the predicate reads out
     if (is_skippable_metaschema_reference(pointer, reference.destination)) {
       return;
     }
@@ -323,16 +324,16 @@ auto examine(Walk &walk, const SchemaFrame &frame,
                                  reference.base, to_pointer(pointer));
     }
 
-    // The identifier an official answer declares answers for it too, so a
+    // The identifier a built-in answer declares answers for it too, so a
     // reference through a second spelling of one the walk already accounted
     // for reaches nothing the caller has to fetch of its own, in whichever
     // order the two spellings came. The caller was asked about this spelling
     // right above, and that one answer settles the report, so only an
     // identifier the document declares beyond it can bring an earlier report
     // into play
-    const auto official{!standalone && schema_is_official(reference.base)};
+    const auto built_in{!standalone && schema_is_known(reference.base)};
     JSON::String declared;
-    if (official) {
+    if (built_in) {
       declared = declared_identifier(walk, remote.value(), dialect.value(),
                                      reference.base);
       if (!declared.empty() && declared != reference.base &&
@@ -354,9 +355,9 @@ auto examine(Walk &walk, const SchemaFrame &frame,
                    .document = &remote.value()});
     account(walk, reference.base);
 
-    // Official schemas can only reference other official schemas, so reading
-    // them can never surface further dependencies
-    if (standalone || official) {
+    // A schema this library has built in can only ever reference another one
+    // it has built in, so reading them can never surface further dependencies
+    if (standalone || built_in) {
       if (!declared.empty()) {
         account(walk, declared);
       }

@@ -1,0 +1,27 @@
+{
+  "document": {
+    "openapi": "3.1.1",
+    "info": {
+      "title": "Example",
+      "version": "1.0.0"
+    },
+    "components": {
+      "schemas": {
+        "Meta": {
+          "$ref": "https://spec.openapis.org/oas/3.1/dialect/base"
+        }
+      }
+    }
+  },
+  "expected": [
+    {
+      "origin": "",
+      "pointer": "/components/schemas/Meta/$ref",
+      "destination": "https://spec.openapis.org/oas/3.1/dialect/base",
+      "kind": "schema",
+      "resolved": true
+    }
+  ],
+  "locations": 5,
+  "fetched": []
+}

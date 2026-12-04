@@ -186,15 +186,20 @@ inline auto declares_a_dialect(const WeakPointer &pointer) -> bool {
   return pointer.back().to_property() == "$schema";
 }
 
-// Naming an official dialect to declare one asks nothing of whoever reads the
-// document, as every reader of those specifications is expected to know them
+// Naming a dialect this library has built in to declare one asks nothing of
+// whoever reads the document through it, as such a reader holds that dialect
 // already, while naming one by reference asks for the document itself. Any
 // other dialect counts like every other destination, as a reader that does not
-// have it cannot tell what the document means without fetching it first
+// have it cannot tell what the document means without fetching it first.
+//
+// Whether this library has a dialect is a different question from whether the
+// organisation that publishes JSON Schema published it, and the two part
+// company over the dialects of other specifications that this library ships
+// all the same. What a reader needs is the first of them
 inline auto
 is_skippable_metaschema_reference(const WeakPointer &pointer,
                                   const JSON::StringView destination) -> bool {
-  return declares_a_dialect(pointer) && schema_is_official(destination);
+  return declares_a_dialect(pointer) && schema_is_known(destination);
 }
 
 // Asking whether a URI is already known happens from whatever view the caller

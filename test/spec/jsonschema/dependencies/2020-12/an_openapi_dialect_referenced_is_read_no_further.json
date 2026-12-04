@@ -1,0 +1,24 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://www.sourcemeta.com/entry",
+    "$ref": "https://spec.openapis.org/oas/3.1/dialect/base"
+  },
+  "accounted": [],
+  "accountedReported": [
+    "https://www.sourcemeta.com/entry",
+    "https://spec.openapis.org/oas/3.1/dialect/base"
+  ],
+  "dependencies": [
+    {
+      "origin": "https://www.sourcemeta.com/entry",
+      "pointer": "/$ref",
+      "destination": "https://spec.openapis.org/oas/3.1/dialect/base",
+      "resolved": true
+    }
+  ],
+  "locations": 1,
+  "fetched": [
+    "https://spec.openapis.org/oas/3.1/dialect/base"
+  ]
+}
