@@ -640,44 +640,6 @@ MC0CAQAwBQYDK2VwBCEEH3Qew1zl4HCJyngviN4A2BA6HNjosRas2K/ZIsAb7ng=
 -----END PRIVATE KEY-----
 )"};
 
-// The four documents below reach the same curve as the three above, and each
-// stops the inner walk one step earlier than the one before it: an inner key
-// too short to read at all, a sequence whose content is too short to hold a
-// version, a version of two octets where RFC 5915 Section 3 fixes it at the
-// value one, and a scalar too short to read
-static constexpr std::string_view EC_KEY_TOO_SHORT_TO_READ_KEY{
-    R"(-----BEGIN PRIVATE KEY-----
-MBsCAQAwEwYHKoZIzj0CAQYIKoZIzj0DAQcEATA=
------END PRIVATE KEY-----
-)"};
-
-static constexpr std::string_view EC_VERSION_TOO_SHORT_TO_READ_KEY{
-    R"(-----BEGIN PRIVATE KEY-----
-MB0CAQAwEwYHKoZIzj0CAQYIKoZIzj0DAQcEAzABAg==
------END PRIVATE KEY-----
-)"};
-
-static constexpr std::string_view EC_VERSION_WIDER_THAN_ONE_OCTET_KEY{
-    R"(-----BEGIN PRIVATE KEY-----
-MEICAQAwEwYHKoZIzj0CAQYIKoZIzj0DAQcEKDAmAgIAAQQgttepxcp+OwXCj4+v
-4sGcxRxQRXA8D5Svu02yhcHvbd0=
------END PRIVATE KEY-----
-)"};
-
-static constexpr std::string_view EC_SCALAR_TOO_SHORT_TO_READ_KEY{
-    R"(-----BEGIN PRIVATE KEY-----
-MCACAQAwEwYHKoZIzj0CAQYIKoZIzj0DAQcEBjAEAgEBBA==
------END PRIVATE KEY-----
-)"};
-
-// An Edwards seed too short to be read as an element at all, which is a step
-// earlier than the two documents above it
-static constexpr std::string_view EDWARDS_SEED_TOO_SHORT_TO_READ_KEY{
-    R"(-----BEGIN PRIVATE KEY-----
-MA0CAQAwBQYDK2VwBAEE
------END PRIVATE KEY-----
-)"};
-
 namespace {
 
 // Signing over the two elliptic curve schemes uses a random nonce, so the
@@ -2198,38 +2160,58 @@ TEST(make_private_key_reads_an_rsa_key_whose_crt_component_is_oversized) {
             SIGNATURE_SHA256_HEX);
 }
 
-// RFC 5915 Section 3 writes an ECPrivateKey as a SEQUENCE of a version fixed at
-// one and the private scalar as an OCTET STRING, so a document that stops short
-// of any of those three names no key
+// RFC 5915 Section 3 writes an ECPrivateKey as a SEQUENCE of a version fixed
+// at one and the private scalar as an OCTET STRING. Here the inner key is a
+// single octet, too short to be read as an element at all
 TEST(make_private_key_rejects_an_ec_key_too_short_to_read) {
-  EXPECT_FALSE(sourcemeta::core::make_private_key(EC_KEY_TOO_SHORT_TO_READ_KEY)
-                   .has_value());
+  static constexpr std::string_view KEY{
+      R"(-----BEGIN PRIVATE KEY-----
+MBsCAQAwEwYHKoZIzj0CAQYIKoZIzj0DAQcEATA=
+-----END PRIVATE KEY-----
+)"};
+  EXPECT_FALSE(sourcemeta::core::make_private_key(KEY).has_value());
 }
 
+// A sequence whose content is too short to hold a version
 TEST(make_private_key_rejects_an_ec_version_too_short_to_read) {
-  EXPECT_FALSE(
-      sourcemeta::core::make_private_key(EC_VERSION_TOO_SHORT_TO_READ_KEY)
-          .has_value());
+  static constexpr std::string_view KEY{
+      R"(-----BEGIN PRIVATE KEY-----
+MB0CAQAwEwYHKoZIzj0CAQYIKoZIzj0DAQcEAzABAg==
+-----END PRIVATE KEY-----
+)"};
+  EXPECT_FALSE(sourcemeta::core::make_private_key(KEY).has_value());
 }
 
+// A version of two octets, where RFC 5915 Section 3 fixes it at the value one
 TEST(make_private_key_rejects_an_ec_version_wider_than_one_octet) {
-  EXPECT_FALSE(
-      sourcemeta::core::make_private_key(EC_VERSION_WIDER_THAN_ONE_OCTET_KEY)
-          .has_value());
+  static constexpr std::string_view KEY{
+      R"(-----BEGIN PRIVATE KEY-----
+MEICAQAwEwYHKoZIzj0CAQYIKoZIzj0DAQcEKDAmAgIAAQQgttepxcp+OwXCj4+v
+4sGcxRxQRXA8D5Svu02yhcHvbd0=
+-----END PRIVATE KEY-----
+)"};
+  EXPECT_FALSE(sourcemeta::core::make_private_key(KEY).has_value());
 }
 
+// A scalar too short to be read as an element
 TEST(make_private_key_rejects_an_ec_scalar_too_short_to_read) {
-  EXPECT_FALSE(
-      sourcemeta::core::make_private_key(EC_SCALAR_TOO_SHORT_TO_READ_KEY)
-          .has_value());
+  static constexpr std::string_view KEY{
+      R"(-----BEGIN PRIVATE KEY-----
+MCACAQAwEwYHKoZIzj0CAQYIKoZIzj0DAQcEBjAEAgEBBA==
+-----END PRIVATE KEY-----
+)"};
+  EXPECT_FALSE(sourcemeta::core::make_private_key(KEY).has_value());
 }
 
 // RFC 8410 Section 7 writes the Edwards seed as an OCTET STRING of the length
 // the curve fixes, so octets too short to read as one name no key
 TEST(make_private_key_rejects_an_edwards_seed_too_short_to_read) {
-  EXPECT_FALSE(
-      sourcemeta::core::make_private_key(EDWARDS_SEED_TOO_SHORT_TO_READ_KEY)
-          .has_value());
+  static constexpr std::string_view KEY{
+      R"(-----BEGIN PRIVATE KEY-----
+MA0CAQAwBQYDK2VwBAEE
+-----END PRIVATE KEY-----
+)"};
+  EXPECT_FALSE(sourcemeta::core::make_private_key(KEY).has_value());
 }
 
 // A key that was moved from holds nothing, and every signing entry point has to
@@ -2413,13 +2395,12 @@ TEST(rsassa_pkcs1_v15_sign_falls_back_from_a_second_prime_too_small) {
 // signature can be built whose sum is the point at infinity: anyone holding the
 // private key can solve the congruence for r and take any s, which is why the
 // verification has to answer for a point with no affine form rather than read
-// one out of it. The r below is that solution over the key above and this
-// message, with s at one
-static constexpr std::string_view P256_POINT_AT_INFINITY_SIGNATURE_HEX{
-    "4ad8bab4b008efd36a492d549e0a159b988b7abf761ce977ffd41ec459c3c29e"
-    "0000000000000000000000000000000000000000000000000000000000000001"};
-
+// one out of it
 TEST(ecdsa_verify_rejects_a_signature_summing_to_the_point_at_infinity) {
+  // That solution over the key below and this message, with s at one
+  static constexpr std::string_view SIGNATURE{
+      "4ad8bab4b008efd36a492d549e0a159b988b7abf761ce977ffd41ec459c3c29e"
+      "0000000000000000000000000000000000000000000000000000000000000001"};
   const auto key{sourcemeta::core::make_ec_public_key(
       sourcemeta::core::EllipticCurve::P256,
       sourcemeta::core::hex_to_bytes(P256_QX_HEX).value(),
@@ -2427,6 +2408,23 @@ TEST(ecdsa_verify_rejects_a_signature_summing_to_the_point_at_infinity) {
   EXPECT_TRUE(key.has_value());
   EXPECT_FALSE(sourcemeta::core::ecdsa_verify(
       key.value(), sourcemeta::core::SignatureHashFunction::SHA256, MESSAGE,
-      sourcemeta::core::hex_to_bytes(P256_POINT_AT_INFINITY_SIGNATURE_HEX)
-          .value()));
+      sourcemeta::core::hex_to_bytes(SIGNATURE).value()));
+}
+
+// The verification compares the combined point to the one the signature names,
+// one coordinate at a time, and a forgery can make the first comparison hold
+// while the second fails: naming the two torsion point (0, -1) as R and solving
+// S = k * a leaves the combination at the identity (0, 1), which shares its
+// abscissa with R and differs in its ordinate. RFC 8032 Section 5.1.7 is
+// satisfied only by both, so this has to be refused
+TEST(eddsa_verify_rejects_a_forgery_matching_only_the_abscissa) {
+  static constexpr std::string_view SIGNATURE{
+      "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+      "c84fc30a01f4b5c30a68c94ce7db1e1a0540c2ffe33b4c4a0738426d7f2cfc08"};
+  const auto key{sourcemeta::core::make_eddsa_public_key(
+      sourcemeta::core::EdwardsCurve::Ed25519,
+      sourcemeta::core::hex_to_bytes(ED25519_PUBLIC_HEX).value())};
+  EXPECT_TRUE(key.has_value());
+  EXPECT_FALSE(sourcemeta::core::eddsa_verify(
+      key.value(), MESSAGE, sourcemeta::core::hex_to_bytes(SIGNATURE).value()));
 }

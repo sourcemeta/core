@@ -26,19 +26,6 @@ static constexpr std::string_view MODULUS_2049_HEX{
     "67f2292f48da5193c3dd0efb0bc275143639a0dffce6100251ac4ca34c99e2c9"
     "59"};
 
-// A signature whose representative under that modulus and exponent carries a
-// leading octet that is not zero, which is what the step turns away
-static constexpr std::string_view SIGNATURE_2049_SET_LEADING_OCTET_HEX{
-    "009059c076de997badca3af684d87a804c0b9e8a73b132fb80db0d6ffc27efcf"
-    "dbc52fbd0a4ec1c3ef408259a8052b5908419b5e22c50a3b9d25518eb4b08985"
-    "bf392db3df0ddc53e260a068af614c5b2740f9639691c62e3cd29e938944ab2a"
-    "ba39ece8e6f095f6428c0bcbbb25343b7e18aaf48b50fe5d1caec671a2d35581"
-    "cb4afdb376eca6f374fbcb56952aa901943054bb7529f7c8b3505472c4fb9a34"
-    "8fab5472fa63850b1b04bd6ce4ebff78e7a0f79545aee1d725bd9c47df3ee308"
-    "9b7ddff7d6de8fee09a70c9d901eb541f43c254bc2001fba3a4556e99c983a32"
-    "8ba440fbda300847289e99efff35b897d092f734f2e32a6fb56b2959c917bb6a"
-    "7a"};
-
 static constexpr std::string_view MODULUS_HEX{
     "c18bb08bad1c930bb6eed38f60299c28f28e0dabf53557fa8ac9a63044413a3c"
     "74671a8b316ec972b25faa13826b10e0d78f90da1b697805202faf58c5768361"
@@ -304,13 +291,24 @@ TEST(verify_with_an_elliptic_curve_key) {
 // one modulo eight the encoded message is one octet shorter than the modulus,
 // so the octets ahead of it in the representative have to be zero
 TEST(verify_rejects_a_representative_with_a_set_leading_octet) {
+  // A signature whose representative under that modulus and exponent carries a
+  // leading octet that is not zero, which is what the step turns away
+  static constexpr std::string_view SIGNATURE{
+      "009059c076de997badca3af684d87a804c0b9e8a73b132fb80db0d6ffc27efcf"
+      "dbc52fbd0a4ec1c3ef408259a8052b5908419b5e22c50a3b9d25518eb4b08985"
+      "bf392db3df0ddc53e260a068af614c5b2740f9639691c62e3cd29e938944ab2a"
+      "ba39ece8e6f095f6428c0bcbbb25343b7e18aaf48b50fe5d1caec671a2d35581"
+      "cb4afdb376eca6f374fbcb56952aa901943054bb7529f7c8b3505472c4fb9a34"
+      "8fab5472fa63850b1b04bd6ce4ebff78e7a0f79545aee1d725bd9c47df3ee308"
+      "9b7ddff7d6de8fee09a70c9d901eb541f43c254bc2001fba3a4556e99c983a32"
+      "8ba440fbda300847289e99efff35b897d092f734f2e32a6fb56b2959c917bb6a"
+      "7a"};
   const auto key{sourcemeta::core::make_rsa_public_key(
       sourcemeta::core::hex_to_bytes(MODULUS_2049_HEX).value(), "\x03")};
   EXPECT_TRUE(key.has_value());
   EXPECT_FALSE(sourcemeta::core::rsassa_pss_verify(
       key.value(), sourcemeta::core::SignatureHashFunction::SHA256, MESSAGE,
-      sourcemeta::core::hex_to_bytes(SIGNATURE_2049_SET_LEADING_OCTET_HEX)
-          .value()));
+      sourcemeta::core::hex_to_bytes(SIGNATURE).value()));
 }
 
 // The same modulus with a signature whose representative leaves that octet

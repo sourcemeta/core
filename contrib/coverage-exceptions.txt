@@ -69,16 +69,6 @@ crypto_sign_other.cc crypto_sign_other.cc:_ZN10sourcemeta4core12_GLOBAL__N_123ad
 crypto_sign_other.cc crypto_sign_other.cc:_ZN10sourcemeta4core12_GLOBAL__N_135ecdsa_signature_over_derived_noncesB5cxx11ENS0_21SignatureHashFunctionERNS0_12SecureStringES4_mRKNS0_11BasicBignumILm32EEES8_RKNS0_13JacobianPointERKNS0_23EllipticCurveParametersEm
 crypto_sign_other.cc crypto_sign_other.cc:_ZN10sourcemeta4core12_GLOBAL__N_135ecdsa_signature_over_derived_noncesENS0_21SignatureHashFunctionERNS0_12SecureStringES4_mRKNS0_11BasicBignumILm32EEES8_RKNS0_13JacobianPointERKNS0_23EllipticCurveParametersEm
 
-# Whether a projective point equals an affine one, compared one coordinate at a
-# time. Every call runs and the first comparison decides every one of them,
-# because a point that shares its abscissa with the one it is held against has
-# only two ordinates open to it and both are settled by the curve equation, so
-# reaching the second comparison means producing a point that agrees on one
-# coordinate and differs on the other. Arranging that against a verification
-# equation means choosing a signature and a commitment that satisfy each other,
-# which is the discrete logarithm the scheme rests on.
-crypto_eddsa.h _ZN10sourcemeta4core28edwards_point_matches_affineERKNS0_12EdwardsPointES3_RKNS0_19BasicBarrettContextILm32EEE
-
 # The system entropy call, and the refusal it answers with. Every call runs, and
 # a refusal is a refusal by whoever set the policy that produced it, which this
 # suite has no way to set: there is no second source behind the call and reading
