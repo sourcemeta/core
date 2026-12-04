@@ -42,12 +42,22 @@ auto make_context(const std::string_view key, const std::string_view iv)
   return context;
 }
 
+// NIST SP 800-38D Section 6.2: the block counter is the last four octets of
+// the counter block, big-endian, and increments modulo two to the thirty two.
+// Reading it out, adding one and writing it back says that in one step, where
+// a carry walked octet by octet leaves an exit nothing can reach, since only a
+// counter at its maximum takes it
 auto increment_counter(AesBlock &counter) -> void {
-  for (std::size_t index = 16; index-- > 12;) {
-    if (++counter[index] != 0) {
-      break;
-    }
-  }
+  const auto value{static_cast<std::uint32_t>(
+      (static_cast<std::uint32_t>(counter[12]) << 24U) |
+      (static_cast<std::uint32_t>(counter[13]) << 16U) |
+      (static_cast<std::uint32_t>(counter[14]) << 8U) |
+      static_cast<std::uint32_t>(counter[15]))};
+  const auto next{static_cast<std::uint32_t>(value + 1)};
+  counter[12] = static_cast<std::uint8_t>(next >> 24U);
+  counter[13] = static_cast<std::uint8_t>((next >> 16U) & 0xffU);
+  counter[14] = static_cast<std::uint8_t>((next >> 8U) & 0xffU);
+  counter[15] = static_cast<std::uint8_t>(next & 0xffU);
 }
 
 // Counter-mode keystream applied to the input, symmetric for both directions

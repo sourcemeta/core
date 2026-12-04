@@ -10,6 +10,7 @@
 // layer, so it does not depend on the secret scalar
 
 #include "crypto_bignum.h"
+#include "crypto_switch.h"
 
 #include <array>       // std::array
 #include <cassert>     // assert
@@ -278,16 +279,17 @@ inline auto field_reduce(CurveBignum &value,
                          const EllipticCurveParameters &curve) noexcept
     -> void {
   switch (curve.reduction) {
+    SOURCEMETA_CORE_CRYPTO_LEAVING_CASE(NISTPrime::P384)
+    break;
     case NISTPrime::P521:
       field_reduce_p521(value, curve.prime);
       return;
     case NISTPrime::P256:
       field_reduce_p256(value, curve.prime);
       return;
-    case NISTPrime::P384:
-      field_reduce_p384(value, curve.prime);
-      return;
   }
+
+  field_reduce_p384(value, curve.prime);
 }
 
 inline auto field_mod_multiply(const CurveBignum &left,

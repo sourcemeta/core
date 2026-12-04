@@ -7,6 +7,7 @@
 #include "crypto_other.h"
 #include "crypto_rsa_other.h"
 #include "crypto_sha1_other.h"
+#include "crypto_switch.h"
 
 #include <cstddef>     // std::size_t
 #include <cstdint>     // std::uint8_t, std::uint32_t
@@ -28,10 +29,10 @@ namespace sourcemeta::core {
 namespace {
 auto hash_length(const RSAOAEPHash hash) -> std::size_t {
   switch (hash) {
+    SOURCEMETA_CORE_CRYPTO_LEAVING_CASE(RSAOAEPHash::SHA256)
+    break;
     case RSAOAEPHash::SHA1:
       return 20;
-    case RSAOAEPHash::SHA256:
-      break;
   }
 
   return 32;
@@ -40,10 +41,10 @@ auto hash_length(const RSAOAEPHash hash) -> std::size_t {
 auto oaep_hash(const RSAOAEPHash hash, const std::string_view input)
     -> std::string {
   switch (hash) {
+    SOURCEMETA_CORE_CRYPTO_LEAVING_CASE(RSAOAEPHash::SHA256)
+    break;
     case RSAOAEPHash::SHA1:
       return digest_bytes(sha1_digest(input));
-    case RSAOAEPHash::SHA256:
-      break;
   }
 
   return digest_bytes(sha256_digest(input));

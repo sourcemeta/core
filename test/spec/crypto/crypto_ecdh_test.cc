@@ -231,6 +231,25 @@ TEST(ecdh_derive_rejects_a_public_key_of_another_kind) {
           .has_value());
 }
 
+// A key that was moved from holds nothing, and the derivation has to answer for
+// one on either side rather than read through it
+TEST(ecdh_derive_rejects_a_private_key_that_holds_nothing) {
+  const auto public_key{p256_public_key(B_COORDINATE_X, B_COORDINATE_Y)};
+  EXPECT_TRUE(public_key.has_value());
+  const sourcemeta::core::PrivateKey private_key{nullptr};
+  EXPECT_FALSE(sourcemeta::core::ecdh_derive(private_key, public_key.value())
+                   .has_value());
+}
+
+TEST(ecdh_derive_rejects_a_public_key_that_holds_nothing) {
+  const auto private_key{
+      p256_private_key(A_SCALAR, A_COORDINATE_X, A_COORDINATE_Y)};
+  EXPECT_TRUE(private_key.has_value());
+  const sourcemeta::core::PublicKey public_key{nullptr};
+  EXPECT_FALSE(sourcemeta::core::ecdh_derive(private_key.value(), public_key)
+                   .has_value());
+}
+
 // NIST SP 800-56A Section 5.8.1 encodes each input length as a 32-bit field, so
 // that is the ceiling, and the bound beside it can only be tightened. A caller
 // deriving from input it does not trust can turn away any of the three

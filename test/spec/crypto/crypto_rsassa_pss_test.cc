@@ -11,6 +11,34 @@
 // hash function output, one per supported hash function
 static constexpr std::string_view MESSAGE{"sourcemeta core JWS signing input"};
 
+// A 2049-bit modulus, whose bit length is one more than a multiple of eight,
+// so RFC 8017 Section 8.1.2 step 2c makes the encoded message one octet
+// shorter than the modulus and the leading octet has to be zero. The public
+// exponent beside it is three, the smallest the rules admit
+static constexpr std::string_view MODULUS_2049_HEX{
+    "01ffb59f9862b148702dbc39d5ef57ff73d61fc53bda80c1a6b6059d854981d2"
+    "90c2bf2ffc50d73dc1ecbfa4f1003921d8afffc972855106f738161b6bde62fc"
+    "c2e7c041c575fe2687d8dc04821524f836caaad745d83d863df1a4b9fb410e15"
+    "6ff54a1d75a008812d565339fbf04e85fd40124a779957f6a9b54d0dccd7c433"
+    "ce7426ff3d57e4af0ae9c3654b99d1bd5f5243ac0d381e54cb33febfa7a7f557"
+    "324a391b14020c838bf6c5fd78e2594f940803c15a9462b124e788e7fcc51140"
+    "cf715ebc60c8484b51e7e52df81822a2486e9c3aa96905e73c4a184c3ea99437"
+    "67f2292f48da5193c3dd0efb0bc275143639a0dffce6100251ac4ca34c99e2c9"
+    "59"};
+
+// A signature whose representative under that modulus and exponent carries a
+// leading octet that is not zero, which is what the step turns away
+static constexpr std::string_view SIGNATURE_2049_SET_LEADING_OCTET_HEX{
+    "009059c076de997badca3af684d87a804c0b9e8a73b132fb80db0d6ffc27efcf"
+    "dbc52fbd0a4ec1c3ef408259a8052b5908419b5e22c50a3b9d25518eb4b08985"
+    "bf392db3df0ddc53e260a068af614c5b2740f9639691c62e3cd29e938944ab2a"
+    "ba39ece8e6f095f6428c0bcbbb25343b7e18aaf48b50fe5d1caec671a2d35581"
+    "cb4afdb376eca6f374fbcb56952aa901943054bb7529f7c8b3505472c4fb9a34"
+    "8fab5472fa63850b1b04bd6ce4ebff78e7a0f79545aee1d725bd9c47df3ee308"
+    "9b7ddff7d6de8fee09a70c9d901eb541f43c254bc2001fba3a4556e99c983a32"
+    "8ba440fbda300847289e99efff35b897d092f734f2e32a6fb56b2959c917bb6a"
+    "7a"};
+
 static constexpr std::string_view MODULUS_HEX{
     "c18bb08bad1c930bb6eed38f60299c28f28e0dabf53557fa8ac9a63044413a3c"
     "74671a8b316ec972b25faa13826b10e0d78f90da1b697805202faf58c5768361"
@@ -270,4 +298,29 @@ TEST(verify_with_an_elliptic_curve_key) {
   EXPECT_FALSE(sourcemeta::core::rsassa_pss_verify(
       key.value(), sourcemeta::core::SignatureHashFunction::SHA256, MESSAGE,
       "signature"));
+}
+
+// RFC 8017 Section 8.1.2 step 2c: where the modulus bit length is congruent to
+// one modulo eight the encoded message is one octet shorter than the modulus,
+// so the octets ahead of it in the representative have to be zero
+TEST(verify_rejects_a_representative_with_a_set_leading_octet) {
+  const auto key{sourcemeta::core::make_rsa_public_key(
+      sourcemeta::core::hex_to_bytes(MODULUS_2049_HEX).value(), "\x03")};
+  EXPECT_TRUE(key.has_value());
+  EXPECT_FALSE(sourcemeta::core::rsassa_pss_verify(
+      key.value(), sourcemeta::core::SignatureHashFunction::SHA256, MESSAGE,
+      sourcemeta::core::hex_to_bytes(SIGNATURE_2049_SET_LEADING_OCTET_HEX)
+          .value()));
+}
+
+// The same modulus with a signature whose representative leaves that octet
+// zero, which is read past rather than turned away, and then fails the encoding
+// the step after it reads
+TEST(verify_rejects_a_representative_that_clears_the_leading_octet) {
+  const auto key{sourcemeta::core::make_rsa_public_key(
+      sourcemeta::core::hex_to_bytes(MODULUS_2049_HEX).value(), "\x03")};
+  EXPECT_TRUE(key.has_value());
+  EXPECT_FALSE(sourcemeta::core::rsassa_pss_verify(
+      key.value(), sourcemeta::core::SignatureHashFunction::SHA256, MESSAGE,
+      std::string(256, '\x00') + std::string{'\x02'}));
 }

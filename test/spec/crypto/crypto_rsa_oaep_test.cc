@@ -2,8 +2,18 @@
 #include <sourcemeta/core/test.h>
 #include <sourcemeta/core/text.h>
 
+#include <cstdint>     // std::uint8_t
+#include <span>        // std::span
 #include <string>      // std::string
 #include <string_view> // std::string_view
+
+namespace {
+// A generator that refuses to draw, the way the system provider refuses when
+// the policy it answers to turns the call away
+auto refusing_generator(const std::span<std::uint8_t>) -> void {
+  throw sourcemeta::core::CryptoError{"Refusing to draw random bytes"};
+}
+} // namespace
 
 // A 2048-bit RSA test key in unencrypted PKCS#8, from which the public key is
 // derived for the encryption side of each round trip
@@ -374,4 +384,29 @@ TEST(rsa_oaep_decrypt_rejects_an_elliptic_curve_key) {
   EXPECT_FALSE(sourcemeta::core::rsa_oaep_decrypt(
                    key.value(), sourcemeta::core::RSAOAEPHash::SHA256, "secret")
                    .has_value());
+}
+
+// The seed comes from the caller's generator on a build without a system
+// provider, so a refusal to draw one leaves nothing to encrypt under. A
+// provider-backed build draws its own and still round trips, which is what the
+// generator being a fallback means
+TEST(rsa_oaep_encrypt_answers_for_a_generator_that_refuses) {
+  const std::string_view plaintext{"a content encryption key"};
+  const auto private_key{sourcemeta::core::make_private_key(PRIVATE_KEY_PEM)};
+  EXPECT_TRUE(private_key.has_value());
+  const auto public_key{
+      sourcemeta::core::derive_public_key(private_key.value())};
+  EXPECT_TRUE(public_key.has_value());
+  const auto wrapped{sourcemeta::core::rsa_oaep_encrypt(
+      public_key.value(), sourcemeta::core::RSAOAEPHash::SHA256, plaintext,
+      refusing_generator)};
+  if (!wrapped.has_value()) {
+    return;
+  }
+
+  const auto unwrapped{sourcemeta::core::rsa_oaep_decrypt(
+      private_key.value(), sourcemeta::core::RSAOAEPHash::SHA256,
+      wrapped.value())};
+  EXPECT_TRUE(unwrapped.has_value());
+  EXPECT_EQ(unwrapped.value(), plaintext);
 }

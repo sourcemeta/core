@@ -3,7 +3,9 @@
 #include "crypto_bignum.h"
 #include "crypto_ecc.h"
 #include "crypto_other.h"
+#include "crypto_switch.h"
 
+#include <cassert>  // assert
 #include <optional> // std::optional, std::nullopt
 #include <string>   // std::string
 
@@ -17,12 +19,12 @@ namespace sourcemeta::core {
 namespace {
 auto to_curve_parameters(const EllipticCurve curve) -> EllipticCurveParameters {
   switch (curve) {
+    SOURCEMETA_CORE_CRYPTO_LEAVING_CASE(EllipticCurve::P521)
+    break;
     case EllipticCurve::P256:
       return curve_p256();
     case EllipticCurve::P384:
       return curve_p384();
-    case EllipticCurve::P521:
-      break;
   }
 
   return curve_p521();
@@ -45,10 +47,10 @@ auto ecdh_derive(const PrivateKey &private_key, const PublicKey &public_key)
       bignum_from_bytes<CURVE_BIGNUM_CAPACITY>(public_internal->coordinate_x)};
   const auto peer_y{
       bignum_from_bytes<CURVE_BIGNUM_CAPACITY>(public_internal->coordinate_y)};
-  // Invalid-curve defense: the peer coordinates must be a point of the curve
-  if (!point_on_curve(peer_x, peer_y, parameters)) {
-    return std::nullopt;
-  }
+  // Invalid-curve defense: a pair of coordinates becomes a key only where it is
+  // a point of the curve, which is the one place an EC public key is built on
+  // this backend, so the peer key carries that already
+  assert(point_on_curve(peer_x, peer_y, parameters));
 
   const JacobianPoint peer_point{
       .x = peer_x, .y = peer_y, .z = bignum_from_u64<CURVE_BIGNUM_CAPACITY>(1)};

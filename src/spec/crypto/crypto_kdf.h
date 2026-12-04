@@ -1,6 +1,8 @@
 #ifndef SOURCEMETA_CORE_CRYPTO_KDF_H_
 #define SOURCEMETA_CORE_CRYPTO_KDF_H_
 
+#include "crypto_switch.h"
+
 #include <cstddef>     // std::size_t
 #include <cstdint>     // std::uint8_t
 #include <string_view> // std::string_view
@@ -13,12 +15,12 @@ enum class KDFHash : std::uint8_t { SHA256, SHA384, SHA512 };
 // The digest length in octets, which RFC 5869 calls HashLen
 inline auto kdf_digest_bytes(const KDFHash hash) noexcept -> std::size_t {
   switch (hash) {
+    SOURCEMETA_CORE_CRYPTO_LEAVING_CASE(KDFHash::SHA512)
+    break;
     case KDFHash::SHA256:
       return 32;
     case KDFHash::SHA384:
       return 48;
-    case KDFHash::SHA512:
-      break;
   }
 
   return 64;

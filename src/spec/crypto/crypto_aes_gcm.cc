@@ -73,7 +73,8 @@ auto aes_256_gcm_seal(const std::string_view key,
   }
 
   // The bound travels with the call, so a plaintext past it is refused here as
-  // well
+  // well, which is a refusal every backend can give rather than a provider's
+  // own
   const auto result{
       aes_gcm_encrypt(key, nonce, "", plaintext, maximum_input_bytes)};
   if (!result.has_value()) {
