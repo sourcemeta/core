@@ -33,12 +33,12 @@ namespace sourcemeta::core {
 /// const auto plaintext{sourcemeta::core::jwe_decrypt(object.value(), key)};
 /// assert(plaintext.has_value());
 /// ```
-/// The given generator is drawn from only to substitute a content key that
+/// The given source is drawn from only to substitute a content key that
 /// failed to unwrap, which is what denies a key-unwrap oracle. A refusal from
-/// the generator is raised rather than reported as no value.
+/// the source is raised rather than reported as no value.
 SOURCEMETA_CORE_JOSE_EXPORT
 auto jwe_decrypt(const JWE &jwe, const JWKPrivate &key,
-                 const RandomGenerator &generator = system_random_generator)
+                 const RandomSource &source = system_random_source())
     -> std::optional<std::string>;
 
 } // namespace sourcemeta::core

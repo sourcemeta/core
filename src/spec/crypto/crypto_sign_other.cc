@@ -96,7 +96,7 @@ auto mask_generation(const SignatureHashFunction hash,
 
 // EMSA-PSS encoding (RFC 8017 Section 9.1.1), with the salt length fixed to the
 // hash function output as RFC 7518 Section 3.5 requires
-auto emsa_pss_encode(const RandomGenerator &generator,
+auto emsa_pss_encode(const RandomSource &source,
                      const SignatureHashFunction hash,
                      const std::string_view message,
                      const std::size_t encoded_bits)
@@ -109,7 +109,7 @@ auto emsa_pss_encode(const RandomGenerator &generator,
     return std::nullopt;
   }
 
-  const auto salt{random_bytes(salt_length, generator)};
+  const auto salt{random_bytes(salt_length, source)};
   std::string primed(8, '\x00');
   primed.append(message_digest);
   primed.append(salt);
@@ -642,7 +642,7 @@ auto make_ec_private_key(const EllipticCurve curve,
 }
 
 auto generate_ec_private_key(const EllipticCurve curve,
-                             const RandomGenerator &random_generator_fallback)
+                             const RandomSource &random_source_fallback)
     -> std::optional<PrivateKey> {
   const auto parameters{to_curve_parameters(curve)};
   const auto order_bits{bignum_bit_length(parameters.order)};
@@ -660,7 +660,7 @@ auto generate_ec_private_key(const EllipticCurve curve,
   bool in_range{false};
   for (std::size_t attempt = 0; attempt < 256 && !in_range; ++attempt) {
     try {
-      random_generator_fallback(std::span<std::uint8_t>{
+      random_source_fallback.fill(std::span<std::uint8_t>{
           reinterpret_cast<std::uint8_t *>(scalar.data()), width});
     } catch (const std::exception &) {
       return std::nullopt;
@@ -746,7 +746,7 @@ auto rsassa_pkcs1_v15_sign(const PrivateKey &key,
 
 auto rsassa_pss_sign(const PrivateKey &key, const SignatureHashFunction hash,
                      const std::string_view message,
-                     const RandomGenerator &random_generator_fallback)
+                     const RandomSource &random_source_fallback)
     -> std::optional<std::string> {
   const auto *internal{key.internal()};
   if (internal == nullptr || internal->kind != PrivateKey::Type::RSA) {
@@ -756,7 +756,7 @@ auto rsassa_pss_sign(const PrivateKey &key, const SignatureHashFunction hash,
   const auto encoded_bits{
       bignum_bit_length(bignum_from_bytes(internal->modulus)) - 1};
   const auto encoded{
-      emsa_pss_encode(random_generator_fallback, hash, message, encoded_bits)};
+      emsa_pss_encode(random_source_fallback, hash, message, encoded_bits)};
   if (!encoded.has_value()) {
     return std::nullopt;
   }

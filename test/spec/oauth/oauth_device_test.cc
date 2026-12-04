@@ -14,8 +14,9 @@ namespace {
 // Every byte of this lands in the biased tail the minting rejects, as the
 // alphabet is twenty characters and so the acceptable bytes stop at two
 // hundred and forty
-auto saturated_generator(const std::span<std::uint8_t> buffer) -> void {
+auto saturated_source(const std::span<std::uint8_t> buffer) -> bool {
   std::ranges::fill(buffer, std::uint8_t{0xff});
+  return true;
 }
 } // namespace
 
@@ -175,18 +176,18 @@ TEST(make_device_authorization_response_emits_the_members) {
   EXPECT_FALSE(response.value().defines("verification_uri_complete"));
 }
 
-// A generator that never lands outside the rejected tail leaves the minting
+// A source that never lands outside the rejected tail leaves the minting
 // with nothing to answer, which it reports rather than spinning on the draw or
 // filling the code from the tail it set out to reject
-TEST(device_user_code_reports_a_generator_it_cannot_mint_from) {
+TEST(device_user_code_reports_a_source_it_cannot_mint_from) {
   bool raised{false};
   try {
     [[maybe_unused]] const auto code{
-        sourcemeta::core::oauth_device_user_code(saturated_generator)};
+        sourcemeta::core::oauth_device_user_code(saturated_source)};
   } catch (const sourcemeta::core::OAuthEntropyError &error) {
     raised = true;
     EXPECT_STREQ(error.what(),
-                 "Could not draw a user code from the given generator");
+                 "Could not draw a user code from the given source");
   }
 
   EXPECT_TRUE(raised);

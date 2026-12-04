@@ -356,7 +356,7 @@ auto make_ec_private_key(const EllipticCurve curve,
                                .field_bytes = curve_field_bytes(curve)}};
 }
 
-auto generate_ec_private_key(const EllipticCurve curve, const RandomGenerator &)
+auto generate_ec_private_key(const EllipticCurve curve, const RandomSource &)
     -> std::optional<PrivateKey> {
   auto *key{EVP_EC_gen(to_group_name(curve))};
   if (key == nullptr) {
@@ -405,7 +405,7 @@ auto rsassa_pkcs1_v15_sign(const PrivateKey &key,
 }
 
 auto rsassa_pss_sign(const PrivateKey &key, const SignatureHashFunction hash,
-                     const std::string_view message, const RandomGenerator &)
+                     const std::string_view message, const RandomSource &)
     -> std::optional<std::string> {
   const auto *internal{key.internal()};
   if (internal == nullptr || internal->kind != PrivateKey::Type::RSA) {
