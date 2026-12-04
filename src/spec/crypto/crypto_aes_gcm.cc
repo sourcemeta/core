@@ -3,6 +3,7 @@
 #include "crypto_aes.h"
 #include "crypto_fill_random.h"
 
+#include <algorithm>   // std::min
 #include <cstddef>     // std::size_t
 #include <cstdint>     // std::uint8_t, std::uint32_t
 #include <exception>   // std::exception
@@ -29,9 +30,9 @@ auto aes_gcm_encrypt(const std::string_view key, const std::string_view iv,
                      const std::string_view plaintext,
                      const std::uint32_t maximum_input_bytes)
     -> std::optional<AESGCMCiphertext> {
+  const auto bound{std::min(maximum_input_bytes, AES_GCM_MAXIMUM_INPUT_BYTES)};
   if (!is_valid_key_size(key.size()) || iv.size() != IV_BYTES ||
-      plaintext.size() > maximum_input_bytes ||
-      associated_data.size() > maximum_input_bytes) {
+      plaintext.size() > bound || associated_data.size() > bound) {
     return std::nullopt;
   }
 
@@ -44,9 +45,10 @@ auto aes_gcm_decrypt(const std::string_view key, const std::string_view iv,
                      const std::string_view tag,
                      const std::uint32_t maximum_input_bytes)
     -> std::optional<std::string> {
+  const auto bound{std::min(maximum_input_bytes, AES_GCM_MAXIMUM_INPUT_BYTES)};
   if (!is_valid_key_size(key.size()) || iv.size() != IV_BYTES ||
-      tag.size() != TAG_BYTES || ciphertext.size() > maximum_input_bytes ||
-      associated_data.size() > maximum_input_bytes) {
+      tag.size() != TAG_BYTES || ciphertext.size() > bound ||
+      associated_data.size() > bound) {
     return std::nullopt;
   }
 

@@ -50,8 +50,9 @@ auto SOURCEMETA_CORE_CRYPTO_EXPORT ecdh_derive(const PrivateKey &private_key,
 /// Section 4.6), the single-step key derivation function over SHA-256, where
 /// the algorithm identifier and the two party information strings are the
 /// already decoded bytes that make up the derivation context. Returns no value
-/// when the context or the requested key length exceeds the 32-bit fields the
-/// construction encodes. For example:
+/// when a part of the context is longer than the bound beside it, or when the
+/// requested key length exceeds the 32-bit field the construction encodes it
+/// in. For example:
 ///
 /// ```cpp
 /// #include <sourcemeta/core/crypto.h>

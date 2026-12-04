@@ -20,7 +20,8 @@ namespace sourcemeta::core {
 /// The largest plaintext, ciphertext or associated data, in bytes, that AES-GCM
 /// will process. The providers behind it take their lengths as a signed 32-bit
 /// count, so a larger input cannot be handed to one without narrowing. A caller
-/// working on input it does not trust may pass a tighter bound of its own.
+/// working on input it does not trust may pass a tighter bound of its own, and
+/// one wider than this is held to this.
 inline constexpr std::uint32_t AES_GCM_MAXIMUM_INPUT_BYTES{
     static_cast<std::uint32_t>(std::numeric_limits<std::int32_t>::max())};
 

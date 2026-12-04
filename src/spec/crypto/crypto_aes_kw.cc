@@ -2,6 +2,7 @@
 
 #include "crypto_aes.h"
 
+#include <algorithm>   // std::min
 #include <cstddef>     // std::size_t
 #include <cstdint>     // std::uint32_t
 #include <optional>    // std::optional, std::nullopt
@@ -24,9 +25,10 @@ auto aes_key_wrap(const std::string_view key_encryption_key,
   // The key must be at least two semiblocks (RFC 3394 Section 2), and the bound
   // covers the extra semiblock the wrap prepends, which is the length a
   // provider is handed
+  const auto bound{std::min(maximum_input_bytes, AES_KW_MAXIMUM_INPUT_BYTES)};
   if (!is_valid_key_size(key_encryption_key.size()) ||
       key.size() < 2 * SEMIBLOCK_BYTES || key.size() % SEMIBLOCK_BYTES != 0 ||
-      key.size() + SEMIBLOCK_BYTES > maximum_input_bytes) {
+      key.size() + SEMIBLOCK_BYTES > bound) {
     return std::nullopt;
   }
 
@@ -38,10 +40,10 @@ auto aes_key_unwrap(const std::string_view key_encryption_key,
                     const std::uint32_t maximum_input_bytes)
     -> std::optional<std::string> {
   // The wrapped key is the integrity semiblock followed by at least two more
+  const auto bound{std::min(maximum_input_bytes, AES_KW_MAXIMUM_INPUT_BYTES)};
   if (!is_valid_key_size(key_encryption_key.size()) ||
       wrapped_key.size() < 3 * SEMIBLOCK_BYTES ||
-      wrapped_key.size() % SEMIBLOCK_BYTES != 0 ||
-      wrapped_key.size() > maximum_input_bytes) {
+      wrapped_key.size() % SEMIBLOCK_BYTES != 0 || wrapped_key.size() > bound) {
     return std::nullopt;
   }
 

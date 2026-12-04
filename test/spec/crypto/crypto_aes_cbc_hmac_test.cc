@@ -442,12 +442,13 @@ TEST(aes_cbc_hmac_encrypt_accepts_an_input_within_a_tightened_bound) {
                   .has_value());
 }
 
+// No associated data at all, so the ciphertext is the only thing past the bound
 TEST(aes_cbc_hmac_decrypt_refuses_a_ciphertext_past_a_tightened_bound) {
-  const auto result{sourcemeta::core::aes_cbc_hmac_encrypt(
-      KEY_256, IV, ASSOCIATED_DATA, "hello")};
+  const auto result{
+      sourcemeta::core::aes_cbc_hmac_encrypt(KEY_256, IV, "", "hello")};
   EXPECT_TRUE(result.has_value());
   EXPECT_FALSE(sourcemeta::core::aes_cbc_hmac_decrypt(
-                   KEY_256, IV, ASSOCIATED_DATA, result.value().ciphertext(),
+                   KEY_256, IV, "", result.value().ciphertext(),
                    result.value().tag(), std::uint32_t{8})
                    .has_value());
 }

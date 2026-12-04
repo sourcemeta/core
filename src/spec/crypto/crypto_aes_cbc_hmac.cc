@@ -3,6 +3,7 @@
 
 #include "crypto_aes.h"
 
+#include <algorithm>   // std::min
 #include <cstddef>     // std::size_t
 #include <cstdint>     // std::uint8_t, std::uint32_t, std::uint64_t
 #include <optional>    // std::optional, std::nullopt
@@ -78,9 +79,11 @@ auto aes_cbc_hmac_encrypt(const std::string_view key, const std::string_view iv,
   // The plaintext bound leaves a whole block of headroom, since the padding
   // grows the buffer by up to that much and it is the padded length a provider
   // is handed
+  const auto bound{
+      std::min(maximum_input_bytes, AES_CBC_HMAC_MAXIMUM_INPUT_BYTES)};
   if (!is_valid_key_size(key.size()) || iv.size() != IV_BYTES ||
-      plaintext.size() + BLOCK_BYTES > maximum_input_bytes ||
-      associated_data.size() > maximum_input_bytes) {
+      plaintext.size() + BLOCK_BYTES > bound ||
+      associated_data.size() > bound) {
     return std::nullopt;
   }
 
@@ -114,11 +117,12 @@ auto aes_cbc_hmac_decrypt(const std::string_view key, const std::string_view iv,
                           const std::uint32_t maximum_input_bytes)
     -> std::optional<std::string> {
   const auto half{key.size() / 2};
+  const auto bound{
+      std::min(maximum_input_bytes, AES_CBC_HMAC_MAXIMUM_INPUT_BYTES)};
   if (!is_valid_key_size(key.size()) || iv.size() != IV_BYTES ||
       tag.size() != half || ciphertext.empty() ||
-      ciphertext.size() % BLOCK_BYTES != 0 ||
-      ciphertext.size() > maximum_input_bytes ||
-      associated_data.size() > maximum_input_bytes) {
+      ciphertext.size() % BLOCK_BYTES != 0 || ciphertext.size() > bound ||
+      associated_data.size() > bound) {
     return std::nullopt;
   }
 

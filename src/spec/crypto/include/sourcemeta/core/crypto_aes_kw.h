@@ -14,10 +14,12 @@
 namespace sourcemeta::core {
 
 /// @ingroup crypto
-/// The largest key, in bytes, that AES Key Wrap will wrap or unwrap. The
-/// providers behind it take their lengths as a signed 32-bit count, so a larger
-/// input cannot be handed to one without narrowing. A caller working on input
-/// it does not trust may pass a tighter bound of its own.
+/// The largest input, in bytes, that AES Key Wrap will hand a provider, which
+/// takes its lengths as a signed 32-bit count and so cannot be given more
+/// without narrowing. Wrapping prepends a semiblock before handing the key
+/// over, so the largest key it accepts is a semiblock smaller than this. A
+/// caller working on input it does not trust may pass a tighter bound of its
+/// own, and one wider than this is held to this.
 inline constexpr std::uint32_t AES_KW_MAXIMUM_INPUT_BYTES{
     static_cast<std::uint32_t>(std::numeric_limits<std::int32_t>::max())};
 
