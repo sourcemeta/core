@@ -59,6 +59,59 @@ static constexpr std::string_view OTHER_TYPE_QX{
 static constexpr std::string_view OTHER_TYPE_QY{
     "7903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f5177a3c294d4462299"};
 
+// A modulus that is the square of the signature below, so that reducing the
+// square the exponentiation forms leaves nothing over. Its bit length is one
+// short of a multiple of the word size, which is what makes the division
+// normalize its divisor and shift the remainder back afterwards
+static constexpr std::string_view SQUARE_MODULUS_HEX{
+    "4000000000000000000000000000000000000000000000000000000000000000"
+    "0000000000000000000000000000000000000000000000000000000000000000"
+    "0000000000000000000000000000000000000000000000000000000000000000"
+    "0000000000000000000000000000000000000000000000000000000000000001"
+    "0000000000000000000000000000000000000000000000000000000000000000"
+    "0000000000000000000000000000000000000000000000000000000000000000"
+    "0000000000000000000000000000000000000000000000000000000000000000"
+    "0000000000000000000000000000000000000000000000000000000000000001"};
+
+// A modulus one above the top half of the square of the signature below, which
+// leaves the running value of the division sharing its top two words with the
+// divisor while still sitting under it. The quotient word the division
+// estimates from those two words is then one too large, so it has to add the
+// divisor back after subtracting (Knuth's Algorithm D step D6, TAOCP Volume 2,
+// Section 4.3.1) and to carry an estimate of a full word above the base before
+// that. A key modulus provokes neither, as an estimate is wrong about once in
+// every two to the sixty-fourth divisions
+static constexpr std::string_view ADD_BACK_MODULUS_HEX{
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+    "fffffffe00000000000000000000000000000000000000000000000000000000"
+    "0000000000000000000000000000000000000000000000000000000000000000"
+    "0000000000000000000000000000000000000000000000000000000000000000"
+    "0000000000000000000000000000000000000000000000000000000000000001"};
+
+// Every bit set below half the width of the modulus above, which is what makes
+// its square carry the pattern that modulus is built from
+static constexpr std::string_view ADD_BACK_SIGNATURE_HEX{
+    "0000000000000000000000000000000000000000000000000000000000000000"
+    "0000000000000000000000000000000000000000000000000000000000000000"
+    "0000000000000000000000000000000000000000000000000000000000000000"
+    "00000000000000000000000000000000000000000000000000000000ffffffff"
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"};
+static constexpr std::string_view SQUARE_ROOT_HEX{
+    "0000000000000000000000000000000000000000000000000000000000000000"
+    "0000000000000000000000000000000000000000000000000000000000000000"
+    "0000000000000000000000000000000000000000000000000000000000000000"
+    "0000000000000000000000000000000000000000000000000000000000000000"
+    "8000000000000000000000000000000000000000000000000000000000000000"
+    "0000000000000000000000000000000000000000000000000000000000000000"
+    "0000000000000000000000000000000000000000000000000000000000000000"
+    "0000000000000000000000000000000000000000000000000000000000000001"};
+
 namespace {
 auto verify_pkcs1(const sourcemeta::core::SignatureHashFunction hash,
                   const std::string_view modulus,
@@ -296,4 +349,27 @@ TEST(verify_with_an_elliptic_curve_key) {
   EXPECT_FALSE(sourcemeta::core::rsassa_pkcs1_v15_verify(
       key.value(), sourcemeta::core::SignatureHashFunction::SHA256, MESSAGE,
       "signature"));
+}
+
+// A signature that squares to exactly the modulus divides into it without a
+// remainder, which leaves the message representative at zero rather than at a
+// padded digest. The exponent is the smallest one a key may carry, so the
+// square is the only reduction the exponentiation performs
+TEST(verify_rejects_a_signature_squaring_to_the_modulus) {
+  EXPECT_FALSE(
+      verify_pkcs1(sourcemeta::core::SignatureHashFunction::SHA256,
+                   sourcemeta::core::hex_to_bytes(SQUARE_MODULUS_HEX).value(),
+                   sourcemeta::core::hex_to_bytes("03").value(), MESSAGE,
+                   sourcemeta::core::hex_to_bytes(SQUARE_ROOT_HEX).value()));
+}
+
+// The division inside the exponentiation estimates one quotient word from the
+// top two words of its running value, and this pair makes that estimate
+// overshoot, which the division answers by adding the divisor back
+TEST(verify_rejects_a_signature_whose_square_overshoots_the_quotient_estimate) {
+  EXPECT_FALSE(verify_pkcs1(
+      sourcemeta::core::SignatureHashFunction::SHA256,
+      sourcemeta::core::hex_to_bytes(ADD_BACK_MODULUS_HEX).value(),
+      sourcemeta::core::hex_to_bytes("03").value(), MESSAGE,
+      sourcemeta::core::hex_to_bytes(ADD_BACK_SIGNATURE_HEX).value()));
 }
