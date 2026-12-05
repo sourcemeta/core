@@ -6,6 +6,7 @@
 #endif
 
 #include <sourcemeta/core/crypto_error.h>
+
 #include <sourcemeta/core/text.h>
 
 #include <cstddef>     // std::size_t
@@ -18,11 +19,6 @@
 #include <utility>     // std::move
 
 namespace sourcemeta::core {
-
-#if defined(_MSC_VER)
-#pragma warning(push)
-#pragma warning(disable : 4251)
-#endif
 
 /// @ingroup crypto
 /// Whether a draw leaves the type of its buffer to be deduced, which is the
@@ -72,6 +68,12 @@ concept RandomDraw =
 ///     }};
 /// assert(sourcemeta::core::random_bytes(4, source).size() == 4);
 /// ```
+// The members below are standard library types that carry no dll-interface of
+// their own, which MSVC warns about for an exported class on a shared build
+#if defined(_MSC_VER)
+#pragma warning(push)
+#pragma warning(disable : 4251)
+#endif
 class SOURCEMETA_CORE_CRYPTO_EXPORT RandomSource {
 public:
   /// A source over the given draw, which fills the whole of the buffer it is
@@ -131,6 +133,9 @@ private:
   std::size_t maximum_per_call_;
   StaticString message_;
 };
+#if defined(_MSC_VER)
+#pragma warning(pop)
+#endif
 
 /// @ingroup crypto
 /// The operating system's cryptographic provider, which is the source to pass
@@ -180,10 +185,6 @@ auto SOURCEMETA_CORE_CRYPTO_EXPORT random_bytes(std::span<std::uint8_t> buffer,
 auto SOURCEMETA_CORE_CRYPTO_EXPORT random_bytes(const std::size_t length,
                                                 const RandomSource &source)
     -> std::string;
-
-#if defined(_MSC_VER)
-#pragma warning(pop)
-#endif
 
 } // namespace sourcemeta::core
 

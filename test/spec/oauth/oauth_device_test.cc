@@ -180,17 +180,16 @@ TEST(make_device_authorization_response_emits_the_members) {
 // with nothing to answer, which it reports rather than spinning on the draw or
 // filling the code from the tail it set out to reject
 TEST(device_user_code_reports_a_source_it_cannot_mint_from) {
-  bool raised{false};
   try {
     [[maybe_unused]] const auto code{
         sourcemeta::core::oauth_device_user_code(saturated_source)};
   } catch (const sourcemeta::core::OAuthEntropyError &error) {
-    raised = true;
     EXPECT_STREQ(error.what(),
                  "Could not draw a user code from the given source");
+    return;
   }
 
-  EXPECT_TRUE(raised);
+  FAIL();
 }
 
 TEST(device_user_code_mints_from_the_alphabet) {

@@ -30,6 +30,20 @@ auto refusing_source(const std::span<std::uint8_t>) -> bool {
 }
 } // namespace
 
+// A draw that declares its buffer read-only could only answer that it filled
+// bytes it had no way to touch, so it never reaches a source at all
+static_assert(
+    !std::is_constructible_v<sourcemeta::core::RandomSource,
+                             bool (*)(std::span<const std::uint8_t>)>);
+
+// A draw that deduces its buffer does fill it, so it is still accepted
+static_assert(std::is_constructible_v<sourcemeta::core::RandomSource,
+                                      decltype([](auto chunk) {
+                                        std::ranges::fill(chunk,
+                                                          std::uint8_t{0});
+                                        return true;
+                                      })>);
+
 // The bytes come from the given source and from nowhere else, so a
 // source that answers the same way every time fixes the whole result
 TEST(random_bytes_takes_the_bytes_from_the_source) {
@@ -52,16 +66,15 @@ TEST(random_bytes_fills_a_buffer_from_the_source) {
 // A refusal has no shorter answer than throwing, so it leaves the call the
 // same way the system provider's own refusal does
 TEST(random_bytes_raises_a_refusal_from_the_source) {
-  bool raised{false};
   try {
     [[maybe_unused]] const auto bytes{
         sourcemeta::core::random_bytes(4, refusing_source)};
   } catch (const sourcemeta::core::CryptoError &error) {
-    raised = true;
     EXPECT_STREQ(error.what(), "Refusing to draw random bytes");
+    return;
   }
 
-  EXPECT_TRUE(raised);
+  FAIL();
 }
 
 // An empty request never reaches the source, so one that would refuse is
@@ -175,7 +188,6 @@ TEST(random_bytes_fills_a_buffer_in_the_chunks_the_source_takes) {
 // so the message belongs to the source rather than to the draw
 TEST(random_bytes_raises_the_sources_message_where_a_draw_refuses) {
   std::array<std::uint8_t, 4> buffer{};
-  bool raised{false};
   try {
     sourcemeta::core::random_bytes(
         buffer, sourcemeta::core::RandomSource{
@@ -183,11 +195,11 @@ TEST(random_bytes_raises_the_sources_message_where_a_draw_refuses) {
                     std::numeric_limits<std::size_t>::max(),
                     "Could not draw from the source under test"});
   } catch (const sourcemeta::core::CryptoError &error) {
-    raised = true;
     EXPECT_STREQ(error.what(), "Could not draw from the source under test");
+    return;
   }
 
-  EXPECT_TRUE(raised);
+  FAIL();
 }
 
 // The refusal is answered wherever in the filling it lands, so a source that
@@ -195,7 +207,6 @@ TEST(random_bytes_raises_the_sources_message_where_a_draw_refuses) {
 TEST(random_bytes_raises_where_a_later_chunk_refuses) {
   std::array<std::uint8_t, 8> buffer{};
   std::size_t calls{0};
-  bool raised{false};
   try {
     sourcemeta::core::random_bytes(
         buffer, sourcemeta::core::RandomSource{
@@ -206,42 +217,27 @@ TEST(random_bytes_raises_where_a_later_chunk_refuses) {
                     },
                     4});
   } catch (const sourcemeta::core::CryptoError &) {
-    raised = true;
+    EXPECT_EQ(calls, std::size_t{2});
+    EXPECT_EQ(buffer[0], 0x2a);
+    return;
   }
 
-  EXPECT_TRUE(raised);
-  EXPECT_EQ(calls, std::size_t{2});
-  EXPECT_EQ(buffer[0], 0x2a);
+  FAIL();
 }
-
-// A draw that declares its buffer read-only could only answer that it filled
-// bytes it had no way to touch, so it never reaches a source at all
-static_assert(
-    !std::is_constructible_v<sourcemeta::core::RandomSource,
-                             bool (*)(std::span<const std::uint8_t>)>);
-
-// A draw that deduces its buffer does fill it, so it is still accepted
-static_assert(std::is_constructible_v<sourcemeta::core::RandomSource,
-                                      decltype([](auto chunk) {
-                                        std::ranges::fill(chunk,
-                                                          std::uint8_t{0});
-                                        return true;
-                                      })>);
 
 // A source that takes nothing per call would leave the filling loop sitting on
 // a chunk that never advances, so it is refused where it is built
 TEST(random_source_refuses_a_limit_of_no_octets) {
-  bool raised{false};
   try {
     [[maybe_unused]] const sourcemeta::core::RandomSource source{
         [](const std::span<std::uint8_t>) { return true; }, 0};
   } catch (const sourcemeta::core::CryptoError &error) {
-    raised = true;
     EXPECT_STREQ(error.what(),
                  "A random source must take at least one octet per call");
+    return;
   }
 
-  EXPECT_TRUE(raised);
+  FAIL();
 }
 
 // A limit of a single octet still fills, one octet per draw, which is the
