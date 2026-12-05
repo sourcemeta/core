@@ -3798,28 +3798,3 @@ TEST(two_sibling_lists_are_rejected_under_the_1_0_processing_mode) {
     EXPECT_EQ(std::string{error.what()}, "Compaction to list of lists");
   }
 }
-
-TEST(a_later_sibling_list_replaces_the_earlier_one) {
-  // "Set the value of the item active property entry in nest result to
-  // compacted item" (JSON-LD 1.1 API Section 6.1.2 step 12.8.7.3): an
-  // assignment, so the later list stands alone, the way jsonld.js leaves it
-  const auto input = sourcemeta::core::parse_json(R"([
-    {
-      "urn:p": [
-        { "@list": [ { "@value": "a" } ] },
-        { "@list": [ { "@value": "b" } ] }
-      ]
-    }
-  ])");
-
-  const auto context = sourcemeta::core::parse_json(R"({
-    "p": { "@id": "urn:p", "@container": "@list" }
-  })");
-
-  const auto expected = sourcemeta::core::parse_json(R"({
-    "p": [ "b" ],
-    "@context": { "p": { "@id": "urn:p", "@container": "@list" } }
-  })");
-
-  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
-}

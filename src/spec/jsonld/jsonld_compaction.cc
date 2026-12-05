@@ -6,6 +6,7 @@
 
 #include <algorithm> // std::find, std::sort
 #include <cassert>   // assert
+#include <cstddef>   // std::size_t
 #include <map>       // std::map
 #include <optional>  // std::optional, std::nullopt
 #include <utility>   // std::move, std::pair
@@ -786,8 +787,17 @@ auto compact(ExpansionState &state, const ActiveContext &active_context,
     return compact_value(context, inverse, active_property, element);
   }
   // A node reference compacts to a scalar when the term so dictates, otherwise
-  // it is treated as a node below.
-  if (element.defines(KEYWORD_ID, KEYWORD_ID_HASH)) {
+  // it is treated as a node below. Value compaction's node branch opens with
+  // "if value has an @id entry and has no other entries other than @index"
+  // (JSON-LD 1.1 API Section 6.3.2 step 5), so a node carrying properties of
+  // its own is never handed to it: its entries compact beside their values
+  // further down, and handing it over would copy the whole subtree at every
+  // level only for the answer to be thrown away
+  if (element.defines(KEYWORD_ID, KEYWORD_ID_HASH) &&
+      element.object_size() ==
+          (element.defines(KEYWORD_INDEX, KEYWORD_INDEX_HASH)
+               ? std::size_t{2}
+               : std::size_t{1})) {
     // Value compaction answers with a compacted name, with what the value
     // held, or with the map it was handed, never with an array
     auto compacted{compact_value(context, inverse, active_property, element)};

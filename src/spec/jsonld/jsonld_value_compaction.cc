@@ -59,14 +59,6 @@ auto compact_value(const ActiveContext &active_context,
                                 identifier.to_string(), nullptr, true, false)};
       }
     }
-    // The full form below is reached only by a node reference, which carries
-    // nothing beyond its identifier and an index ("If value has an @id entry
-    // and has no other entries other than @index", JSON-LD 1.1 API Section
-    // 6.3.2 step 5). A node carrying its own properties goes back whole, for
-    // node compaction to spell its entries beside their values
-    if (extra != 0) {
-      return JSON{value};
-    }
   } else {
     // A caller hands this either a value object or a node reference, so an
     // object carrying no identifier carries a value
@@ -123,9 +115,10 @@ auto compact_value(const ActiveContext &active_context,
     const auto key{compact_iri(active_context, inverse_context, entry.first,
                                nullptr, true, false)};
     if (entry.first == KEYWORD_TYPE) {
-      // A value object names its type as one IRI held in a string, and a node
-      // carrying anything beyond its identifier goes back whole before this
-      // loop, so no type array arrives here
+      // A value object names its type as one IRI held in a string, and the
+      // only other shape reaching here is a node reference carrying nothing
+      // beyond its identifier and an index, which has no type at all, so no
+      // type array arrives (JSON-LD 1.1 API Section 6.3.2 step 5)
       assert(entry.second.is_string());
       result.assign_assume_new(
           key,

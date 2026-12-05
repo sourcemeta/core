@@ -113,6 +113,10 @@ struct ExpansionState {
   // 5.2.3 and 5.6.7). Such a chain has no termination condition in the
   // algorithm as written, so a processor-defined bound stands in its place
   std::size_t import_depth{0};
+  // The bound on that chain. It is wholly processor-defined, unlike the limit
+  // on remote contexts, which the specification at least asks for, so it
+  // stands on its own and is free to move independently of it
+  static constexpr std::size_t MAXIMUM_IMPORT_DEPTH{32};
   // The `@context` entry of every remote context already dereferenced in this
   // expansion, keyed by the reference that loaded it. Step 5.2.4: "If context
   // was previously dereferenced, then the processor MUST NOT do a further
