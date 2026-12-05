@@ -274,6 +274,16 @@ auto process_import(ExpansionState &state, ActiveContext &active_context,
     import_location.value().push_back(JSON::String{KEYWORD_IMPORT});
   }
   const ForeignContextScope origin{state, std::move(import_location), &context};
+  // An import reached from inside a term's scoped context can name a
+  // reference that is already merging, and the one-level rule above cannot
+  // see it, so the chain would recurse without bound. The limit the
+  // specification sets on remote contexts is the nearest thing it offers,
+  // and overrunning it raises the same error (JSON-LD 1.1 API Section 4.1.2
+  // step 5.2.3)
+  const NestingDepthScope import_scope{state.import_depth};
+  if (state.import_depth > ExpansionState::MAXIMUM_REMOTE_CONTEXTS) {
+    throw JSONLDError("Context overflow", location, {KEYWORD_IMPORT});
+  }
   try {
     process_context(state, active_context, merged, location, propagate);
   } catch (const JSONLDError &error) {
