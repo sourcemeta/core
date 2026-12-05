@@ -19,6 +19,11 @@
 
 namespace sourcemeta::core {
 
+#if defined(_MSC_VER)
+#pragma warning(push)
+#pragma warning(disable : 4251)
+#endif
+
 /// @ingroup crypto
 /// Whether a draw leaves the type of its buffer to be deduced, which is the
 /// case where asking for the address of its call operator names no signature
@@ -175,6 +180,10 @@ auto SOURCEMETA_CORE_CRYPTO_EXPORT random_bytes(std::span<std::uint8_t> buffer,
 auto SOURCEMETA_CORE_CRYPTO_EXPORT random_bytes(const std::size_t length,
                                                 const RandomSource &source)
     -> std::string;
+
+#if defined(_MSC_VER)
+#pragma warning(pop)
+#endif
 
 } // namespace sourcemeta::core
 
