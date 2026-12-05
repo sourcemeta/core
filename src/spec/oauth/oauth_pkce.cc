@@ -49,8 +49,7 @@ auto to_oauth_pkce_method(const std::string_view value) noexcept
   return std::nullopt;
 }
 
-auto oauth_pkce_verifier(const RandomGenerator &generator)
-    -> std::array<char, 43> {
+auto oauth_pkce_verifier(const RandomSource &source) -> std::array<char, 43> {
   // The verifier is the base64url of 32 random octets, so both the entropy and
   // the encoded form are secret. The scope guard wipes the entropy on every
   // exit, including an exception while encoding. The caller owns the returned
@@ -60,7 +59,7 @@ auto oauth_pkce_verifier(const RandomGenerator &generator)
   random_bytes(
       std::span<std::uint8_t>{reinterpret_cast<std::uint8_t *>(entropy.data()),
                               entropy.size()}, // NOLINT
-      generator);
+      source);
   SecureString encoded;
   base64url_encode(entropy, encoded);
 

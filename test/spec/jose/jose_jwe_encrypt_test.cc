@@ -493,22 +493,19 @@ TEST(aes_key_wrap_refuses_a_secret_of_another_width) {
                    .has_value());
 }
 
-// The backend with no system provider draws every byte from the generator it
-// is handed, including the draws a key generation makes, so a generator that
-// refuses is how the refusal of the system one is watched. A provider that
-// generates its own keys cannot be pointed at this generator for them, so
-// there is nothing to watch there
+// The backend with no system provider draws every byte from the source it is
+// handed, including the draws a key generation makes, so a source that refuses
+// is how the refusal of the system one is watched. A provider that generates
+// its own keys cannot be pointed at this source for them, so there is nothing
+// to watch there
 #if defined(SOURCEMETA_CORE_CRYPTO_BACKEND_REFERENCE)
-TEST(ecdh_es_refuses_where_the_generator_refuses) {
+TEST(ecdh_es_refuses_where_the_source_refuses) {
   const auto key{sourcemeta::core::JWK::from(
       sourcemeta::core::parse_json(std::string{JWE_EC_PUBLIC_JWK}))};
   EXPECT_TRUE(key.has_value());
   EXPECT_FALSE(sourcemeta::core::jwe_encrypt(
                    header_for("ECDH-ES", "A128GCM"), PLAINTEXT, key.value(),
-                   [](const std::span<std::uint8_t>) {
-                     throw sourcemeta::core::CryptoError{
-                         "Refusing to draw random bytes"};
-                   })
+                   [](const std::span<std::uint8_t>) { return false; })
                    .has_value());
 }
 #endif
