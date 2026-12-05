@@ -3322,14 +3322,15 @@ TEST(a_term_holding_a_slash_that_does_not_expand_onto_its_own_mapping) {
                              "Invalid IRI mapping", "/@context/a~1b/@id");
 }
 
-// A trailing colon leaves no suffix to join to a prefix, so nothing names
-// the term and it keeps no mapping
-TEST(a_term_closing_with_a_colon_and_no_identifier) {
+// A term carrying neither a colon nor a slash derives nothing of its own, so
+// with no vocabulary behind it the step refuses it (JSON-LD 1.1 API Section
+// 4.2.2 step 18)
+TEST(an_object_term_without_an_identifier_or_a_vocabulary) {
   const auto input = sourcemeta::core::parse_json(
-      R"({ "@context": { "foo:": { "@type": "@id" } } })");
+      R"({ "@context": { "foo": { "@type": "@id" } } })");
 
   EXPECT_JSONLD_EXPAND_ERROR(sourcemeta::core::jsonld_expand(input),
-                             "Invalid IRI mapping", "/@context/foo:");
+                             "Invalid IRI mapping", "/@context/foo");
 }
 
 // JSON-LD 1.0 has no nesting of lists, so a `@list` container holding a list
@@ -3661,4 +3662,298 @@ TEST(an_identifier_mapping_that_parts_from_its_term_is_refused) {
 
   EXPECT_JSONLD_EXPAND_ERROR(sourcemeta::core::jsonld_expand(input),
                              "Invalid IRI mapping", "/@context/a:b/@id");
+}
+
+TEST(list_of_lists_through_a_container_narrows_to_the_enclosing_member) {
+  const auto input = sourcemeta::core::parse_json(R"({
+    "@context": { "p": { "@id": "http://example.com/p", "@container": "@list" } },
+    "p": [ [ 1 ] ]
+  })");
+  EXPECT_JSONLD_EXPAND_ERROR(
+      sourcemeta::core::jsonld_expand(input, "", {},
+                                      sourcemeta::core::JSONLDVersion::V1_0),
+      "List of lists", "/p/0");
+}
+
+TEST(
+    a_colon_free_mapping_from_an_earlier_context_is_refused_under_a_vocabulary) {
+  const auto input = sourcemeta::core::parse_json(R"({
+    "@context": [
+      { "a/b": "a/b" },
+      { "@vocab": "https://example.com/", "p": "a/b" }
+    ],
+    "p": "x"
+  })");
+  EXPECT_JSONLD_EXPAND_ERROR(sourcemeta::core::jsonld_expand(input),
+                             "Invalid IRI mapping", "/@context/0/a~1b");
+}
+
+// "Term is a relative IRI reference" and the slash step aborts when "the
+// resulting IRI mapping is not an IRI", a bar a blank node mapping does not
+// clear in either spelling (JSON-LD 1.1 API Section 4.2.2 step 16)
+TEST(a_slash_term_expanding_to_a_blank_node_is_refused) {
+  const auto input = sourcemeta::core::parse_json(R"({
+    "@context": { "@vocab": "_:b", "a/b": "a/b" },
+    "a/b": "x"
+  })");
+  EXPECT_JSONLD_EXPAND_ERROR(sourcemeta::core::jsonld_expand(input),
+                             "Invalid IRI mapping", "/@context/a~1b");
+}
+
+TEST(an_object_slash_term_expanding_to_a_blank_node_is_refused) {
+  const auto input = sourcemeta::core::parse_json(R"({
+    "@context": { "@vocab": "_:b", "a/b": {} },
+    "a/b": "x"
+  })");
+  EXPECT_JSONLD_EXPAND_ERROR(sourcemeta::core::jsonld_expand(input),
+                             "Invalid IRI mapping", "/@context/a~1b");
+}
+
+// A colon past an opening one still counts as "anywhere but as the first
+// character", so a term opening with a colon and carrying another is held to
+// expanding onto its own mapping just the same
+TEST(a_term_opening_with_a_colon_that_does_not_expand_onto_its_own_mapping) {
+  const auto input = sourcemeta::core::parse_json(
+      R"({ "@context": { ":a:b": { "@id": "http://example.com/x" } } })");
+
+  EXPECT_JSONLD_EXPAND_ERROR(sourcemeta::core::jsonld_expand(input),
+                             "Invalid IRI mapping", "/@context/:a:b/@id");
+}
+
+// As above, through the shorthand form of the definition
+TEST(a_shorthand_term_opening_with_a_colon_that_does_not_match_its_mapping) {
+  const auto input = sourcemeta::core::parse_json(
+      R"({ "@context": { ":a:b": "http://example.com/x" }, ":a:b": "v" })");
+
+  EXPECT_JSONLD_EXPAND_ERROR(sourcemeta::core::jsonld_expand(input),
+                             "Invalid IRI mapping", "/@context/:a:b");
+}
+
+// The special definition the type keyword may carry admits only the container
+// and protection entries, so an unknown key is a redefinition no matter what
+// value it holds
+TEST(keyword_redefinition_by_an_unknown_entry_holding_a_keyword) {
+  const auto input = sourcemeta::core::parse_json(R"({
+    "@context": { "@type": { "@bogus": "@set" } },
+    "@type": "http://example.com/T"
+  })");
+
+  EXPECT_JSONLD_EXPAND_ERROR(sourcemeta::core::jsonld_expand(input),
+                             "Keyword redefinition", "/@context/@type");
+}
+
+TEST(a_self_referential_term_opening_with_a_colon_without_a_vocabulary) {
+  // As above: an opening colon makes no compact IRI of the term, so without
+  // a vocabulary it maps to nothing (JSON-LD 1.1 API Section 4.2.2 step 13)
+  const auto input =
+      sourcemeta::core::parse_json(R"({ "@context": { ":foo": ":foo" } })");
+
+  EXPECT_JSONLD_EXPAND_ERROR(sourcemeta::core::jsonld_expand(input),
+                             "Invalid IRI mapping", "/@context/:foo");
+}
+
+TEST(term_mapping_with_a_malformed_scheme) {
+  // A colon alone does not make an IRI: ex_ opens no scheme the IRI grammar
+  // admits, and the prefix names no term, so the mapping names nothing, the
+  // way jsonld.js refuses it
+  const auto input = sourcemeta::core::parse_json(
+      R"({ "@context": { "bar": "ex_:foo" }, "bar": "x" })");
+
+  EXPECT_JSONLD_EXPAND_ERROR(sourcemeta::core::jsonld_expand(input),
+                             "Invalid IRI mapping", "/@context/bar");
+}
+
+TEST(reverse_mapping_with_a_malformed_scheme) {
+  // As above for a reverse mapping, whose scheme no IRI grammar opens with a
+  // digit (JSON-LD 1.1 API Section 4.2.2 step 14.3)
+  const auto input = sourcemeta::core::parse_json(
+      R"({ "@context": { "p": { "@reverse": "1:x" } }, "p": { "@id": "urn:n" } })");
+
+  EXPECT_JSONLD_EXPAND_ERROR(sourcemeta::core::jsonld_expand(input),
+                             "Invalid IRI mapping", "/@context/p/@reverse");
+}
+
+TEST(a_term_without_a_mapping_is_refused_before_its_container) {
+  // A term that derives no IRI mapping aborts at the mapping step, before the
+  // container entry is weighed (JSON-LD 1.1 API Section 4.2.2 step 18), so
+  // the missing mapping is reported rather than the broken container, the
+  // precedence jsonld.js keeps
+  const auto input = sourcemeta::core::parse_json(R"({
+    "@context": { "p": { "@container": false } },
+    "p": "x"
+  })");
+
+  EXPECT_JSONLD_EXPAND_ERROR(sourcemeta::core::jsonld_expand(input),
+                             "Invalid IRI mapping", "/@context/p");
+}
+
+TEST(type_mapping_with_a_digit_opened_scheme) {
+  const auto input = sourcemeta::core::parse_json(R"({
+    "@context": { "p": { "@id": "urn:p", "@type": "1bad:type" } },
+    "p": "v"
+  })");
+
+  EXPECT_JSONLD_EXPAND_ERROR(sourcemeta::core::jsonld_expand(input),
+                             "Invalid type mapping", "/@context/p/@type");
+}
+
+TEST(a_slash_term_without_a_vocabulary_stays_relative_and_is_refused) {
+  const auto input = sourcemeta::core::parse_json(R"({
+    "@context": { "foo/bar": "foo/bar" },
+    "foo/bar": "x"
+  })");
+  EXPECT_JSONLD_EXPAND_ERROR(sourcemeta::core::jsonld_expand(input),
+                             "Invalid IRI mapping", "/@context/foo~1bar");
+}
+
+// A reverse map holding an ordinary reverse property stands on the node, so
+// an aliased entry after it is a collision
+TEST(colliding_keywords_populated_reverse_map_then_alias) {
+  const auto input = sourcemeta::core::parse_json(R"({
+    "@context": { "alias": "@reverse" },
+    "@id": "http://example.com/subject",
+    "@reverse": { "http://example.com/q": { "@id": "http://example.com/a" } },
+    "alias": { "http://example.com/r": { "@id": "http://example.com/b" } }
+  })");
+
+  EXPECT_JSONLD_EXPAND_ERROR(sourcemeta::core::jsonld_expand(input),
+                             "Colliding keywords", "/alias");
+}
+
+TEST(context_overflow_on_a_self_importing_scoped_context) {
+  // The imported document defines a term whose scoped context imports that
+  // same document, so validating the term definition meets a reference that
+  // is already loading. A context reached by reference is skipped in that
+  // position (JSON-LD 1.1 API Section 4.1.2 step 5.2.2), but no rule spares
+  // an import, and jsonld.js refuses the cycle as an invalid scoped context
+  const sourcemeta::core::JSONLDResolver resolver =
+      [](const sourcemeta::core::JSON::StringView identifier)
+      -> std::optional<sourcemeta::core::JSON> {
+    if (identifier == "https://example.com/self") {
+      return sourcemeta::core::parse_json(R"({
+        "@context": {
+          "term": {
+            "@id": "http://example.com/term",
+            "@context": { "@import": "https://example.com/self" }
+          }
+        }
+      })");
+    }
+
+    return std::nullopt;
+  };
+
+  const auto input = sourcemeta::core::parse_json(R"({
+    "@context": { "@import": "https://example.com/self" },
+    "term": "v"
+  })");
+
+  EXPECT_JSONLD_EXPAND_ERROR(
+      sourcemeta::core::jsonld_expand(input, "", resolver),
+      "Invalid scoped context", "/@context/@import");
+}
+
+TEST(context_overflow_on_mutually_importing_scoped_contexts) {
+  // Two documents reach each other through the scoped contexts of the terms
+  // they define, so the cycle only closes one document further than the one
+  // above, and jsonld.js refuses it the same way
+  const sourcemeta::core::JSONLDResolver resolver =
+      [](const sourcemeta::core::JSON::StringView identifier)
+      -> std::optional<sourcemeta::core::JSON> {
+    if (identifier == "https://example.com/first") {
+      return sourcemeta::core::parse_json(R"({
+        "@context": {
+          "term": {
+            "@id": "http://example.com/term",
+            "@context": { "@import": "https://example.com/second" }
+          }
+        }
+      })");
+    }
+
+    if (identifier == "https://example.com/second") {
+      return sourcemeta::core::parse_json(R"({
+        "@context": {
+          "other": {
+            "@id": "http://example.com/other",
+            "@context": { "@import": "https://example.com/first" }
+          }
+        }
+      })");
+    }
+
+    return std::nullopt;
+  };
+
+  const auto input = sourcemeta::core::parse_json(R"({
+    "@context": { "@import": "https://example.com/first" },
+    "term": "v"
+  })");
+
+  EXPECT_JSONLD_EXPAND_ERROR(
+      sourcemeta::core::jsonld_expand(input, "", resolver),
+      "Invalid scoped context", "/@context/@import");
+}
+
+TEST(context_overflow_on_a_chain_of_distinct_scoped_imports) {
+  // Every document hands a fresh reference over, so no reference repeats and
+  // only the limit on how many remote contexts may load stops the chain
+  const sourcemeta::core::JSONLDResolver resolver =
+      [](const sourcemeta::core::JSON::StringView identifier)
+      -> std::optional<sourcemeta::core::JSON> {
+    auto next{sourcemeta::core::JSON::String{identifier}};
+    next += "x";
+    auto document{sourcemeta::core::parse_json(R"({
+      "@context": {
+        "term": { "@id": "http://example.com/term", "@context": {} }
+      }
+    })")};
+    document.at("@context")
+        .at("term")
+        .at("@context")
+        .assign("@import", sourcemeta::core::JSON{std::move(next)});
+    return document;
+  };
+
+  const auto input = sourcemeta::core::parse_json(R"({
+    "@context": { "@import": "https://example.com/chain" },
+    "term": "v"
+  })");
+
+  EXPECT_JSONLD_EXPAND_ERROR(
+      sourcemeta::core::jsonld_expand(input, "", resolver),
+      "Invalid scoped context", "/@context/@import");
+}
+
+TEST(context_overflow_on_a_scoped_import_of_the_loading_reference) {
+  // The remote context defines a term whose scoped context imports the very
+  // reference that is loading it. A scoped context naming that reference
+  // outright is skipped while it is validated (JSON-LD 1.1 API Section 4.1.2
+  // step 5.2.2), but an import of it closes the same cycle, and jsonld.js
+  // refuses it as an invalid scoped context
+  const sourcemeta::core::JSONLDResolver resolver =
+      [](const sourcemeta::core::JSON::StringView identifier)
+      -> std::optional<sourcemeta::core::JSON> {
+    if (identifier == "https://example.com/loading") {
+      return sourcemeta::core::parse_json(R"({
+        "@context": {
+          "term": {
+            "@id": "http://example.com/term",
+            "@context": { "@import": "https://example.com/loading" }
+          }
+        }
+      })");
+    }
+
+    return std::nullopt;
+  };
+
+  const auto input = sourcemeta::core::parse_json(R"({
+    "@context": "https://example.com/loading",
+    "term": "v"
+  })");
+
+  EXPECT_JSONLD_EXPAND_ERROR(
+      sourcemeta::core::jsonld_expand(input, "", resolver),
+      "Invalid scoped context", "/@context");
 }

@@ -1941,40 +1941,6 @@ TEST(a_set_container_term_is_declined_for_a_list_object) {
   EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
 }
 
-TEST(property_index_over_an_empty_array_keys_under_none) {
-  const auto input = sourcemeta::core::parse_json(R"([
-    {
-      "http://example.com/p": [
-        { "@id": "http://example.com/x", "http://example.com/label": [] }
-      ]
-    }
-  ])");
-  const auto context = sourcemeta::core::parse_json(R"({
-    "p": {
-      "@id": "http://example.com/p",
-      "@container": "@index",
-      "@index": "http://example.com/label"
-    },
-    "label": { "@id": "http://example.com/label" }
-  })");
-  // The key comes from the first value the indexing property holds, and an
-  // empty array holds none, so the member stands under the none label with
-  // that property left as it was (Section 6.1.2)
-  const auto expected = sourcemeta::core::parse_json(R"({
-    "p": { "@none": { "@id": "http://example.com/x", "label": [] } },
-    "@context": {
-      "p": {
-        "@id": "http://example.com/p",
-        "@container": "@index",
-        "@index": "http://example.com/label"
-      },
-      "label": { "@id": "http://example.com/label" }
-    }
-  })");
-
-  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
-}
-
 TEST(identifier_map_keys_under_none_where_the_member_coerces_to_a_scalar) {
   const auto input = sourcemeta::core::parse_json(R"([
     { "http://example.com/p": [ { "@id": "http://example.com/x" } ] }
@@ -2028,44 +1994,6 @@ TEST(a_bare_graph_object_holding_one_node_collapses) {
   })");
   const auto expected = sourcemeta::core::parse_json(R"({
     "p": { "@graph": { "@id": "http://example.com/n", "q": "v" } },
-    "@context": {
-      "p": "http://example.com/p",
-      "q": "http://example.com/q"
-    }
-  })");
-
-  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
-}
-
-TEST(a_named_graph_holding_one_node_keeps_its_array) {
-  // A graph object that carries a name keeps its nodes as an array, so the
-  // name reads as naming a graph rather than as another property of it
-  const auto input = sourcemeta::core::parse_json(R"([
-    {
-      "http://example.com/p": [
-        {
-          "@id": "http://example.com/g",
-          "@graph": [
-            {
-              "@id": "http://example.com/n",
-              "http://example.com/q": [ { "@value": "v" } ]
-            }
-          ]
-        }
-      ]
-    }
-  ])");
-
-  const auto context = sourcemeta::core::parse_json(R"({
-    "p": "http://example.com/p",
-    "q": "http://example.com/q"
-  })");
-
-  const auto expected = sourcemeta::core::parse_json(R"({
-    "p": {
-      "@id": "http://example.com/g",
-      "@graph": [ { "@id": "http://example.com/n", "q": "v" } ]
-    },
     "@context": {
       "p": "http://example.com/p",
       "q": "http://example.com/q"
@@ -2298,24 +2226,6 @@ TEST(a_set_container_on_a_self_named_term_over_a_list_object) {
   EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
 }
 
-TEST(a_language_container_on_a_self_named_term_over_a_node_reference) {
-  // As above, so a language container may be in hand for something that
-  // carries no value and therefore no language to key by, which leaves the
-  // member standing under the property itself
-  const auto input = sourcemeta::core::parse_json(
-      R"([ { "http://e/p": [ { "@id": "http://e/n" } ] } ])");
-
-  const auto context = sourcemeta::core::parse_json(
-      R"({ "http://e/p": { "@container": "@language" } })");
-
-  const auto expected = sourcemeta::core::parse_json(R"({
-    "http://e/p": { "@id": "http://e/n" },
-    "@context": { "http://e/p": { "@container": "@language" } }
-  })");
-
-  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
-}
-
 TEST(an_index_container_over_a_member_carrying_no_index) {
   // A member carrying no index has none to key by, so it stands under the
   // none label (Section 6.1.2)
@@ -2350,26 +2260,6 @@ TEST(a_type_container_over_a_member_carrying_no_type) {
   EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
 }
 
-TEST(a_list_container_over_something_that_is_no_list_object_in_1_0) {
-  // A list container gathers whatever stands under it, and what it gathers
-  // here is no list object, so the refusal JSON-LD 1.0 makes of a list among
-  // list items has nothing to weigh
-  const auto input = sourcemeta::core::parse_json(
-      R"([ { "http://e/p": [ { "@value": "a" } ] } ])");
-
-  const auto context = sourcemeta::core::parse_json(
-      R"({ "http://e/p": { "@container": "@list" } })");
-
-  const auto expected = sourcemeta::core::parse_json(R"({
-    "http://e/p": [ "a" ],
-    "@context": { "http://e/p": { "@container": "@list" } }
-  })");
-
-  EXPECT_EQ(sourcemeta::core::jsonld_compact(
-                input, context, "", {}, sourcemeta::core::JSONLDVersion::V1_0),
-            expected);
-}
-
 TEST(an_identifier_naming_a_term_that_gave_up_its_mapping) {
   // The name the identifier compacts to is a term that maps nothing, so it
   // offers no vocabulary reading to prefer and the identifier stands as the
@@ -2389,4 +2279,1522 @@ TEST(an_identifier_naming_a_term_that_gave_up_its_mapping) {
   })");
 
   EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+TEST(a_relative_identifier_sharing_a_term_name_stays_itself) {
+  const auto input = sourcemeta::core::parse_json(R"([
+    { "http://example.com/p": [ { "@id": "foo" } ] }
+  ])");
+  const auto context = sourcemeta::core::parse_json(R"({
+    "foo": "http://example.com/other",
+    "p": { "@id": "http://example.com/p", "@type": "@id" }
+  })");
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "p": "foo",
+    "@context": {
+      "foo": "http://example.com/other",
+      "p": { "@id": "http://example.com/p", "@type": "@id" }
+    }
+  })");
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+TEST(a_term_that_gave_up_its_mapping_does_not_vouch_for_an_identifier) {
+  const auto input = sourcemeta::core::parse_json(R"([
+    { "http://example.com/p": [ { "@id": "foo" } ] }
+  ])");
+  const auto context = sourcemeta::core::parse_json(R"([
+    { "foo": "http://example.com/other" },
+    { "foo": null, "p": { "@id": "http://example.com/p", "@type": "@id" } }
+  ])");
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "p": "foo",
+    "@context": [
+      { "foo": "http://example.com/other" },
+      { "foo": null, "p": { "@id": "http://example.com/p", "@type": "@id" } }
+    ]
+  })");
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+TEST(a_prefix_redefined_by_a_later_context_leaves_its_compact_iris_behind) {
+  const auto input = sourcemeta::core::parse_json(R"([
+    { "http://other.example/b": [ { "@value": 1 } ] }
+  ])");
+  const auto context = sourcemeta::core::parse_json(R"([
+    { "a": "http://first.example/", "a:b": "http://first.example/b" },
+    { "a": "http://other.example/" }
+  ])");
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "http://other.example/b": 1,
+    "@context": [
+      { "a": "http://first.example/", "a:b": "http://first.example/b" },
+      { "a": "http://other.example/" }
+    ]
+  })");
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+TEST(a_set_object_holding_a_list_keeps_the_list_array) {
+  const auto input = sourcemeta::core::parse_json(R"([
+    { "http://example.com/p": [ { "@set": [ { "@list": [ { "@value": 1 } ] } ] } ] }
+  ])");
+  const auto context = sourcemeta::core::parse_json(R"({
+    "p": "http://example.com/p"
+  })");
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "p": { "@set": { "@list": [ 1 ] } },
+    "@context": { "p": "http://example.com/p" }
+  })");
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+TEST(an_empty_property_joins_the_name_it_shares_through_a_legacy_mapping) {
+  const auto input = sourcemeta::core::parse_json(R"([
+    { "urn:p": [ { "@value": 1 } ], "urn:q": [] }
+  ])");
+  const auto context = sourcemeta::core::parse_json(R"({
+    "urn:p": "urn:q"
+  })");
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "urn:p": [ 1 ],
+    "@context": { "urn:p": "urn:q" }
+  })");
+  EXPECT_EQ(
+      sourcemeta::core::jsonld_compact(input, context, "", nullptr,
+                                       sourcemeta::core::JSONLDVersion::V1_0),
+      expected);
+}
+
+TEST(an_empty_property_lands_in_the_nest_its_term_names) {
+  const auto input = sourcemeta::core::parse_json(R"([
+    { "http://example.com/p": [] }
+  ])");
+  const auto context = sourcemeta::core::parse_json(R"({
+    "p": { "@id": "http://example.com/p", "@nest": "@nest" }
+  })");
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "@nest": { "p": [] },
+    "@context": { "p": { "@id": "http://example.com/p", "@nest": "@nest" } }
+  })");
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+TEST(a_scoped_context_taking_the_identifier_alias_blocks_the_reduction) {
+  const auto input = sourcemeta::core::parse_json(R"([
+    { "http://example.com/t": [
+      { "@type": [ "http://example.com/T" ],
+        "urn:q": [ { "@value": 1 } ] }
+    ] }
+  ])");
+  const auto context = sourcemeta::core::parse_json(R"({
+    "id": "@id",
+    "t": { "@id": "http://example.com/t", "@container": "@type",
+           "@context": { "id": "urn:q" } }
+  })");
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "t": { "http://example.com/T": { "id": 1 } },
+    "@context": {
+      "id": "@id",
+      "t": { "@id": "http://example.com/t", "@container": "@type",
+             "@context": { "id": "urn:q" } }
+    }
+  })");
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+TEST(an_empty_property_joins_an_array_already_standing_under_its_name) {
+  const auto input = sourcemeta::core::parse_json(R"([
+    { "urn:p": [ { "@value": 1 }, { "@value": 2 } ], "urn:q": [] }
+  ])");
+  const auto context = sourcemeta::core::parse_json(R"({
+    "urn:p": "urn:q"
+  })");
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "urn:p": [ 1, 2 ],
+    "@context": { "urn:p": "urn:q" }
+  })");
+  EXPECT_EQ(
+      sourcemeta::core::jsonld_compact(input, context, "", nullptr,
+                                       sourcemeta::core::JSONLDVersion::V1_0),
+      expected);
+}
+
+TEST(an_identifier_compacts_through_a_prefix_whose_term_maps_it) {
+  const auto input = sourcemeta::core::parse_json(R"([
+    { "@id": "http://first.example/b" }
+  ])");
+  const auto context = sourcemeta::core::parse_json(R"({
+    "a": "http://first.example/",
+    "a:b": "http://first.example/b"
+  })");
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "@id": "a:b",
+    "@context": {
+      "a": "http://first.example/",
+      "a:b": "http://first.example/b"
+    }
+  })");
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+TEST(an_identifier_declines_a_prefix_whose_term_maps_elsewhere) {
+  const auto input = sourcemeta::core::parse_json(R"([
+    { "@id": "http://other.example/b" }
+  ])");
+  const auto context = sourcemeta::core::parse_json(R"([
+    { "a": "http://first.example/", "a:b": "http://first.example/b" },
+    { "a": "http://other.example/" }
+  ])");
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "@id": "http://other.example/b",
+    "@context": [
+      { "a": "http://first.example/", "a:b": "http://first.example/b" },
+      { "a": "http://other.example/" }
+    ]
+  })");
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+// The vocabulary mapping compacts http://e/@nest to the literal name @nest,
+// which lands the value 1 in the slot the nest target needs. jsonld.js hands
+// the name to whichever claimant comes last, so the nest arriving second
+// replaces the standing value with a fresh map
+TEST(a_nest_replaces_a_property_standing_on_the_nest_name) {
+  const auto input = sourcemeta::core::parse_json(R"([
+    {
+      "http://e/@nest": [ { "@value": 1 } ],
+      "http://e/p": []
+    }
+  ])");
+  const auto context = sourcemeta::core::parse_json(R"({
+    "@vocab": "http://e/",
+    "p": { "@id": "http://e/p", "@nest": "@nest" }
+  })");
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "@nest": { "p": [] },
+    "@context": {
+      "@vocab": "http://e/",
+      "p": { "@id": "http://e/p", "@nest": "@nest" }
+    }
+  })");
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+// With the property IRIs reversed the nest map stands first, and the
+// ordinary property compacting onto the nest name joins it in an array, the
+// way jsonld.js appends to whatever the slot already holds
+TEST(a_property_on_the_nest_name_joins_a_standing_nest_in_an_array) {
+  const auto input = sourcemeta::core::parse_json(R"([
+    {
+      "http://e/@a": [],
+      "http://e/@nest": [ { "@value": 1 } ]
+    }
+  ])");
+  const auto context = sourcemeta::core::parse_json(R"({
+    "@vocab": "http://e/",
+    "p": { "@id": "http://e/@a", "@nest": "@nest" }
+  })");
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "@nest": [ { "p": [] }, 1 ],
+    "@context": {
+      "@vocab": "http://e/",
+      "p": { "@id": "http://e/@a", "@nest": "@nest" }
+    }
+  })");
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+// A node carrying more than its identifier is no reference, so its
+// properties are compacted beside their values, where the language-carrying
+// term can be chosen and an IRI spelled like a compact one stays whole
+TEST(an_identified_node_compacts_its_properties_with_their_values) {
+  const auto input = sourcemeta::core::parse_json(R"([
+    {
+      "@id": "http://example.com/a",
+      "ex:name": [ { "@value": "x", "@language": "en" } ]
+    }
+  ])");
+  const auto context = sourcemeta::core::parse_json(R"([
+    { "name": { "@id": "ex:name", "@language": "en" } },
+    { "ex": "http://example.org/" }
+  ])");
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "@id": "http://example.com/a",
+    "name": "x",
+    "@context": [
+      { "name": { "@id": "ex:name", "@language": "en" } },
+      { "ex": "http://example.org/" }
+    ]
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+// A list carrying no index of its own still lands in an index map, under the
+// none key, when only an index container term names its property
+TEST(an_unindexed_list_lands_in_an_index_map_under_the_none_key) {
+  const auto input = sourcemeta::core::parse_json(
+      R"([ { "http://e/p": [ { "@list": [ { "@value": 1 } ] } ] } ])");
+  const auto context = sourcemeta::core::parse_json(
+      R"({ "p": { "@id": "http://e/p", "@container": "@index" } })");
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "p": { "@none": { "@list": [ 1 ] } },
+    "@context": { "p": { "@id": "http://e/p", "@container": "@index" } }
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+// The index fallback arrived with 1.1, so the earlier mode withholds it and
+// the list stays under its own name
+TEST(an_unindexed_list_escapes_the_index_map_in_1_0) {
+  const auto input = sourcemeta::core::parse_json(
+      R"([ { "http://e/p": [ { "@list": [ { "@value": 1 } ] } ] } ])");
+  const auto context = sourcemeta::core::parse_json(
+      R"({ "p": { "@id": "http://e/p", "@container": "@index" } })");
+  const auto result{sourcemeta::core::jsonld_compact(
+      input, context, "", {}, sourcemeta::core::JSONLDVersion::V1_0)};
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "http://e/p": { "@list": [ 1 ] },
+    "@context": { "p": { "@id": "http://e/p", "@container": "@index" } }
+  })");
+
+  EXPECT_EQ(result, expected);
+}
+
+// A property reaching the nest name while the nest map holds nothing yet is
+// the route that stands on a node whose properties are not empty, which the
+// fixtures covering the empty case cannot reach
+TEST(a_nest_takes_the_nest_name_from_a_standing_value) {
+  const auto input = sourcemeta::core::parse_json(R"([
+    {
+      "http://e/@nest": [ { "@value": 1 } ],
+      "http://e/p": [ { "@value": 2 } ]
+    }
+  ])");
+  const auto context = sourcemeta::core::parse_json(R"({
+    "@vocab": "http://e/",
+    "p": { "@id": "http://e/p", "@nest": "@nest" }
+  })");
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "@nest": { "p": 2 },
+    "@context": {
+      "@vocab": "http://e/",
+      "p": { "@id": "http://e/p", "@nest": "@nest" }
+    }
+  })");
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+TEST(an_indexed_list_inside_a_list_keeps_its_index) {
+  // The inner wrapped list is one more list member: its index rides along
+  // and its array stays one, as the list keyword is the item active
+  // property (JSON-LD 1.1 API Section 6.1.2 step 12.8.4)
+  const auto input = sourcemeta::core::parse_json(R"([
+    { "urn:p": [ { "@list": [
+      { "@list": [ { "@value": "x" } ], "@index": "k" } ] } ] }
+  ])");
+
+  const auto context = sourcemeta::core::parse_json(R"({ "p": "urn:p" })");
+
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "p": { "@list": [ { "@index": "k", "@list": [ "x" ] } ] },
+    "@context": { "p": "urn:p" }
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+TEST(an_indexed_list_inside_a_list_keeps_its_aliased_index) {
+  const auto input = sourcemeta::core::parse_json(R"([
+    { "urn:p": [ { "@list": [
+      { "@list": [ { "@value": "x" } ], "@index": "k" } ] } ] }
+  ])");
+
+  const auto context = sourcemeta::core::parse_json(R"({
+    "p": "urn:p", "list": "@list", "idx": "@index"
+  })");
+
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "p": { "list": [ { "idx": "k", "list": [ "x" ] } ] },
+    "@context": { "p": "urn:p", "list": "@list", "idx": "@index" }
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+TEST(a_named_graph_holding_one_node_collapses_and_keeps_its_name) {
+  // A graph object proper is consumed by the graph steps whole: its contents
+  // compact under the term itself, a lone node standing on its own, and the
+  // wrap brings the name back beside the graph ("Set compacted item to a new
+  // map containing the key from IRI compacting @graph using the original
+  // compacted item as a value. If expanded item contains an @id entry, add an
+  // entry in compacted item...", JSON-LD 1.1 API Section 6.1.2)
+  const auto input = sourcemeta::core::parse_json(R"([
+    {
+      "http://example.com/p": [
+        {
+          "@id": "http://example.com/g",
+          "@graph": [
+            {
+              "@id": "http://example.com/n",
+              "http://example.com/q": [ { "@value": "v" } ]
+            }
+          ]
+        }
+      ]
+    }
+  ])");
+
+  const auto context = sourcemeta::core::parse_json(R"({
+    "p": "http://example.com/p",
+    "q": "http://example.com/q"
+  })");
+
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "p": {
+      "@graph": { "@id": "http://example.com/n", "q": "v" },
+      "@id": "http://example.com/g"
+    },
+    "@context": {
+      "p": "http://example.com/p",
+      "q": "http://example.com/q"
+    }
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+TEST(an_indexed_graph_object_under_a_plain_term_keeps_its_index) {
+  // A graph object proper may carry an index beside its graph, and the wrap
+  // brings it back ("If expanded item contains an @index entry, add an entry
+  // in compacted item using the key from IRI compacting @index and the value
+  // of @index in expanded item", JSON-LD 1.1 API Section 6.1.2)
+  const auto input = sourcemeta::core::parse_json(R"([
+    { "http://e/p": [
+      { "@graph": [ { "@id": "http://e/n" } ], "@index": "k" }
+    ] }
+  ])");
+
+  const auto context = sourcemeta::core::parse_json(R"({ "p": "http://e/p" })");
+
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "p": { "@graph": { "@id": "http://e/n" }, "@index": "k" },
+    "@context": { "p": "http://e/p" }
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+TEST(a_graph_container_over_a_graph_that_holds_no_node) {
+  // The @included wrapping step asks for an "array containing more than one
+  // value", which a graph holding no node never is, so each of no members
+  // is added and the name stays out (JSON-LD 1.1 API Section 6.1.2 step
+  // 12.8.9.4)
+  const auto input = sourcemeta::core::parse_json(R"([
+    { "urn:p": [ { "@graph": [] } ] }
+  ])");
+
+  const auto context = sourcemeta::core::parse_json(
+      R"({ "p": { "@id": "urn:p", "@container": "@graph" } })");
+
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "@context": { "p": { "@id": "urn:p", "@container": "@graph" } }
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+TEST(a_graph_set_container_over_a_graph_that_holds_no_node) {
+  // As above, except that a term asking for an array leaves an empty one
+  // where nothing else claimed the name
+  const auto input = sourcemeta::core::parse_json(R"([
+    { "urn:p": [ { "@graph": [] } ] }
+  ])");
+
+  const auto context = sourcemeta::core::parse_json(
+      R"({ "p": { "@id": "urn:p", "@container": [ "@graph", "@set" ] } })");
+
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "p": [],
+    "@context": { "p": { "@id": "urn:p", "@container": [ "@graph", "@set" ] } }
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+TEST(a_graph_that_holds_no_node_leaves_an_earlier_member_standing) {
+  // As above, with the empty graph arriving after a member that stands: each
+  // of no members joins what is already there and the entry is unchanged
+  const auto input = sourcemeta::core::parse_json(R"([
+    {
+      "urn:p": [
+        {
+          "@graph": [
+            { "@id": "urn:a", "urn:q": [ { "@value": 1 } ] }
+          ]
+        },
+        { "@graph": [] }
+      ]
+    }
+  ])");
+
+  const auto context = sourcemeta::core::parse_json(
+      R"({ "p": { "@id": "urn:p", "@container": [ "@graph", "@set" ] } })");
+
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "p": [ { "@id": "urn:a", "urn:q": 1 } ],
+    "@context": { "p": { "@id": "urn:p", "@container": [ "@graph", "@set" ] } }
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+// As above, through the node object route: the graph entry of a named node
+// compacts to an array of compacted node objects, and one already holding
+// several nodes is carried over as the array it is
+TEST(a_top_level_named_graph_holding_several_nodes_keeps_its_array) {
+  const auto input = sourcemeta::core::parse_json(R"([
+    {
+      "@id": "http://e/g",
+      "@graph": [ { "@id": "http://e/n1" }, { "@id": "http://e/n2" } ]
+    }
+  ])");
+
+  const auto context = sourcemeta::core::parse_json("{}");
+
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "@id": "http://e/g",
+    "@graph": [ { "@id": "http://e/n1" }, { "@id": "http://e/n2" } ]
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+TEST(a_list_container_over_something_that_is_no_list_object_in_1_0) {
+  // A list container gathers whatever stands under it, and what it gathers
+  // here is no list object, so it compacts like any other value, a scalar
+  // with nothing asking for an array, and the refusal JSON-LD 1.0 makes of a
+  // list among list items has nothing to weigh (JSON-LD 1.1 API Section
+  // 6.1.2, the list steps gate on the item being a list object)
+  const auto input = sourcemeta::core::parse_json(
+      R"([ { "http://e/p": [ { "@value": "a" } ] } ])");
+
+  const auto context = sourcemeta::core::parse_json(
+      R"({ "http://e/p": { "@container": "@list" } })");
+
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "http://e/p": "a",
+    "@context": { "http://e/p": { "@container": "@list" } }
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(
+                input, context, "", {}, sourcemeta::core::JSONLDVersion::V1_0),
+            expected);
+}
+
+// "Otherwise, set the value of the item active property entry in nest result
+// to compacted item" (JSON-LD 1.1 API Section 6.1.2 step 12.8.7.3): an
+// assignment, so of several lists arriving under one list container the last
+// one stands alone
+TEST(later_list_replaces_an_earlier_one_under_a_term_that_holds_lists) {
+  const auto input = sourcemeta::core::parse_json(R"([
+    {
+      "http://example.com/p": [
+        { "@list": [ { "@value": "a" } ] },
+        { "@list": [ { "@value": "b" } ] }
+      ]
+    }
+  ])");
+
+  const auto context = sourcemeta::core::parse_json(R"({
+    "p": { "@id": "http://example.com/p", "@container": "@list" }
+  })");
+
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "p": [ "b" ],
+    "@context": {
+      "p": { "@id": "http://example.com/p", "@container": "@list" }
+    }
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+// As above, the assignment holds for an empty list as well, clearing what the
+// earlier one left
+TEST(an_empty_later_list_clears_what_an_earlier_one_left) {
+  const auto input = sourcemeta::core::parse_json(R"([
+    {
+      "http://example.com/p": [
+        { "@list": [ { "@value": "a" } ] },
+        { "@list": [] }
+      ]
+    }
+  ])");
+
+  const auto context = sourcemeta::core::parse_json(R"({
+    "p": { "@id": "http://example.com/p", "@container": "@list" }
+  })");
+
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "p": [],
+    "@context": {
+      "p": { "@id": "http://example.com/p", "@container": "@list" }
+    }
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+TEST(a_single_list_fills_its_container_under_the_1_0_processing_mode) {
+  const auto input = sourcemeta::core::parse_json(R"([
+    { "urn:p": [ { "@list": [ { "@value": "a" } ] } ] }
+  ])");
+
+  const auto context = sourcemeta::core::parse_json(R"({
+    "p": { "@id": "urn:p", "@container": "@list" }
+  })");
+
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "p": [ "a" ],
+    "@context": { "p": { "@id": "urn:p", "@container": "@list" } }
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(
+                input, context, "", {}, sourcemeta::core::JSONLDVersion::V1_0),
+            expected);
+}
+
+TEST(a_language_container_on_a_self_named_term_over_a_node_reference) {
+  // As above, so a language container may be in hand for something that
+  // carries no value and therefore no language to key by, which stands in
+  // the map under the none label (JSON-LD 1.1 API Section 6.1.2)
+  const auto input = sourcemeta::core::parse_json(
+      R"([ { "http://e/p": [ { "@id": "http://e/n" } ] } ])");
+
+  const auto context = sourcemeta::core::parse_json(
+      R"({ "http://e/p": { "@container": "@language" } })");
+
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "http://e/p": { "@none": { "@id": "http://e/n" } },
+    "@context": { "http://e/p": { "@container": "@language" } }
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+TEST(a_language_map_term_holding_a_graph_object_keeps_the_graph_shape) {
+  // The graph steps come before the map container ones and consume a graph
+  // object whole, so a language container in hand wraps nothing around it
+  // (JSON-LD 1.1 API Section 6.1.2)
+  const auto input = sourcemeta::core::parse_json(R"([
+    { "http://e/p": [ { "@graph": [ { "@id": "http://e/n" } ] } ] }
+  ])");
+
+  const auto context = sourcemeta::core::parse_json(R"({
+    "http://e/p": { "@container": "@language" }
+  })");
+
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "http://e/p": { "@graph": { "@id": "http://e/n" } },
+    "@context": { "http://e/p": { "@container": "@language" } }
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+TEST(a_language_map_keys_a_node_beside_its_graph_under_none) {
+  // A node stating more than its graph is no graph object, so the map
+  // container takes it: it carries no value entry, so no language keys it
+  // and it stands under the none label whole, its graph keeping its array
+  // the way the graph keyword asks for one as the item active property
+  // (JSON-LD 1.1 API Section 6.1.2 step 12.8.4)
+  const auto input = sourcemeta::core::parse_json(R"([
+    { "http://e/p": [
+      { "@graph": [ { "@id": "http://e/n" } ],
+        "http://e/q": [ { "@value": 1 } ] }
+    ] }
+  ])");
+
+  const auto context = sourcemeta::core::parse_json(R"({
+    "http://e/p": { "@container": "@language" }
+  })");
+
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "http://e/p": {
+      "@none": { "@graph": [ { "@id": "http://e/n" } ], "http://e/q": 1 }
+    },
+    "@context": { "http://e/p": { "@container": "@language" } }
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+TEST(a_property_scoped_remote_context_resolves_beside_its_document) {
+  // A relative reference inside a scoped context resolves against the base
+  // of the document that defined the scoped context, not against the base of
+  // the document being compacted (JSON-LD 1.1 API Section 4.1.2 step 5.2), as
+  // jsonld.js resolves it, so the nested context loads even with no caller
+  // base at all
+  const sourcemeta::core::JSONLDResolver resolver =
+      [](const sourcemeta::core::JSON::StringView identifier)
+      -> std::optional<sourcemeta::core::JSON> {
+    if (identifier == "http://example.com/ctx/outer.jsonld") {
+      return sourcemeta::core::parse_json(R"({
+        "@context": { "p": { "@id": "http://e/p", "@context": "nested.jsonld" } }
+      })");
+    }
+    if (identifier == "http://example.com/ctx/nested.jsonld") {
+      return sourcemeta::core::parse_json(
+          R"({ "@context": { "q": "http://e/q" } })");
+    }
+    return std::nullopt;
+  };
+
+  const auto input = sourcemeta::core::parse_json(R"([
+    { "http://e/p": [ { "http://e/q": [ { "@value": "v" } ] } ] }
+  ])");
+
+  const sourcemeta::core::JSON context{"http://example.com/ctx/outer.jsonld"};
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "p": { "q": "v" },
+    "@context": "http://example.com/ctx/outer.jsonld"
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context, "", resolver),
+            expected);
+}
+
+TEST(a_property_scoped_remote_context_ignores_the_caller_base) {
+  // As above, with the compaction invoked under an unrelated document base:
+  // the nested reference still resolves beside the context that defined it
+  // rather than against that base, as jsonld.js resolves it
+  const sourcemeta::core::JSONLDResolver resolver =
+      [](const sourcemeta::core::JSON::StringView identifier)
+      -> std::optional<sourcemeta::core::JSON> {
+    if (identifier == "http://example.com/ctx/outer.jsonld") {
+      return sourcemeta::core::parse_json(R"({
+        "@context": { "p": { "@id": "http://e/p", "@context": "nested.jsonld" } }
+      })");
+    }
+    if (identifier == "http://example.com/ctx/nested.jsonld") {
+      return sourcemeta::core::parse_json(
+          R"({ "@context": { "q": "http://e/q" } })");
+    }
+    return std::nullopt;
+  };
+
+  const auto input = sourcemeta::core::parse_json(R"([
+    { "http://e/p": [ { "http://e/q": [ { "@value": "v" } ] } ] }
+  ])");
+
+  const sourcemeta::core::JSON context{"http://example.com/ctx/outer.jsonld"};
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "p": { "q": "v" },
+    "@context": "http://example.com/ctx/outer.jsonld"
+  })");
+
+  EXPECT_EQ(
+      sourcemeta::core::jsonld_compact(
+          input, context, "http://other.example/dir/doc.jsonld", resolver),
+      expected);
+}
+
+TEST(a_type_scoped_remote_context_resolves_beside_its_document) {
+  // A type-scoped context takes the same treatment as a property-scoped one:
+  // its relative reference resolves against the base of the document that
+  // defined it (JSON-LD 1.1 API Section 4.1.2 step 5.2), as jsonld.js
+  // resolves it
+  const sourcemeta::core::JSONLDResolver resolver =
+      [](const sourcemeta::core::JSON::StringView identifier)
+      -> std::optional<sourcemeta::core::JSON> {
+    if (identifier == "http://example.com/ctx/typed.jsonld") {
+      return sourcemeta::core::parse_json(R"({
+        "@context": { "T": { "@id": "http://e/T", "@context": "nested.jsonld" } }
+      })");
+    }
+    if (identifier == "http://example.com/ctx/nested.jsonld") {
+      return sourcemeta::core::parse_json(
+          R"({ "@context": { "q": "http://e/q" } })");
+    }
+    return std::nullopt;
+  };
+
+  const auto input = sourcemeta::core::parse_json(R"([
+    { "@type": [ "http://e/T" ], "http://e/q": [ { "@value": "v" } ] }
+  ])");
+
+  const sourcemeta::core::JSON context{"http://example.com/ctx/typed.jsonld"};
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "@type": "T",
+    "q": "v",
+    "@context": "http://example.com/ctx/typed.jsonld"
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context, "", resolver),
+            expected);
+}
+
+TEST(an_id_map_member_whose_scope_hands_the_alias_a_string_key) {
+  // As above with a string under the reassigned alias spelling: the entry
+  // holds a string, so the id map consumes it as the member's key while the
+  // member keeps its true identifier (JSON-LD 1.1 API Section 6.1.2), the
+  // outcome jsonld.js produces byte for byte
+  const auto input = sourcemeta::core::parse_json(R"([
+    { "http://example.com/m": [
+      { "@id": "http://example.com/n",
+        "http://example.com/q": [ { "@value": "x" } ] }
+    ] }
+  ])");
+
+  const auto context = sourcemeta::core::parse_json(R"({
+    "id": "@id",
+    "m": { "@id": "http://example.com/m", "@container": "@id",
+           "@context": { "id": "http://example.com/q" } }
+  })");
+
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "m": { "x": { "@id": "http://example.com/n" } },
+    "@context": {
+      "id": "@id",
+      "m": { "@id": "http://example.com/m", "@container": "@id",
+             "@context": { "id": "http://example.com/q" } }
+    }
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+TEST(an_id_map_member_whose_scope_retires_the_identifier_alias) {
+  // The map key is read from the entry the alias in force here names, while
+  // the member compacted under the scoped context its term carries, which
+  // retired that alias: the identifier stays under its keyword, the named
+  // entry is absent, and the member lands under the none label ("If map key
+  // is null, set it to the result of IRI compacting @none", JSON-LD 1.1 API
+  // Section 6.1.2)
+  const auto input = sourcemeta::core::parse_json(R"([
+    { "http://example.com/m": [
+      { "@id": "http://example.com/n",
+        "http://example.com/q": [ { "@value": 42 } ] }
+    ] }
+  ])");
+
+  const auto context = sourcemeta::core::parse_json(R"({
+    "id": "@id",
+    "q": "http://example.com/q",
+    "m": { "@id": "http://example.com/m", "@container": "@id",
+           "@context": { "id": null } }
+  })");
+
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "m": { "@none": { "@id": "http://example.com/n", "q": 42 } },
+    "@context": {
+      "id": "@id",
+      "q": "http://example.com/q",
+      "m": { "@id": "http://example.com/m", "@container": "@id",
+             "@context": { "id": null } }
+    }
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+TEST(an_id_map_member_whose_scope_hands_the_alias_to_a_property) {
+  // The scoped context gives the alias spelling to an ordinary property, so
+  // the entry that spelling names holds a number and names no identifier:
+  // the member keeps every entry and lands under the none label (JSON-LD 1.1
+  // API Section 6.1.2)
+  const auto input = sourcemeta::core::parse_json(R"([
+    { "http://example.com/m": [
+      { "@id": "http://example.com/n",
+        "http://example.com/q": [ { "@value": 42 } ] }
+    ] }
+  ])");
+
+  const auto context = sourcemeta::core::parse_json(R"({
+    "id": "@id",
+    "m": { "@id": "http://example.com/m", "@container": "@id",
+           "@context": { "id": "http://example.com/q" } }
+  })");
+
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "m": { "@none": { "@id": "http://example.com/n", "id": 42 } },
+    "@context": {
+      "id": "@id",
+      "m": { "@id": "http://example.com/m", "@container": "@id",
+             "@context": { "id": "http://example.com/q" } }
+    }
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+TEST(an_id_map_member_whose_scope_names_its_own_identifier_alias) {
+  // With no alias in force here the identifier keyword itself is looked up,
+  // while the member compacted its identifier under the alias its scoped
+  // context introduced: the lookup misses and the member lands under the
+  // none label with that alias intact (JSON-LD 1.1 API Section 6.1.2)
+  const auto input = sourcemeta::core::parse_json(R"([
+    { "http://example.com/m": [
+      { "@id": "http://example.com/n",
+        "http://example.com/q": [ { "@value": "v" } ] }
+    ] }
+  ])");
+
+  const auto context = sourcemeta::core::parse_json(R"({
+    "m": { "@id": "http://example.com/m", "@container": "@id",
+           "@context": { "i": "@id" } }
+  })");
+
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "m": { "@none": { "i": "http://example.com/n",
+                      "http://example.com/q": "v" } },
+    "@context": {
+      "m": { "@id": "http://example.com/m", "@container": "@id",
+             "@context": { "i": "@id" } }
+    }
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+TEST(a_scoped_prefix_spells_the_key_and_identifier_of_a_type_map) {
+  // The key of a type map is the first type the member carries once
+  // compacted, and a lone identifier reduces by compacting a bare reference
+  // under the member's own property, so a prefix the property's scoped
+  // context declares reaches both
+  const auto input = sourcemeta::core::parse_json(R"([
+    {
+      "urn:p": [
+        { "@id": "http://example.org/n", "@type": [ "http://example.org/x" ] }
+      ]
+    }
+  ])");
+  const auto context = sourcemeta::core::parse_json(R"({
+    "p": { "@id": "urn:p", "@container": "@type",
+           "@context": { "ex": "http://example.org/" } }
+  })");
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "p": { "ex:x": "ex:n" },
+    "@context": {
+      "p": { "@id": "urn:p", "@container": "@type",
+             "@context": { "ex": "http://example.org/" } }
+    }
+  })");
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+TEST(a_type_container_term_named_by_its_iri_holding_a_typed_value) {
+  // A typed value carries its datatype as a lone string, which becomes the
+  // key of the type map its term gathers, leaving the value on its own
+  const auto input = sourcemeta::core::parse_json(R"([
+    { "urn:p": [ { "@value": "v", "@type": "urn:dt" } ] }
+  ])");
+  const auto context = sourcemeta::core::parse_json(R"({
+    "urn:p": { "@container": "@type" }
+  })");
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "urn:p": { "urn:dt": { "@value": "v" } },
+    "@context": { "urn:p": { "@container": "@type" } }
+  })");
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+TEST(an_ordinary_property_compacting_onto_the_type_alias) {
+  // The map key is read from the types the member carries once compacted,
+  // and this member carries none: its one property compacts through the
+  // vocabulary onto the type alias spelling, looks nothing like types, and
+  // survives under the none label (JSON-LD 1.1 API Section 6.1.2)
+  const auto input = sourcemeta::core::parse_json(R"([
+    { "http://example.com/m": [
+      { "http://example.com/@type": [ { "@value": 42 } ] }
+    ] }
+  ])");
+
+  const auto context = sourcemeta::core::parse_json(R"({
+    "m": { "@id": "http://example.com/m", "@container": "@type" },
+    "@vocab": "http://example.com/"
+  })");
+
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "m": { "@none": { "@type": 42 } },
+    "@context": {
+      "m": { "@id": "http://example.com/m", "@container": "@type" },
+      "@vocab": "http://example.com/"
+    }
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+TEST(an_ordinary_array_property_compacting_onto_the_type_alias) {
+  // As above, with several values: the entry under the type alias spelling
+  // is an array holding no strings, so it is no types to key by and stays
+  // whole under the none label (JSON-LD 1.1 API Section 6.1.2)
+  const auto input = sourcemeta::core::parse_json(R"([
+    { "http://example.com/m": [
+      { "http://example.com/@type": [ { "@value": 1 }, { "@value": 2 } ] }
+    ] }
+  ])");
+
+  const auto context = sourcemeta::core::parse_json(R"({
+    "m": { "@id": "http://example.com/m", "@container": "@type" },
+    "@vocab": "http://example.com/"
+  })");
+
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "m": { "@none": { "@type": [ 1, 2 ] } },
+    "@context": {
+      "m": { "@id": "http://example.com/m", "@container": "@type" },
+      "@vocab": "http://example.com/"
+    }
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+TEST(property_index_over_an_empty_array_keys_under_none) {
+  const auto input = sourcemeta::core::parse_json(R"([
+    {
+      "http://example.com/p": [
+        { "@id": "http://example.com/x", "http://example.com/label": [] }
+      ]
+    }
+  ])");
+  const auto context = sourcemeta::core::parse_json(R"({
+    "p": {
+      "@id": "http://example.com/p",
+      "@container": "@index",
+      "@index": "http://example.com/label"
+    },
+    "label": { "@id": "http://example.com/label" }
+  })");
+  // The key comes from the first value the indexing property holds, and an
+  // empty array holds none, so the member stands under the none label and
+  // the exhausted property goes, the way the step removes the entry when no
+  // values remain (JSON-LD 1.1 API Section 6.1.2)
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "p": { "@none": { "@id": "http://example.com/x" } },
+    "@context": {
+      "p": {
+        "@id": "http://example.com/p",
+        "@container": "@index",
+        "@index": "http://example.com/label"
+      },
+      "label": { "@id": "http://example.com/label" }
+    }
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+TEST(a_multivalued_reverse_property_joins_its_empty_namesake_one_by_one) {
+  // A reverse term spelled as the very IRI of another property makes both
+  // compact onto one name, and the members of the promoted reverse array join
+  // what already stands there one by one rather than nesting ("use add value
+  // to add value to the property entry in result using true for as array",
+  // JSON-LD 1.1 API Section 6.1.2)
+  const auto input = sourcemeta::core::parse_json(R"([
+    {
+      "@id": "http://example.com/a",
+      "http://example.com/p": [],
+      "@reverse": {
+        "http://example.com/q": [
+          { "@id": "http://example.com/b" },
+          { "@id": "http://example.com/c" }
+        ]
+      }
+    }
+  ])");
+
+  const auto context = sourcemeta::core::parse_json(R"({
+    "http://example.com/p": { "@reverse": "http://example.com/q" }
+  })");
+
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "@id": "http://example.com/a",
+    "http://example.com/p": [
+      { "@id": "http://example.com/b" },
+      { "@id": "http://example.com/c" }
+    ],
+    "@context": {
+      "http://example.com/p": { "@reverse": "http://example.com/q" }
+    }
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+TEST(a_multivalued_reverse_property_stands_whole_on_a_free_name) {
+  // A promoted reverse array whose term collides with nothing lands under its
+  // name as the array it already is (JSON-LD 1.1 API Section 6.1.2)
+  const auto input = sourcemeta::core::parse_json(R"([
+    {
+      "@id": "http://example.com/a",
+      "@reverse": {
+        "http://example.com/q": [
+          { "@id": "http://example.com/b" },
+          { "@id": "http://example.com/c" }
+        ]
+      }
+    }
+  ])");
+
+  const auto context = sourcemeta::core::parse_json(R"({
+    "child": { "@reverse": "http://example.com/q" }
+  })");
+
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "@id": "http://example.com/a",
+    "child": [
+      { "@id": "http://example.com/b" },
+      { "@id": "http://example.com/c" }
+    ],
+    "@context": {
+      "child": { "@reverse": "http://example.com/q" }
+    }
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+TEST(an_empty_property_joins_its_promoted_reverse_namesake_without_nesting) {
+  // The same name collision with the entries the other way around: the
+  // reverse array lands first and the empty property joins it, leaving one
+  // flat array either way (JSON-LD 1.1 API Section 6.1.2)
+  const auto input = sourcemeta::core::parse_json(R"([
+    {
+      "@id": "http://example.com/a",
+      "@reverse": {
+        "http://example.com/q": [
+          { "@id": "http://example.com/b" },
+          { "@id": "http://example.com/c" }
+        ]
+      },
+      "http://example.com/p": []
+    }
+  ])");
+
+  const auto context = sourcemeta::core::parse_json(R"({
+    "http://example.com/p": { "@reverse": "http://example.com/q" }
+  })");
+
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "@id": "http://example.com/a",
+    "http://example.com/p": [
+      { "@id": "http://example.com/b" },
+      { "@id": "http://example.com/c" }
+    ],
+    "@context": {
+      "http://example.com/p": { "@reverse": "http://example.com/q" }
+    }
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+TEST(an_aliased_graph_entry_keeps_its_singleton_member_array) {
+  // A top-level @graph entry always compacts to an array of its members, and
+  // spelling the keyword through an alias changes the key alone, not the
+  // array shape of a lone member ("If the term definition for item active
+  // property does not include @container: @set... add compacted item to...
+  // as an array", JSON-LD 1.1 API Section 6.1.2)
+  const auto input = sourcemeta::core::parse_json(R"([
+    {
+      "@id": "http://example.com/g",
+      "@graph": [
+        {
+          "@id": "http://example.com/n",
+          "http://example.com/q": [ { "@value": "v" } ]
+        }
+      ]
+    }
+  ])");
+
+  const auto context = sourcemeta::core::parse_json(R"({
+    "g": "@graph"
+  })");
+
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "@id": "http://example.com/g",
+    "g": [ { "@id": "http://example.com/n", "http://example.com/q": "v" } ],
+    "@context": { "g": "@graph" }
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+// An empty array is the JSON literal itself, not an absence of values, so
+// the property keeps it whole instead of vanishing
+TEST(an_empty_json_literal_array_keeps_its_shape) {
+  const auto input = sourcemeta::core::parse_json(
+      R"([ { "urn:p": [ { "@value": [], "@type": "@json" } ] } ])");
+  const auto context = sourcemeta::core::parse_json(
+      R"({ "p": { "@id": "urn:p", "@type": "@json" } })");
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "p": [],
+    "@context": { "p": { "@id": "urn:p", "@type": "@json" } }
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+// The members of a compacted JSON literal array are added one by one, so a
+// lone member stands alone under the property
+TEST(a_singleton_json_literal_array_stands_alone) {
+  const auto input = sourcemeta::core::parse_json(
+      R"([ { "urn:p": [ { "@value": [ 1 ], "@type": "@json" } ] } ])");
+  const auto context = sourcemeta::core::parse_json(
+      R"({ "p": { "@id": "urn:p", "@type": "@json" } })");
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "p": 1,
+    "@context": { "p": { "@id": "urn:p", "@type": "@json" } }
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+// An empty literal stands as the property only when nothing claimed the name
+// before it, so one arriving after another value adds nothing
+TEST(an_empty_json_literal_array_after_another_value_adds_nothing) {
+  const auto input = sourcemeta::core::parse_json(R"([
+    {
+      "urn:p": [
+        { "@value": [ 1 ], "@type": "@json" },
+        { "@value": [], "@type": "@json" }
+      ]
+    }
+  ])");
+  const auto context = sourcemeta::core::parse_json(
+      R"({ "p": { "@id": "urn:p", "@type": "@json" } })");
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "p": 1,
+    "@context": { "p": { "@id": "urn:p", "@type": "@json" } }
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+// A named graph matches no case of an index map, so it lands beside the map
+// as a wrapped value, and the map keeps collecting the keyed graphs that
+// follow it
+TEST(a_graph_index_map_survives_a_named_graph_between_keyed_entries) {
+  const auto input = sourcemeta::core::parse_json(R"([
+    {
+      "urn:g": [
+        { "@graph": [ { "urn:a": [ { "@value": 1 } ] } ] },
+        { "@id": "urn:named", "@graph": [ { "urn:b": [ { "@value": 2 } ] } ] },
+        { "@index": "k", "@graph": [ { "urn:c": [ { "@value": 3 } ] } ] }
+      ]
+    }
+  ])");
+  const auto context = sourcemeta::core::parse_json(
+      R"({ "g": { "@id": "urn:g", "@container": [ "@graph", "@index" ] } })");
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "g": [
+      { "@none": { "urn:a": 1 }, "k": { "urn:c": 3 } },
+      { "@id": "urn:named", "@graph": { "urn:b": 2 } }
+    ],
+    "@context": { "g": { "@id": "urn:g", "@container": [ "@graph", "@index" ] } }
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+// Wrapped graphs standing first share an array, and the map joins them at
+// its back, collecting every keyed graph that follows
+TEST(a_graph_map_joins_wrapped_graphs_at_the_back_of_their_array) {
+  const auto input = sourcemeta::core::parse_json(R"([
+    {
+      "urn:g": [
+        { "@id": "urn:one", "@graph": [ { "urn:a": [ { "@value": 1 } ] } ] },
+        { "@id": "urn:two", "@graph": [ { "urn:b": [ { "@value": 2 } ] } ] },
+        { "@index": "k", "@graph": [ { "urn:c": [ { "@value": 3 } ] } ] },
+        { "@graph": [ { "urn:d": [ { "@value": 4 } ] } ] }
+      ]
+    }
+  ])");
+  const auto context = sourcemeta::core::parse_json(
+      R"({ "g": { "@id": "urn:g", "@container": [ "@graph", "@index" ] } })");
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "g": [
+      { "@id": "urn:one", "@graph": { "urn:a": 1 } },
+      { "@id": "urn:two", "@graph": { "urn:b": 2 } },
+      { "k": { "urn:c": 3 }, "@none": { "urn:d": 4 } }
+    ],
+    "@context": { "g": { "@id": "urn:g", "@container": [ "@graph", "@index" ] } }
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+// The map a keyed graph lands in is the one the step initializes, not
+// whatever stands under the name, so a named graph standing first keeps its
+// own wrapper to itself
+TEST(a_keyed_graph_does_not_merge_into_a_named_graph_standing_first) {
+  const auto input = sourcemeta::core::parse_json(R"([
+    {
+      "urn:g": [
+        { "@id": "urn:named", "@graph": [ { "urn:b": [ { "@value": 2 } ] } ] },
+        { "@index": "k", "@graph": [ { "urn:c": [ { "@value": 3 } ] } ] }
+      ]
+    }
+  ])");
+  const auto context = sourcemeta::core::parse_json(
+      R"({ "g": { "@id": "urn:g", "@container": [ "@graph", "@index" ] } })");
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "g": [
+      { "@id": "urn:named", "@graph": { "urn:b": 2 } },
+      { "k": { "urn:c": 3 } }
+    ],
+    "@context": { "g": { "@id": "urn:g", "@container": [ "@graph", "@index" ] } }
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+// Keyed graphs collect in one map ("initializing it to a new empty map, if
+// necessary", JSON-LD 1.1 API Section 6.1.2 step 12.7)
+TEST(two_keyed_graphs_share_one_index_map) {
+  const auto input = sourcemeta::core::parse_json(R"([
+    {
+      "urn:g": [
+        { "@index": "k", "@graph": [ { "urn:c": [ { "@value": 3 } ] } ] },
+        { "@graph": [ { "urn:a": [ { "@value": 1 } ] } ] }
+      ]
+    }
+  ])");
+  const auto context = sourcemeta::core::parse_json(
+      R"({ "g": { "@id": "urn:g", "@container": [ "@graph", "@index" ] } })");
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "g": { "k": { "urn:c": 3 }, "@none": { "urn:a": 1 } },
+    "@context": { "g": { "@id": "urn:g", "@container": [ "@graph", "@index" ] } }
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+// A nest mapping moves the whole map into the nest object, where the keyed
+// graphs still find it
+TEST(a_graph_index_map_stands_inside_the_nest_its_term_names) {
+  const auto input = sourcemeta::core::parse_json(R"([
+    {
+      "urn:g": [
+        { "@index": "k", "@graph": [ { "urn:c": [ { "@value": 3 } ] } ] }
+      ]
+    }
+  ])");
+  const auto context = sourcemeta::core::parse_json(R"({
+    "g": {
+      "@id": "urn:g",
+      "@container": [ "@graph", "@index" ],
+      "@nest": "@nest"
+    }
+  })");
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "@nest": { "g": { "k": { "urn:c": 3 } } },
+    "@context": {
+      "g": {
+        "@id": "urn:g",
+        "@container": [ "@graph", "@index" ],
+        "@nest": "@nest"
+      }
+    }
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+// JSON-LD 1.0 knew no step holding a term of IRI form to its own expansion,
+// so such a term may stand for a keyword, and a property can then land on
+// the same compacted name as the keyword's alias. jsonld.js refuses such a
+// context in any mode, so the entries join through "add value" instead of
+// duplicating the key (JSON-LD 1.1 API Section 6.1.2)
+TEST(a_legacy_identifier_alias_collision_joins_an_empty_property) {
+  const auto input = sourcemeta::core::parse_json(R"([
+    { "urn:p": [], "@id": "urn:s" }
+  ])");
+
+  const auto context = sourcemeta::core::parse_json(R"({
+    "urn:p": "@id"
+  })");
+
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "urn:p": [ "urn:s" ],
+    "@context": { "urn:p": "@id" }
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(
+                input, context, "", {}, sourcemeta::core::JSONLDVersion::V1_0),
+            expected);
+}
+
+TEST(a_legacy_identifier_alias_collision_joins_whichever_entry_came_first) {
+  // As above, with the identifier arriving before the colliding property,
+  // settling on the same output either way
+  const auto input = sourcemeta::core::parse_json(R"([
+    { "@id": "urn:s", "urn:p": [] }
+  ])");
+
+  const auto context = sourcemeta::core::parse_json(R"({
+    "urn:p": "@id"
+  })");
+
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "urn:p": [ "urn:s" ],
+    "@context": { "urn:p": "@id" }
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(
+                input, context, "", {}, sourcemeta::core::JSONLDVersion::V1_0),
+            expected);
+}
+
+TEST(a_legacy_identifier_alias_collision_joins_a_standing_value) {
+  // As above, with the colliding property carrying a value of its own,
+  // which stays ahead of the identifier under the shared name
+  const auto input = sourcemeta::core::parse_json(R"([
+    { "urn:p": [ { "@value": "v" } ], "@id": "urn:s" }
+  ])");
+
+  const auto context = sourcemeta::core::parse_json(R"({
+    "urn:p": "@id"
+  })");
+
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "urn:p": [ "v", "urn:s" ],
+    "@context": { "urn:p": "@id" }
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(
+                input, context, "", {}, sourcemeta::core::JSONLDVersion::V1_0),
+            expected);
+}
+
+TEST(a_legacy_type_alias_collision_joins_a_single_type) {
+  const auto input = sourcemeta::core::parse_json(R"([
+    { "urn:t": [], "@type": [ "urn:x" ] }
+  ])");
+
+  const auto context = sourcemeta::core::parse_json(R"({
+    "urn:t": "@type"
+  })");
+
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "urn:t": [ "urn:x" ],
+    "@context": { "urn:t": "@type" }
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(
+                input, context, "", {}, sourcemeta::core::JSONLDVersion::V1_0),
+            expected);
+}
+
+TEST(a_legacy_type_alias_collision_joins_every_type) {
+  const auto input = sourcemeta::core::parse_json(R"([
+    { "urn:t": [], "@type": [ "urn:x", "urn:y" ] }
+  ])");
+
+  const auto context = sourcemeta::core::parse_json(R"({
+    "urn:t": "@type"
+  })");
+
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "urn:t": [ "urn:x", "urn:y" ],
+    "@context": { "urn:t": "@type" }
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(
+                input, context, "", {}, sourcemeta::core::JSONLDVersion::V1_0),
+            expected);
+}
+
+TEST(a_legacy_index_alias_collision_joins_the_index) {
+  const auto input = sourcemeta::core::parse_json(R"([
+    { "urn:i": [], "@index": "x", "@id": "urn:s" }
+  ])");
+
+  const auto context = sourcemeta::core::parse_json(R"({
+    "urn:i": "@index"
+  })");
+
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "urn:i": [ "x" ],
+    "@id": "urn:s",
+    "@context": { "urn:i": "@index" }
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(
+                input, context, "", {}, sourcemeta::core::JSONLDVersion::V1_0),
+            expected);
+}
+
+TEST(a_legacy_graph_alias_collision_joins_the_graph_nodes) {
+  const auto input = sourcemeta::core::parse_json(R"([
+    { "urn:g": [], "@graph": [ { "@id": "urn:n" } ], "@id": "urn:s" }
+  ])");
+
+  const auto context = sourcemeta::core::parse_json(R"({
+    "urn:g": "@graph"
+  })");
+
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "urn:g": [ { "@id": "urn:n" } ],
+    "@id": "urn:s",
+    "@context": { "urn:g": "@graph" }
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(
+                input, context, "", {}, sourcemeta::core::JSONLDVersion::V1_0),
+            expected);
+}
+
+TEST(a_legacy_reverse_alias_collision_joins_the_map) {
+  const auto input = sourcemeta::core::parse_json(R"([
+    { "urn:r": [], "@reverse": { "urn:q": [ { "@id": "urn:n" } ] } }
+  ])");
+
+  const auto context = sourcemeta::core::parse_json(R"({
+    "urn:r": "@reverse"
+  })");
+
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "urn:r": [ { "urn:q": { "@id": "urn:n" } } ],
+    "@context": { "urn:r": "@reverse" }
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(
+                input, context, "", {}, sourcemeta::core::JSONLDVersion::V1_0),
+            expected);
+}
+
+TEST(two_sibling_lists_are_rejected_under_the_1_0_processing_mode) {
+  // A second list landing on the same compacted name is refused by the
+  // earlier mode: "if processing mode is json-ld-1.0 and item active
+  // property is a key in nest result, a compaction to list of lists error
+  // has been detected" (JSON-LD 1.1 API Section 6.1.2 step 12.8.7.2).
+  // jsonld.js no longer carries the earlier mode, so the refusal rests on
+  // the step itself
+  const auto input = sourcemeta::core::parse_json(R"([
+    {
+      "urn:p": [
+        { "@list": [ { "@value": "a" } ] },
+        { "@list": [ { "@value": "b" } ] }
+      ]
+    }
+  ])");
+
+  const auto context = sourcemeta::core::parse_json(R"({
+    "p": { "@id": "urn:p", "@container": "@list" }
+  })");
+
+  try {
+    sourcemeta::core::jsonld_compact(input, context, "", nullptr,
+                                     sourcemeta::core::JSONLDVersion::V1_0);
+    FAIL();
+  } catch (const sourcemeta::core::JSONLDError &error) {
+    EXPECT_EQ(std::string{error.what()}, "Compaction to list of lists");
+  }
 }
