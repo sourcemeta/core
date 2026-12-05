@@ -21,13 +21,6 @@
 namespace sourcemeta::core {
 
 /// @ingroup crypto
-/// Whether a draw leaves the type of its buffer to be deduced, which is the
-/// case where asking for the address of its call operator names no signature
-/// to ask after.
-template <typename Draw>
-concept RandomDrawDeducesItsBuffer = !requires { &Draw::operator(); };
-
-/// @ingroup crypto
 /// What a random source draws with: anything callable that takes a writable
 /// buffer and answers with whether it filled it. A draw that declares its
 /// buffer read-only is refused, as it could only ever leave those bytes as it
@@ -36,14 +29,17 @@ template <typename Draw>
 concept RandomDraw =
     std::is_invocable_r_v<bool, Draw, std::span<std::uint8_t>> &&
     !std::is_same_v<Draw, bool (*)(std::span<const std::uint8_t>)> &&
-    // A draw that deduces its buffer is left alone, as probing it with a
-    // read-only one would instantiate a body that cannot compile against it.
-    // Reaching the probe through a disjunction of two named constraints is
-    // what stops it where the first one already answers
-    (RandomDrawDeducesItsBuffer<Draw> || !requires {
-      static_cast<bool (Draw::*)(std::span<const std::uint8_t>) const>(
-          &Draw::operator());
-    });
+    // A draw that names no signature to ask after is one that deduces its
+    // buffer, and it is left alone, as probing such a draw with a read-only
+    // buffer would instantiate a body that cannot compile against one. The
+    // two have to meet as a disjunction for the second to go unasked where
+    // the first already answers, which a negated conjunction would not do
+    (
+        !requires { &Draw::operator(); } ||
+        !requires {
+          static_cast<bool (Draw::*)(std::span<const std::uint8_t>) const>(
+              &Draw::operator());
+        });
 
 /// @ingroup crypto
 /// A source of random bytes, holding the draw itself, the most it will take in
