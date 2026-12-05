@@ -1,13 +1,14 @@
 #include <sourcemeta/core/crypto.h>
 #include <sourcemeta/core/test.h>
 
-#include <algorithm> // std::ranges::fill, std::max
-#include <array>     // std::array
-#include <cstddef>   // std::size_t
-#include <cstdint>   // std::uint8_t
-#include <limits>    // std::numeric_limits
-#include <span>      // std::span
-#include <string>    // std::string
+#include <algorithm>   // std::ranges::fill, std::max
+#include <array>       // std::array
+#include <cstddef>     // std::size_t
+#include <cstdint>     // std::uint8_t
+#include <limits>      // std::numeric_limits
+#include <span>        // std::span
+#include <string>      // std::string
+#include <type_traits> // std::is_constructible_v
 
 namespace {
 auto counting_source(const std::span<std::uint8_t> buffer) -> bool {
@@ -211,4 +212,53 @@ TEST(random_bytes_raises_where_a_later_chunk_refuses) {
   EXPECT_TRUE(raised);
   EXPECT_EQ(calls, std::size_t{2});
   EXPECT_EQ(buffer[0], 0x2a);
+}
+
+// A draw that declares its buffer read-only could only answer that it filled
+// bytes it had no way to touch, so it never reaches a source at all
+static_assert(
+    !std::is_constructible_v<sourcemeta::core::RandomSource,
+                             bool (*)(std::span<const std::uint8_t>)>);
+
+// A draw that deduces its buffer does fill it, so it is still accepted
+static_assert(std::is_constructible_v<sourcemeta::core::RandomSource,
+                                      decltype([](auto chunk) {
+                                        std::ranges::fill(chunk,
+                                                          std::uint8_t{0});
+                                        return true;
+                                      })>);
+
+// A source that takes nothing per call would leave the filling loop sitting on
+// a chunk that never advances, so it is refused where it is built
+TEST(random_source_refuses_a_limit_of_no_octets) {
+  bool raised{false};
+  try {
+    [[maybe_unused]] const sourcemeta::core::RandomSource source{
+        [](const std::span<std::uint8_t>) { return true; }, 0};
+  } catch (const sourcemeta::core::CryptoError &error) {
+    raised = true;
+    EXPECT_STREQ(error.what(),
+                 "A random source must take at least one octet per call");
+  }
+
+  EXPECT_TRUE(raised);
+}
+
+// A limit of a single octet still fills, one octet per draw, which is the
+// smallest limit a source can carry
+TEST(random_bytes_fills_a_buffer_one_octet_at_a_time) {
+  std::array<std::uint8_t, 3> buffer{};
+  std::size_t calls{0};
+  sourcemeta::core::random_bytes(
+      buffer, sourcemeta::core::RandomSource{
+                  [&calls](const std::span<std::uint8_t> chunk) {
+                    calls += 1;
+                    std::ranges::fill(chunk, std::uint8_t{0x2a});
+                    return chunk.size() == 1;
+                  },
+                  1});
+  EXPECT_EQ(calls, std::size_t{3});
+  EXPECT_EQ(buffer[0], 0x2a);
+  EXPECT_EQ(buffer[1], 0x2a);
+  EXPECT_EQ(buffer[2], 0x2a);
 }

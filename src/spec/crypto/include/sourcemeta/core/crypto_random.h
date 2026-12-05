@@ -5,6 +5,7 @@
 #include <sourcemeta/core/crypto_export.h>
 #endif
 
+#include <sourcemeta/core/crypto_error.h>
 #include <sourcemeta/core/text.h>
 
 #include <cstddef>     // std::size_t
@@ -13,10 +14,35 @@
 #include <limits>      // std::numeric_limits
 #include <span>        // std::span
 #include <string>      // std::string
-#include <type_traits> // std::is_invocable_r_v
+#include <type_traits> // std::is_invocable_r_v, std::is_same_v
 #include <utility>     // std::move
 
 namespace sourcemeta::core {
+
+/// @ingroup crypto
+/// Whether a draw leaves the type of its buffer to be deduced, which is the
+/// case where asking for the address of its call operator names no signature
+/// to ask after.
+template <typename Draw>
+concept RandomDrawDeducesItsBuffer = !requires { &Draw::operator(); };
+
+/// @ingroup crypto
+/// What a random source draws with: anything callable that takes a writable
+/// buffer and answers with whether it filled it. A draw that declares its
+/// buffer read-only is refused, as it could only ever leave those bytes as it
+/// found them while answering that it had filled them.
+template <typename Draw>
+concept RandomDraw =
+    std::is_invocable_r_v<bool, Draw, std::span<std::uint8_t>> &&
+    !std::is_same_v<Draw, bool (*)(std::span<const std::uint8_t>)> &&
+    // A draw that deduces its buffer is left alone, as probing it with a
+    // read-only one would instantiate a body that cannot compile against it.
+    // Reaching the probe through a disjunction of two named constraints is
+    // what stops it where the first one already answers
+    (RandomDrawDeducesItsBuffer<Draw> || !requires {
+      static_cast<bool (Draw::*)(std::span<const std::uint8_t>) const>(
+          &Draw::operator());
+    });
 
 /// @ingroup crypto
 /// A source of random bytes, holding the draw itself, the most it will take in
@@ -65,15 +91,22 @@ public:
   // lets a plain function or a lambda reach this without the caller naming the
   // source, as a conversion to the stored function and then to a source would
   // be two of them where the language allows one
-  template <typename Draw>
-    requires std::is_invocable_r_v<bool, Draw, std::span<std::uint8_t>>
+  template <RandomDraw Draw>
   // NOLINTNEXTLINE(google-explicit-constructor,hicpp-explicit-conversions)
   RandomSource(Draw draw,
                const std::size_t maximum_per_call =
                    std::numeric_limits<std::size_t>::max(),
                const StaticString message = "Could not generate random bytes")
       : draw_{std::move(draw)}, maximum_per_call_{maximum_per_call},
-        message_{message} {}
+        message_{message} {
+    // A source that takes nothing per call could never fill a buffer, and the
+    // loop that hands out the chunks would sit on one that never advances, so
+    // it is refused where it is built rather than where it is first drawn from
+    if (maximum_per_call == 0) {
+      throw CryptoError{
+          "A random source must take at least one octet per call"};
+    }
+  }
 
   /// Fill the whole of the given buffer, in the chunks this source takes,
   /// raising where a draw refuses. For example:
