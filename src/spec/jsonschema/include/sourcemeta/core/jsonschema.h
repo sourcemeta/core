@@ -227,7 +227,7 @@ struct SchemaBundleOptions {
     NonOfficialMetaschemas,
     /// Embed every external reference, skipping meta-schema
     /// declarations entirely
-    References,
+    References
   };
 
   /// The strategy to follow

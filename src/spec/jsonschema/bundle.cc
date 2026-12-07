@@ -1296,12 +1296,11 @@ auto elevate_embedded_resources(
       if (!agrees) {
         const auto elsewhere{
             what_a_name_reaches(state, canonical_uri(identifier_string))};
-        if (elsewhere.schema != nullptr) {
-          if (!says_the_same_as_it_arrived(elsewhere, value, container,
-                                           remote_dialect_uri)) {
-            throw SchemaError(
-                "Conflicting embedded resources with the same identifier");
-          }
+        if ((elsewhere.schema != nullptr) &&
+            (!says_the_same_as_it_arrived(elsewhere, value, container,
+                                          remote_dialect_uri))) {
+          throw SchemaError(
+              "Conflicting embedded resources with the same identifier");
         }
       }
 

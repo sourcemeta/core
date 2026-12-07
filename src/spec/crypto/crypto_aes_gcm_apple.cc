@@ -19,7 +19,7 @@ auto aes_gcm_seal(const std::string_view key, const std::string_view iv,
   // A single buffer holds the ciphertext followed by its 16-byte tag, which the
   // shim writes into through the two output pointers
   AESGCMCiphertext result{
-      .data = std::string(plaintext.size() + TAG_BYTES, '\x00'),};
+      .data = std::string(plaintext.size() + TAG_BYTES, '\x00')};
   auto *const output{reinterpret_cast<unsigned char *>(result.data.data())};
   if (!sourcemeta_core_aes_gcm_seal_cryptokit(
           reinterpret_cast<const unsigned char *>(key.data()), key.size(),

@@ -8,9 +8,9 @@ namespace {
 
 template <typename T, typename V>
 auto emplace_back_unique(T &container, V &&element) -> const auto & {
-  return *(container.emplace_back(
+  return *container.emplace_back(
       std::make_unique<typename T::value_type::element_type>(
-          std::forward<V>(element))));
+          std::forward<V>(element)));
 }
 
 template <typename T>
@@ -37,7 +37,7 @@ auto Options::option(std::string &&name,
   for (const auto &alias : aliases) {
     assert(!alias.empty());
     const std::string_view alias_view{
-        emplace_back_unique(this->storage_, alias),};
+        emplace_back_unique(this->storage_, alias)};
     this->aliases_.try_emplace(alias_view, view);
   }
 }
@@ -50,7 +50,7 @@ auto Options::flag(std::string &&name,
   for (const auto &alias : aliases) {
     assert(!alias.empty());
     const std::string_view alias_view{
-        emplace_back_unique(this->storage_, alias),};
+        emplace_back_unique(this->storage_, alias)};
     this->aliases_.try_emplace(alias_view, view);
   }
 
@@ -93,14 +93,14 @@ auto Options::parse(const int argc,
     }
 
     const auto *const next{(index + 1) < argument_count ? argv[index + 1]
-                                                        : nullptr,};
+                                                        : nullptr};
 
     // Parse long options
     if (token.size() >= 3 && token[0] == '-' && token[1] == '-') {
       const auto separator{token.find('=')};
       const auto name{(separator == std::string_view::npos)
                           ? token.substr(2)
-                          : token.substr(2, separator - 2),};
+                          : token.substr(2, separator - 2)};
       const auto &canonical{find_canonical_name(this->aliases_, name)};
       const auto is_flag{this->flags_.contains(canonical)};
 

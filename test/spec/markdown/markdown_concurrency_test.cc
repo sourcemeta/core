@@ -13,7 +13,7 @@ TEST(concurrent_calls) {
   std::vector<std::string> results(THREAD_COUNT);
 
   for (std::size_t index{0}; index < THREAD_COUNT; ++index) {
-    threads.emplace_back([&results, index]() {
+    threads.emplace_back([&results, index] {
       results[index] = sourcemeta::core::markdown_to_html("**hello** world");
     });
   }

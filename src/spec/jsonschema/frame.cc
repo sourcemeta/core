@@ -546,7 +546,7 @@ auto owned_base_view(const Locations &locations, Owned &owned,
   // is about to own it re-points this at its own key, but a second location
   // under the same base is stored without that happening, so the frame takes
   // a copy of its own rather than leave a view into what analysing it used
-  return *(owned.insert(sourcemeta::core::JSON::String{base}).first);
+  return *owned.insert(sourcemeta::core::JSON::String{base}).first;
 }
 
 // RFC 3986 Section 5.1.4 takes the base of a document that declares none from
@@ -1556,7 +1556,7 @@ auto collect_subschema_entries(
         const auto match{probed_metaschemas.find(dialect_key)};
         if (match == probed_metaschemas.cend()) {
           probed_metaschemas.emplace(dialect_key, embedded);
-        } else if (*(match->second) != *embedded) {
+        } else if (*match->second != *embedded) {
           throw_already_exists(dialect_key);
         }
       }
@@ -1787,6 +1787,7 @@ auto SchemaFrame::to_json(
         });
     entry.assign_assume_new("vocabularies", std::move(vocabularies));
 
+    // NOLINTNEXTLINE(readability-trivial-switch)
     switch (location.first.first) {
       case SchemaReferenceType::Static:
         static_locations.assign_assume_new(location.first.second,
@@ -2011,7 +2012,7 @@ SchemaFrame::SchemaFrame(const Mode mode, const sourcemeta::core::JSON &root,
           const sourcemeta::core::JSON::String key{identifier};
           const auto hit{probed_within_path.find(key)};
           if (hit != probed_within_path.cend()) {
-            return *(hit->second);
+            return *hit->second;
           }
 
           const auto *match{
@@ -2338,7 +2339,7 @@ auto SchemaFrame::metaschema(const SchemaResolver &resolver) const
   const auto embedded{this->cache_->probed_metaschemas.find(
       sourcemeta::core::JSON::String{dialect})};
   if (embedded != this->cache_->probed_metaschemas.cend()) {
-    return *(embedded->second);
+    return *embedded->second;
   }
 
   auto result{resolver(dialect)};
@@ -2447,7 +2448,7 @@ auto SchemaFrame::vocabularies(const Location &location,
             const auto hit{this->cache_->probed_metaschemas.find(
                 sourcemeta::core::JSON::String{identifier})};
             if (hit != this->cache_->probed_metaschemas.cend()) {
-              return *(hit->second);
+              return *hit->second;
             }
 
             return resolver(identifier);
@@ -2509,7 +2510,7 @@ auto SchemaFrame::traverse(const sourcemeta::core::WeakPointer &pointer) const
   // ever taken back out, so one that is there holds at least one
   assert(!iterator->second.empty());
 
-  return *(iterator->second.front());
+  return *iterator->second.front();
 }
 
 auto SchemaFrame::traverse(const sourcemeta::core::WeakPointer &pointer,
@@ -2554,7 +2555,7 @@ auto SchemaFrame::uri(const sourcemeta::core::WeakPointer &pointer) const
   assert(best != nullptr);
   const auto match{this->cache_->location_to_uri.find(best)};
   assert(match != this->cache_->location_to_uri.cend());
-  return *(match->second);
+  return *match->second;
 }
 
 auto SchemaFrame::dereference(
@@ -2600,12 +2601,11 @@ auto SchemaFrame::has_references_to(
       }
     } else {
       for (const auto &location : this->locations_) {
-        if (location.second.type == LocationType::Anchor &&
-            location.first.first == SchemaReferenceType::Dynamic &&
-            location.second.pointer == pointer) {
-          if (reference_seeks_anchor(reference.second, location.first.second)) {
-            return true;
-          }
+        if ((location.second.type == LocationType::Anchor &&
+             location.first.first == SchemaReferenceType::Dynamic &&
+             location.second.pointer == pointer) &&
+            reference_seeks_anchor(reference.second, location.first.second)) {
+          return true;
         }
       }
     }
@@ -2629,12 +2629,11 @@ auto SchemaFrame::has_references_through(
       }
     } else {
       for (const auto &location : this->locations_) {
-        if (location.second.type == LocationType::Anchor &&
-            location.first.first == SchemaReferenceType::Dynamic &&
-            location.second.pointer.starts_with(pointer)) {
-          if (reference_seeks_anchor(reference.second, location.first.second)) {
-            return true;
-          }
+        if ((location.second.type == LocationType::Anchor &&
+             location.first.first == SchemaReferenceType::Dynamic &&
+             location.second.pointer.starts_with(pointer)) &&
+            reference_seeks_anchor(reference.second, location.first.second)) {
+          return true;
         }
       }
     }
@@ -2659,12 +2658,11 @@ auto SchemaFrame::has_references_through(
       }
     } else {
       for (const auto &location : this->locations_) {
-        if (location.second.type == LocationType::Anchor &&
-            location.first.first == SchemaReferenceType::Dynamic &&
-            location.second.pointer.starts_with(pointer, tail)) {
-          if (reference_seeks_anchor(reference.second, location.first.second)) {
-            return true;
-          }
+        if ((location.second.type == LocationType::Anchor &&
+             location.first.first == SchemaReferenceType::Dynamic &&
+             location.second.pointer.starts_with(pointer, tail)) &&
+            reference_seeks_anchor(reference.second, location.first.second)) {
+          return true;
         }
       }
     }

@@ -81,6 +81,7 @@ parse_token_begin:
   // containing a sequence of zero or more reference tokens, each prefixed
   // by a '/' (%x2F) character.
   // See https://www.rfc-editor.org/rfc/rfc6901#section-3
+  // NOLINTNEXTLINE(readability-trivial-switch)
   switch (character) {
     case internal::TOKEN_POINTER_SLASH<JSON::Char>:
       goto parse_token_content;
@@ -158,6 +159,7 @@ parse_token_index_end:
     goto done;
   }
   character = JSON::CharTraits::to_char_type(code);
+  // NOLINTNEXTLINE(readability-trivial-switch)
   switch (character) {
     case internal::TOKEN_POINTER_SLASH<JSON::Char>:
       column += 1;

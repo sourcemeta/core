@@ -355,14 +355,13 @@ inline auto scan_number(const std::uint64_t line, std::uint64_t &column,
   using CharT = JSON::Char;
   NumberFacts facts;
   const char *literal_start{cursor - 1};
-  if (first == internal::TOKEN_NUMBER_MINUS<CharT>) {
-    if (cursor >= end || *cursor < internal::TOKEN_NUMBER_ZERO<CharT> ||
-        *cursor > internal::TOKEN_NUMBER_NINE<CharT>) [[unlikely]] {
-      if constexpr (TrackPositions) {
-        column += 1;
-      }
-      throw JSONParseError(line, column);
+  if ((first == internal::TOKEN_NUMBER_MINUS<CharT>) &&
+      (cursor >= end || *cursor < internal::TOKEN_NUMBER_ZERO<CharT> ||
+       *cursor > internal::TOKEN_NUMBER_NINE<CharT>)) [[unlikely]] {
+    if constexpr (TrackPositions) {
+      column += 1;
     }
+    throw JSONParseError(line, column);
   }
 
   const char int_start{first == internal::TOKEN_NUMBER_MINUS<CharT> ? *cursor
@@ -815,6 +814,7 @@ do_scan_object_key:
     column += 1;
   }
   character = *cursor++;
+  // NOLINTNEXTLINE(readability-trivial-switch)
   switch (character) {
     case internal::TOKEN_STRING_QUOTE<CharT>:
       internal::push_string<TrackPositions, TapeType::Key>(
@@ -836,6 +836,7 @@ do_scan_object_separator:
     column += 1;
   }
   character = *cursor++;
+  // NOLINTNEXTLINE(readability-trivial-switch)
   switch (character) {
     case internal::TOKEN_OBJECT_KEY_DELIMITER<CharT>:
       goto do_scan_object_value;

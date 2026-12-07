@@ -29,7 +29,7 @@ auto decompress(const MetapackView &parsed,
   // Integer division floors, so what lands exactly on the limit is only
   // within it when nothing is left over
   const auto declared_ratio{parsed.header->content_bytes /
-                            parsed.payload.size(),};
+                            parsed.payload.size()};
   if (declared_ratio > maximum_decompression_ratio ||
       (declared_ratio == maximum_decompression_ratio &&
        parsed.header->content_bytes % parsed.payload.size() != 0)) {
@@ -41,14 +41,14 @@ auto decompress(const MetapackView &parsed,
   // value rather than needing a bound that no such platform can fail
   static_assert(sizeof(std::size_t) >= sizeof(parsed.header->content_bytes));
   const auto content_bytes{
-      static_cast<std::size_t>(parsed.header->content_bytes),};
+      static_cast<std::size_t>(parsed.header->content_bytes)};
 
   try {
     // The declared size bounds the work as well as sizing the buffer, so
     // that contents which inflate past it are abandoned as they decode
     // rather than after a buffer has grown to hold all of them
     auto decompressed{gunzip(parsed.payload.data(), parsed.payload.size(),
-                             content_bytes, content_bytes),};
+                             content_bytes, content_bytes)};
     // Contents that inflate to less than the declared size are corrupt, or a
     // decompression bomb whose small declared size slipped past the guards
     if (decompressed.size() != content_bytes) {
@@ -83,7 +83,7 @@ auto metapack_parse(const FileView &view) -> std::optional<MetapackView> {
   }
 
   const auto extension_size_offset{sizeof(MetapackHeader) +
-                                   header->media_type_length,};
+                                   header->media_type_length};
   if (extension_size_offset + sizeof(std::uint32_t) > view.size()) {
     return std::nullopt;
   }
@@ -108,7 +108,7 @@ auto metapack_parse(const FileView &view) -> std::optional<MetapackView> {
                                          bytes.data() + sizeof(MetapackHeader)),
                                      header->media_type_length},
       .extension = bytes.subspan(extension_offset, extension_size),
-      .payload = bytes.subspan(payload_offset),};
+      .payload = bytes.subspan(payload_offset)};
 }
 
 auto metapack_read_json(const MetapackView &parsed,

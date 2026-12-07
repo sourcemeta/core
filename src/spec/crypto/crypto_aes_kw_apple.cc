@@ -24,7 +24,7 @@ auto aes_wrap(const std::string_view key_encryption_key,
       reinterpret_cast<const std::uint8_t *>(key_encryption_key.data()),
       key_encryption_key.size(),
       reinterpret_cast<const std::uint8_t *>(key.data()), key.size(),
-      reinterpret_cast<std::uint8_t *>(wrapped.data()), &wrapped_size),};
+      reinterpret_cast<std::uint8_t *>(wrapped.data()), &wrapped_size)};
   if (status != kCCSuccess || wrapped_size != wrapped.size()) {
     return std::nullopt;
   }
@@ -44,7 +44,7 @@ auto aes_unwrap(const std::string_view key_encryption_key,
       key_encryption_key.size(),
       reinterpret_cast<const std::uint8_t *>(wrapped_key.data()),
       wrapped_key.size(), reinterpret_cast<std::uint8_t *>(key.data()),
-      &key_size),};
+      &key_size)};
   if (status != kCCSuccess || key_size != key.size()) {
     return std::nullopt;
   }

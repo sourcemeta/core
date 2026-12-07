@@ -46,7 +46,7 @@ enum class SchemaReferenceType : std::uint8_t {
   /// A reference that resolves at framing time
   Static,
   /// A reference that resolves at evaluation time
-  Dynamic,
+  Dynamic
 };
 
 /// @ingroup jsonschema
@@ -81,7 +81,7 @@ enum class SchemaBaseDialect : std::uint8_t {
   /// The Draft 1 hyper-schema base dialect
   JSON_SCHEMA_DRAFT_1_HYPER,
   /// The Draft 0 hyper-schema base dialect
-  JSON_SCHEMA_DRAFT_0_HYPER,
+  JSON_SCHEMA_DRAFT_0_HYPER
 };
 
 /// @ingroup jsonschema

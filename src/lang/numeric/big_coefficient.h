@@ -49,7 +49,7 @@ constexpr std::array<std::uint64_t, 20> POWERS_OF_10 = {{
     100000000000000000ULL,   // 10^17
     1000000000000000000ULL,  // 10^18
     10000000000000000000ULL, // 10^19
-},};
+}};
 
 constexpr std::uint64_t BASE = 1000000000000000000ULL; // 10^18
 constexpr std::int32_t BASE_DIGITS = 18;
@@ -743,9 +743,9 @@ public:
       // divisor is built and a scale as wide as the coefficient stays within
       // the word limit
       const auto whole_words{static_cast<std::uint32_t>(
-          scale_digits / static_cast<std::int64_t>(BASE_DIGITS)),};
+          scale_digits / static_cast<std::int64_t>(BASE_DIGITS))};
       const auto residual{static_cast<std::uint32_t>(
-          scale_digits % static_cast<std::int64_t>(BASE_DIGITS)),};
+          scale_digits % static_cast<std::int64_t>(BASE_DIGITS))};
 
       sourcemeta::core::uint128_t value = 0;
       for (auto index = this->length; index > whole_words; index--) {

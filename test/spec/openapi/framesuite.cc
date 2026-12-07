@@ -1011,7 +1011,7 @@ auto register_tests(const std::filesystem::path &directory,
     const auto test{expand_all(original, entry.path().parent_path())};
     sourcemeta::core::test_register(
         suite, name.str(), __FILE__, __LINE__,
-        [test, expect_success, spelled_out]() -> void {
+        [test, expect_success, spelled_out] -> void {
           if (spelled_out.has_value()) {
             std::cerr << "Spells out the directory it sits in: "
                       << spelled_out.value() << "\n";
@@ -1038,7 +1038,7 @@ auto register_portability_tests() -> void {
 
   sourcemeta::core::test_register(
       "OpenAPIFrameSuite", "names_what_sits_in_the_directory", __FILE__,
-      __LINE__, [directory]() -> void {
+      __LINE__, [directory] -> void {
         EXPECT_TRUE(names(directory + "/fixture.json", directory));
         EXPECT_TRUE(names(directory + "/fixture.json#/info", directory));
         EXPECT_TRUE(names(directory, directory));
@@ -1048,7 +1048,7 @@ auto register_portability_tests() -> void {
 
   sourcemeta::core::test_register(
       "OpenAPIFrameSuite", "names_nothing_that_merely_starts_the_same_way",
-      __FILE__, __LINE__, [directory]() -> void {
+      __FILE__, __LINE__, [directory] -> void {
         EXPECT_FALSE(names(directory + "2/fixture.json", directory));
         EXPECT_FALSE(names(directory + "ing", directory));
         EXPECT_FALSE(names("[PATH]/fixture.json", directory));
@@ -1057,7 +1057,7 @@ auto register_portability_tests() -> void {
 
   sourcemeta::core::test_register(
       "OpenAPIFrameSuite", "reports_which_string_spells_the_directory_out",
-      __FILE__, __LINE__, [directory]() -> void {
+      __FILE__, __LINE__, [directory] -> void {
         auto clean{sourcemeta::core::JSON::make_object()};
         clean.assign("base", sourcemeta::core::JSON{"[PATH]/fixture.json"});
         EXPECT_FALSE(spelled_out_by(clean, directory).has_value());

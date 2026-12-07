@@ -82,14 +82,14 @@ auto write_frame(int file_descriptor, int frame_index, void *address) -> void {
 
   const char *symbol_name{(resolved != 0 && information.dli_sname != nullptr)
                               ? information.dli_sname
-                              : "<unknown>",};
+                              : "<unknown>"};
   write_text(file_descriptor, symbol_name);
 
   if (resolved != 0 && information.dli_saddr != nullptr) {
     // Subtract as integers. Pointer subtraction across unrelated objects is
     // undefined behavior in C++
     const auto offset{reinterpret_cast<std::uintptr_t>(address) -
-                      reinterpret_cast<std::uintptr_t>(information.dli_saddr),};
+                      reinterpret_cast<std::uintptr_t>(information.dli_saddr)};
     write_text(file_descriptor, " +");
     write_hex(file_descriptor, offset);
   }
@@ -164,7 +164,7 @@ auto extract_crash_pc(void *context) -> void * {
     return nullptr;
   }
   [[maybe_unused]] const auto *user_context{
-      static_cast<const ucontext_t *>(context),};
+      static_cast<const ucontext_t *>(context)};
   std::uintptr_t program_counter{0};
 #if defined(__APPLE__) && defined(__aarch64__)
   program_counter = user_context->uc_mcontext->__ss.__pc;
@@ -181,7 +181,7 @@ auto extract_crash_pc(void *context) -> void * {
 }
 
 constexpr const char *SEPARATOR{"========================================"
-                                "========================================\n",};
+                                "========================================\n"};
 
 std::atomic<bool> crash_handler_installed{false};
 

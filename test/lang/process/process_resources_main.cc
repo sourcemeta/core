@@ -93,7 +93,7 @@ auto failed_spawns(const std::string &program) -> bool {
   // Error construction and the platform loader may initialize process-global
   // state on first use. Measure steady-state calls after the same operation.
   const auto missing{program + ".does-not-exist"};
-  auto attempt = [&]() -> bool {
+  auto attempt = [&] -> bool {
     try {
       const auto output{sourcemeta::core::spawn_and_capture(
           missing, {"an argument"}, {.standard_input = "input"})};

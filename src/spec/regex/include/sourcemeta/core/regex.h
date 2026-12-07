@@ -66,7 +66,7 @@ enum class RegexIndex : std::uint8_t {
   NonEmpty,
   Range,
   PCRE2,
-  Noop,
+  Noop
 };
 #endif
 
@@ -81,7 +81,7 @@ enum class RegexDialect : std::uint8_t {
   IRegexp,
   /// Like the strict RFC 9485 dialect, except that matching considers any
   /// substring of the input
-  IRegexpSearch,
+  IRegexpSearch
 };
 
 /// @ingroup regex
@@ -93,7 +93,7 @@ enum class RegexMatchResult : std::uint8_t {
   NoMatch,
   /// The engine ran out of a matching resource before reaching a verdict, so
   /// whether the expression matches the string is unknown
-  Exhausted,
+  Exhausted
 };
 
 /// @ingroup regex

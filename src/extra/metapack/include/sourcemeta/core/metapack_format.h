@@ -24,7 +24,7 @@ enum class MetapackEncoding : std::uint8_t {
   /// The contents are stored as they are
   Identity = 0,
   /// The contents are stored compressed as per RFC 1952
-  GZIP = 1,
+  GZIP = 1
 };
 
 #pragma pack(push, 1)
@@ -70,12 +70,12 @@ static_assert(METAPACK_CHECKSUM_HEX_LENGTH ==
 /// @ingroup metapack
 /// The longest media type a file of this format can declare
 inline constexpr std::uint16_t METAPACK_MAXIMUM_MEDIA_TYPE_BYTES{
-    std::numeric_limits<std::uint16_t>::max(),};
+    std::numeric_limits<std::uint16_t>::max()};
 
 /// @ingroup metapack
 /// The largest extension area a file of this format can carry
 inline constexpr std::uint32_t METAPACK_MAXIMUM_EXTENSION_BYTES{
-    std::numeric_limits<std::uint32_t>::max(),};
+    std::numeric_limits<std::uint32_t>::max()};
 
 } // namespace sourcemeta::core
 

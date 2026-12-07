@@ -139,7 +139,7 @@ auto main(int argc, char **argv) -> int {
 
       sourcemeta::core::test_register(
           prefix.generic_string() + ": " + name,
-          [test_case]() -> void { run_jsonpath_test_case(test_case); });
+          [test_case] -> void { run_jsonpath_test_case(test_case); });
     }
   }
 

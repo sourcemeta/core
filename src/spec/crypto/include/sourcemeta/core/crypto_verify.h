@@ -20,7 +20,7 @@ enum class SignatureHashFunction : std::uint8_t {
   /// The SHA-384 hash function.
   SHA384,
   /// The SHA-512 hash function.
-  SHA512,
+  SHA512
 };
 
 /// @ingroup crypto
@@ -31,7 +31,7 @@ enum class EllipticCurve : std::uint8_t {
   /// The NIST P-384 elliptic curve.
   P384,
   /// The NIST P-521 elliptic curve.
-  P521,
+  P521
 };
 
 /// @ingroup crypto
@@ -40,7 +40,7 @@ enum class EdwardsCurve : std::uint8_t {
   /// The Ed25519 Edwards curve.
   Ed25519,
   /// The Ed448 Edwards curve.
-  Ed448,
+  Ed448
 };
 
 /// @ingroup crypto
@@ -68,7 +68,7 @@ public:
     /// The elliptic-curve key type.
     EllipticCurve,
     /// The Edwards-curve key type.
-    Edwards,
+    Edwards
   };
 
   ~PublicKey();

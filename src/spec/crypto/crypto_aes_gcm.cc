@@ -76,7 +76,7 @@ auto aes_256_gcm_seal(const std::string_view key,
   // The bound travels with the call, so a plaintext past it is refused here as
   // well
   const auto result{
-      aes_gcm_encrypt(key, nonce, "", plaintext, maximum_input_bytes),};
+      aes_gcm_encrypt(key, nonce, "", plaintext, maximum_input_bytes)};
   if (!result.has_value()) {
     return std::nullopt;
   }
@@ -97,7 +97,7 @@ auto aes_256_gcm_unseal(const std::string_view key,
 
   const auto nonce{sealed.substr(0, IV_BYTES)};
   const auto ciphertext{
-      sealed.substr(IV_BYTES, sealed.size() - IV_BYTES - TAG_BYTES),};
+      sealed.substr(IV_BYTES, sealed.size() - IV_BYTES - TAG_BYTES)};
   const auto tag{sealed.substr(sealed.size() - TAG_BYTES)};
   return aes_gcm_decrypt(key, nonce, "", ciphertext, tag, maximum_input_bytes);
 }

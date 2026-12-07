@@ -902,7 +902,7 @@ OpenAPIFrame::OpenAPIFrame(const JSON &document, const SchemaWalker &walker,
   // the schemas were read under is settled above rather than here, as working
   // it out is the business of whatever reads inside a Schema Object
   const auto foreign{openapi_schema_of_another_dialect(
-      this->internal_->version, *(this->internal_->schemas), resolver)};
+      this->internal_->version, *this->internal_->schemas, resolver)};
   if (foreign.has_value()) {
     throw OpenAPIError{"A Schema Object of this revision must be written "
                        "against the OpenAPI 3.0 dialect",
@@ -921,12 +921,12 @@ OpenAPIFrame::OpenAPIFrame(const JSON &document, const SchemaWalker &walker,
   // document, so where this reads a document as part of a description the base
   // a name resolves against is that document's rather than this one's
   this->internal_->discriminators = openapi_discriminators(
-      document, *(this->internal_->schemas), this->internal_->base, walker,
+      document, *this->internal_->schemas, this->internal_->base, walker,
       resolver, entry == nullptr ? nullptr : &entry->internal_->names.base);
   auto every_mapping_lands{true};
   for (auto &discriminator : this->internal_->discriminators) {
-    discriminator.dangling = !openapi_discriminator_lands(
-        *(this->internal_->schemas), discriminator);
+    discriminator.dangling =
+        !openapi_discriminator_lands(*this->internal_->schemas, discriminator);
     if (discriminator.dangling) {
       every_mapping_lands = false;
     }
@@ -987,7 +987,7 @@ auto OpenAPIFrame::standalone() const noexcept -> bool {
 }
 
 auto OpenAPIFrame::schemas() const noexcept -> const SchemaFrame & {
-  return *(this->internal_->schemas);
+  return *this->internal_->schemas;
 }
 
 auto OpenAPIFrame::locations() const noexcept -> const Locations & {

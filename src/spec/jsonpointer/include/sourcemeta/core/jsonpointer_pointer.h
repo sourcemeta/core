@@ -829,7 +829,7 @@ public:
     std::advance(new_begin, index);
     GenericPointer<PropertyT, Hash> result;
     const auto remaining{
-        static_cast<Container::size_type>(this->data_.cend() - new_begin),};
+        static_cast<Container::size_type>(this->data_.cend() - new_begin)};
     result.data_.reserve(remaining);
 // TODO: Remove once GitHub Actions ship proper C++23 support
 #if __cpp_lib_containers_ranges >= 202202L

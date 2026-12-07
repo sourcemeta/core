@@ -936,7 +936,7 @@ public:
           position + 2 < input.size()) {
         const auto high{hex_digit_value(input[position + 1])};
         const auto low{high < 0 ? static_cast<std::int8_t>(-1)
-                                : hex_digit_value(input[position + 2]),};
+                                : hex_digit_value(input[position + 2])};
         if (low >= 0) {
           byte = static_cast<unsigned char>((high << 4) | low);
           advance = 3;
@@ -1004,8 +1004,8 @@ public:
         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, // 0xC0
         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, // 0xD0
         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, // 0xE0
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,  // 0xF0
-    },};
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0  // 0xF0
+    }};
 
     bool in_fragment{false};
     // The square brackets are rare, so the IP literal is only located once
@@ -1049,7 +1049,7 @@ public:
       const auto low{static_cast<unsigned char>(byte & 0x0FU)};
       const std::array<char, 3> encoded{
           {'%', static_cast<char>(high < 10 ? '0' + high : 'A' + high - 10),
-           static_cast<char>(low < 10 ? '0' + low : 'A' + low - 10),},};
+           static_cast<char>(low < 10 ? '0' + low : 'A' + low - 10)}};
       output.append(std::string_view{encoded.data(), encoded.size()});
       run_start = position + 1;
     }
@@ -1133,9 +1133,9 @@ public:
       } else if (character == '%') {
         const auto high{position + 2 < input.size()
                             ? hex_digit_value(input[position + 1])
-                            : static_cast<std::int8_t>(-1),};
+                            : static_cast<std::int8_t>(-1)};
         const auto low{high < 0 ? static_cast<std::int8_t>(-1)
-                                : hex_digit_value(input[position + 2]),};
+                                : hex_digit_value(input[position + 2])};
         if (low < 0) {
           output.resize(base, '\0');
           return false;
@@ -1265,7 +1265,7 @@ public:
     while (position <= input.size()) {
       const auto separator{input.find('&', position)};
       const auto end{separator == std::string_view::npos ? input.size()
-                                                         : separator,};
+                                                         : separator};
       const auto sequence{input.substr(position, end - position)};
       position = end + 1;
 
@@ -1486,7 +1486,7 @@ private:
       if (character == '%' && position + 2 < input.size()) {
         const auto high{hex_digit_value(input[position + 1])};
         const auto low{high < 0 ? static_cast<std::int8_t>(-1)
-                                : hex_digit_value(input[position + 2]),};
+                                : hex_digit_value(input[position + 2])};
         if (low >= 0) {
           output.push_back(static_cast<char>((high << 4) | low));
           position += 3;

@@ -3,11 +3,12 @@
 #include <sourcemeta/core/jsonld.h>
 #include <sourcemeta/core/jsonpointer.h>
 
-#include <cassert>    // assert
-#include <cstddef>    // std::size_t
-#include <functional> // std::cref
-#include <string>     // std::string, std::to_string
-#include <utility>    // std::move
+#include <cassert>     // assert
+#include <cstddef>     // std::size_t
+#include <functional>  // std::cref
+#include <string>      // std::string, std::to_string
+#include <string_view> // std::string_view
+#include <utility>     // std::move
 
 // The catalog dimensions set how many entries the annotation list carries
 // and how many instance positions materialization visits, so they are the
@@ -48,7 +49,7 @@ static auto catalog_keys() -> const CatalogKeys & {
   return INSTANCE;
 }
 
-static auto currency_code(const std::size_t index) -> std::string {
+static auto currency_code(const std::size_t index) -> std::string_view {
   return index % 3 == 0 ? "USD" : index % 3 == 1 ? "EUR" : "GBP";
 }
 
@@ -259,7 +260,8 @@ populate_member(sourcemeta::core::JSONLDWeakAnnotationList &annotations,
       sourcemeta::core::JSONLDDescriptor{
           .edges = {{.predicate = "https://schema.org/priceCurrency"}},
           .value = sourcemeta::core::JSONLDReference{
-              .id = "https://www.iso.org/iso-4217/" + currency_code(index),
+              .id = "https://www.iso.org/iso-4217/" +
+                    std::string{currency_code(index)},
               .types = {"https://schema.org/Currency"}}});
   annotations.emplace_back(
       WeakPointer{std::cref(keys.members), index, std::cref(keys.price),

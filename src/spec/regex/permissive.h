@@ -889,10 +889,9 @@ inline auto translate_permissive(const std::string &pattern)
       continue;
     }
 
-    if (next == 'u' && position + 2 < pattern.size()) {
-      if (translate_unicode_escape(pattern, position, result)) {
-        continue;
-      }
+    if ((next == 'u' && position + 2 < pattern.size()) &&
+        translate_unicode_escape(pattern, position, result)) {
+      continue;
     }
 
     // Named backreference \k<name> (ECMA-262 since 2018)

@@ -159,7 +159,7 @@ auto register_tests(const std::filesystem::path &directory,
     const auto document{sourcemeta::core::read_yaml(entry.path())};
     sourcemeta::core::test_register(
         group, name.str(), __FILE__, __LINE__,
-        [document, expect_success, version]() -> void {
+        [document, expect_success, version] -> void {
           if (expect_success) {
             run_pass_case(document, version);
           } else {

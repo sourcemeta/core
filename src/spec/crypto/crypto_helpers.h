@@ -76,9 +76,9 @@ inline auto octets_below_fixed(const std::string_view value,
   unsigned int borrow{0};
   for (std::size_t index = value.size(); index > 0; --index) {
     const auto value_byte{
-        static_cast<unsigned int>(static_cast<std::uint8_t>(value[index - 1])),};
+        static_cast<unsigned int>(static_cast<std::uint8_t>(value[index - 1]))};
     const auto bound_byte{
-        static_cast<unsigned int>(static_cast<std::uint8_t>(bound[index - 1])),};
+        static_cast<unsigned int>(static_cast<std::uint8_t>(bound[index - 1]))};
     borrow = ((value_byte - bound_byte - borrow) >> 8U) & 1U;
   }
 
@@ -155,7 +155,7 @@ inline auto ec_private_scalar_in_range(const std::string_view scalar,
   std::uint8_t overflow{0};
   for (std::size_t index = 0; index < scalar.size(); ++index) {
     const auto byte{
-        static_cast<std::uint8_t>(scalar[scalar.size() - 1 - index]),};
+        static_cast<std::uint8_t>(scalar[scalar.size() - 1 - index])};
     if (index < width) {
       folded[width - 1 - index] = static_cast<char>(byte);
     } else {
@@ -174,7 +174,7 @@ inline auto ec_private_scalar_in_range(const std::string_view scalar,
   const auto below{octets_below_fixed(folded, curve_order_bytes(curve))};
   const auto within{static_cast<unsigned int>(overflow == 0) &
                     static_cast<unsigned int>(nonzero != 0) &
-                    static_cast<unsigned int>(below),};
+                    static_cast<unsigned int>(below)};
   return within != 0;
 }
 

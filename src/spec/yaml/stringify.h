@@ -146,10 +146,9 @@ inline auto needs_quoting(const std::string &value) -> bool {
     return true;
   }
 
-  if (first == '-' || first == '?' || first == ':') {
-    if (value.size() == 1 || value[1] == ' ') {
-      return true;
-    }
+  if ((first == '-' || first == '?' || first == ':') &&
+      (value.size() == 1 || value[1] == ' ')) {
+    return true;
   }
 
   if (value.front() == ' ' || value.back() == ' ') {

@@ -81,6 +81,15 @@ Checks:
   - "-readability-simplify-boolean-expr"
   - "-readability-static-accessed-through-instance"
   - "-readability-suspicious-call-argument"
+  # Wants a trailing comma on every multi-line braced initializer, which is
+  # sixteen thousand places here, and its automatic fix puts the comma after
+  # a preprocessor directive when the last element comes out of a macro,
+  # which does not compile
+  - "-readability-trailing-comma"
+  # This version added two more names for the rule switched off above, and
+  # a name that is not listed is a rule that is on
+  - "-cppcoreguidelines-explicit-constructor"
+  - "-misc-explicit-constructor"
   - "-readability-uppercase-literal-suffix"
 WarningsAsErrors: "*"
 FormatStyle: "none"

@@ -101,9 +101,9 @@ auto run_uritemplate_test_case(
     const auto result{uri_template.expand(JSONExpander{variables})};
     if (expected_results.empty()) {
       FAIL();
-    } else {
-      EXPECT_TRUE(expected_results.contains(result));
     }
+    EXPECT_TRUE(expected_results.contains(result));
+
   } catch (const sourcemeta::core::URITemplateParseError &) {
     if (!expected_results.empty()) {
       throw;
@@ -155,7 +155,7 @@ auto register_tests(const sourcemeta::core::JSON &document,
 
       sourcemeta::core::test_register(
           test_name.str(),
-          [&template_value, expected_results, &section]() -> void {
+          [&template_value, expected_results, &section] -> void {
             run_uritemplate_test_case(template_value.to_string(),
                                       expected_results,
                                       section.at("variables"));

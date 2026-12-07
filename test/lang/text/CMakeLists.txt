@@ -23,3 +23,13 @@ sourcemeta_test(NAMESPACE sourcemeta PROJECT core NAME text
 
 target_link_libraries(sourcemeta_core_text_unit
   PRIVATE sourcemeta::core::text)
+
+# The standard library marks the traits of the non-standard character type the
+# lowercase test covers as deprecated, and reports it from within its own
+# header, where neither the pragma at the instantiation nor a suppression
+# comment reaches it. ClangTidy parses with the error flag this project sets,
+# which turns that report into a failure
+if(SOURCEMETA_COMPILER_LLVM)
+  set_source_files_properties(text_to_lowercase_test.cc
+    PROPERTIES COMPILE_OPTIONS -Wno-deprecated-declarations)
+endif()

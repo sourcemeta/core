@@ -32,7 +32,7 @@ public:
   // a throw site read as a bare literal. It is not noexcept, as the throw
   // below is what rejects a bad argument, and nothing observes that, since a
   // consteval constructor never runs
-  // NOLINTNEXTLINE(google-explicit-constructor,hicpp-explicit-conversions,modernize-avoid-c-arrays)
+  // NOLINTNEXTLINE(google-explicit-constructor,cppcoreguidelines-explicit-constructor,modernize-avoid-c-arrays)
   consteval StaticString(const char (&value)[Length]) : value_{value} {
     // A throw-expression is not a constant expression, which is how an array
     // that is not null-terminated becomes a compile-time error rather than a

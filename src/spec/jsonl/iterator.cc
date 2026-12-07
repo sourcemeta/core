@@ -81,6 +81,7 @@ auto is_self_delimiting(const JSON &document) -> bool {
 #endif
 
 auto ConstJSONLIterator::parse_next() -> JSON {
+  // NOLINTNEXTLINE(readability-trivial-switch)
   switch (this->framing_) {
     SOURCEMETA_CORE_JSONL_DELIMITED_BY_LINE_FEEDS
     case JSONLFraming::RecordSeparator:
@@ -247,7 +248,7 @@ auto ConstJSONLIterator::operator*() const -> ConstJSONLIterator::reference {
 
 auto ConstJSONLIterator::operator->() const -> ConstJSONLIterator::pointer {
   assert(this->data_);
-  return &(this->internal_->current);
+  return &this->internal_->current;
 }
 
 } // namespace sourcemeta::core

@@ -749,7 +749,7 @@ template <typename Integer>
   requires text_spellable_integer<Integer>
 inline constexpr std::size_t DIGITS_CAPACITY{
     static_cast<std::size_t>(std::numeric_limits<Integer>::digits10) + 1 +
-    (std::numeric_limits<Integer>::is_signed ? 1U : 0U),};
+    (std::numeric_limits<Integer>::is_signed ? 1U : 0U)};
 
 /// @ingroup text
 ///
@@ -788,7 +788,7 @@ inline auto digits_view(const Integer value,
                         std::array<char, Capacity> &buffer) noexcept
     -> std::string_view {
   const auto result{
-      std::to_chars(buffer.data(), buffer.data() + buffer.size(), value),};
+      std::to_chars(buffer.data(), buffer.data() + buffer.size(), value)};
   return {buffer.data(), static_cast<std::size_t>(result.ptr - buffer.data())};
 }
 
@@ -870,7 +870,7 @@ inline auto hex_digit_value(const char character) noexcept -> std::int8_t {
        -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
        -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
        -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
-       -1, -1, -1, -1,},};
+       -1, -1, -1, -1}};
   return TABLE[static_cast<unsigned char>(character)];
 }
 

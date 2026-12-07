@@ -358,7 +358,7 @@ auto register_tests(const std::filesystem::path &directory) -> void {
     const auto name{entry.path().stem().string()};
     sourcemeta::core::test_register(
         "OpenAPIDependencies_" + group, name, __FILE__, __LINE__,
-        [path = entry.path()]() -> void {
+        [path = entry.path()] -> void {
           run_dependencies_test(sourcemeta::core::read_json(path));
         });
   }

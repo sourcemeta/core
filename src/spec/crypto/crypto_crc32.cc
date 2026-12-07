@@ -641,9 +641,9 @@ auto crc32_fold_vector(const Crc32Vector source, const Crc32Vector destination,
     -> Crc32Vector {
   const Crc32Vector low{vreinterpretq_u8_p128(
       vmull_p64(vgetq_lane_p64(vreinterpretq_p64_u8(source), 0),
-                vgetq_lane_p64(multipliers, 0))),};
+                vgetq_lane_p64(multipliers, 0)))};
   const Crc32Vector high{vreinterpretq_u8_p128(
-      vmull_high_p64(vreinterpretq_p64_u8(source), multipliers)),};
+      vmull_high_p64(vreinterpretq_p64_u8(source), multipliers))};
   return veorq_u8(veorq_u8(low, high), destination);
 }
 
@@ -727,17 +727,17 @@ const auto CRC32_FOLD_AVAILABLE{__builtin_cpu_supports("pclmul") != 0};
 // distance in bits plus 31 and minus 33, accounting for the width of each half
 // and for the product of two reflected values being one bit short
 constexpr std::array<std::uint64_t, 2> CRC32_FOLD_TWELVE{
-    {0x596C8D81U, 0xF5E48C85U},};
+    {0x596C8D81U, 0xF5E48C85U}};
 constexpr std::array<std::uint64_t, 2> CRC32_FOLD_SIX{
-    {0xDF068DC2U, 0x57C54819U},};
+    {0xDF068DC2U, 0x57C54819U}};
 constexpr std::array<std::uint64_t, 2> CRC32_FOLD_FOUR{
-    {0x8F352D95U, 0x1D9513D7U},};
+    {0x8F352D95U, 0x1D9513D7U}};
 constexpr std::array<std::uint64_t, 2> CRC32_FOLD_THREE{
-    {0x3DB1ECDCU, 0xAF449247U},};
+    {0x3DB1ECDCU, 0xAF449247U}};
 constexpr std::array<std::uint64_t, 2> CRC32_FOLD_TWO{
-    {0xF1DA05AAU, 0x81256527U},};
+    {0xF1DA05AAU, 0x81256527U}};
 constexpr std::array<std::uint64_t, 2> CRC32_FOLD_ONE{
-    {0xAE689191U, 0xCCAA009EU},};
+    {0xAE689191U, 0xCCAA009EU}};
 constexpr std::size_t CRC32_FOLD_MINIMUM{64};
 constexpr std::size_t CRC32_FOLD_WIDE_MINIMUM{576};
 

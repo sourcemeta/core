@@ -400,7 +400,7 @@ auto drain_stream(Descriptor &descriptor, std::string &destination) -> bool {
 auto write_stream(Descriptor &descriptor, const std::string_view input,
                   std::size_t &offset) -> void {
   const auto count{
-      ::write(descriptor.get(), input.data() + offset, input.size() - offset),};
+      ::write(descriptor.get(), input.data() + offset, input.size() - offset)};
   if (count > 0) {
     offset += static_cast<std::size_t>(count);
     if (offset >= input.size()) {
@@ -714,7 +714,7 @@ auto execute(const std::string &program,
        (posix_spawn_file_actions_adddup2(&file_actions, output_write.get(),
                                          STDOUT_FILENO) == 0 &&
         posix_spawn_file_actions_adddup2(&file_actions, error_write.get(),
-                                         STDERR_FILENO) == 0)),};
+                                         STDERR_FILENO) == 0))};
   if (!wiring) {
     posix_spawn_file_actions_destroy(&file_actions);
     posix_spawnattr_destroy(&attributes);
@@ -736,7 +736,7 @@ auto execute(const std::string &program,
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wdeprecated-declarations"
   const int addchdir_result{posix_spawn_file_actions_addchdir_np(
-      &file_actions, input.directory.c_str()),};
+      &file_actions, input.directory.c_str())};
 #pragma GCC diagnostic pop
   if (addchdir_result != 0) {
     posix_spawn_file_actions_destroy(&file_actions);
@@ -749,7 +749,7 @@ auto execute(const std::string &program,
   const int spawn_result{
       posix_spawnp(&process_id, program.c_str(), &file_actions, &attributes,
                    const_cast<char *const *>(argv.data()),
-                   input.environment.has_value() ? envp.data() : environ),};
+                   input.environment.has_value() ? envp.data() : environ)};
 
   posix_spawn_file_actions_destroy(&file_actions);
   posix_spawnattr_destroy(&attributes);
@@ -778,7 +778,7 @@ auto execute(const std::string &program,
 
   const bool transferred{transfer(input_write, output_read, error_read,
                                   input.standard_input, result.standard_output,
-                                  result.standard_error),};
+                                  result.standard_error)};
 
   int status{0};
   while (waitpid(process_id, &status, 0) == -1) {

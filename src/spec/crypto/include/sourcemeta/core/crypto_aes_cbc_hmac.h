@@ -22,7 +22,7 @@ namespace sourcemeta::core {
 /// this. A caller working on input it does not trust may pass a tighter bound
 /// of its own, and one wider than this is held to this.
 inline constexpr std::uint32_t AES_CBC_HMAC_MAXIMUM_INPUT_BYTES{
-    static_cast<std::uint32_t>(std::numeric_limits<std::int32_t>::max()),};
+    static_cast<std::uint32_t>(std::numeric_limits<std::int32_t>::max())};
 
 /// @ingroup crypto
 /// The output of an AES-CBC-HMAC encryption, a single owned buffer holding the

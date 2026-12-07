@@ -99,7 +99,7 @@ auto exact_magnitude_to_decimal_string(const double magnitude) -> std::string {
   // integer mantissa
   std::uint64_t mantissa{static_cast<std::uint64_t>(std::ldexp(fraction, 53))};
   std::int32_t binary_exponent{static_cast<std::int32_t>(fraction_exponent) -
-                               53,};
+                               53};
 
   // Dropping trailing zero bits keeps the following multiplications short and
   // avoids emitting spurious trailing decimal zeros. A zero is answered by the
@@ -194,7 +194,7 @@ auto parse_digit_payload(const char *cursor, std::size_t count)
 auto parse_special(const char *input, std::size_t length)
     -> std::optional<ParsedDecimal> {
   ParsedDecimal result{
-      .coefficient = 0, .coefficient_high = 0, .exponent = 0, .flags = 0,};
+      .coefficient = 0, .coefficient_high = 0, .exponent = 0, .flags = 0};
   const char *cursor = input;
   std::uint8_t sign_flag = 0;
 
@@ -266,7 +266,7 @@ auto parse_decimal_string(const char *input, std::size_t length)
   }
 
   ParsedDecimal result{
-      .coefficient = 0, .coefficient_high = 0, .exponent = 0, .flags = 0,};
+      .coefficient = 0, .coefficient_high = 0, .exponent = 0, .flags = 0};
   const char *cursor = input;
   const char *end = input + length;
 
@@ -420,9 +420,9 @@ auto parse_decimal_string(const char *input, std::size_t length)
                      static_cast<std::uint32_t>(BASE_DIGITS);
     const auto low_word{
         fold_digits(digit_buffer + low_start,
-                    leading_zeros + significant_digits - low_start),};
+                    leading_zeros + significant_digits - low_start)};
     const auto high_word{
-        fold_digits(digit_buffer + leading_zeros, low_start - leading_zeros),};
+        fold_digits(digit_buffer + leading_zeros, low_start - leading_zeros)};
 
     result.coefficient = static_cast<std::int64_t>(low_word);
     result.coefficient_high = high_word;
@@ -463,30 +463,30 @@ consteval auto highest_power_of_five(const std::uint64_t limit)
 // after the biased encoding they are stored in
 template <typename FloatingPointType>
 constexpr std::int64_t IEEE754_PRECISION{
-    std::numeric_limits<FloatingPointType>::digits,};
+    std::numeric_limits<FloatingPointType>::digits};
 
 // The exponent of the least significant bit of the smallest subnormal
 template <typename FloatingPointType>
 constexpr std::int64_t IEEE754_MINIMUM_EXPONENT{
     std::numeric_limits<FloatingPointType>::min_exponent -
-    IEEE754_PRECISION<FloatingPointType>,};
+    IEEE754_PRECISION<FloatingPointType>};
 
 // The exponent of the leading bit of the largest finite value
 template <typename FloatingPointType>
 constexpr std::int64_t IEEE754_MAXIMUM_EXPONENT{
-    std::numeric_limits<FloatingPointType>::max_exponent - 1,};
+    std::numeric_limits<FloatingPointType>::max_exponent - 1};
 
 // The widest significand the format can hold
 template <typename FloatingPointType>
 constexpr std::uint64_t IEEE754_MAXIMUM_SIGNIFICAND{
-    (static_cast<std::uint64_t>(1) << IEEE754_PRECISION<FloatingPointType>)-1,};
+    (static_cast<std::uint64_t>(1) << IEEE754_PRECISION<FloatingPointType>)-1};
 
 // A power of ten carries a power of five, and five being odd means no scaling
 // takes it back out, so the width of the significand bounds how far a positive
 // exponent reaches
 template <typename FloatingPointType>
 constexpr std::int64_t MAXIMUM_POSITIVE_POWER{
-    highest_power_of_five(IEEE754_MAXIMUM_SIGNIFICAND<FloatingPointType>),};
+    highest_power_of_five(IEEE754_MAXIMUM_SIGNIFICAND<FloatingPointType>)};
 
 // Whether an odd significand scaled by a power of two is one of the values the
 // format holds
@@ -526,7 +526,7 @@ constexpr std::array<std::uint64_t, 23> POWERS_OF_FIVE{{1ULL,
                                                         19073486328125ULL,
                                                         95367431640625ULL,
                                                         476837158203125ULL,
-                                                        2384185791015625ULL,},};
+                                                        2384185791015625ULL}};
 
 static_assert(MAXIMUM_POSITIVE_POWER<double> <
               static_cast<std::int64_t>(POWERS_OF_FIVE.size()));
@@ -1036,7 +1036,7 @@ auto Decimal::negative_infinity() -> Decimal {
 auto Decimal::strict_from(const double value) -> Decimal {
   std::array<char, 64> buffer{};
   const auto result{
-      std::to_chars(buffer.data(), buffer.data() + buffer.size(), value),};
+      std::to_chars(buffer.data(), buffer.data() + buffer.size(), value)};
   assert(result.ec == std::errc{});
   Decimal output{std::string_view{
       buffer.data(), static_cast<std::size_t>(result.ptr - buffer.data())}};
@@ -1067,7 +1067,7 @@ auto Decimal::exact_from(const double value) -> Decimal {
   }
 
   const std::string magnitude{
-      exact_magnitude_to_decimal_string(std::abs(value)),};
+      exact_magnitude_to_decimal_string(std::abs(value))};
   Decimal output{value < 0.0 ? "-" + magnitude : magnitude};
   output.flags_ =
       static_cast<std::uint8_t>(output.flags_ & ~FLAG_INTEGER_LITERAL);
@@ -1127,7 +1127,7 @@ auto Decimal::to_string() const -> std::string {
   // An exponent at either end of its range is a digit count away from leaving
   // it, so the positions are counted more widely than they are stored
   const auto integer_digit_count{static_cast<std::int64_t>(number_of_digits) +
-                                 this->exponent_,};
+                                 this->exponent_};
 
   std::int32_t decimal_place;
   if (this->exponent_ <= 0 && integer_digit_count > -6) {
@@ -1524,7 +1524,7 @@ auto Decimal::divisible_by(const Decimal &divisor) const -> bool {
     // widely
     if (this->exponent_ >= divisor.exponent_) {
       const auto difference{static_cast<std::uint64_t>(
-          static_cast<std::int64_t>(this->exponent_) - divisor.exponent_),};
+          static_cast<std::int64_t>(this->exponent_) - divisor.exponent_)};
       auto pow_mod =
           modular_pow10(static_cast<std::uint32_t>(difference), divisor_value);
       return static_cast<std::uint64_t>(
@@ -1533,7 +1533,7 @@ auto Decimal::divisible_by(const Decimal &divisor) const -> bool {
     }
 
     const auto difference{static_cast<std::uint64_t>(
-        static_cast<std::int64_t>(divisor.exponent_) - this->exponent_),};
+        static_cast<std::int64_t>(divisor.exponent_) - this->exponent_)};
     if (difference > 36) {
       return false;
     }
@@ -1622,7 +1622,7 @@ auto Decimal::remove_trailing_zeros(const std::int32_t allowance) const
   // the value it stands for
   constexpr std::int64_t CEILING{std::numeric_limits<std::int32_t>::max()};
   const auto limit{static_cast<std::int32_t>(std::min<std::int64_t>(
-      allowance, CEILING - static_cast<std::int64_t>(this->exponent_))),};
+      allowance, CEILING - static_cast<std::int64_t>(this->exponent_)))};
 
   if ((this->flags_ & FLAG_BIG) != 0) {
     auto big = coefficient_as_big(this->coefficient_, this->coefficient_high_,
@@ -1673,7 +1673,7 @@ auto Decimal::trim() const -> Decimal {
   constexpr std::int64_t UNBOUNDED{std::numeric_limits<std::int32_t>::max()};
   const auto allowance{this->exponent_ > 0
                            ? UNBOUNDED
-                           : -static_cast<std::int64_t>(this->exponent_),};
+                           : -static_cast<std::int64_t>(this->exponent_)};
   return this->remove_trailing_zeros(
       static_cast<std::int32_t>(std::min(allowance, UNBOUNDED)));
 }
@@ -2040,9 +2040,9 @@ auto Decimal::operator==(const Decimal &other) const -> bool {
     // spans, so a pair that answers here would otherwise be lined up over a
     // coefficient as long as that distance
     const auto left_digit_count{
-        static_cast<std::int64_t>(left_big.digit_count()),};
+        static_cast<std::int64_t>(left_big.digit_count())};
     const auto right_digit_count{
-        static_cast<std::int64_t>(right_big.digit_count()),};
+        static_cast<std::int64_t>(right_big.digit_count())};
     if (left_exponent + left_digit_count !=
         right_exponent + right_digit_count) {
       return false;
@@ -2290,7 +2290,7 @@ auto Decimal::operator+=(const Decimal &other) -> Decimal & {
     // widely
     if (this->exponent_ < other.exponent_) {
       const auto difference{static_cast<std::uint64_t>(
-          static_cast<std::int64_t>(other.exponent_) - this->exponent_),};
+          static_cast<std::int64_t>(other.exponent_) - this->exponent_)};
       if (difference <= 18) {
         auto scaled =
             static_cast<sourcemeta::core::uint128_t>(right_coefficient) *
@@ -2307,7 +2307,7 @@ auto Decimal::operator+=(const Decimal &other) -> Decimal & {
 
     } else if (other.exponent_ < this->exponent_) {
       const auto difference{static_cast<std::uint64_t>(
-          static_cast<std::int64_t>(this->exponent_) - other.exponent_),};
+          static_cast<std::int64_t>(this->exponent_) - other.exponent_)};
       if (difference <= 18) {
         auto scaled =
             static_cast<sourcemeta::core::uint128_t>(left_coefficient) *
@@ -2591,12 +2591,12 @@ auto Decimal::operator/=(const Decimal &other) -> Decimal & {
   // expansion with no room to be written out is held to the working precision
   // like one that never terminates
   const auto terminating{
-      terminating_fraction_digits(dividend_big, divisor_big),};
+      terminating_fraction_digits(dividend_big, divisor_big)};
   const auto exponent_room{static_cast<std::int64_t>(this->exponent_) -
                            other.exponent_ -
-                           std::numeric_limits<std::int32_t>::min(),};
+                           std::numeric_limits<std::int32_t>::min()};
   const auto exact{terminating.has_value() &&
-                   std::cmp_less_equal(terminating.value(), exponent_room),};
+                   std::cmp_less_equal(terminating.value(), exponent_room)};
 
   // The specification lines the two coefficients up before the long division,
   // "while the coefficient of the dividend is less than the coefficient of the

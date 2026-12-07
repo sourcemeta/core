@@ -259,19 +259,18 @@ auto mcp_serialize_client_capabilities(
     }
     if (mcp_protocol_version_at_least(version,
                                       MCPProtocolVersion::V_2025_11_25)) {
-      if (capabilities.sampling_context) {
-        if (!sampling_object.defines("context",
-                                     sourcemeta::core::MCP_HASH_CONTEXT)) {
-          sampling_object.assign_assume_new("context", JSON::make_object(),
-                                            sourcemeta::core::MCP_HASH_CONTEXT);
-        }
+      if (capabilities.sampling_context &&
+          (!sampling_object.defines("context",
+                                    sourcemeta::core::MCP_HASH_CONTEXT))) {
+        sampling_object.assign_assume_new("context", JSON::make_object(),
+                                          sourcemeta::core::MCP_HASH_CONTEXT);
       }
-      if (capabilities.sampling_tools) {
-        if (!sampling_object.defines("tools",
-                                     sourcemeta::core::MCP_HASH_TOOLS)) {
-          sampling_object.assign_assume_new("tools", JSON::make_object(),
-                                            sourcemeta::core::MCP_HASH_TOOLS);
-        }
+
+      if (capabilities.sampling_tools &&
+          (!sampling_object.defines("tools",
+                                    sourcemeta::core::MCP_HASH_TOOLS))) {
+        sampling_object.assign_assume_new("tools", JSON::make_object(),
+                                          sourcemeta::core::MCP_HASH_TOOLS);
       }
     }
     result.assign_assume_new("sampling", std::move(sampling_object),
@@ -293,19 +292,18 @@ auto mcp_serialize_client_capabilities(
     }
     if (mcp_protocol_version_at_least(version,
                                       MCPProtocolVersion::V_2025_11_25)) {
-      if (capabilities.elicitation_form) {
-        if (!elicitation_object.defines("form",
-                                        sourcemeta::core::MCP_HASH_FORM)) {
-          elicitation_object.assign_assume_new("form", JSON::make_object(),
-                                               sourcemeta::core::MCP_HASH_FORM);
-        }
+      if (capabilities.elicitation_form &&
+          (!elicitation_object.defines("form",
+                                       sourcemeta::core::MCP_HASH_FORM))) {
+        elicitation_object.assign_assume_new("form", JSON::make_object(),
+                                             sourcemeta::core::MCP_HASH_FORM);
       }
-      if (capabilities.elicitation_url) {
-        if (!elicitation_object.defines("url",
-                                        sourcemeta::core::MCP_HASH_URL)) {
-          elicitation_object.assign_assume_new("url", JSON::make_object(),
-                                               sourcemeta::core::MCP_HASH_URL);
-        }
+
+      if (capabilities.elicitation_url &&
+          (!elicitation_object.defines("url",
+                                       sourcemeta::core::MCP_HASH_URL))) {
+        elicitation_object.assign_assume_new("url", JSON::make_object(),
+                                             sourcemeta::core::MCP_HASH_URL);
       }
     }
     result.assign_assume_new("elicitation", std::move(elicitation_object),

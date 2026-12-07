@@ -28,25 +28,25 @@ namespace {
 using namespace std::string_view_literals;
 
 constexpr auto BENCHMARK_HASH_VERSION{
-    sourcemeta::core::JSON::Object::hash("version"sv),};
+    sourcemeta::core::JSON::Object::hash("version"sv)};
 constexpr auto BENCHMARK_HASH_CONTEXT{
-    sourcemeta::core::JSON::Object::hash("context"sv),};
+    sourcemeta::core::JSON::Object::hash("context"sv)};
 constexpr auto BENCHMARK_HASH_CORES{
-    sourcemeta::core::JSON::Object::hash("cores"sv),};
+    sourcemeta::core::JSON::Object::hash("cores"sv)};
 constexpr auto BENCHMARK_HASH_BENCHMARKS{
-    sourcemeta::core::JSON::Object::hash("benchmarks"sv),};
+    sourcemeta::core::JSON::Object::hash("benchmarks"sv)};
 constexpr auto BENCHMARK_HASH_NAME{
-    sourcemeta::core::JSON::Object::hash("name"sv),};
+    sourcemeta::core::JSON::Object::hash("name"sv)};
 constexpr auto BENCHMARK_HASH_ITERATIONS{
-    sourcemeta::core::JSON::Object::hash("iterations"sv),};
+    sourcemeta::core::JSON::Object::hash("iterations"sv)};
 constexpr auto BENCHMARK_HASH_REPETITIONS{
-    sourcemeta::core::JSON::Object::hash("repetitions"sv),};
+    sourcemeta::core::JSON::Object::hash("repetitions"sv)};
 constexpr auto BENCHMARK_HASH_REAL_TIME{
-    sourcemeta::core::JSON::Object::hash("realTime"sv),};
+    sourcemeta::core::JSON::Object::hash("realTime"sv)};
 constexpr auto BENCHMARK_HASH_CPU_TIME{
-    sourcemeta::core::JSON::Object::hash("cpuTime"sv),};
+    sourcemeta::core::JSON::Object::hash("cpuTime"sv)};
 constexpr auto BENCHMARK_HASH_COLD_TIME{
-    sourcemeta::core::JSON::Object::hash("coldTime"sv),};
+    sourcemeta::core::JSON::Object::hash("coldTime"sv)};
 
 // What the shape of this document is, so that a reader given one written by
 // some other version has something to refuse on rather than a surprise
@@ -113,10 +113,10 @@ auto next_iterations(const std::uint64_t current,
   const auto measured{std::max(static_cast<double>(elapsed.count()), 1.0)};
   const auto multiplier{(measured / target) > BLIND_THRESHOLD
                             ? (target * OVERSHOOT / measured)
-                            : BLIND_GROWTH,};
+                            : BLIND_GROWTH};
   const auto grown{
       std::llround(std::max(multiplier * static_cast<double>(current),
-                            static_cast<double>(current) + 1.0)),};
+                            static_cast<double>(current) + 1.0))};
   return std::min(static_cast<std::uint64_t>(grown), MAXIMUM_ITERATIONS);
 }
 
@@ -175,7 +175,7 @@ auto measure(const RegisteredBenchmark &benchmark,
                          .repetitions = repetitions,
                          .real_time = real.value(),
                          .cpu_time = cpu,
-                         .cold_time = cold.value(),};
+                         .cold_time = cold.value()};
     }
   }
 }
@@ -213,7 +213,7 @@ auto format_duration(const double nanoseconds) -> std::string {
       {{.factor = 1.0, .suffix = "ns"},
        {.factor = 1'000.0, .suffix = "us"},
        {.factor = 1'000'000.0, .suffix = "ms"},
-       {.factor = 1'000'000'000.0, .suffix = "s"},},};
+       {.factor = 1'000'000'000.0, .suffix = "s"}}};
 
   auto chosen{UNITS.front()};
   for (const auto &unit : UNITS) {
@@ -350,7 +350,7 @@ auto benchmark_register(std::string_view name, std::string_view file, int line,
   registry().push_back({.name = std::string{name},
                         .file = file,
                         .line = line,
-                        .body = std::move(body),});
+                        .body = std::move(body)});
   return 0;
 }
 
@@ -377,7 +377,7 @@ auto benchmark_run(int argc, char **argv) -> int {
   if (options.contains("repeat")) {
     const auto &values{options.at("repeat")};
     const auto count{values.size() == 1 ? to_int64_t(values.front())
-                                        : std::nullopt,};
+                                        : std::nullopt};
     if (!count.has_value() || count.value() <= 0 ||
         !options.positional().empty()) {
       std::cerr << "error: --repeat needs a positive integer count and no "

@@ -179,7 +179,7 @@ TEST(decrypt_rejects_the_wrong_key) {
 
 TEST(decrypt_rejects_a_key_type_mismatch) {
   const auto public_key{sourcemeta::core::JWK::from(
-      sourcemeta::core::parse_json(std::string{JWE_RSA_PUBLIC_JWK}))};
+      sourcemeta::core::parse_json(JWE_RSA_PUBLIC_JWK))};
   EXPECT_TRUE(public_key.has_value());
   const auto object{sourcemeta::core::jwe_encrypt(
       header_for("RSA-OAEP", "A128GCM"), PLAINTEXT, public_key.value())};
@@ -230,9 +230,9 @@ TEST(decrypt_rejects_a_tampered_initialization_vector) {
 
 TEST(decrypt_rejects_ecdh_es_with_a_non_empty_encrypted_key) {
   const auto public_key{sourcemeta::core::JWK::from(
-      sourcemeta::core::parse_json(std::string{JWE_EC_PUBLIC_JWK}))};
+      sourcemeta::core::parse_json(JWE_EC_PUBLIC_JWK))};
   const auto private_key{sourcemeta::core::JWKPrivate::from(
-      sourcemeta::core::parse_json(std::string{JWE_EC_PRIVATE_JWK}))};
+      sourcemeta::core::parse_json(JWE_EC_PRIVATE_JWK))};
   EXPECT_TRUE(public_key.has_value());
   EXPECT_TRUE(private_key.has_value());
   const auto object{sourcemeta::core::jwe_encrypt(
@@ -253,7 +253,7 @@ TEST(decrypt_rejects_ecdh_es_with_a_non_empty_encrypted_key) {
 
 TEST(decrypt_rejects_ecdh_es_with_a_missing_ephemeral_key) {
   const auto private_key{sourcemeta::core::JWKPrivate::from(
-      sourcemeta::core::parse_json(std::string{JWE_EC_PRIVATE_JWK}))};
+      sourcemeta::core::parse_json(JWE_EC_PRIVATE_JWK))};
   EXPECT_TRUE(private_key.has_value());
   // A structurally valid object whose header names ECDH-ES but carries no epk
   std::string compact{sourcemeta::core::base64url_encode(
@@ -294,7 +294,7 @@ TEST(decrypt_rejects_a_direct_secret_of_the_wrong_size) {
 
 TEST(decrypt_rejects_an_octet_secret_for_an_agreement_algorithm) {
   const auto public_key{sourcemeta::core::JWK::from(
-      sourcemeta::core::parse_json(std::string{JWE_EC_PUBLIC_JWK}))};
+      sourcemeta::core::parse_json(JWE_EC_PUBLIC_JWK))};
   EXPECT_TRUE(public_key.has_value());
   const auto object{sourcemeta::core::jwe_encrypt(
       header_for("ECDH-ES", "A128GCM"), PLAINTEXT, public_key.value())};
@@ -309,10 +309,10 @@ TEST(decrypt_rejects_an_octet_secret_for_an_agreement_algorithm) {
 
 TEST(decrypt_rejects_an_ephemeral_key_that_is_not_an_elliptic_curve_key) {
   const auto private_key{sourcemeta::core::JWKPrivate::from(
-      sourcemeta::core::parse_json(std::string{JWE_EC_PRIVATE_JWK}))};
+      sourcemeta::core::parse_json(JWE_EC_PRIVATE_JWK))};
   EXPECT_TRUE(private_key.has_value());
   const auto public_key{sourcemeta::core::JWK::from(
-      sourcemeta::core::parse_json(std::string{JWE_EC_PUBLIC_JWK}))};
+      sourcemeta::core::parse_json(JWE_EC_PUBLIC_JWK))};
   EXPECT_TRUE(public_key.has_value());
   const auto object{sourcemeta::core::jwe_encrypt(
       header_for("ECDH-ES", "A128GCM"), PLAINTEXT, public_key.value())};
@@ -335,10 +335,10 @@ TEST(decrypt_rejects_an_ephemeral_key_that_is_not_an_elliptic_curve_key) {
 
 TEST(decrypt_rejects_an_ephemeral_key_on_a_different_curve) {
   const auto private_key{sourcemeta::core::JWKPrivate::from(
-      sourcemeta::core::parse_json(std::string{JWE_EC_PRIVATE_JWK}))};
+      sourcemeta::core::parse_json(JWE_EC_PRIVATE_JWK))};
   EXPECT_TRUE(private_key.has_value());
   const auto public_key{sourcemeta::core::JWK::from(
-      sourcemeta::core::parse_json(std::string{JWE_EC_PUBLIC_JWK}))};
+      sourcemeta::core::parse_json(JWE_EC_PUBLIC_JWK))};
   EXPECT_TRUE(public_key.has_value());
   const auto object{sourcemeta::core::jwe_encrypt(
       header_for("ECDH-ES", "A128GCM"), PLAINTEXT, public_key.value())};
@@ -830,7 +830,7 @@ TEST(decrypt_refuses_a_key_wrap_key_that_is_not_a_secret) {
   const auto parsed{sourcemeta::core::JWE::from(object.value())};
   EXPECT_TRUE(parsed.has_value());
   const auto key{sourcemeta::core::JWKPrivate::from(
-      sourcemeta::core::parse_json(std::string{JWE_RSA_PRIVATE_JWK}))};
+      sourcemeta::core::parse_json(JWE_RSA_PRIVATE_JWK))};
   EXPECT_TRUE(key.has_value());
   EXPECT_FALSE(
       sourcemeta::core::jwe_decrypt(parsed.value(), key.value()).has_value());
@@ -844,7 +844,7 @@ TEST(decrypt_refuses_a_direct_key_that_is_not_a_secret) {
   const auto parsed{sourcemeta::core::JWE::from(object.value())};
   EXPECT_TRUE(parsed.has_value());
   const auto key{sourcemeta::core::JWKPrivate::from(
-      sourcemeta::core::parse_json(std::string{JWE_RSA_PRIVATE_JWK}))};
+      sourcemeta::core::parse_json(JWE_RSA_PRIVATE_JWK))};
   EXPECT_TRUE(key.has_value());
   EXPECT_FALSE(
       sourcemeta::core::jwe_decrypt(parsed.value(), key.value()).has_value());
@@ -853,7 +853,7 @@ TEST(decrypt_refuses_a_direct_key_that_is_not_a_secret) {
 // A key agreement needs an elliptic curve key, so an octet secret is refused
 TEST(decrypt_refuses_an_agreement_key_that_is_not_elliptic) {
   const auto public_key{sourcemeta::core::JWK::from(
-      sourcemeta::core::parse_json(std::string{JWE_EC_PUBLIC_JWK}))};
+      sourcemeta::core::parse_json(JWE_EC_PUBLIC_JWK))};
   EXPECT_TRUE(public_key.has_value());
   const auto object{sourcemeta::core::jwe_encrypt(
       header_for("ECDH-ES", "A128GCM"), PLAINTEXT, public_key.value())};
@@ -871,10 +871,10 @@ TEST(decrypt_refuses_an_agreement_key_that_is_not_elliptic) {
 // replaced header breaks the tag as well, so this asserts only the refusal
 TEST(ecdh_es_decrypt_rejects_an_ephemeral_point_off_the_curve) {
   const auto public_key{sourcemeta::core::JWK::from(
-      sourcemeta::core::parse_json(std::string{JWE_EC_PUBLIC_JWK}))};
+      sourcemeta::core::parse_json(JWE_EC_PUBLIC_JWK))};
   EXPECT_TRUE(public_key.has_value());
   const auto private_key{sourcemeta::core::JWKPrivate::from(
-      sourcemeta::core::parse_json(std::string{JWE_EC_PRIVATE_JWK}))};
+      sourcemeta::core::parse_json(JWE_EC_PRIVATE_JWK))};
   EXPECT_TRUE(private_key.has_value());
   const auto object{sourcemeta::core::jwe_encrypt(
       header_for("ECDH-ES", "A128GCM"), PLAINTEXT, public_key.value())};
@@ -916,7 +916,7 @@ TEST(direct_decrypt_rejects_a_secret_of_another_width) {
 // rather than reaching the primitive
 TEST(decrypt_refuses_an_rsa_key_that_formed_no_platform_key) {
   const auto public_key{sourcemeta::core::JWK::from(
-      sourcemeta::core::parse_json(std::string{JWE_RSA_PUBLIC_JWK}))};
+      sourcemeta::core::parse_json(JWE_RSA_PUBLIC_JWK))};
   EXPECT_TRUE(public_key.has_value());
   const auto object{sourcemeta::core::jwe_encrypt(
       header_for("RSA-OAEP", "A128GCM"), PLAINTEXT, public_key.value())};

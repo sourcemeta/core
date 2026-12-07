@@ -70,6 +70,7 @@ auto PointerPositionTracker::ensure_index() const -> void {
       node_stack;
 
   for (const auto &event : this->events_) {
+    // NOLINTNEXTLINE(readability-trivial-switch)
     switch (event.phase) {
       SOURCEMETA_CORE_JSONPOINTER_ENTERS_A_VALUE {
         node_stack.emplace_back(current_node,
@@ -170,6 +171,7 @@ auto PointerPositionTracker::to_json() const -> JSON {
   std::vector<std::pair<std::uint64_t, std::uint64_t>> start_stack;
 
   for (const auto &event : this->events_) {
+    // NOLINTNEXTLINE(readability-trivial-switch)
     switch (event.phase) {
       SOURCEMETA_CORE_JSONPOINTER_ENTERS_A_VALUE {
         start_stack.emplace_back(event.line, event.column);

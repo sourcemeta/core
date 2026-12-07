@@ -23,7 +23,7 @@ enum class JoiningType : std::uint8_t {
 #define SOURCEMETA_CORE_UCD_ENUM_ENTRY(name, alias) name,
   SOURCEMETA_CORE_JOINING_TYPE_LIST(SOURCEMETA_CORE_UCD_ENUM_ENTRY)
 #undef SOURCEMETA_CORE_UCD_ENUM_ENTRY
-#endif,
+#endif
 };
 
 /// @ingroup unicode
@@ -61,7 +61,7 @@ enum class BidiClass : std::uint8_t {
 #define SOURCEMETA_CORE_UCD_ENUM_ENTRY(name, alias) name,
   SOURCEMETA_CORE_BIDI_CLASS_LIST(SOURCEMETA_CORE_UCD_ENUM_ENTRY)
 #undef SOURCEMETA_CORE_UCD_ENUM_ENTRY
-#endif,
+#endif
 };
 
 /// @ingroup unicode
@@ -254,7 +254,7 @@ enum class UnicodeScript : std::uint8_t {
 #define SOURCEMETA_CORE_UCD_ENUM_ENTRY(name, alias) name,
   SOURCEMETA_CORE_UNICODE_SCRIPT_LIST(SOURCEMETA_CORE_UCD_ENUM_ENTRY)
 #undef SOURCEMETA_CORE_UCD_ENUM_ENTRY
-#endif,
+#endif
 };
 
 /// @ingroup unicode
@@ -299,7 +299,7 @@ enum class GeneralCategory : std::uint8_t {
 #define SOURCEMETA_CORE_UCD_ENUM_ENTRY(name, alias) name,
   SOURCEMETA_CORE_GENERAL_CATEGORY_LIST(SOURCEMETA_CORE_UCD_ENUM_ENTRY)
 #undef SOURCEMETA_CORE_UCD_ENUM_ENTRY
-#endif,
+#endif
 };
 
 /// @ingroup unicode
@@ -317,7 +317,7 @@ enum class NFCQuickCheck : std::uint8_t {
 #define SOURCEMETA_CORE_UCD_ENUM_ENTRY(name, alias) name,
   SOURCEMETA_CORE_NFC_QUICK_CHECK_LIST(SOURCEMETA_CORE_UCD_ENUM_ENTRY)
 #undef SOURCEMETA_CORE_UCD_ENUM_ENTRY
-#endif,
+#endif
 };
 
 } // namespace sourcemeta::core

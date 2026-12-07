@@ -40,7 +40,7 @@ public:
     /// The elliptic-curve key type.
     EllipticCurve,
     /// The Edwards-curve key type.
-    Edwards,
+    Edwards
   };
 
   ~PrivateKey();

@@ -5,5 +5,6 @@
 struct Alien {};
 
 TEST(unknown_throw) {
+  // NOLINTNEXTLINE(bugprone-std-exception-baseclass)
   throw Alien{};
 }

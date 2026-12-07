@@ -162,9 +162,8 @@ TEST(is_absolute_path_reference_space) {
 }
 
 TEST(is_absolute_path_reference_control_character) {
-  EXPECT_FALSE(
-      sourcemeta::core::URI::is_absolute_path_reference(std::string{"/a\x01"
-                                                                    "b"}));
+  EXPECT_FALSE(sourcemeta::core::URI::is_absolute_path_reference("/a\x01"
+                                                                 "b"));
 }
 
 TEST(is_absolute_path_reference_carriage_return) {

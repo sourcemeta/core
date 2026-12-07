@@ -91,7 +91,7 @@ TEST(metadata_provider_refreshes_after_the_ttl) {
             .body = std::string{SERVER_DOCUMENT}, .max_age = std::nullopt};
       },
       sourcemeta::core::OAuthMetadataProvider::Options{},
-      [clock_now]() { return *clock_now; }};
+      [clock_now] { return *clock_now; }};
   const auto first{provider.metadata()};
   EXPECT_EQ(fetch_count, 1);
   *clock_now += std::chrono::hours{2};
@@ -141,7 +141,7 @@ TEST(metadata_provider_serves_stale_after_a_failed_refresh) {
             .body = std::string{SERVER_DOCUMENT}, .max_age = std::nullopt};
       },
       sourcemeta::core::OAuthMetadataProvider::Options{},
-      [clock_now]() { return *clock_now; }};
+      [clock_now] { return *clock_now; }};
   const auto first{provider.metadata()};
   EXPECT_NE(first, nullptr);
   succeed = false;
@@ -208,7 +208,7 @@ TEST(metadata_provider_clamps_a_tiny_ttl_to_the_minimum) {
             .max_age = std::chrono::seconds{1}};
       },
       sourcemeta::core::OAuthMetadataProvider::Options{},
-      [clock_now]() { return *clock_now; }};
+      [clock_now] { return *clock_now; }};
   const auto first{provider.metadata()};
   EXPECT_EQ(fetch_count, 1);
   // The advertised one second is clamped up to the five minute minimum, so a
@@ -264,7 +264,7 @@ TEST(metadata_provider_clamps_a_huge_ttl_to_the_maximum) {
             .max_age = std::chrono::hours{24 * 365}};
       },
       sourcemeta::core::OAuthMetadataProvider::Options{},
-      [clock_now]() { return *clock_now; }};
+      [clock_now] { return *clock_now; }};
   const auto first{provider.metadata()};
   EXPECT_EQ(fetch_count, 1);
   // A one-year advertised lifetime is clamped to the 24 hour maximum, so 25
@@ -331,7 +331,7 @@ TEST(metadata_provider_backs_off_after_a_failed_fetch) {
         return std::nullopt;
       },
       sourcemeta::core::OAuthMetadataProvider::Options{},
-      [clock_now]() { return *clock_now; }};
+      [clock_now] { return *clock_now; }};
   EXPECT_EQ(provider.metadata(), nullptr);
   EXPECT_EQ(fetch_count, 1);
   // A second call within the minimum lifetime does not re-fetch during the
@@ -415,7 +415,7 @@ TEST(resource_metadata_provider_refreshes_after_the_ttl) {
             .body = std::string{RESOURCE_DOCUMENT}, .max_age = std::nullopt};
       },
       sourcemeta::core::OAuthResourceMetadataProvider::Options{},
-      [clock_now]() { return *clock_now; }};
+      [clock_now] { return *clock_now; }};
   const auto first{provider.metadata()};
   EXPECT_EQ(fetch_count, 1);
   *clock_now += std::chrono::hours{2};
@@ -440,7 +440,7 @@ TEST(resource_metadata_provider_serves_stale_on_a_failed_refresh) {
         return std::nullopt;
       },
       sourcemeta::core::OAuthResourceMetadataProvider::Options{},
-      [clock_now]() { return *clock_now; }};
+      [clock_now] { return *clock_now; }};
   const auto first{provider.metadata()};
   EXPECT_NE(first, nullptr);
   *clock_now += std::chrono::hours{2};

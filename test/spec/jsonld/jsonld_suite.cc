@@ -173,7 +173,7 @@ auto register_expand_case(const sourcemeta::core::JSON &entry,
 
   sourcemeta::core::test_register(
       "JSONLD_expand", suite_test_name(entry.at("@id").to_string()), __FILE__,
-      __LINE__, [test_case]() -> void { run_expand_case(test_case); });
+      __LINE__, [test_case] -> void { run_expand_case(test_case); });
 }
 
 struct JSONLDCompactCase {
@@ -302,7 +302,7 @@ auto register_compact_case(const sourcemeta::core::JSON &entry,
 
   sourcemeta::core::test_register(
       "JSONLD_compact", suite_test_name(entry.at("@id").to_string()), __FILE__,
-      __LINE__, [test_case]() -> void { run_compact_case(test_case); });
+      __LINE__, [test_case] -> void { run_compact_case(test_case); });
 }
 
 struct JSONLDFlattenCase {
@@ -420,7 +420,7 @@ auto register_flatten_case(const sourcemeta::core::JSON &entry,
 
   sourcemeta::core::test_register(
       "JSONLD_flatten", suite_test_name(entry.at("@id").to_string()), __FILE__,
-      __LINE__, [test_case]() -> void { run_flatten_case(test_case); });
+      __LINE__, [test_case] -> void { run_flatten_case(test_case); });
 }
 
 auto register_suite(const std::filesystem::path &suite_root,

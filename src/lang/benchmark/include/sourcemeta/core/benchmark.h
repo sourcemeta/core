@@ -168,7 +168,7 @@ auto benchmark_use_char_pointer(const volatile char *pointer) -> void;
 // records that it moved off Facebook's folly after hitting compilation problems
 // and settled on these exact constraints
 //
-// NOLINTBEGIN(hicpp-no-assembler)
+// NOLINTBEGIN(portability-no-assembler)
 
 /// @ingroup benchmark
 ///
@@ -239,7 +239,7 @@ SOURCEMETA_FORCEINLINE inline auto benchmark_do_not_optimize(const Type &value)
 #endif
 }
 
-// NOLINTEND(hicpp-no-assembler)
+// NOLINTEND(portability-no-assembler)
 
 /// @ingroup benchmark
 ///

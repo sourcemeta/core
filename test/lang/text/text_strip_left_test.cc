@@ -22,7 +22,7 @@ struct CopyMayThrow {
 // turns into a boolean, which a condition does
 struct ResultMayThrow {
   struct Result {
-    // NOLINTNEXTLINE(google-explicit-constructor,hicpp-explicit-conversions)
+    // NOLINTNEXTLINE(google-explicit-constructor,cppcoreguidelines-explicit-constructor)
     operator bool() const noexcept(false) {
       return false;
     }

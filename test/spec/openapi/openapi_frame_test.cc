@@ -319,8 +319,7 @@ TEST(base_does_not_borrow_from_the_caller) {
   // away afterwards cannot dangle
   const sourcemeta::core::OpenAPIFrame frame{
       document, sourcemeta::core::schema_walker,
-      sourcemeta::core::schema_resolver,
-      sourcemeta::core::JSON::String{"https://example.com/openapi.json"}};
+      sourcemeta::core::schema_resolver, "https://example.com/openapi.json"};
   EXPECT_EQ(frame.base(), "https://example.com/openapi.json");
 }
 

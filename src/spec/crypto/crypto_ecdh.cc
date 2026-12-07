@@ -61,10 +61,10 @@ auto kdf_concat(const std::string_view shared_secret,
     std::string counter_bytes;
     append_big_endian_uint32(counter_bytes, counter);
     const std::array<std::string_view, 3> parts{
-        {counter_bytes, shared_secret, other_info},};
+        {counter_bytes, shared_secret, other_info}};
     const auto block{sha256_digest(std::span<const std::string_view>{parts})};
     const auto available{
-        std::min(derived_key_bytes - derived.size(), block.size()),};
+        std::min(derived_key_bytes - derived.size(), block.size())};
     derived.append(reinterpret_cast<const char *>(block.data()), available);
     counter += 1;
   }

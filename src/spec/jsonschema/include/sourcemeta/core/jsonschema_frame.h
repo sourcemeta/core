@@ -76,7 +76,7 @@ public:
     /// Also report on whatever place every reference names
     References,
     /// Also report on every JSON Pointer of the document
-    Pointers,
+    Pointers
   };
 
   /// How a caller-provided default identifier relates to the one that the
@@ -85,7 +85,7 @@ public:
     /// Register the default identifier in addition to the schema's own
     Additional,
     /// Register the default identifier only if the schema declares none
-    Fallback,
+    Fallback
   };
 
   ~SchemaFrame();
@@ -134,7 +134,7 @@ public:
     /// A JSON Pointer into the document that is not a schema of its own
     Pointer,
     /// A subschema that declares no identifier of its own
-    Subschema,
+    Subschema
   };
 #if defined(__GNUC__)
 #pragma GCC diagnostic pop

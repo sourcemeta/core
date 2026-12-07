@@ -152,7 +152,7 @@ auto main(int argc, char **argv) -> int {
     std::ostringstream name;
     name << "line_" << line_number;
     sourcemeta::core::test_register(
-        name.str(), [source_utf8, expected]() -> void {
+        name.str(), [source_utf8, expected] -> void {
           EXPECT_EQ(sourcemeta::core::is_idn_hostname_uts46(source_utf8),
                     expected);
         });

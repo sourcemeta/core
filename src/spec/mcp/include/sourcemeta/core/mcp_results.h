@@ -56,6 +56,7 @@ enum class MCPCacheScope : std::uint8_t {
 /// ```
 [[nodiscard]] constexpr auto
 mcp_cache_scope_string(const MCPCacheScope scope) noexcept -> JSON::StringView {
+  // NOLINTNEXTLINE(readability-trivial-switch)
   switch (scope) {
     SOURCEMETA_CORE_MCP_FIRST_CACHE_SCOPE
     return "public";

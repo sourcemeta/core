@@ -12,7 +12,7 @@ auto main(int argc, char **argv) -> int {
     index += 1;
     sourcemeta::core::test_register(
         "length_" + std::to_string(index),
-        [value, index]() -> void { EXPECT_EQ(value.size(), index); });
+        [value, index] -> void { EXPECT_EQ(value.size(), index); });
   }
 
   return sourcemeta::core::test_run(argc, argv);

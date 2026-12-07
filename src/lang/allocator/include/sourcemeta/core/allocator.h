@@ -43,7 +43,7 @@ enum class Allocator : std::uint8_t {
   /// The allocator this project vendors and links into its own programs
   Mimalloc,
   /// The allocator the platform ships with
-  System,
+  System
 };
 
 /// @ingroup allocator

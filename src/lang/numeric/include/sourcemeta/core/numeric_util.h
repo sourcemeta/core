@@ -122,7 +122,7 @@ auto divide_floor(const Dividend &dividend, const Divisor &divisor) {
     } // Negate in unsigned to avoid UB for INT64_MIN
     const std::uint64_t absolute_dividend{
         static_cast<std::uint64_t>(0) -
-        static_cast<std::uint64_t>(signed_dividend),};
+        static_cast<std::uint64_t>(signed_dividend)};
     return -(static_cast<std::int64_t>(
         1 + ((absolute_dividend - 1) / unsigned_divisor)));
   }
@@ -209,18 +209,18 @@ auto count_multiples(const Minimum &minimum, const Maximum &maximum,
     assert(signed_minimum <= signed_maximum);
     assert(signed_multiplier > 0);
     const auto unsigned_multiplier{
-        static_cast<std::uint64_t>(signed_multiplier),};
+        static_cast<std::uint64_t>(signed_multiplier)};
     const auto multiples_to_maximum{
-        divide_floor(signed_maximum, unsigned_multiplier),};
+        divide_floor(signed_maximum, unsigned_multiplier)};
     const auto multiples_below_minimum{
-        divide_floor(signed_minimum, unsigned_multiplier),};
+        divide_floor(signed_minimum, unsigned_multiplier)};
     // Count the multiples up to the maximum and subtract those strictly below
     // the minimum. The lower bound is derived without forming one less than the
     // smallest value, which would overflow for the most negative input, and the
     // subtraction is performed in unsigned arithmetic so the difference cannot
     // overflow a signed integer
     const std::uint64_t minimum_is_multiple{
-        signed_minimum % signed_multiplier == 0 ? 1U : 0U,};
+        signed_minimum % signed_multiplier == 0 ? 1U : 0U};
     return static_cast<std::uint64_t>(multiples_to_maximum) -
            static_cast<std::uint64_t>(multiples_below_minimum) +
            minimum_is_multiple;
@@ -233,7 +233,7 @@ auto count_multiples(const Minimum &minimum, const Maximum &maximum,
 // UINT_MAX macro from the C standard library
 template <unsigned int T>
 // NOLINTNEXTLINE(readability-identifier-naming)
-constexpr auto uint_max = []() -> std::uint64_t {
+constexpr auto uint_max = [] -> std::uint64_t {
   static_assert(T > 0 && T < 64, "uint_max<T> requires 0 < T < 64");
   return (std::uint64_t{1} << T) - 1;
 }();
@@ -392,10 +392,10 @@ auto real_equal(const Real left, const Real right) -> bool {
   const Bits right_bits{std::bit_cast<Bits>(right)};
   const Bits left_biased{(SIGN_BIT & left_bits) != 0
                              ? static_cast<Bits>(~left_bits + Bits{1})
-                             : static_cast<Bits>(SIGN_BIT | left_bits),};
+                             : static_cast<Bits>(SIGN_BIT | left_bits)};
   const Bits right_biased{(SIGN_BIT & right_bits) != 0
                               ? static_cast<Bits>(~right_bits + Bits{1})
-                              : static_cast<Bits>(SIGN_BIT | right_bits),};
+                              : static_cast<Bits>(SIGN_BIT | right_bits)};
   constexpr Bits MAXIMUM_UNITS_IN_LAST_PLACE{4};
   return (left_biased >= right_biased
               ? left_biased - right_biased

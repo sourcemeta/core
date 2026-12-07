@@ -25,7 +25,7 @@ namespace sourcemeta::core {
 /// passing a wider bound. The bound covers those three inputs, and the derived
 /// length answers to the field alone.
 inline constexpr std::uint32_t KDF_CONCAT_MAXIMUM_INPUT_BYTES{
-    std::numeric_limits<std::uint32_t>::max(),};
+    std::numeric_limits<std::uint32_t>::max()};
 
 /// @ingroup crypto
 /// Compute the raw Elliptic Curve Diffie-Hellman shared secret from a private

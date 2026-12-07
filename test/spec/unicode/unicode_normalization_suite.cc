@@ -135,9 +135,8 @@ auto register_tests(const std::string_view contents) -> void {
 
     std::ostringstream test_name;
     test_name << "Part" << current_part << "_line_" << line_number;
-    sourcemeta::core::test_register(test_name.str(), [line]() -> void {
-      run_normalization_test_case(line);
-    });
+    sourcemeta::core::test_register(
+        test_name.str(), [line] -> void { run_normalization_test_case(line); });
   }
 }
 
