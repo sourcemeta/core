@@ -608,6 +608,7 @@ private:
         break;
     }
   }
+
 #undef SOURCEMETA_CORE_MARKDOWN_RENDERS_NOTHING
 
   auto append_filtered_html(std::string_view html) -> void {

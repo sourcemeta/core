@@ -29,6 +29,7 @@ static const std::string OTHER_KEK_128{
 // The key being wrapped, a 128-bit content encryption key
 static const std::string KEY{
     sourcemeta::core::hex_to_bytes("00112233445566778899aabbccddeeff").value()};
+
 // NOLINTEND(cert-err58-cpp,bugprone-throwing-static-initialization)
 
 TEST(aes_key_wrap_round_trips_with_a_128_bit_kek) {

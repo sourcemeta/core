@@ -24,6 +24,7 @@ protected:
     std::error_code error;
     std::filesystem::remove(this->path_, error);
   }
+
   // The tests are always sequential, so using the same path is safe
   std::filesystem::path path_{std::filesystem::temp_directory_path() /
                               "sourcemeta_core_uritemplate_router_test.bin"};

@@ -535,6 +535,7 @@ URITemplateRouterView::URITemplateRouterView(
       this->owner_->size() > 0 ? this->owner_->as<std::uint8_t>(0) : nullptr;
   this->size_ = this->owner_->size();
 } catch (const FileViewError &) {
+
   throw URITemplateRouterReadError{path};
 }
 

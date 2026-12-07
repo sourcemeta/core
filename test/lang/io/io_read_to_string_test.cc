@@ -114,6 +114,7 @@ TEST_F(IOReadFileToStringTest, empty_file) {
 TEST_F(IOReadFileToStringTest, fifo) {
   struct ThreadJoiner {
     std::thread &thread;
+
     ~ThreadJoiner() {
       if (thread.joinable()) {
         thread.join();

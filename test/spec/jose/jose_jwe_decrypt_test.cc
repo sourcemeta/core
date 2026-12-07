@@ -808,6 +808,7 @@ TEST(ecdh_es_decrypt_rejects_malformed_coordinates_ephemeral_key) {
   EXPECT_FALSE(
       sourcemeta::core::jwe_decrypt(object.value(), key.value()).has_value());
 }
+
 TEST(decrypt_rejects_an_unknown_encryption_with_a_supported_key_algorithm) {
   const auto object{
       seal_gcm(sourcemeta::core::parse_json(R"({"alg":"dir","enc":"unknown"})"),

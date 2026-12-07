@@ -11,10 +11,12 @@
 #include <vector>      // std::vector
 
 #pragma pack(push, 1)
+
 struct TestExtension {
   std::int32_t value;
   std::uint16_t name_length;
 };
+
 #pragma pack(pop)
 
 static auto extension_bytes() -> std::vector<std::uint8_t> {

@@ -16,6 +16,7 @@ static const std::string FOO = "foo";
 static const std::string BAR = "bar";
 static const std::string BAZ = "baz";
 static const std::string QUX = "qux";
+
 // NOLINTEND(cert-err58-cpp,bugprone-throwing-static-initialization)
 
 TEST(general_traits) {

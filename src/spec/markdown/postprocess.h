@@ -412,6 +412,7 @@ private:
     std::unreachable();
 #endif
   }
+
 #undef SOURCEMETA_CORE_MARKDOWN_NO_AUTOLINK_AFTER
 
   // Turn the email addresses of GFM section 6.9 in a text node into links,

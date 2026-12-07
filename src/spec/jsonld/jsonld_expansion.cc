@@ -914,6 +914,7 @@ auto expand_reverse_entry(
     }
   }
 }
+
 // Step 13.4 of the Expansion algorithm: the branch per keyword that an
 // expanded property can name. Every branch below names a keyword, so the
 // caller is the one that decides whether the entry is one at all (JSON-LD
@@ -1384,6 +1385,7 @@ auto expand_id_type_map_entry(
     }
   }
 }
+
 auto expand_entries(ExpansionState &state, ActiveContext &active_context,
                     const ActiveContext &type_context, JSON &result,
                     KeywordOrigins &origins,
@@ -1399,6 +1401,7 @@ auto expand_entries(ExpansionState &state, ActiveContext &active_context,
     const JSON *value{nullptr};
     std::optional<std::size_t> index{};
   };
+
   std::vector<NestEntry> nests;
   for (const auto &[key_pointer, value_pointer] : sorted_entries(source)) {
     const std::pair<const JSON::String &, const JSON &> entry{*key_pointer,

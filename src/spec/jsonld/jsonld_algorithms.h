@@ -70,10 +70,13 @@ struct ActiveContext {
 // compaction algorithms, decrementing on every exit path
 struct NestingDepthScope {
   std::size_t &counter;
+
   explicit NestingDepthScope(std::size_t &value) : counter{value} {
     this->counter += 1;
   }
+
   ~NestingDepthScope() { this->counter -= 1; }
+
   NestingDepthScope(const NestingDepthScope &) = delete;
   auto operator=(const NestingDepthScope &) -> NestingDepthScope & = delete;
   NestingDepthScope(NestingDepthScope &&) = delete;

@@ -212,4 +212,5 @@ TEST(nested_identifiers_cost_more_than_the_same_shape_without_them) {
       sourcemeta::core::schema_walker, sourcemeta::core::schema_resolver};
   EXPECT_EQ(with_identifiers_frame.location_count(), 9);
 }
+
 // NOLINTEND(cert-err58-cpp,bugprone-throwing-static-initialization)

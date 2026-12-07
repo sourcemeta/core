@@ -21,6 +21,7 @@ static const sourcemeta::core::JSON DESCRIPTION =
     }
   }
 })JSON");
+
 // NOLINTEND(cert-err58-cpp,bugprone-throwing-static-initialization)
 
 static auto throwing_resolver(std::string_view)
@@ -87,6 +88,7 @@ static const sourcemeta::core::JSON EMBEDDING_DESCRIPTION =
     }
   }
 })JSON");
+
 // NOLINTEND(cert-err58-cpp,bugprone-throwing-static-initialization)
 
 static auto throwing_schema_resolver(std::string_view)

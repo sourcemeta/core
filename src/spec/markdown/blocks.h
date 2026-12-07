@@ -650,6 +650,7 @@ private:
     std::unreachable();
 #endif
   }
+
 #undef SOURCEMETA_CORE_MARKDOWN_ALWAYS_CONTINUES
 
   auto check_open_blocks(bool &all_matched) -> std::uint32_t {

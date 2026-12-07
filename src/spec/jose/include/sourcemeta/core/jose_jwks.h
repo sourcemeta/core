@@ -75,6 +75,7 @@ public:
   }
 
   [[nodiscard]] auto begin() const noexcept { return this->keys_.begin(); }
+
   [[nodiscard]] auto end() const noexcept { return this->keys_.end(); }
 
 private:

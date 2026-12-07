@@ -68,6 +68,7 @@ const std::vector<std::string> KNOWN_TYPES{"openapi",
                                            "security-requirement"};
 const std::vector<std::string> KNOWN_OPERATION_TYPES{"path", "webhook",
                                                      "callback"};
+
 // NOLINTEND(cert-err58-cpp,bugprone-throwing-static-initialization)
 
 // A description may be written against a dialect that nobody publishes, which

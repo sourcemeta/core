@@ -11,6 +11,7 @@ namespace {
 struct CopyMayThrow {
   CopyMayThrow() = default;
   CopyMayThrow(const CopyMayThrow &);
+
   auto operator()(const char) const noexcept -> bool { return false; }
 };
 

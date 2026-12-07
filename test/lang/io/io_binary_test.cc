@@ -18,12 +18,14 @@
 namespace {
 
 #pragma pack(push, 1)
+
 struct ExampleHeader {
   std::uint32_t magic;
   std::uint16_t version;
   std::uint8_t flags;
   std::uint64_t payload_size;
 };
+
 #pragma pack(pop)
 
 } // namespace

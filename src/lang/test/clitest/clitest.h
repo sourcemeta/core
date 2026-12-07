@@ -42,9 +42,11 @@ class CLITestError : public Error {
 public:
   CLITestError(const StaticString message, const std::size_t line)
       : Error{message}, line_{line} {}
+
   CLITestError(const StaticString message, const std::size_t line,
                std::string context)
       : Error{message}, line_{line}, context_{std::move(context)} {}
+
   CLITestError(const StaticString message, const std::size_t line,
                std::string context, const std::error_code code)
       : Error{message}, line_{line}, context_{std::move(context)}, code_{code} {

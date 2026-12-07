@@ -57,6 +57,7 @@ public:
   struct Internal;
   /// Take ownership of a parsed key. Prefer the factory function below
   explicit PrivateKey(Internal *internal) noexcept;
+
   /// Access the parsed key, which the signing functions read. The type is
   /// opaque, so there is nothing a caller can do with it
   [[nodiscard]] auto internal() const noexcept -> const Internal * {

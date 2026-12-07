@@ -104,6 +104,7 @@ class CurlHandle {
 public:
   explicit CurlHandle(const CurlApi &api)
       : api_{api}, handle_{api.easy_init()} {}
+
   ~CurlHandle() {
     if (this->handle_) {
       this->api_.easy_cleanup(this->handle_);
@@ -116,6 +117,7 @@ public:
   auto operator=(CurlHandle &&) -> CurlHandle & = delete;
 
   [[nodiscard]] auto get() const -> CURL * { return this->handle_; }
+
   explicit operator bool() const { return this->handle_ != nullptr; }
 
 private:
@@ -126,6 +128,7 @@ private:
 class CurlHeaderList {
 public:
   explicit CurlHeaderList(const CurlApi &api) : api_{api} {}
+
   ~CurlHeaderList() {
     if (this->list_) {
       // libcurl duplicates every appended line and does not clear its copy

@@ -27,13 +27,16 @@ struct SecureDigestScope {
   explicit SecureDigestScope(
       std::array<std::uint8_t, KDF_MAXIMUM_DIGEST_BYTES> &value) noexcept
       : target{value} {}
+
   SecureDigestScope(const SecureDigestScope &) = delete;
   auto operator=(const SecureDigestScope &) -> SecureDigestScope & = delete;
   SecureDigestScope(SecureDigestScope &&) = delete;
   auto operator=(SecureDigestScope &&) -> SecureDigestScope & = delete;
+
   ~SecureDigestScope() {
     secure_zero(this->target.data(), this->target.size());
   }
+
   std::array<std::uint8_t, KDF_MAXIMUM_DIGEST_BYTES> &target;
 };
 

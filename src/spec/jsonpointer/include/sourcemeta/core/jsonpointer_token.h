@@ -310,6 +310,7 @@ private:
 
   bool as_property_;
   Property property_;
+
   // A token holds a property or an index and never both, and the flag above
   // tells which one is live, so the two share their storage
   union {

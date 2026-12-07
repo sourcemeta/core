@@ -39,6 +39,7 @@ struct MarkdownConverter {
 struct ConverterRelease {
   std::optional<MarkdownConverter> &converter;
   bool oversized;
+
   ~ConverterRelease() {
     if (this->oversized) {
       this->converter.reset();

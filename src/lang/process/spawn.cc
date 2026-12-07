@@ -57,13 +57,18 @@ namespace {
 class Handle {
 public:
   Handle() = default;
+
   explicit Handle(HANDLE value) : value_{value} {}
+
   ~Handle() { this->close(); }
+
   Handle(const Handle &) = delete;
   auto operator=(const Handle &) -> Handle & = delete;
+
   Handle(Handle &&other) noexcept : value_{other.value_} {
     other.value_ = nullptr;
   }
+
   auto operator=(Handle &&other) noexcept -> Handle & {
     if (this != &other) {
       this->close();
@@ -216,10 +221,14 @@ namespace {
 class Descriptor {
 public:
   Descriptor() = default;
+
   explicit Descriptor(const int value) : value_{value} {}
+
   ~Descriptor() { this->close(); }
+
   Descriptor(const Descriptor &) = delete;
   auto operator=(const Descriptor &) -> Descriptor & = delete;
+
   auto operator=(Descriptor &&other) noexcept -> Descriptor & {
     if (this != &other) {
       this->close();

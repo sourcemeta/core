@@ -23,7 +23,9 @@ struct HkdfAlgorithm {
           "Could not fetch the OpenSSL HKDF algorithm");
     }
   }
+
   ~HkdfAlgorithm() { EVP_KDF_free(this->handle); }
+
   HkdfAlgorithm(const HkdfAlgorithm &) = delete;
   HkdfAlgorithm(HkdfAlgorithm &&) = delete;
   auto operator=(const HkdfAlgorithm &) -> HkdfAlgorithm & = delete;

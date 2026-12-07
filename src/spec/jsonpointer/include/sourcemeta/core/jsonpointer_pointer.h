@@ -72,40 +72,51 @@ public:
 
   /// Get a mutable begin iterator on the pointer
   auto begin() noexcept -> iterator { return this->data_.begin(); }
+
   /// Get a mutable end iterator on the pointer
   auto end() noexcept -> iterator { return this->data_.end(); }
+
   /// Get a constant begin iterator on the pointer
   [[nodiscard]] auto begin() const noexcept -> const_iterator {
     return this->data_.begin();
   }
+
   /// Get a constant end iterator on the pointer
   [[nodiscard]] auto end() const noexcept -> const_iterator {
     return this->data_.end();
   }
+
   /// Get a constant begin iterator on the pointer
   [[nodiscard]] auto cbegin() const noexcept -> const_iterator {
     return this->data_.cbegin();
   }
+
   /// Get a constant end iterator on the pointer
   [[nodiscard]] auto cend() const noexcept -> const_iterator {
     return this->data_.cend();
   }
+
   /// Get a mutable reverse begin iterator on the pointer
   auto rbegin() noexcept -> reverse_iterator { return this->data_.rbegin(); }
+
   /// Get a mutable reverse end iterator on the pointer
   auto rend() noexcept -> reverse_iterator { return this->data_.rend(); }
+
   /// Get a constant reverse begin iterator on the pointer
   [[nodiscard]] auto rbegin() const noexcept -> const_reverse_iterator {
     return this->data_.rbegin();
   }
+
   /// Get a constant reverse end iterator on the pointer
   [[nodiscard]] auto rend() const noexcept -> const_reverse_iterator {
     return this->data_.rend();
   }
+
   /// Get a constant reverse begin iterator on the pointer
   [[nodiscard]] auto crbegin() const noexcept -> const_reverse_iterator {
     return this->data_.crbegin();
   }
+
   /// Get a constant reverse end iterator on the pointer
   [[nodiscard]] auto crend() const noexcept -> const_reverse_iterator {
     return this->data_.crend();

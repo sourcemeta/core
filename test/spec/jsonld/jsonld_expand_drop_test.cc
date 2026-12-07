@@ -18,6 +18,7 @@
     EXPECT_EQ(drops.at(index).value,                                           \
               sourcemeta::core::parse_json(expected_value));                   \
   } while (false)
+
 // NOLINTEND(cppcoreguidelines-avoid-do-while)
 
 namespace {

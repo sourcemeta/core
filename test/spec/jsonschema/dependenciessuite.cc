@@ -46,6 +46,7 @@ const std::vector<std::string> KNOWN_ERROR_KEYS{
 // case where the document itself is handed over
 const std::vector<std::string> KNOWN_DEPENDENCY_KEYS{"origin", "pointer",
                                                      "destination", "resolved"};
+
 // NOLINTEND(cert-err58-cpp,bugprone-throwing-static-initialization)
 
 // The interface counts locations in an unsigned integer, so a fixture may name

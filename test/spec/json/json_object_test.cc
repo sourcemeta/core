@@ -21,6 +21,7 @@
 // NOLINTBEGIN(cert-err58-cpp,bugprone-throwing-static-initialization)
 static const std::string COLLIDING_LEFT{std::string(31, 'a') + "X"};
 static const std::string COLLIDING_RIGHT{std::string(31, 'a') + "bW"};
+
 // NOLINTEND(cert-err58-cpp,bugprone-throwing-static-initialization)
 
 TEST(general_traits) {

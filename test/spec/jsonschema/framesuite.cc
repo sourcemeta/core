@@ -38,6 +38,7 @@ const std::vector<std::string> KNOWN_MODES{"root", "locations", "references",
 // so anything else means a reference came from a place nothing defines
 const std::vector<std::string> REFERENCE_KEYWORDS{
     "$schema", "$ref", "$dynamicRef", "$recursiveRef"};
+
 // NOLINTEND(cert-err58-cpp,bugprone-throwing-static-initialization)
 
 auto last_token(const sourcemeta::core::JSON::String &pointer)

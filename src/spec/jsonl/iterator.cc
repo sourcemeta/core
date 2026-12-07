@@ -237,7 +237,7 @@ auto operator==(const ConstJSONLIterator &left, const ConstJSONLIterator &right)
   }
 
   return left.internal_->current == right.internal_->current;
-};
+}
 
 auto ConstJSONLIterator::operator*() const -> ConstJSONLIterator::reference {
   assert(this->data_);

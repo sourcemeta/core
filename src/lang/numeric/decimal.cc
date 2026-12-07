@@ -699,6 +699,7 @@ struct StagedResult {
   std::uint8_t flags{0};
 
   StagedResult() = default;
+
   ~StagedResult() { free_big_coefficient(this->coefficient, this->flags); }
 
   StagedResult(const StagedResult &) = delete;

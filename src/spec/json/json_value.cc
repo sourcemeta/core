@@ -13,7 +13,6 @@
 #include <limits>           // std::numeric_limits
 #include <memory>           // std::construct_at
 #include <sstream>          // std::basic_istringstream
-#include <stdexcept>        // std::invalid_argument
 #include <string>           // std::to_string
 #include <string_view>      // std::basic_string_view
 #include <utility>          // std::exchange, std::move, std::unreachable
@@ -133,6 +132,7 @@ const auto SCAN_KERNEL{detect_scan_kernel()};
 // few scalar steps, so a run left with too few hashes to fill a whole block
 // ends on a half width step, which is cheaper than the steps it stands in for
 SOURCEMETA_CORE_JSON_SCAN_TARGET("sse4.1")
+
 auto scan_hashes_blocks_narrow(const std::uint64_t *const data,
                                const std::size_t size,
                                const std::uint64_t needle) noexcept
@@ -178,6 +178,7 @@ auto scan_hashes_blocks_narrow(const std::uint64_t *const data,
 }
 
 SOURCEMETA_CORE_JSON_SCAN_TARGET("avx2")
+
 auto scan_hashes_blocks_wide(const std::uint64_t *const data,
                              const std::size_t size,
                              const std::uint64_t needle) noexcept
@@ -520,6 +521,7 @@ JSON::JSON(const JSON &other) {
     const JSON *source;
     JSON *destination;
   };
+
   std::vector<CopyTask> tasks;
   tasks.reserve(16);
   tasks.push_back({.source = &other, .destination = this});

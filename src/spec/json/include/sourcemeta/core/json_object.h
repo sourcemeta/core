@@ -135,10 +135,12 @@ public:
       -> bool {
     return !(other < *this);
   }
+
   auto operator>(const JSONObject<Key, Value, Hash> &other) const noexcept
       -> bool {
     return other < *this;
   }
+
   auto operator>=(const JSONObject<Key, Value, Hash> &other) const noexcept
       -> bool {
     return !(*this < other);
@@ -166,14 +168,17 @@ public:
   [[nodiscard]] auto begin() const noexcept -> const_iterator {
     return this->data_.begin();
   }
+
   /// Get a constant end iterator on the object
   [[nodiscard]] auto end() const noexcept -> const_iterator {
     return this->data_.end();
   }
+
   /// Get a constant begin iterator on the object
   [[nodiscard]] auto cbegin() const noexcept -> const_iterator {
     return this->data_.cbegin();
   }
+
   /// Get a constant end iterator on the object
   [[nodiscard]] auto cend() const noexcept -> const_iterator {
     return this->data_.cend();

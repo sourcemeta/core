@@ -24,23 +24,27 @@ concept json_auto_has_mapped_type = requires { typename T::mapped_type; };
 
 /// @ingroup json
 template <typename T> struct JSONAutoIsBasicString : std::false_type {};
+
 template <typename CharT, typename Traits, typename Alloc>
 struct JSONAutoIsBasicString<std::basic_string<CharT, Traits, Alloc>>
     : std::true_type {};
 
 /// @ingroup json
 template <typename T> struct JSONAutoIsBasicStringView : std::false_type {};
+
 template <typename CharT, typename Traits>
 struct JSONAutoIsBasicStringView<std::basic_string_view<CharT, Traits>>
     : std::true_type {};
 
 /// @ingroup json
 template <typename T> struct JSONAutoIsBitset : std::false_type {};
+
 template <std::size_t N>
 struct JSONAutoIsBitset<std::bitset<N>> : std::true_type {};
 
 /// @ingroup json
 template <typename T> struct json_auto_bitset_size;
+
 template <std::size_t N>
 struct json_auto_bitset_size<std::bitset<N>>
     : std::integral_constant<std::size_t, N> {};

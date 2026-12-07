@@ -63,11 +63,14 @@ inline auto secure_zero(BasicBignum<Capacity> &value) noexcept -> void {
 template <std::size_t Capacity> struct SecureBignumScope {
   explicit SecureBignumScope(BasicBignum<Capacity> &value) noexcept
       : target{value} {}
+
   SecureBignumScope(const SecureBignumScope &) = delete;
   auto operator=(const SecureBignumScope &) -> SecureBignumScope & = delete;
   SecureBignumScope(SecureBignumScope &&) = delete;
   auto operator=(SecureBignumScope &&) -> SecureBignumScope & = delete;
+
   ~SecureBignumScope() { secure_zero(this->target); }
+
   BasicBignum<Capacity> &target;
 };
 

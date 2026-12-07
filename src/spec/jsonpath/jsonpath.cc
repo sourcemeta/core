@@ -526,6 +526,7 @@ auto visit_selector(const std::vector<JSONPath::Segment> &segments,
 
   return true;
 }
+
 auto filter_query_visit_iterative(
     const std::vector<JSONPath::Segment> &segments, const std::size_t cursor,
     const JSON &origin, const JSON &root, FilterCollector &collector) -> bool {
@@ -1114,6 +1115,7 @@ inline auto evaluate_selector(const JSON &current, const WorkItem &item,
     }
   }
 }
+
 // The main walk is iterative over an explicit stack, so document depth
 // cannot exhaust the machine stack, as RFC 9535 Section 4.1 warns about
 // naive recursive implementations of the descendant segment

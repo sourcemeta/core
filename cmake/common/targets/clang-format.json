@@ -1,6 +1,12 @@
 {
   "BasedOnStyle": "LLVM",
   "IndentCaseLabels": true,
+  "AllowShortBlocksOnASingleLine": "Never",
+  "InsertBraces": true,
+  "InsertNewlineAtEOF": true,
+  "RemoveSemicolon": true,
+  "QualifierAlignment": "Left",
+  "SeparateDefinitionBlocks": "Always",
   "IncludeBlocks": "Regroup",
   "IncludeIsMainRegex": "$^",
   "IncludeCategories": [

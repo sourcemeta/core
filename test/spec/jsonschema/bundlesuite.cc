@@ -43,6 +43,7 @@ const std::vector<std::string> KNOWN_ERROR_TYPES{
 const std::vector<std::string> KNOWN_ERROR_KEYS{
     "type",     "message", "identifier", "location",
     "fragment", "keyword", "dialect",    "limit"};
+
 // NOLINTEND(cert-err58-cpp,bugprone-throwing-static-initialization)
 
 struct Mode {

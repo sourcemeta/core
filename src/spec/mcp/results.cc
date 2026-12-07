@@ -154,12 +154,14 @@ auto mcp_make_image_block(const MCPProtocolVersion version,
                           const MCPResourceAnnotations &annotations) -> JSON {
   return media_block(version, "image", data, mime_type, annotations);
 }
+
 auto mcp_make_audio_block(const MCPProtocolVersion version,
                           const JSON::StringView data,
                           const JSON::StringView mime_type,
                           const MCPResourceAnnotations &annotations) -> JSON {
   return media_block(version, "audio", data, mime_type, annotations);
 }
+
 auto mcp_make_embedded_resource(const MCPProtocolVersion version, JSON resource,
                                 const MCPResourceAnnotations &annotations)
     -> JSON {
@@ -186,6 +188,7 @@ auto mcp_make_embedded_resource(const MCPProtocolVersion version, JSON resource,
                     "Invalid resource block");
   return result;
 }
+
 auto mcp_make_resource_blob_content(const JSON::StringView uri,
                                     const JSON::StringView mime_type,
                                     const JSON::StringView blob) -> JSON {

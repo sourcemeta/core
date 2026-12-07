@@ -17,6 +17,7 @@ public:
                                      std::filesystem::perms::owner_exec,
                                  std::filesystem::perm_options::replace);
   }
+
   ~ReadOnlyAtomicParent() {
     std::error_code error;
     std::filesystem::permissions(path_, permissions_, error);

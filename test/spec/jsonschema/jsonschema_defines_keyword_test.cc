@@ -12,6 +12,7 @@ static const sourcemeta::core::SchemaVocabularies
 
 static const sourcemeta::core::SchemaVocabularies VOCABULARIES_DRAFT4{
     {"http://json-schema.org/draft-04/schema#", true}};
+
 // NOLINTEND(cert-err58-cpp,bugprone-throwing-static-initialization)
 
 TEST(defines_keyword_2020_12_core_identifier) {

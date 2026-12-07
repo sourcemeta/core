@@ -6,6 +6,7 @@ namespace {
 // stands in for a value it cannot describe
 struct Opaque {
   int value{0};
+
   auto operator==(const Opaque &other) const -> bool {
     return this->value == other.value;
   }

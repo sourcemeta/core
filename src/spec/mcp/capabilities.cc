@@ -24,6 +24,7 @@ auto capability_settings(const Capabilities &capabilities,
 
   return *value;
 }
+
 auto capability_flag(
     const sourcemeta::core::JSON &capabilities,
     const sourcemeta::core::JSON::StringView parent,
