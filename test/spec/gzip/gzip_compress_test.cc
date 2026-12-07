@@ -23,14 +23,6 @@ auto compress(const std::string &input, const int level)
   return {output.cbegin(), output.cend()};
 }
 
-auto decompress_one_shot(const std::vector<std::uint8_t> &input,
-                         const std::size_t output_hint = 0,
-                         const std::size_t maximum_size = 268435456)
-    -> std::string {
-  return sourcemeta::core::gunzip(input.data(), input.size(), output_hint,
-                                  maximum_size);
-}
-
 auto decompress_stream(const std::vector<std::uint8_t> &input) -> std::string {
   std::istringstream stream{std::string{input.cbegin(), input.cend()}};
   sourcemeta::core::GZIPStreamBuffer buffer{stream};
@@ -109,29 +101,11 @@ auto dominant_length_limited_code_input() -> std::string {
   return input;
 }
 
-// The counts above only reach the Huffman builder unchanged while nothing in
-// the input is replaced by a match, and the shortest match this encoder emits
-// covers four bytes
-auto repeats_a_four_byte_sequence(const std::string &input) -> bool {
-  std::unordered_set<std::uint32_t> seen;
-  seen.reserve(input.size());
-  for (std::size_t index = 0; index + sizeof(std::uint32_t) <= input.size();
-       ++index) {
-    std::uint32_t window{0};
-    std::memcpy(&window, input.data() + index, sizeof(window));
-    if (!seen.insert(window).second) {
-      return true;
-    }
-  }
-
-  return false;
-}
-
 } // namespace
 
 // Both decompression mechanisms must produce the same output for every input
 #define EXPECT_GZIP_DECOMPRESS(input, expected)                                \
-  EXPECT_EQ(decompress_one_shot(input), expected);                             \
+  EXPECT_EQ(sourcemeta::core::gunzip(input.data(), input.size()), expected);   \
   EXPECT_EQ(decompress_stream(input), expected)
 
 TEST(compress_empty_input) {
@@ -604,8 +578,21 @@ TEST(compress_a_long_tail_of_rare_symbols_round_trips) {
   EXPECT_GZIP_DECOMPRESS(compressed, input);
 }
 
+// The counts above only reach the Huffman builder unchanged while nothing in
+// the input is replaced by a match, and the shortest match this encoder emits
+// covers four bytes, so no four byte window of the input may occur twice
 TEST(compress_length_limited_codes_input_has_no_match) {
-  EXPECT_FALSE(repeats_a_four_byte_sequence(length_limited_code_input()));
+  const auto input{length_limited_code_input()};
+  std::unordered_set<std::uint32_t> windows;
+  windows.reserve(input.size());
+  for (std::size_t index = 0; index + sizeof(std::uint32_t) <= input.size();
+       ++index) {
+    std::uint32_t window{0};
+    std::memcpy(&window, input.data() + index, sizeof(window));
+    windows.insert(window);
+  }
+
+  EXPECT_EQ(windows.size(), input.size() - sizeof(std::uint32_t) + 1);
 }
 
 TEST(compress_length_limited_codes_level_1_round_trips) {
@@ -668,9 +655,21 @@ TEST(compress_empty_input_at_level_0) {
   EXPECT_GZIP_DECOMPRESS(compressed, std::string{});
 }
 
+// The counts above only reach the Huffman builder unchanged while nothing in
+// the input is replaced by a match, and the shortest match this encoder emits
+// covers four bytes, so no four byte window of the input may occur twice
 TEST(compress_dominant_length_limited_codes_input_has_no_match) {
-  EXPECT_FALSE(
-      repeats_a_four_byte_sequence(dominant_length_limited_code_input()));
+  const auto input{dominant_length_limited_code_input()};
+  std::unordered_set<std::uint32_t> windows;
+  windows.reserve(input.size());
+  for (std::size_t index = 0; index + sizeof(std::uint32_t) <= input.size();
+       ++index) {
+    std::uint32_t window{0};
+    std::memcpy(&window, input.data() + index, sizeof(window));
+    windows.insert(window);
+  }
+
+  EXPECT_EQ(windows.size(), input.size() - sizeof(std::uint32_t) + 1);
 }
 
 TEST(compress_dominant_length_limited_codes_round_trips) {
