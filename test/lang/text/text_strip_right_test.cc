@@ -12,7 +12,9 @@ struct CopyMayThrow {
   CopyMayThrow() = default;
   CopyMayThrow(const CopyMayThrow &);
 
-  auto operator()(const char) const noexcept -> bool { return false; }
+  auto operator()(const char) const noexcept -> bool {
+    return false;
+  }
 };
 
 // A predicate that never throws when called but whose result throws when it
@@ -20,10 +22,14 @@ struct CopyMayThrow {
 struct ResultMayThrow {
   struct Result {
     // NOLINTNEXTLINE(google-explicit-constructor,hicpp-explicit-conversions)
-    operator bool() const noexcept(false) { return false; }
+    operator bool() const noexcept(false) {
+      return false;
+    }
   };
 
-  auto operator()(const char) const noexcept -> Result { return {}; }
+  auto operator()(const char) const noexcept -> Result {
+    return {};
+  }
 };
 
 } // namespace
@@ -48,7 +54,9 @@ TEST(all_characters_stripped) {
   EXPECT_EQ(sourcemeta::core::strip_right("0000", '0'), "");
 }
 
-TEST(empty_input) { EXPECT_EQ(sourcemeta::core::strip_right("", '0'), ""); }
+TEST(empty_input) {
+  EXPECT_EQ(sourcemeta::core::strip_right("", '0'), "");
+}
 
 TEST(strips_carriage_return) {
   EXPECT_EQ(sourcemeta::core::strip_right("line\r", '\r'), "line");

@@ -26,53 +26,93 @@
     EXPECT_EQ(reparsed.value().to_json(), path_json);                          \
   }
 
-TEST(jsonpath_parse_root_only) { EXPECT_JSONPATH_VALID("$"); }
+TEST(jsonpath_parse_root_only) {
+  EXPECT_JSONPATH_VALID("$");
+}
 
-TEST(jsonpath_parse_shorthand_name) { EXPECT_JSONPATH_VALID("$.foo"); }
+TEST(jsonpath_parse_shorthand_name) {
+  EXPECT_JSONPATH_VALID("$.foo");
+}
 
-TEST(jsonpath_parse_shorthand_chain) { EXPECT_JSONPATH_VALID("$.foo.bar"); }
+TEST(jsonpath_parse_shorthand_chain) {
+  EXPECT_JSONPATH_VALID("$.foo.bar");
+}
 
-TEST(jsonpath_parse_shorthand_underscore) { EXPECT_JSONPATH_VALID("$._foo"); }
+TEST(jsonpath_parse_shorthand_underscore) {
+  EXPECT_JSONPATH_VALID("$._foo");
+}
 
-TEST(jsonpath_parse_shorthand_non_ascii) { EXPECT_JSONPATH_VALID("$.á"); }
+TEST(jsonpath_parse_shorthand_non_ascii) {
+  EXPECT_JSONPATH_VALID("$.á");
+}
 
-TEST(jsonpath_parse_bracket_single_quoted) { EXPECT_JSONPATH_VALID("$['a']"); }
+TEST(jsonpath_parse_bracket_single_quoted) {
+  EXPECT_JSONPATH_VALID("$['a']");
+}
 
 TEST(jsonpath_parse_bracket_double_quoted) {
   EXPECT_JSONPATH_VALID("$[\"a\"]");
 }
 
-TEST(jsonpath_parse_bracket_index) { EXPECT_JSONPATH_VALID("$[0]"); }
+TEST(jsonpath_parse_bracket_index) {
+  EXPECT_JSONPATH_VALID("$[0]");
+}
 
-TEST(jsonpath_parse_bracket_negative_index) { EXPECT_JSONPATH_VALID("$[-1]"); }
+TEST(jsonpath_parse_bracket_negative_index) {
+  EXPECT_JSONPATH_VALID("$[-1]");
+}
 
-TEST(jsonpath_parse_wildcard_shorthand) { EXPECT_JSONPATH_VALID("$.*"); }
+TEST(jsonpath_parse_wildcard_shorthand) {
+  EXPECT_JSONPATH_VALID("$.*");
+}
 
-TEST(jsonpath_parse_wildcard_bracket) { EXPECT_JSONPATH_VALID("$[*]"); }
+TEST(jsonpath_parse_wildcard_bracket) {
+  EXPECT_JSONPATH_VALID("$[*]");
+}
 
-TEST(jsonpath_parse_descendant_shorthand) { EXPECT_JSONPATH_VALID("$..foo"); }
+TEST(jsonpath_parse_descendant_shorthand) {
+  EXPECT_JSONPATH_VALID("$..foo");
+}
 
-TEST(jsonpath_parse_descendant_wildcard) { EXPECT_JSONPATH_VALID("$..*"); }
+TEST(jsonpath_parse_descendant_wildcard) {
+  EXPECT_JSONPATH_VALID("$..*");
+}
 
-TEST(jsonpath_parse_descendant_bracket) { EXPECT_JSONPATH_VALID("$..[0]"); }
+TEST(jsonpath_parse_descendant_bracket) {
+  EXPECT_JSONPATH_VALID("$..[0]");
+}
 
-TEST(jsonpath_parse_slice_full) { EXPECT_JSONPATH_VALID("$[1:5:2]"); }
+TEST(jsonpath_parse_slice_full) {
+  EXPECT_JSONPATH_VALID("$[1:5:2]");
+}
 
-TEST(jsonpath_parse_slice_no_step) { EXPECT_JSONPATH_VALID("$[1:5]"); }
+TEST(jsonpath_parse_slice_no_step) {
+  EXPECT_JSONPATH_VALID("$[1:5]");
+}
 
-TEST(jsonpath_parse_slice_open_ended) { EXPECT_JSONPATH_VALID("$[1:]"); }
+TEST(jsonpath_parse_slice_open_ended) {
+  EXPECT_JSONPATH_VALID("$[1:]");
+}
 
-TEST(jsonpath_parse_slice_open_start) { EXPECT_JSONPATH_VALID("$[:5]"); }
+TEST(jsonpath_parse_slice_open_start) {
+  EXPECT_JSONPATH_VALID("$[:5]");
+}
 
-TEST(jsonpath_parse_slice_bare_colon) { EXPECT_JSONPATH_VALID("$[:]"); }
+TEST(jsonpath_parse_slice_bare_colon) {
+  EXPECT_JSONPATH_VALID("$[:]");
+}
 
-TEST(jsonpath_parse_slice_negative_step) { EXPECT_JSONPATH_VALID("$[::-1]"); }
+TEST(jsonpath_parse_slice_negative_step) {
+  EXPECT_JSONPATH_VALID("$[::-1]");
+}
 
 TEST(jsonpath_parse_multiple_selectors) {
   EXPECT_JSONPATH_VALID("$['a', 'b', 1]");
 }
 
-TEST(jsonpath_parse_filter_existence) { EXPECT_JSONPATH_VALID("$[?@.a]"); }
+TEST(jsonpath_parse_filter_existence) {
+  EXPECT_JSONPATH_VALID("$[?@.a]");
+}
 
 TEST(jsonpath_parse_filter_comparison) {
   EXPECT_JSONPATH_VALID("$[?@.a == 1]");
@@ -110,11 +150,17 @@ TEST(jsonpath_parse_whitespace_in_brackets) {
   EXPECT_JSONPATH_VALID("$[ 'a' , 1 ]");
 }
 
-TEST(jsonpath_parse_empty) { EXPECT_JSONPATH_PARSE_ERROR("", 1); }
+TEST(jsonpath_parse_empty) {
+  EXPECT_JSONPATH_PARSE_ERROR("", 1);
+}
 
-TEST(jsonpath_parse_missing_root) { EXPECT_JSONPATH_PARSE_ERROR(".foo", 1); }
+TEST(jsonpath_parse_missing_root) {
+  EXPECT_JSONPATH_PARSE_ERROR(".foo", 1);
+}
 
-TEST(jsonpath_parse_double_root) { EXPECT_JSONPATH_PARSE_ERROR("$$", 2); }
+TEST(jsonpath_parse_double_root) {
+  EXPECT_JSONPATH_PARSE_ERROR("$$", 2);
+}
 
 TEST(jsonpath_parse_trailing_garbage) {
   EXPECT_JSONPATH_PARSE_ERROR("$.a!", 4);
@@ -124,15 +170,21 @@ TEST(jsonpath_parse_trailing_whitespace) {
   EXPECT_JSONPATH_PARSE_ERROR("$.a ", 4);
 }
 
-TEST(jsonpath_parse_trailing_dot) { EXPECT_JSONPATH_PARSE_ERROR("$.", 3); }
+TEST(jsonpath_parse_trailing_dot) {
+  EXPECT_JSONPATH_PARSE_ERROR("$.", 3);
+}
 
 TEST(jsonpath_parse_dot_before_bracket) {
   EXPECT_JSONPATH_PARSE_ERROR("$.['a']", 3);
 }
 
-TEST(jsonpath_parse_bare_descendant) { EXPECT_JSONPATH_PARSE_ERROR("$..", 4); }
+TEST(jsonpath_parse_bare_descendant) {
+  EXPECT_JSONPATH_PARSE_ERROR("$..", 4);
+}
 
-TEST(jsonpath_parse_triple_dot) { EXPECT_JSONPATH_PARSE_ERROR("$...foo", 4); }
+TEST(jsonpath_parse_triple_dot) {
+  EXPECT_JSONPATH_PARSE_ERROR("$...foo", 4);
+}
 
 TEST(jsonpath_parse_shorthand_starting_digit) {
   EXPECT_JSONPATH_PARSE_ERROR("$.1foo", 3);
@@ -146,7 +198,9 @@ TEST(jsonpath_parse_unterminated_bracket) {
   EXPECT_JSONPATH_PARSE_ERROR("$['a'", 6);
 }
 
-TEST(jsonpath_parse_empty_bracket) { EXPECT_JSONPATH_PARSE_ERROR("$[]", 3); }
+TEST(jsonpath_parse_empty_bracket) {
+  EXPECT_JSONPATH_PARSE_ERROR("$[]", 3);
+}
 
 TEST(jsonpath_parse_unterminated_string) {
   EXPECT_JSONPATH_PARSE_ERROR("$['a]", 6);
@@ -192,7 +246,9 @@ TEST(jsonpath_parse_slice_step_leading_zero) {
   EXPECT_JSONPATH_PARSE_ERROR("$[1:2:03]", 8);
 }
 
-TEST(jsonpath_parse_filter_empty) { EXPECT_JSONPATH_PARSE_ERROR("$[?]", 4); }
+TEST(jsonpath_parse_filter_empty) {
+  EXPECT_JSONPATH_PARSE_ERROR("$[?]", 4);
+}
 
 TEST(jsonpath_parse_filter_literal_alone) {
   EXPECT_JSONPATH_PARSE_ERROR("$[?42]", 6);

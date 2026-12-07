@@ -117,7 +117,9 @@ TEST(above_max_codepoint_high) {
   EXPECT_TRUE(sourcemeta::core::case_fold(0xFFFFFFFF).empty());
 }
 
-TEST(string_empty) { EXPECT_EQ(sourcemeta::core::case_fold(U""), U""); }
+TEST(string_empty) {
+  EXPECT_EQ(sourcemeta::core::case_fold(U""), U"");
+}
 
 TEST(string_ascii) {
   EXPECT_EQ(sourcemeta::core::case_fold(U"Hello World"), U"hello world");

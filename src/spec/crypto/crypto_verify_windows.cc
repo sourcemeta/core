@@ -192,7 +192,8 @@ auto verify_rsa(BCRYPT_KEY_HANDLE key,
 
 namespace sourcemeta::core {
 
-PublicKey::PublicKey(Internal *internal) noexcept : internal_{internal} {}
+PublicKey::PublicKey(Internal *internal) noexcept : internal_{internal} {
+}
 
 PublicKey::~PublicKey() {
   if (internal_ != nullptr) {

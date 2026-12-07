@@ -114,7 +114,8 @@ inline auto parse_table_row(const std::string_view string,
 // extensions, following the parsing strategy of the specification appendix
 class BlockParser {
 public:
-  explicit BlockParser(Document &document) : document_{document} {}
+  explicit BlockParser(Document &document) : document_{document} {
+  }
 
   auto parse(const std::string_view input, const std::size_t total_size)
       -> void {

@@ -4,4 +4,6 @@
 // ask for a description
 struct Alien {};
 
-TEST(unknown_throw) { throw Alien{}; }
+TEST(unknown_throw) {
+  throw Alien{};
+}

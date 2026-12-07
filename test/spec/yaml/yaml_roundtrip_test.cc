@@ -5991,7 +5991,9 @@ TEST(crlf_anchor_and_alias) {
   EXPECT_EQ(roundtrip("foo: &a 1\r\nbar: *a\r\n"), "foo: &a 1\r\nbar: *a\r\n");
 }
 
-TEST(crlf_tag) { EXPECT_EQ(roundtrip("foo: !!str 1\r\n"), "foo: !!str 1\r\n"); }
+TEST(crlf_tag) {
+  EXPECT_EQ(roundtrip("foo: !!str 1\r\n"), "foo: !!str 1\r\n");
+}
 
 TEST(crlf_document_markers) {
   EXPECT_EQ(roundtrip("---\r\nfoo: 1\r\n...\r\n"), "---\r\nfoo: 1\r\n...\r\n");
@@ -6198,7 +6200,9 @@ TEST(literal_block_scalar_that_keeps) {
 
 // YAML 1.2.2 Section 7.1 lets a node property stand on a node that is empty,
 // which at the top of a document is the document's own node
-TEST(root_anchor_on_an_empty_node) { EXPECT_EQ(roundtrip("&a\n"), ""); }
+TEST(root_anchor_on_an_empty_node) {
+  EXPECT_EQ(roundtrip("&a\n"), "");
+}
 
 TEST(root_tag_on_an_empty_node) {
   EXPECT_EQ(roundtrip("!!str\n"), "!!str \"\"\n");

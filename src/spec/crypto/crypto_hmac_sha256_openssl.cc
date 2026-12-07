@@ -25,7 +25,9 @@ struct HmacAlgorithm {
     }
   }
 
-  ~HmacAlgorithm() { EVP_MAC_free(this->handle); }
+  ~HmacAlgorithm() {
+    EVP_MAC_free(this->handle);
+  }
 
   HmacAlgorithm(const HmacAlgorithm &) = delete;
   HmacAlgorithm(HmacAlgorithm &&) = delete;

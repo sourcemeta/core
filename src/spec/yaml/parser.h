@@ -75,7 +75,8 @@ class Parser {
 public:
   Parser(Lexer *lexer, const JSON::ParseCallback *callback,
          YAMLRoundTrip *roundtrip = nullptr)
-      : lexer_{lexer}, callback_{callback}, roundtrip_{roundtrip} {}
+      : lexer_{lexer}, callback_{callback}, roundtrip_{roundtrip} {
+  }
 
   auto parse() -> JSON {
     bool empty_document{false};
@@ -374,7 +375,9 @@ private:
       this->counter += 1;
     }
 
-    ~DepthScope() { this->counter -= 1; }
+    ~DepthScope() {
+      this->counter -= 1;
+    }
 
     DepthScope(const DepthScope &) = delete;
     auto operator=(const DepthScope &) -> DepthScope & = delete;

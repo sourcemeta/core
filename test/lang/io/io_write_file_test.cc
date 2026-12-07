@@ -15,7 +15,9 @@
 
 class IOWriteFileTest {
 protected:
-  IOWriteFileTest() { std::filesystem::create_directories(this->workspace_); }
+  IOWriteFileTest() {
+    std::filesystem::create_directories(this->workspace_);
+  }
 
   ~IOWriteFileTest() {
     std::error_code error;

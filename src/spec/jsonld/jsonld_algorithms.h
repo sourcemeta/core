@@ -75,7 +75,9 @@ struct NestingDepthScope {
     this->counter += 1;
   }
 
-  ~NestingDepthScope() { this->counter -= 1; }
+  ~NestingDepthScope() {
+    this->counter -= 1;
+  }
 
   NestingDepthScope(const NestingDepthScope &) = delete;
   auto operator=(const NestingDepthScope &) -> NestingDepthScope & = delete;
@@ -177,7 +179,9 @@ struct SuspendedDropReportingScope {
     this->state.drop_callback = nullptr;
   }
 
-  ~SuspendedDropReportingScope() { this->state.drop_callback = this->previous; }
+  ~SuspendedDropReportingScope() {
+    this->state.drop_callback = this->previous;
+  }
 
   SuspendedDropReportingScope(const SuspendedDropReportingScope &) = delete;
   auto operator=(const SuspendedDropReportingScope &)
@@ -225,7 +229,9 @@ struct ProtectedOverrideScope {
     this->flag = true;
   }
 
-  ~ProtectedOverrideScope() { this->flag = this->previous; }
+  ~ProtectedOverrideScope() {
+    this->flag = this->previous;
+  }
 
   ProtectedOverrideScope(const ProtectedOverrideScope &) = delete;
   auto operator=(const ProtectedOverrideScope &)
@@ -246,7 +252,9 @@ struct RemoteContextScope {
     this->chain.push_back(reference);
   }
 
-  ~RemoteContextScope() { this->chain.pop_back(); }
+  ~RemoteContextScope() {
+    this->chain.pop_back();
+  }
 
   RemoteContextScope(const RemoteContextScope &) = delete;
   auto operator=(const RemoteContextScope &) -> RemoteContextScope & = delete;

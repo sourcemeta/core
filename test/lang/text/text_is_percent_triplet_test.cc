@@ -52,7 +52,9 @@ TEST(position_past_the_end) {
   EXPECT_FALSE(sourcemeta::core::is_percent_triplet("%20", 3));
 }
 
-TEST(empty_input) { EXPECT_FALSE(sourcemeta::core::is_percent_triplet("", 0)); }
+TEST(empty_input) {
+  EXPECT_FALSE(sourcemeta::core::is_percent_triplet("", 0));
+}
 
 TEST(the_largest_position_the_type_can_hold) {
   EXPECT_FALSE(sourcemeta::core::is_percent_triplet(

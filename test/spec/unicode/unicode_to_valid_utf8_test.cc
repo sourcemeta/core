@@ -3,7 +3,9 @@
 
 #include <string> // std::string
 
-TEST(empty_input) { EXPECT_EQ(sourcemeta::core::to_valid_utf8(""), ""); }
+TEST(empty_input) {
+  EXPECT_EQ(sourcemeta::core::to_valid_utf8(""), "");
+}
 
 TEST(well_formed_input_is_unchanged) {
   EXPECT_EQ(sourcemeta::core::to_valid_utf8("hello"), "hello");

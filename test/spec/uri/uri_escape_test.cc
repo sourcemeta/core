@@ -48,7 +48,9 @@ TEST(embedded_nul_byte) {
             "a%00b");
 }
 
-TEST(empty) { EXPECT_EQ(sourcemeta::core::URI::escape(""), ""); }
+TEST(empty) {
+  EXPECT_EQ(sourcemeta::core::URI::escape(""), "");
+}
 
 TEST(append_preserves_existing_output) {
   std::string output{"prefix="};

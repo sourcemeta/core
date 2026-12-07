@@ -91,7 +91,8 @@ auto oauth_build_token_request_device(
 
 OAuthDeviceAuthorizationResponse::OAuthDeviceAuthorizationResponse(
     const JSON &data)
-    : data_{&data} {}
+    : data_{&data} {
+}
 
 auto OAuthDeviceAuthorizationResponse::device_code() const
     -> std::optional<std::string_view> {
@@ -149,7 +150,8 @@ OAuthDevicePoller::OAuthDevicePoller(
     const std::chrono::steady_clock::time_point start) noexcept
     : interval_{interval > std::chrono::seconds{0} ? interval
                                                    : DEFAULT_INTERVAL},
-      lifetime_{lifetime}, start_{start} {}
+      lifetime_{lifetime}, start_{start} {
+}
 
 auto OAuthDevicePoller::interval() const noexcept -> std::chrono::seconds {
   return this->interval_;

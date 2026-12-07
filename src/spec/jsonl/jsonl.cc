@@ -30,7 +30,9 @@ auto JSONL::begin() -> JSONL::const_iterator {
   return {this->stream_, this->framing_};
 }
 
-auto JSONL::end() -> JSONL::const_iterator { return {nullptr, this->framing_}; }
+auto JSONL::end() -> JSONL::const_iterator {
+  return {nullptr, this->framing_};
+}
 
 auto JSONL::cbegin() -> JSONL::const_iterator {
   return {this->stream_, this->framing_};

@@ -347,10 +347,14 @@ public:
   }
 
   /// Check the size of the object
-  [[nodiscard]] auto size() const -> std::size_t { return this->data_.size(); }
+  [[nodiscard]] auto size() const -> std::size_t {
+    return this->data_.size();
+  }
 
   /// Check if the object is empty
-  [[nodiscard]] auto empty() const -> bool { return this->data_.empty(); }
+  [[nodiscard]] auto empty() const -> bool {
+    return this->data_.empty();
+  }
 
   /// Reserve capacity for a given number of entries
   auto reserve(const size_type capacity) -> void {
@@ -797,7 +801,9 @@ public:
   }
 
   /// Remove every property in the object
-  auto clear() noexcept -> void { this->data_.clear(); }
+  auto clear() noexcept -> void {
+    this->data_.clear();
+  }
 
   /// Rename an object property in place
   // Both hashes come in by value, as dropping the target property first can

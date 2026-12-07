@@ -22,7 +22,8 @@ public:
                    sourcemeta::core::JSON::Object::const_iterator>;
 
   JSONExpander(const sourcemeta::core::JSON &variables)
-      : variables_{variables} {}
+      : variables_{variables} {
+  }
 
   auto operator()(const std::string_view name)
       -> sourcemeta::core::URITemplateValue {

@@ -9,7 +9,9 @@
 
 class IOReadFileTest {
 protected:
-  IOReadFileTest() { std::filesystem::create_directories(this->workspace_); }
+  IOReadFileTest() {
+    std::filesystem::create_directories(this->workspace_);
+  }
 
   ~IOReadFileTest() {
     std::error_code error;

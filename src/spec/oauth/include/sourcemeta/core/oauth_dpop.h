@@ -267,7 +267,8 @@ public:
   /// beyond which a new identifier is rejected until a slot frees on expiry.
   explicit OAuthDPoPReplayStore(
       const std::size_t capacity = DEFAULT_CAPACITY) noexcept
-      : capacity_{capacity == 0 ? DEFAULT_CAPACITY : capacity} {}
+      : capacity_{capacity == 0 ? DEFAULT_CAPACITY : capacity} {
+  }
 
   /// A store owns a mutex, so it is neither copied nor moved.
   OAuthDPoPReplayStore(const OAuthDPoPReplayStore &) = delete;

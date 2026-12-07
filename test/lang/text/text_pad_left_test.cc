@@ -19,7 +19,9 @@ TEST(single_character_pad) {
   EXPECT_EQ(sourcemeta::core::pad_left("x", 4, ' '), "   x");
 }
 
-TEST(empty_input) { EXPECT_EQ(sourcemeta::core::pad_left("", 3, '0'), "000"); }
+TEST(empty_input) {
+  EXPECT_EQ(sourcemeta::core::pad_left("", 3, '0'), "000");
+}
 
 TEST(zero_width) {
   EXPECT_EQ(sourcemeta::core::pad_left("abc", 0, '0'), "abc");

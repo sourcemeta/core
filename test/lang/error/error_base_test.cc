@@ -8,13 +8,15 @@ namespace {
 
 class ExampleError : public sourcemeta::core::Error {
 public:
-  ExampleError() : sourcemeta::core::Error{"Something went wrong"} {}
+  ExampleError() : sourcemeta::core::Error{"Something went wrong"} {
+  }
 };
 
 class ExampleWrapperError : public sourcemeta::core::Error {
 public:
   ExampleWrapperError(const sourcemeta::core::StaticString message)
-      : sourcemeta::core::Error{message} {}
+      : sourcemeta::core::Error{message} {
+  }
 };
 
 } // namespace

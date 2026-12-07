@@ -21,7 +21,9 @@ auto collect(const std::string_view input)
 
 } // namespace
 
-TEST(callback_empty_input) { EXPECT_TRUE(collect("").empty()); }
+TEST(callback_empty_input) {
+  EXPECT_TRUE(collect("").empty());
+}
 
 TEST(callback_status_line_only) {
   EXPECT_TRUE(collect("HTTP/1.1 200 OK\r\n\r\n").empty());

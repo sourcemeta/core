@@ -86,7 +86,9 @@ public:
       -> JWKPrivate;
 
   /// The family of key material this key holds.
-  [[nodiscard]] auto type() const noexcept -> Type { return this->type_; }
+  [[nodiscard]] auto type() const noexcept -> Type {
+    return this->type_;
+  }
 
   /// The key identifier used to select this key, if present.
   [[nodiscard]] auto key_id() const noexcept

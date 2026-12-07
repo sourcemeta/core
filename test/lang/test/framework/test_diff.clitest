@@ -33,7 +33,7 @@ WRITE expected.txt UNTIL EXPECTED
 1> # beta
 1> # 
 1> not ok 5 - test_diff.c_string
-1> # test_diff.cc:29: expected "alpha\nbeta\n" == "alpha\ngamma\n"
+1> # test_diff.cc:30: expected "alpha\nbeta\n" == "alpha\ngamma\n"
 1> # --- actual
 1> # +++ expected
 1> # @@ -1,2 +1,2 @@

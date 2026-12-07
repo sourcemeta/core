@@ -50,9 +50,13 @@ TEST(pre_release_suffix_with_dots) {
             sourcemeta::core::OpenAPIVersion::OPENAPI_3_1);
 }
 
-TEST(no_patch_component) { EXPECT_FALSE(version_of("3.1").has_value()); }
+TEST(no_patch_component) {
+  EXPECT_FALSE(version_of("3.1").has_value());
+}
 
-TEST(empty_patch_component) { EXPECT_FALSE(version_of("3.1.").has_value()); }
+TEST(empty_patch_component) {
+  EXPECT_FALSE(version_of("3.1.").has_value());
+}
 
 TEST(empty_pre_release_suffix) {
   EXPECT_FALSE(version_of("3.1.0-").has_value());
@@ -115,9 +119,13 @@ TEST(fourth_version_component) {
   EXPECT_FALSE(version_of("3.1.0.0").has_value());
 }
 
-TEST(leading_whitespace) { EXPECT_FALSE(version_of(" 3.1.0").has_value()); }
+TEST(leading_whitespace) {
+  EXPECT_FALSE(version_of(" 3.1.0").has_value());
+}
 
-TEST(trailing_whitespace) { EXPECT_FALSE(version_of("3.1.0 ").has_value()); }
+TEST(trailing_whitespace) {
+  EXPECT_FALSE(version_of("3.1.0 ").has_value());
+}
 
 TEST(unrelated_major_minor_prefix) {
   EXPECT_FALSE(version_of("13.1.0").has_value());
@@ -200,11 +208,17 @@ TEST(minor_after_the_ones_we_know) {
   EXPECT_FALSE(version_of("3.3.0").has_value());
 }
 
-TEST(later_major) { EXPECT_FALSE(version_of("4.0.0").has_value()); }
+TEST(later_major) {
+  EXPECT_FALSE(version_of("4.0.0").has_value());
+}
 
-TEST(swagger) { EXPECT_FALSE(version_of("2.0").has_value()); }
+TEST(swagger) {
+  EXPECT_FALSE(version_of("2.0").has_value());
+}
 
-TEST(empty_string) { EXPECT_FALSE(version_of("").has_value()); }
+TEST(empty_string) {
+  EXPECT_FALSE(version_of("").has_value());
+}
 
 TEST(missing_field) {
   const auto document{sourcemeta::core::parse_json(R"JSON({

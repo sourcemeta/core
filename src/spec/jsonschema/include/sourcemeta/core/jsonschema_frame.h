@@ -97,7 +97,9 @@ public:
   auto operator=(SchemaFrame &&) -> SchemaFrame & = delete;
 
   /// Query the current mode that the schema frame was configured with
-  [[nodiscard]] auto mode() const noexcept -> Mode { return this->mode_; }
+  [[nodiscard]] auto mode() const noexcept -> Mode {
+    return this->mode_;
+  }
 
   /// A reference that the schema declares, as found by framing
   struct Reference {

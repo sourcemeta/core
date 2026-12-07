@@ -315,7 +315,8 @@ auto sign_hash(BCRYPT_KEY_HANDLE key, void *padding,
 
 namespace sourcemeta::core {
 
-PrivateKey::PrivateKey(Internal *internal) noexcept : internal_{internal} {}
+PrivateKey::PrivateKey(Internal *internal) noexcept : internal_{internal} {
+}
 
 PrivateKey::~PrivateKey() {
   if (internal_ != nullptr) {

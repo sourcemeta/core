@@ -35,14 +35,17 @@ inline auto append_big_endian_uint32(std::string &target,
 // holds is wiped when leaving the current scope
 struct SecureBufferScope {
   SecureBufferScope(void *const buffer, const std::size_t length) noexcept
-      : data{buffer}, size{length} {}
+      : data{buffer}, size{length} {
+  }
 
   SecureBufferScope(const SecureBufferScope &) = delete;
   auto operator=(const SecureBufferScope &) -> SecureBufferScope & = delete;
   SecureBufferScope(SecureBufferScope &&) = delete;
   auto operator=(SecureBufferScope &&) -> SecureBufferScope & = delete;
 
-  ~SecureBufferScope() { secure_zero(this->data, this->size); }
+  ~SecureBufferScope() {
+    secure_zero(this->data, this->size);
+  }
 
   void *const data;
   const std::size_t size;

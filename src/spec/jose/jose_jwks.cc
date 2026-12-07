@@ -49,7 +49,8 @@ JWKS::JWKS(const JSON &value) {
 // The keys are decoded into fresh storage, so there is nothing to move out of
 // the source value. The rvalue overloads exist for call-site symmetry and
 // delegate to the lvalue path
-JWKS::JWKS(JSON &&value) : JWKS{value} {}
+JWKS::JWKS(JSON &&value) : JWKS{value} {
+}
 
 auto JWKS::from(const JSON &value) -> std::optional<JWKS> {
   JWKS result;
@@ -60,7 +61,9 @@ auto JWKS::from(const JSON &value) -> std::optional<JWKS> {
   return std::nullopt;
 }
 
-auto JWKS::from(JSON &&value) -> std::optional<JWKS> { return from(value); }
+auto JWKS::from(JSON &&value) -> std::optional<JWKS> {
+  return from(value);
+}
 
 auto JWKS::find(const std::string_view key_id) const noexcept -> const JWK * {
   for (const auto &key : this->keys_) {

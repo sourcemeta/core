@@ -24,7 +24,9 @@ struct HkdfAlgorithm {
     }
   }
 
-  ~HkdfAlgorithm() { EVP_KDF_free(this->handle); }
+  ~HkdfAlgorithm() {
+    EVP_KDF_free(this->handle);
+  }
 
   HkdfAlgorithm(const HkdfAlgorithm &) = delete;
   HkdfAlgorithm(HkdfAlgorithm &&) = delete;

@@ -3,7 +3,9 @@
 
 #include <string_view> // std::string_view
 
-TEST(empty) { EXPECT_EQ(sourcemeta::core::utf8_codepoint_count(""), 0); }
+TEST(empty) {
+  EXPECT_EQ(sourcemeta::core::utf8_codepoint_count(""), 0);
+}
 
 TEST(single_ascii) {
   EXPECT_EQ(sourcemeta::core::utf8_codepoint_count("a"), 1);

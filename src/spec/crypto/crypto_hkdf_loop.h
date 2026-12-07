@@ -26,7 +26,8 @@ namespace sourcemeta::core {
 struct SecureDigestScope {
   explicit SecureDigestScope(
       std::array<std::uint8_t, KDF_MAXIMUM_DIGEST_BYTES> &value) noexcept
-      : target{value} {}
+      : target{value} {
+  }
 
   SecureDigestScope(const SecureDigestScope &) = delete;
   auto operator=(const SecureDigestScope &) -> SecureDigestScope & = delete;

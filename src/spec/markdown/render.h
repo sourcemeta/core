@@ -73,7 +73,8 @@ inline auto is_filtered_tag(const std::string_view tag) noexcept -> bool {
 
 class HTMLRenderer {
 public:
-  explicit HTMLRenderer(const Document &document) : document_{document} {}
+  explicit HTMLRenderer(const Document &document) : document_{document} {
+  }
 
   auto render(const bool unsafe, const std::size_t capacity) -> std::string {
     // A conversion that threw while rendering leaves its partial output behind

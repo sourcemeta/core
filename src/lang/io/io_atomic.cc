@@ -93,7 +93,9 @@ public:
   auto operator=(const AtomicFileWriter &) -> AtomicFileWriter & = delete;
   auto operator=(AtomicFileWriter &&) -> AtomicFileWriter & = delete;
 
-  [[nodiscard]] auto stream() -> std::ostream & { return this->stream_; }
+  [[nodiscard]] auto stream() -> std::ostream & {
+    return this->stream_;
+  }
 
   auto commit() -> void {
     assert(!this->committed_);

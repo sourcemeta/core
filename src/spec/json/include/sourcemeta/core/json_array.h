@@ -15,10 +15,12 @@ public:
   using Container =
       std::vector<Value, typename Value::template Allocator<Value>>;
 
-  JSONArray() : data_{} {}
+  JSONArray() : data_{} {
+  }
 
   /// Construct an array from a list of values
-  JSONArray(std::initializer_list<Value> values) : data_{values} {}
+  JSONArray(std::initializer_list<Value> values) : data_{values} {
+  }
 
   // Operators
   // We cannot default given that this class references
@@ -62,10 +64,14 @@ public:
   using const_reverse_iterator = Container::const_reverse_iterator;
 
   /// Get a mutable begin iterator on the array
-  auto begin() noexcept -> iterator { return this->data_.begin(); }
+  auto begin() noexcept -> iterator {
+    return this->data_.begin();
+  }
 
   /// Get a mutable end iterator on the array
-  auto end() noexcept -> iterator { return this->data_.end(); }
+  auto end() noexcept -> iterator {
+    return this->data_.end();
+  }
 
   /// Get a constant begin iterator on the array
   [[nodiscard]] auto begin() const noexcept -> const_iterator {
@@ -88,10 +94,14 @@ public:
   }
 
   /// Get a mutable reverse begin iterator on the array
-  auto rbegin() noexcept -> reverse_iterator { return this->data_.rbegin(); }
+  auto rbegin() noexcept -> reverse_iterator {
+    return this->data_.rbegin();
+  }
 
   /// Get a mutable reverse end iterator on the array
-  auto rend() noexcept -> reverse_iterator { return this->data_.rend(); }
+  auto rend() noexcept -> reverse_iterator {
+    return this->data_.rend();
+  }
 
   /// Get a constant reverse begin iterator on the array
   [[nodiscard]] auto rbegin() const noexcept -> const_reverse_iterator {

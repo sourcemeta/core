@@ -25,15 +25,25 @@ TEST(february_year_zero_leap) {
   EXPECT_EQ(sourcemeta::core::max_day_in_month(2, 0), 29);
 }
 
-TEST(march_2024) { EXPECT_EQ(sourcemeta::core::max_day_in_month(3, 2024), 31); }
+TEST(march_2024) {
+  EXPECT_EQ(sourcemeta::core::max_day_in_month(3, 2024), 31);
+}
 
-TEST(april_2024) { EXPECT_EQ(sourcemeta::core::max_day_in_month(4, 2024), 30); }
+TEST(april_2024) {
+  EXPECT_EQ(sourcemeta::core::max_day_in_month(4, 2024), 30);
+}
 
-TEST(may_2024) { EXPECT_EQ(sourcemeta::core::max_day_in_month(5, 2024), 31); }
+TEST(may_2024) {
+  EXPECT_EQ(sourcemeta::core::max_day_in_month(5, 2024), 31);
+}
 
-TEST(june_2024) { EXPECT_EQ(sourcemeta::core::max_day_in_month(6, 2024), 30); }
+TEST(june_2024) {
+  EXPECT_EQ(sourcemeta::core::max_day_in_month(6, 2024), 30);
+}
 
-TEST(july_2024) { EXPECT_EQ(sourcemeta::core::max_day_in_month(7, 2024), 31); }
+TEST(july_2024) {
+  EXPECT_EQ(sourcemeta::core::max_day_in_month(7, 2024), 31);
+}
 
 TEST(august_2024) {
   EXPECT_EQ(sourcemeta::core::max_day_in_month(8, 2024), 31);

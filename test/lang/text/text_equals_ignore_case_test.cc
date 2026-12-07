@@ -27,9 +27,13 @@ TEST(prefix_is_not_equal) {
   EXPECT_FALSE(sourcemeta::core::equals_ignore_case("hell", "hello"));
 }
 
-TEST(both_empty) { EXPECT_TRUE(sourcemeta::core::equals_ignore_case("", "")); }
+TEST(both_empty) {
+  EXPECT_TRUE(sourcemeta::core::equals_ignore_case("", ""));
+}
 
-TEST(one_empty) { EXPECT_FALSE(sourcemeta::core::equals_ignore_case("", "x")); }
+TEST(one_empty) {
+  EXPECT_FALSE(sourcemeta::core::equals_ignore_case("", "x"));
+}
 
 TEST(non_alphabetic_characters_match) {
   EXPECT_TRUE(sourcemeta::core::equals_ignore_case("a-1_2.3", "A-1_2.3"));

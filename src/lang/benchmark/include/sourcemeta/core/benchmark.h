@@ -58,14 +58,18 @@ public:
   class Iterator {
   public:
     /// Construct the sentinel that the loop compares against.
-    Iterator() : remaining_{0}, parent_{nullptr} {}
+    Iterator() : remaining_{0}, parent_{nullptr} {
+    }
 
     /// Construct the position that walks the given run.
     explicit Iterator(BenchmarkState *const parent)
-        : remaining_{parent->iterations_}, parent_{parent} {}
+        : remaining_{parent->iterations_}, parent_{parent} {
+    }
 
     /// Yield the current iteration.
-    SOURCEMETA_FORCEINLINE auto operator*() const -> Value { return {}; }
+    SOURCEMETA_FORCEINLINE auto operator*() const -> Value {
+      return {};
+    }
 
     /// Advance to the next iteration.
     SOURCEMETA_FORCEINLINE auto operator++() -> Iterator & {
@@ -96,7 +100,9 @@ public:
   };
 
   /// The position the loop starts from.
-  SOURCEMETA_FORCEINLINE auto begin() -> Iterator { return Iterator{this}; }
+  SOURCEMETA_FORCEINLINE auto begin() -> Iterator {
+    return Iterator{this};
+  }
 
   /// The sentinel the loop stops at. Obtaining it starts the clock, so that as
   /// little as possible of the caller's setup falls inside the measurement.

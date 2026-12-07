@@ -26,7 +26,9 @@ TEST(partial_prefix) {
   EXPECT_FALSE(sourcemeta::core::idna_is_valid_a_label("xn-abc"));
 }
 
-TEST(empty_input) { EXPECT_FALSE(sourcemeta::core::idna_is_valid_a_label("")); }
+TEST(empty_input) {
+  EXPECT_FALSE(sourcemeta::core::idna_is_valid_a_label(""));
+}
 
 TEST(only_prefix) {
   EXPECT_FALSE(sourcemeta::core::idna_is_valid_a_label("xn--"));

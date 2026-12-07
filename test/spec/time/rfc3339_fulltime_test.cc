@@ -57,7 +57,9 @@ TEST(valid_leap_second_positive_offset_wraparound) {
   EXPECT_TRUE(sourcemeta::core::is_rfc3339_fulltime("01:29:60+01:30"));
 }
 
-TEST(invalid_empty) { EXPECT_FALSE(sourcemeta::core::is_rfc3339_fulltime("")); }
+TEST(invalid_empty) {
+  EXPECT_FALSE(sourcemeta::core::is_rfc3339_fulltime(""));
+}
 
 TEST(invalid_no_offset) {
   EXPECT_FALSE(sourcemeta::core::is_rfc3339_fulltime("14:30:00"));

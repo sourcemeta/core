@@ -3,7 +3,9 @@
 
 #include <string>
 
-TEST(empty_input) { EXPECT_EQ(sourcemeta::core::nfc(U""), U""); }
+TEST(empty_input) {
+  EXPECT_EQ(sourcemeta::core::nfc(U""), U"");
+}
 
 TEST(ascii_passthrough) {
   EXPECT_EQ(sourcemeta::core::nfc(U"hello world"), U"hello world");

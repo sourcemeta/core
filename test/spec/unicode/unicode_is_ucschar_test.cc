@@ -6,9 +6,13 @@ TEST(ascii_letter_excluded) {
   EXPECT_FALSE(sourcemeta::core::is_ucschar(U'A'));
 }
 
-TEST(ascii_digit_excluded) { EXPECT_FALSE(sourcemeta::core::is_ucschar(U'0')); }
+TEST(ascii_digit_excluded) {
+  EXPECT_FALSE(sourcemeta::core::is_ucschar(U'0'));
+}
 
-TEST(null_excluded) { EXPECT_FALSE(sourcemeta::core::is_ucschar(0x0000)); }
+TEST(null_excluded) {
+  EXPECT_FALSE(sourcemeta::core::is_ucschar(0x0000));
+}
 
 TEST(c0_control_excluded) {
   EXPECT_FALSE(sourcemeta::core::is_ucschar(0x001F));
@@ -19,17 +23,29 @@ TEST(latin1_below_a0_excluded) {
 }
 
 // BMP non-ASCII letters are in ucschar
-TEST(nbsp_lower_bound) { EXPECT_TRUE(sourcemeta::core::is_ucschar(0x00A0)); }
+TEST(nbsp_lower_bound) {
+  EXPECT_TRUE(sourcemeta::core::is_ucschar(0x00A0));
+}
 
-TEST(latin_extended) { EXPECT_TRUE(sourcemeta::core::is_ucschar(0x00C0)); }
+TEST(latin_extended) {
+  EXPECT_TRUE(sourcemeta::core::is_ucschar(0x00C0));
+}
 
-TEST(greek_alpha) { EXPECT_TRUE(sourcemeta::core::is_ucschar(0x03B1)); }
+TEST(greek_alpha) {
+  EXPECT_TRUE(sourcemeta::core::is_ucschar(0x03B1));
+}
 
-TEST(hebrew_alef) { EXPECT_TRUE(sourcemeta::core::is_ucschar(0x05D0)); }
+TEST(hebrew_alef) {
+  EXPECT_TRUE(sourcemeta::core::is_ucschar(0x05D0));
+}
 
-TEST(han_zhong) { EXPECT_TRUE(sourcemeta::core::is_ucschar(0x4E2D)); }
+TEST(han_zhong) {
+  EXPECT_TRUE(sourcemeta::core::is_ucschar(0x4E2D));
+}
 
-TEST(before_surrogates) { EXPECT_TRUE(sourcemeta::core::is_ucschar(0xD7FF)); }
+TEST(before_surrogates) {
+  EXPECT_TRUE(sourcemeta::core::is_ucschar(0xD7FF));
+}
 
 // Surrogates are excluded
 TEST(surrogate_high_excluded) {
@@ -73,21 +89,35 @@ TEST(fdef_noncharacter_excluded) {
   EXPECT_FALSE(sourcemeta::core::is_ucschar(0xFDEF));
 }
 
-TEST(after_fdef_gap) { EXPECT_TRUE(sourcemeta::core::is_ucschar(0xFDF0)); }
+TEST(after_fdef_gap) {
+  EXPECT_TRUE(sourcemeta::core::is_ucschar(0xFDF0));
+}
 
-TEST(ffef_upper_bound) { EXPECT_TRUE(sourcemeta::core::is_ucschar(0xFFEF)); }
+TEST(ffef_upper_bound) {
+  EXPECT_TRUE(sourcemeta::core::is_ucschar(0xFFEF));
+}
 
 // End-of-plane-0 noncharacters
-TEST(fff0_excluded) { EXPECT_FALSE(sourcemeta::core::is_ucschar(0xFFF0)); }
+TEST(fff0_excluded) {
+  EXPECT_FALSE(sourcemeta::core::is_ucschar(0xFFF0));
+}
 
-TEST(fffe_excluded) { EXPECT_FALSE(sourcemeta::core::is_ucschar(0xFFFE)); }
+TEST(fffe_excluded) {
+  EXPECT_FALSE(sourcemeta::core::is_ucschar(0xFFFE));
+}
 
-TEST(ffff_excluded) { EXPECT_FALSE(sourcemeta::core::is_ucschar(0xFFFF)); }
+TEST(ffff_excluded) {
+  EXPECT_FALSE(sourcemeta::core::is_ucschar(0xFFFF));
+}
 
 // Supplementary planes 1..13 each allow 0..FFFD
-TEST(plane1_lower_bound) { EXPECT_TRUE(sourcemeta::core::is_ucschar(0x10000)); }
+TEST(plane1_lower_bound) {
+  EXPECT_TRUE(sourcemeta::core::is_ucschar(0x10000));
+}
 
-TEST(plane1_upper_bound) { EXPECT_TRUE(sourcemeta::core::is_ucschar(0x1FFFD)); }
+TEST(plane1_upper_bound) {
+  EXPECT_TRUE(sourcemeta::core::is_ucschar(0x1FFFD));
+}
 
 TEST(plane1_fffe_excluded) {
   EXPECT_FALSE(sourcemeta::core::is_ucschar(0x1FFFE));
@@ -97,7 +127,9 @@ TEST(plane1_ffff_excluded) {
   EXPECT_FALSE(sourcemeta::core::is_ucschar(0x1FFFF));
 }
 
-TEST(plane2) { EXPECT_TRUE(sourcemeta::core::is_ucschar(0x20000)); }
+TEST(plane2) {
+  EXPECT_TRUE(sourcemeta::core::is_ucschar(0x20000));
+}
 
 TEST(plane13_upper_bound) {
   EXPECT_TRUE(sourcemeta::core::is_ucschar(0xDFFFD));
@@ -121,9 +153,13 @@ TEST(plane14_upper_bound) {
 }
 
 // Planes 15 and 16 are iprivate, not ucschar
-TEST(plane15_excluded) { EXPECT_FALSE(sourcemeta::core::is_ucschar(0xF0000)); }
+TEST(plane15_excluded) {
+  EXPECT_FALSE(sourcemeta::core::is_ucschar(0xF0000));
+}
 
-TEST(plane16_excluded) { EXPECT_FALSE(sourcemeta::core::is_ucschar(0x100000)); }
+TEST(plane16_excluded) {
+  EXPECT_FALSE(sourcemeta::core::is_ucschar(0x100000));
+}
 
 TEST(beyond_max_codepoint) {
   EXPECT_FALSE(sourcemeta::core::is_ucschar(0x110000));

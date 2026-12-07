@@ -243,7 +243,8 @@ auto encode_ecdsa_signature(const std::string_view der,
 
 namespace sourcemeta::core {
 
-PrivateKey::PrivateKey(Internal *internal) noexcept : internal_{internal} {}
+PrivateKey::PrivateKey(Internal *internal) noexcept : internal_{internal} {
+}
 
 PrivateKey::~PrivateKey() {
   if (internal_ != nullptr) {

@@ -1,9 +1,13 @@
 #include <sourcemeta/core/test.h>
 #include <sourcemeta/core/uri.h>
 
-TEST(empty) { EXPECT_EQ(sourcemeta::core::URI::normalize_path(""), ""); }
+TEST(empty) {
+  EXPECT_EQ(sourcemeta::core::URI::normalize_path(""), "");
+}
 
-TEST(root) { EXPECT_EQ(sourcemeta::core::URI::normalize_path("/"), "/"); }
+TEST(root) {
+  EXPECT_EQ(sourcemeta::core::URI::normalize_path("/"), "/");
+}
 
 TEST(no_dot_segments) {
   EXPECT_EQ(sourcemeta::core::URI::normalize_path("/foo/bar"), "/foo/bar");

@@ -32,7 +32,9 @@ struct ExampleHeader {
 
 class IOBinaryTest {
 protected:
-  IOBinaryTest() { std::filesystem::create_directories(this->workspace_); }
+  IOBinaryTest() {
+    std::filesystem::create_directories(this->workspace_);
+  }
 
   ~IOBinaryTest() {
     std::error_code error;

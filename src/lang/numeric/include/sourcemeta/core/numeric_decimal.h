@@ -36,7 +36,8 @@ public:
   template <typename T>
     requires std::integral<T> && std::is_signed_v<T> &&
              (!std::same_as<T, std::int64_t>)
-  Decimal(const T value) : Decimal{static_cast<std::int64_t>(value)} {}
+  Decimal(const T value) : Decimal{static_cast<std::int64_t>(value)} {
+  }
 
   /// Construct a decimal number from a 64-bit signed integer
   Decimal(std::int64_t value);
@@ -45,7 +46,8 @@ public:
   template <typename T>
     requires std::integral<T> && std::is_unsigned_v<T> &&
              (!std::same_as<T, std::uint64_t>)
-  Decimal(const T value) : Decimal{static_cast<std::uint64_t>(value)} {}
+  Decimal(const T value) : Decimal{static_cast<std::uint64_t>(value)} {
+  }
 
   /// Construct a decimal number from a 64-bit unsigned integer
   Decimal(std::uint64_t value);

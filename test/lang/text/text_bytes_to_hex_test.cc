@@ -6,7 +6,9 @@
 #include <string>      // std::string
 #include <string_view> // std::string_view
 
-TEST(empty_input) { EXPECT_EQ(sourcemeta::core::bytes_to_hex(""), ""); }
+TEST(empty_input) {
+  EXPECT_EQ(sourcemeta::core::bytes_to_hex(""), "");
+}
 
 TEST(single_high_byte) {
   EXPECT_EQ(sourcemeta::core::bytes_to_hex("\xFF"), "ff");

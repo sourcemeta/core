@@ -13,7 +13,9 @@ TEST(every_occurrence) {
   EXPECT_EQ(sourcemeta::core::replace("a.b.c", ".", "/"), "a/b/c");
 }
 
-TEST(an_empty_input) { EXPECT_EQ(sourcemeta::core::replace("", "a", "b"), ""); }
+TEST(an_empty_input) {
+  EXPECT_EQ(sourcemeta::core::replace("", "a", "b"), "");
+}
 
 TEST(an_empty_target_matches_nothing) {
   EXPECT_EQ(sourcemeta::core::replace("alpha", "", "x"), "alpha");

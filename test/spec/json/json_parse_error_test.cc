@@ -852,9 +852,13 @@ TEST(string_input_with_a_second_document) {
   EXPECT_PARSE_ERROR("[1][2]"sv, 1, 4);
 }
 
-TEST(string_input_with_trailing_garbage) { EXPECT_PARSE_ERROR("{} x"sv, 1, 4); }
+TEST(string_input_with_trailing_garbage) {
+  EXPECT_PARSE_ERROR("{} x"sv, 1, 4);
+}
 
-TEST(string_input_with_a_second_number) { EXPECT_PARSE_ERROR("1 2"sv, 1, 3); }
+TEST(string_input_with_a_second_number) {
+  EXPECT_PARSE_ERROR("1 2"sv, 1, 3);
+}
 
 TEST(string_input_with_an_extra_array_close) {
   EXPECT_PARSE_ERROR("[1]]"sv, 1, 4);

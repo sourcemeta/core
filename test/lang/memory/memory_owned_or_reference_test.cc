@@ -24,7 +24,9 @@ struct HostileAddress {
 
   // The point of this type is that taking its address misbehaves
   // NOLINTNEXTLINE(google-runtime-operator)
-  auto operator&() const -> const HostileAddress * { return nullptr; }
+  auto operator&() const -> const HostileAddress * {
+    return nullptr;
+  }
 };
 
 struct MoveOnly {

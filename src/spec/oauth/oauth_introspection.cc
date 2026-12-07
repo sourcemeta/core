@@ -49,7 +49,8 @@ OAuthIntrospectionResponse::OAuthIntrospectionResponse(const JSON &data)
         const auto *member{data.try_at("active"sv, HASH_ACTIVE)};
         return member != nullptr && member->is_boolean() &&
                member->to_boolean();
-      }()} {}
+      }()} {
+}
 
 auto OAuthIntrospectionResponse::active() const noexcept -> bool {
   return this->active_;

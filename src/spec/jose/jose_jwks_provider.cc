@@ -37,12 +37,14 @@ namespace sourcemeta::core {
 
 JWKSProvider::JWKSProvider(std::string jwks_uri, Fetcher fetcher)
     : JWKSProvider{std::move(jwks_uri), std::move(fetcher), Options{},
-                   system_now} {}
+                   system_now} {
+}
 
 JWKSProvider::JWKSProvider(std::string jwks_uri, Fetcher fetcher,
                            Options options)
     : JWKSProvider{std::move(jwks_uri), std::move(fetcher), options,
-                   system_now} {}
+                   system_now} {
+}
 
 JWKSProvider::JWKSProvider(std::string jwks_uri, Fetcher fetcher,
                            Options options, Clock clock)
@@ -50,7 +52,8 @@ JWKSProvider::JWKSProvider(std::string jwks_uri, Fetcher fetcher,
       options_{options},
       // An empty clock falls back to the system clock so that a default
       // constructed one cannot make verification throw
-      clock_{clock ? std::move(clock) : Clock{system_now}} {}
+      clock_{clock ? std::move(clock) : Clock{system_now}} {
+}
 
 auto JWKSProvider::fetch_and_install_locked(
     const std::chrono::system_clock::time_point now) -> bool {

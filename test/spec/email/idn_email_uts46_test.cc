@@ -95,7 +95,9 @@ TEST(deviation_sharp_s_domain) {
   EXPECT_TRUE(sourcemeta::core::is_idn_email_uts46("user@fa\xc3\x9f"));
 }
 
-TEST(invalid_empty) { EXPECT_FALSE(sourcemeta::core::is_idn_email_uts46("")); }
+TEST(invalid_empty) {
+  EXPECT_FALSE(sourcemeta::core::is_idn_email_uts46(""));
+}
 
 TEST(invalid_no_at) {
   EXPECT_FALSE(sourcemeta::core::is_idn_email_uts46("2962"));

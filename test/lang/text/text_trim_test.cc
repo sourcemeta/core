@@ -12,7 +12,9 @@ struct CopyMayThrow {
   CopyMayThrow() = default;
   CopyMayThrow(const CopyMayThrow &);
 
-  auto operator()(const char) const noexcept -> bool { return false; }
+  auto operator()(const char) const noexcept -> bool {
+    return false;
+  }
 };
 
 // A predicate that never throws when called but whose result throws when it
@@ -20,10 +22,14 @@ struct CopyMayThrow {
 struct ResultMayThrow {
   struct Result {
     // NOLINTNEXTLINE(google-explicit-constructor,hicpp-explicit-conversions)
-    operator bool() const noexcept(false) { return false; }
+    operator bool() const noexcept(false) {
+      return false;
+    }
   };
 
-  auto operator()(const char) const noexcept -> Result { return {}; }
+  auto operator()(const char) const noexcept -> Result {
+    return {};
+  }
 };
 
 } // namespace
@@ -32,7 +38,9 @@ TEST(no_whitespace_returns_input_unchanged) {
   EXPECT_EQ(sourcemeta::core::trim("hello"), "hello");
 }
 
-TEST(leading_spaces) { EXPECT_EQ(sourcemeta::core::trim("   hello"), "hello"); }
+TEST(leading_spaces) {
+  EXPECT_EQ(sourcemeta::core::trim("   hello"), "hello");
+}
 
 TEST(trailing_spaces) {
   EXPECT_EQ(sourcemeta::core::trim("hello   "), "hello");
@@ -46,17 +54,25 @@ TEST(preserves_internal_whitespace) {
   EXPECT_EQ(sourcemeta::core::trim("  hello world  "), "hello world");
 }
 
-TEST(tabs) { EXPECT_EQ(sourcemeta::core::trim("\thello\t"), "hello"); }
+TEST(tabs) {
+  EXPECT_EQ(sourcemeta::core::trim("\thello\t"), "hello");
+}
 
-TEST(line_feed) { EXPECT_EQ(sourcemeta::core::trim("\nhello\n"), "hello"); }
+TEST(line_feed) {
+  EXPECT_EQ(sourcemeta::core::trim("\nhello\n"), "hello");
+}
 
 TEST(carriage_return) {
   EXPECT_EQ(sourcemeta::core::trim("\rhello\r"), "hello");
 }
 
-TEST(vertical_tab) { EXPECT_EQ(sourcemeta::core::trim("\vhello\v"), "hello"); }
+TEST(vertical_tab) {
+  EXPECT_EQ(sourcemeta::core::trim("\vhello\v"), "hello");
+}
 
-TEST(form_feed) { EXPECT_EQ(sourcemeta::core::trim("\fhello\f"), "hello"); }
+TEST(form_feed) {
+  EXPECT_EQ(sourcemeta::core::trim("\fhello\f"), "hello");
+}
 
 TEST(mixed_whitespace_characters) {
   EXPECT_EQ(sourcemeta::core::trim("\t\n\r\v\f hello \f\v\r\n\t"), "hello");
@@ -70,7 +86,9 @@ TEST(all_whitespace_mixed_returns_empty) {
   EXPECT_EQ(sourcemeta::core::trim("\t\n \r"), "");
 }
 
-TEST(empty_input_returns_empty) { EXPECT_EQ(sourcemeta::core::trim(""), ""); }
+TEST(empty_input_returns_empty) {
+  EXPECT_EQ(sourcemeta::core::trim(""), "");
+}
 
 TEST(single_non_whitespace_character) {
   EXPECT_EQ(sourcemeta::core::trim("a"), "a");

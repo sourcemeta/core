@@ -39,7 +39,9 @@ TEST(invalid_label_of_64_characters) {
       sourcemeta::core::is_html_email("a@" + std::string(64, 'b') + ".com"));
 }
 
-TEST(invalid_empty) { EXPECT_FALSE(sourcemeta::core::is_html_email("")); }
+TEST(invalid_empty) {
+  EXPECT_FALSE(sourcemeta::core::is_html_email(""));
+}
 
 TEST(invalid_without_at_sign) {
   EXPECT_FALSE(sourcemeta::core::is_html_email("example.com"));

@@ -175,7 +175,8 @@ inline auto delimiter_lengths_match(const Delimiter &opener,
 // extensions
 class InlineParser {
 public:
-  explicit InlineParser(Document &document) : document_{document} {}
+  explicit InlineParser(Document &document) : document_{document} {
+  }
 
   auto parse(const std::uint32_t parent) -> void {
     this->parent_ = parent;

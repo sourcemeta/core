@@ -103,7 +103,8 @@ struct CurlApi {
 class CurlHandle {
 public:
   explicit CurlHandle(const CurlApi &api)
-      : api_{api}, handle_{api.easy_init()} {}
+      : api_{api}, handle_{api.easy_init()} {
+  }
 
   ~CurlHandle() {
     if (this->handle_) {
@@ -116,9 +117,13 @@ public:
   CurlHandle(CurlHandle &&) = delete;
   auto operator=(CurlHandle &&) -> CurlHandle & = delete;
 
-  [[nodiscard]] auto get() const -> CURL * { return this->handle_; }
+  [[nodiscard]] auto get() const -> CURL * {
+    return this->handle_;
+  }
 
-  explicit operator bool() const { return this->handle_ != nullptr; }
+  explicit operator bool() const {
+    return this->handle_ != nullptr;
+  }
 
 private:
   const CurlApi &api_;
@@ -127,7 +132,8 @@ private:
 
 class CurlHeaderList {
 public:
-  explicit CurlHeaderList(const CurlApi &api) : api_{api} {}
+  explicit CurlHeaderList(const CurlApi &api) : api_{api} {
+  }
 
   ~CurlHeaderList() {
     if (this->list_) {
@@ -156,7 +162,9 @@ public:
     }
   }
 
-  [[nodiscard]] auto get() const -> curl_slist * { return this->list_; }
+  [[nodiscard]] auto get() const -> curl_slist * {
+    return this->list_;
+  }
 
 private:
   const CurlApi &api_;
