@@ -50,7 +50,7 @@ public:
         schema_location_{std::move(schema_location)},
         fragment_{fragment.has_value()
                       ? std::optional<std::string>{fragment.value()}
-                      : std::nullopt} {
+                      : std::nullopt,} {
   }
 
   /// The identifier that could not be resolved

@@ -246,7 +246,7 @@ auto process_descriptors() noexcept -> ProcessDescriptors {
   }
 
   const auto written{
-      proc_pidinfo(getpid(), PROC_PIDLISTFDS, 0, listing, capacity)};
+      proc_pidinfo(getpid(), PROC_PIDLISTFDS, 0, listing, capacity),};
   std::free(listing);
   if (written > 0) {
     result.open = static_cast<std::uint64_t>(written) / PROC_PIDLISTFD_SIZE;

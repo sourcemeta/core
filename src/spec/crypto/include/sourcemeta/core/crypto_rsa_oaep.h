@@ -23,7 +23,7 @@ enum class RSAOAEPHash : std::uint8_t {
   /// The SHA-1 hash function, selecting RSA-OAEP.
   SHA1,
   /// The SHA-256 hash function, selecting RSA-OAEP-256.
-  SHA256
+  SHA256,
 };
 
 /// @ingroup crypto

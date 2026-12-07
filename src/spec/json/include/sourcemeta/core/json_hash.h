@@ -64,7 +64,7 @@ template <typename T> struct PropertyHashJSON {
       result.a = static_cast<HashType::type>(leading);
       for (std::size_t index = 0; index < size; index += 1) {
         const auto byte{static_cast<HashType::type>(
-            static_cast<unsigned char>(data[index]))};
+            static_cast<unsigned char>(data[index])),};
         const auto position{index + 1};
         if (position < 16) {
           result.a |= byte << static_cast<int>(8 * position);
@@ -176,7 +176,7 @@ template <typename T> struct PropertyHashJSON {
         const auto leading{32 +
                            ((size + static_cast<unsigned char>(value.front()) +
                              static_cast<unsigned char>(value.back())) %
-                            223)};
+                            223),};
         return this->packed(value.data(), 31,
                             static_cast<std::uint8_t>(leading));
     }
@@ -258,7 +258,7 @@ template <typename T> struct PropertyHashJSON {
         // leading byte stays past every size that a perfect hash records there
         const auto leading{32 + ((size + static_cast<unsigned char>(data[0]) +
                                   static_cast<unsigned char>(data[size - 1])) %
-                                 223)};
+                                 223),};
         return this->packed(data, 31, static_cast<std::uint8_t>(leading));
     }
   }

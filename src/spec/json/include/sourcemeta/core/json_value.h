@@ -60,7 +60,7 @@ public:
     /// The phase before a value is parsed.
     Pre,
     /// The phase after a value is parsed.
-    Post
+    Post,
   };
 
   // The enumeration indexes must stay in sync with the internal variant
@@ -81,7 +81,7 @@ public:
     /// The JSON object type.
     Object = 6,
     /// The JSON decimal type.
-    Decimal = 7
+    Decimal = 7,
   };
 
   /// A set of types
@@ -94,7 +94,7 @@ public:
     /// An object property value
     Property,
     /// An array element value
-    Index
+    Index,
   };
 
   /// An optional callback that can be passed to parsing functions to obtain

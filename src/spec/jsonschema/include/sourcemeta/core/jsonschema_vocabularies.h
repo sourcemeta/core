@@ -105,7 +105,7 @@ struct SOURCEMETA_CORE_JSONSCHEMA_EXPORT SchemaVocabularies {
     OPENAPI_3_2_BASE = 31,
     // Sourcemeta
     /// The first version of the Sourcemeta extension vocabulary
-    SOURCEMETA_EXTENSION_V1 = 32
+    SOURCEMETA_EXTENSION_V1 = 32,
   };
 
   // Membership is a bit per vocabulary, indexed by the value of the

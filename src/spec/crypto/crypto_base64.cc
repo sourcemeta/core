@@ -47,7 +47,7 @@ constexpr std::array<std::uint8_t, 256> BASE64_DECODE_TABLE{
      0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
      0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
      0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
-     0xFF, 0xFF, 0xFF, 0xFF}};
+     0xFF, 0xFF, 0xFF, 0xFF,},};
 constexpr std::array<std::uint8_t, 256> BASE64URL_DECODE_TABLE{
     {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
      0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
@@ -70,7 +70,7 @@ constexpr std::array<std::uint8_t, 256> BASE64URL_DECODE_TABLE{
      0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
      0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
      0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
-     0xFF, 0xFF, 0xFF, 0xFF}};
+     0xFF, 0xFF, 0xFF, 0xFF,},};
 
 template <typename Output>
 auto encode(const std::string_view input, const std::string_view alphabet,
@@ -197,18 +197,18 @@ auto decode_into(const std::string_view input,
   while (index + 4 <= data.size()) {
     const std::uint32_t first{table[static_cast<std::uint8_t>(data[index])]};
     const std::uint32_t second{
-        table[static_cast<std::uint8_t>(data[index + 1])]};
+        table[static_cast<std::uint8_t>(data[index + 1])],};
     const std::uint32_t third{
-        table[static_cast<std::uint8_t>(data[index + 2])]};
+        table[static_cast<std::uint8_t>(data[index + 2])],};
     const std::uint32_t fourth{
-        table[static_cast<std::uint8_t>(data[index + 3])]};
+        table[static_cast<std::uint8_t>(data[index + 3])],};
     if ((first | second | third | fourth) > MAX_SEXTET) {
       output.resize(base, '\0');
       return false;
     }
 
     const std::uint32_t group{(first << 18U) | (second << 12U) | (third << 6U) |
-                              fourth};
+                              fourth,};
     output.push_back(static_cast<char>((group >> 16U) & 0xFFU));
     output.push_back(static_cast<char>((group >> 8U) & 0xFFU));
     output.push_back(static_cast<char>(group & 0xFFU));
@@ -219,7 +219,7 @@ auto decode_into(const std::string_view input,
   if (remaining == 2) {
     const std::uint32_t first{table[static_cast<std::uint8_t>(data[index])]};
     const std::uint32_t second{
-        table[static_cast<std::uint8_t>(data[index + 1])]};
+        table[static_cast<std::uint8_t>(data[index + 1])],};
     if ((first | second) > MAX_SEXTET || !canonical(data, table)) {
       output.resize(base, '\0');
       return false;
@@ -229,9 +229,9 @@ auto decode_into(const std::string_view input,
   } else if (remaining == 3) {
     const std::uint32_t first{table[static_cast<std::uint8_t>(data[index])]};
     const std::uint32_t second{
-        table[static_cast<std::uint8_t>(data[index + 1])]};
+        table[static_cast<std::uint8_t>(data[index + 1])],};
     const std::uint32_t third{
-        table[static_cast<std::uint8_t>(data[index + 2])]};
+        table[static_cast<std::uint8_t>(data[index + 2])],};
     if ((first | second | third) > MAX_SEXTET || !canonical(data, table)) {
       output.resize(base, '\0');
       return false;

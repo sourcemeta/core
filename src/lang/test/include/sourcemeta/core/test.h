@@ -257,12 +257,12 @@ auto test_expect_comparison(std::string_view file, int line,
 // non-throwing
 // NOLINTBEGIN(cert-err58-cpp,bugprone-throwing-static-initialization)
 #define SOURCEMETA_CORE_TEST_REGISTER(name)                                    \
-  static auto sourcemeta_test_body_##name()->void;                             \
+  static auto sourcemeta_test_body_##name() -> void;                           \
   [[maybe_unused]] static const int sourcemeta_test_registration_##name =      \
       ::sourcemeta::core::test_register(                                       \
           ::sourcemeta::core::test_suite_from_path(__FILE__), #name, __FILE__, \
           __LINE__, &sourcemeta_test_body_##name);                             \
-  static auto sourcemeta_test_body_##name()->void
+  static auto sourcemeta_test_body_##name() -> void
 
 #define TEST(name) SOURCEMETA_CORE_TEST_REGISTER(name)
 
@@ -284,7 +284,8 @@ auto test_expect_comparison(std::string_view file, int line,
             sourcemeta_test_fixture_##fixture##_##name instance;               \
             instance.sourcemeta_test_body();                                   \
           });                                                                  \
-  auto sourcemeta_test_fixture_##fixture##_##name::sourcemeta_test_body()->void
+  auto sourcemeta_test_fixture_##fixture##_##name::sourcemeta_test_body()      \
+      -> void
 // NOLINTEND(bugprone-macro-parentheses)
 
 #define TEST_F(fixture, name)                                                  \

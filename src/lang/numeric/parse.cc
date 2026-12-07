@@ -36,7 +36,7 @@ constexpr std::size_t MAXIMUM_EXACT_LENGTH{25};
 
 constexpr std::array<double, EXACT_POWER_LIMIT + 1> POWERS_OF_TEN{
     {1e0,  1e1,  1e2,  1e3,  1e4,  1e5,  1e6,  1e7,  1e8,  1e9,  1e10, 1e11,
-     1e12, 1e13, 1e14, 1e15, 1e16, 1e17, 1e18, 1e19, 1e20, 1e21, 1e22}};
+     1e12, 1e13, 1e14, 1e15, 1e16, 1e17, 1e18, 1e19, 1e20, 1e21, 1e22,},};
 
 // Twenty digits cannot be held, and nineteen is the most that can be gathered
 // without the accumulator carrying past itself
@@ -80,7 +80,7 @@ auto to_int64_t_narrow(const std::string_view input) noexcept
   // The negative side of the range reaches one further than the positive one,
   // and that one value cannot be reached by negating a signed quantity
   constexpr auto HIGHEST{
-      static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max())};
+      static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max()),};
   if (negative) {
     if (magnitude > HIGHEST + 1) {
       return std::nullopt;
@@ -389,7 +389,7 @@ auto to_double_exact(const std::string_view input) noexcept
   }
 
   const auto value{
-      std::ldexp(static_cast<double>(coefficient), -fraction_digits)};
+      std::ldexp(static_cast<double>(coefficient), -fraction_digits),};
   return negative ? -value : value;
 }
 
@@ -405,7 +405,7 @@ auto to_int64_t(const std::string_view input) noexcept
   // specialised for ten. The two accept exactly the same inputs
   std::int64_t value{};
   const auto result{
-      std::from_chars(input.data(), input.data() + input.size(), value)};
+      std::from_chars(input.data(), input.data() + input.size(), value),};
   if (result.ec != std::errc{} || result.ptr != input.data() + input.size()) {
     return std::nullopt;
   }
@@ -441,7 +441,7 @@ auto to_uint32_t(const std::string_view input) noexcept
     -> std::optional<std::uint32_t> {
   std::uint32_t value{};
   const auto result{
-      std::from_chars(input.data(), input.data() + input.size(), value)};
+      std::from_chars(input.data(), input.data() + input.size(), value),};
   if (result.ec != std::errc{} || result.ptr != input.data() + input.size()) {
     return std::nullopt;
   }

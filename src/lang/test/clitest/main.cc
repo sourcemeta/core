@@ -132,7 +132,7 @@ static auto run(const std::string &script, const bool check,
   const sourcemeta::core::TemporaryDirectory sandbox{
       std::filesystem::temp_directory_path(), "clitest-"};
   auto environment{sourcemeta::core::clitest_environment(
-      sourcemeta::core::canonical(sandbox.path()), bindings)};
+      sourcemeta::core::canonical(sandbox.path()), bindings),};
 
   try {
     sourcemeta::core::clitest_interpret(statements, binary, environment);
@@ -189,7 +189,7 @@ auto main(int argc, char *argv[]) -> int {
   }
 
   const std::string binary{
-      check ? "" : std::string{application.at("binary").front()}};
+      check ? "" : std::string{application.at("binary").front()},};
 
   std::cout << "TAP version 14\n";
   std::cout << "1.." << application.positional().size() << "\n";

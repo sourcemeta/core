@@ -17,7 +17,7 @@ auto apply_cbc(const CCOperation operation, const std::string_view key,
   std::size_t moved{0};
   const auto status{CCCrypt(operation, kCCAlgorithmAES, 0, key.data(),
                             key.size(), iv.data(), input.data(), input.size(),
-                            output.data(), output.size(), &moved)};
+                            output.data(), output.size(), &moved),};
   if (status != kCCSuccess || moved != input.size()) {
     return std::nullopt;
   }

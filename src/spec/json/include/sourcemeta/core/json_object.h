@@ -110,7 +110,7 @@ public:
     for (const auto &entry : this->data_) {
       const auto match{other.find(entry.first)};
       const bool differs{match == other.cend() ||
-                         !(entry.second == match->second)};
+                         !(entry.second == match->second),};
       if (differs && (decisive_key == nullptr || entry.first < *decisive_key)) {
         decisive_key = &entry.first;
         decision = match == other.cend() || entry.second < match->second;

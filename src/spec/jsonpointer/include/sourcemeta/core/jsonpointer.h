@@ -281,7 +281,7 @@ auto try_get(const JSON &document, const PointerT &pointer) -> const JSON * {
       }
 
       const auto *json_value{
-          current->try_at(token.to_property(), token.property_hash())};
+          current->try_at(token.to_property(), token.property_hash()),};
       if (json_value) {
         current = json_value;
       } else {

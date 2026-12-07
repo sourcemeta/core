@@ -125,7 +125,7 @@ struct CLITestVariable {
     // A doubled dollar sign, which stands for a literal one and names nothing
     Escape,
     // A reference to a binding, either bare or brace delimited
-    Reference
+    Reference,
   };
 
   Type type;
@@ -167,7 +167,7 @@ inline auto clitest_variable_at(const std::string_view token,
     return CLITestVariable{.type = CLITestVariable::Type::Escape,
                            .start = index,
                            .length = 2,
-                           .name = {}};
+                           .name = {},};
   }
 
   if (!clitest_is_name_start(token[after])) {
@@ -182,7 +182,7 @@ inline auto clitest_variable_at(const std::string_view token,
   return CLITestVariable{.type = CLITestVariable::Type::Reference,
                          .start = index,
                          .length = cursor - index,
-                         .name = token.substr(after, cursor - after)};
+                         .name = token.substr(after, cursor - after),};
 }
 
 // The first variable form at or after the given index, if any
@@ -543,7 +543,7 @@ struct CLITestProblem {
     }
 
     const auto ordering{
-        std::string_view{this->message.data()}.compare(other.message.data())};
+        std::string_view{this->message.data()}.compare(other.message.data()),};
     if (ordering != 0) {
       return ordering < 0;
     }
@@ -666,7 +666,7 @@ inline auto clitest_check(const std::vector<CLITestStatement> &statements,
               {.line = statement.line,
                .message =
                    "a pattern cannot expand this name, so use the literal form",
-               .context = std::string{reference->name}});
+               .context = std::string{reference->name},});
         }
 
         continue;
@@ -692,14 +692,14 @@ inline auto clitest_check(const std::vector<CLITestStatement> &statements,
     // nor hands it to anything else, so it must never count as a use
     if (statement.keyword == "RUN" && operands.size() >= 8) {
       const auto destination{
-          clitest_target_of(operands[operands.size() - 3], bindings)};
+          clitest_target_of(operands[operands.size() - 3], bindings),};
       if (destination.has_value()) {
         observations.push_back(
             {.target = destination.value(),
              .line = statement.line,
              .message =
                  "nothing compares this file, so the run asserts only its "
-                 "exit code"});
+                 "exit code",});
       }
 
       for (std::size_t index{0}; index + 8 < operands.size(); index += 1) {
@@ -728,7 +728,7 @@ inline auto clitest_check(const std::vector<CLITestStatement> &statements,
         artifacts.push_back(
             {.target = destination.value(),
              .line = statement.line,
-             .message = "nothing reads the file this copy produced"});
+             .message = "nothing reads the file this copy produced",});
       }
 
       clitest_collect(consumed, operands[0], bindings);
@@ -738,7 +738,7 @@ inline auto clitest_check(const std::vector<CLITestStatement> &statements,
         artifacts.push_back(
             {.target = destination.value(),
              .line = statement.line,
-             .message = "nothing reads the listing this produced"});
+             .message = "nothing reads the listing this produced",});
       }
 
       clitest_collect(consumed, operands[0], bindings);
@@ -748,7 +748,7 @@ inline auto clitest_check(const std::vector<CLITestStatement> &statements,
         artifacts.push_back(
             {.target = destination.value(),
              .line = statement.line,
-             .message = "nothing reads the archive this produced"});
+             .message = "nothing reads the archive this produced",});
       }
 
       clitest_collect(consumed, operands[1], bindings);
@@ -761,7 +761,7 @@ inline auto clitest_check(const std::vector<CLITestStatement> &statements,
       if (destination.has_value()) {
         artifacts.push_back({.target = destination.value(),
                              .line = statement.line,
-                             .message = "nothing reads what this extracted"});
+                             .message = "nothing reads what this extracted",});
       }
 
       clitest_collect(consumed, operands[2], bindings);
@@ -771,7 +771,7 @@ inline auto clitest_check(const std::vector<CLITestStatement> &statements,
         artifacts.push_back(
             {.target = destination.value(),
              .line = statement.line,
-             .message = "nothing reads the timestamp this produced"});
+             .message = "nothing reads the timestamp this produced",});
       }
 
       clitest_collect(consumed, operands[1], bindings);
@@ -792,7 +792,7 @@ inline auto clitest_check(const std::vector<CLITestStatement> &statements,
         !consumed.contains(observation.target)) {
       problems.push_back({.line = observation.line,
                           .message = observation.message,
-                          .context = observation.target});
+                          .context = observation.target,});
     }
   }
 
@@ -801,7 +801,7 @@ inline auto clitest_check(const std::vector<CLITestStatement> &statements,
         !compared.contains(artifact.target)) {
       problems.push_back({.line = artifact.line,
                           .message = artifact.message,
-                          .context = artifact.target});
+                          .context = artifact.target,});
     }
   }
 
@@ -830,7 +830,7 @@ inline auto clitest_check(const std::vector<CLITestStatement> &statements,
     if (!justified) {
       problems.push_back({.line = definitions[index].line,
                           .message = "nothing expands this variable",
-                          .context = definitions[index].name});
+                          .context = definitions[index].name,});
     }
   }
 
@@ -937,7 +937,7 @@ inline auto clitest_observe_stream(std::string &result,
   }
 
   auto text{sourcemeta::core::replace(sourcemeta::core::to_valid_utf8(stream),
-                                      "\r\n", "\n")};
+                                      "\r\n", "\n"),};
   if (text.ends_with('\n')) {
     text.pop_back();
   }
@@ -1160,14 +1160,14 @@ inline auto clitest_command_run(const CLITestCommand &command) -> void {
         command.binary, argument_views,
         {.directory = command.resolve(trailer + 3),
          .environment = child,
-         .standard_input = standard_input});
+         .standard_input = standard_input,});
   } catch (const ProcessProgramNotFoundError &error) {
     command.fail("cannot find the program to run",
                  std::string{error.program()});
   }
 
   const auto observation{
-      clitest_observe(output.standard_output, output.standard_error)};
+      clitest_observe(output.standard_output, output.standard_error),};
   // Written before the code is judged, so that a run which fails still leaves
   // behind everything the program said
   command.write(trailer + 5, observation);
@@ -1191,7 +1191,7 @@ inline auto clitest_command_compare(const CLITestCommand &command) -> void {
   }
 
   const auto difference{sourcemeta::core::diff(
-      expected, actual, Diff::Mode::Line, Diff::Algorithm::Myers)};
+      expected, actual, Diff::Mode::Line, Diff::Algorithm::Myers),};
   std::ostringstream stream;
   sourcemeta::core::stringify(
       difference, stream, Diff::Format::Unified,
@@ -1203,7 +1203,7 @@ inline auto clitest_command_replace(const CLITestCommand &command) -> void {
   // The two forms are told apart by length, so that replacing the literal text
   // that names the pattern form stays possible
   const auto matching{command.size() == 6 && command.at(0) == "MATCHING" &&
-                      command.at(2) == "WITH" && command.at(4) == "IN"};
+                      command.at(2) == "WITH" && command.at(4) == "IN",};
   if (!matching && (command.size() != 5 || command.at(1) != "WITH" ||
                     command.at(3) != "IN")) {
     command.usage("REPLACE [MATCHING] <pattern> WITH <replacement> IN <file>");
@@ -1222,13 +1222,13 @@ inline auto clitest_command_replace(const CLITestCommand &command) -> void {
   // Compiled without the match optimisation, as the result has to rewrite its
   // subject rather than only answer whether it matched
   const auto regex{sourcemeta::core::to_regex(command.at(1),
-                                              RegexDialect::Permissive, false)};
+                                              RegexDialect::Permissive, false),};
   if (!regex.has_value()) {
     command.fail("bad pattern", command.at(1));
   }
 
   const auto replaced{
-      sourcemeta::core::replace_all(regex.value(), content, replacement)};
+      sourcemeta::core::replace_all(regex.value(), content, replacement),};
   if (!replaced.has_value()) {
     command.fail("exhausted pattern", command.at(1));
   }
@@ -1263,7 +1263,7 @@ inline auto clitest_command_drop(const CLITestCommand &command) -> void {
     std::erase_if(lines.values,
                   [&regex, &command](const std::string_view candidate) -> bool {
                     const auto result{
-                        sourcemeta::core::matches(regex.value(), candidate)};
+                        sourcemeta::core::matches(regex.value(), candidate),};
                     if (result ==
                         sourcemeta::core::RegexMatchResult::Exhausted) {
                       command.fail("exhausted pattern", command.at(2));
@@ -1431,7 +1431,7 @@ inline auto clitest_interpret(const std::vector<CLITestStatement> &statements,
                               CLITestEnvironment &environment) -> void {
   for (const auto &statement : statements) {
     const CLITestCommand command{
-        .statement = statement, .environment = environment, .binary = binary};
+        .statement = statement, .environment = environment, .binary = binary,};
     const auto &keyword{statement.keyword};
 
     if (keyword == "WRITE") {

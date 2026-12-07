@@ -23,7 +23,7 @@ namespace sourcemeta::core {
 /// working on input it does not trust may pass a tighter bound of its own, and
 /// one wider than this is held to this.
 inline constexpr std::uint32_t AES_GCM_MAXIMUM_INPUT_BYTES{
-    static_cast<std::uint32_t>(std::numeric_limits<std::int32_t>::max())};
+    static_cast<std::uint32_t>(std::numeric_limits<std::int32_t>::max()),};
 
 /// @ingroup crypto
 /// The output of an AES-GCM encryption, a single owned buffer holding the

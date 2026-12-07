@@ -35,7 +35,7 @@ struct Diff {
   /// The granularity at which inputs are compared
   enum class Mode : std::uint8_t {
     /// Compare newline-delimited lines
-    Line
+    Line,
   };
 
   /// The strategy used to locate the common subsequences of two inputs
@@ -44,14 +44,14 @@ struct Diff {
     /// by Eugene W. Myers in "An O(ND) Difference Algorithm and Its
     /// Variations", Algorithmica Vol. 1, 1986, pp. 251-266
     /// (http://www.xmailserver.org/diff2.pdf)
-    Myers
+    Myers,
   };
 
   /// The textual serialisation used to render a set of differences
   enum class Format : std::uint8_t {
     /// The unified format, as standardised by POSIX in IEEE Std 1003.1-2024
     /// (https://pubs.opengroup.org/onlinepubs/9799919799/utilities/diff.html)
-    Unified
+    Unified,
   };
 
   /// A single contiguous transformation between two inputs, expressed as a
@@ -69,7 +69,7 @@ struct Diff {
       /// The span is only present in the original input
       Delete,
       /// The span is only present in the modified input
-      Insert
+      Insert,
     };
 
     /// The kind of transformation
@@ -103,7 +103,7 @@ struct Diff {
       /// An inserted line into the modified document
       Insert,
       /// The marker indicating a missing final newline
-      NoNewline
+      NoNewline,
     };
 
     /// Custom writer for rendering individual logical unified-diff lines.

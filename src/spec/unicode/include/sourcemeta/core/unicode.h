@@ -250,10 +250,10 @@ constexpr auto is_utf8_tail(const unsigned char lead,
                             const unsigned char byte) -> bool {
   const unsigned char lower{static_cast<unsigned char>(
       position > 1 ? 0x80
-                   : (lead == 0xE0 ? 0xA0 : (lead == 0xF0 ? 0x90 : 0x80)))};
+                   : (lead == 0xE0 ? 0xA0 : (lead == 0xF0 ? 0x90 : 0x80))),};
   const unsigned char upper{static_cast<unsigned char>(
       position > 1 ? 0xBF
-                   : (lead == 0xED ? 0x9F : (lead == 0xF4 ? 0x8F : 0xBF)))};
+                   : (lead == 0xED ? 0x9F : (lead == 0xF4 ? 0x8F : 0xBF))),};
   return byte >= lower && byte <= upper;
 }
 
@@ -941,7 +941,7 @@ constexpr auto utf8_decode(const std::string_view input,
 
   for (std::size_t index{1}; index < size; ++index) {
     const auto continuation{
-        static_cast<unsigned char>(input[position + index])};
+        static_cast<unsigned char>(input[position + index]),};
     codepoint = (codepoint << 6) | static_cast<char32_t>(continuation & 0x3FU);
   }
 

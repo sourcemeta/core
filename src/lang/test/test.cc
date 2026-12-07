@@ -69,7 +69,7 @@ auto test_register(std::string_view suite, std::string_view name,
                         .name = std::string{name},
                         .file = file,
                         .line = line,
-                        .body = std::move(body)});
+                        .body = std::move(body),});
   return 0;
 }
 
@@ -83,7 +83,7 @@ auto test_register(std::string_view name, std::function<void()> body,
 [[noreturn]] auto test_report_failure(std::string_view file, int line,
                                       std::string_view message) -> void {
   throw TestAbortError{base_name(file) + ":" + std::to_string(line) + ": " +
-                       std::string{message}};
+                       std::string{message},};
 }
 
 auto test_suite_from_path(std::string_view path) -> std::string {
@@ -106,7 +106,7 @@ auto test_stringify_difference(std::string_view actual,
   }
 
   const auto result{
-      diff(actual, expected, Diff::Mode::Line, Diff::Algorithm::Myers)};
+      diff(actual, expected, Diff::Mode::Line, Diff::Algorithm::Myers),};
   std::ostringstream stream;
   stringify(result, stream, Diff::Format::Unified,
             {.original_label = "actual", .modified_label = "expected"});

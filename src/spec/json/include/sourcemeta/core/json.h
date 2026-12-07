@@ -45,7 +45,7 @@ namespace sourcemeta::core {
 /// does not trust may pass a tighter bound of its own, and the type is what
 /// keeps it from passing a wider one
 inline constexpr std::uint32_t JSON_MAXIMUM_INPUT_BYTES{
-    std::numeric_limits<std::uint32_t>::max()};
+    std::numeric_limits<std::uint32_t>::max(),};
 
 /// @ingroup json
 ///

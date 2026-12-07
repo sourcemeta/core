@@ -146,7 +146,7 @@ auto weakly_canonical(const std::filesystem::path &path)
   // no-op when any leading element exists, as canonicalising that prefix
   // already yields an absolute path
   const auto absolute_path{
-      path.is_absolute() ? path : std::filesystem::absolute(path)};
+      path.is_absolute() ? path : std::filesystem::absolute(path),};
 
   try {
     // On Linux, FIFO files (like /dev/fd/XX due to process substitution)
@@ -219,7 +219,7 @@ auto hardlink_directory(const std::filesystem::path &source,
   for (const auto &entry :
        std::filesystem::recursive_directory_iterator{source}) {
     const auto target{destination /
-                      std::filesystem::relative(entry.path(), source)};
+                      std::filesystem::relative(entry.path(), source),};
     if (entry.is_directory()) {
       std::filesystem::create_directories(target);
     } else if (entry.is_regular_file()) {

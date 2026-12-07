@@ -83,7 +83,7 @@ auto write_metapack(const std::filesystem::path &destination,
                 // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
                 reinterpret_cast<const std::uint8_t *>(contents.data()),
                 contents.size())
-          : std::string{}};
+          : std::string{},};
   write_file(destination, [&](std::ostream &output) -> void {
     write_header(output, media_type, encoding, extension, contents);
 

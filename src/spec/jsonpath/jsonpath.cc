@@ -386,29 +386,30 @@ auto push_selector_work(const JSON &current, const JSON &root,
 
       break;
     }
-    SOURCEMETA_CORE_JSONPATH_SELECTOR_FILTER: {
-      const auto *entry{std::get_if<JSONPath::SelectorFilter>(selector)};
-      if (type == JSON::Type::Object) {
-        const auto &object{current.as_object()};
-        auto [member, members_end]{member_range(object)};
-        for (; member != members_end; ++member) {
-          if (filter_matches(entry->expression, member->second, root)) {
-            pool.push_back(
-                {.node = &member->second, .cursor = item.cursor + 1});
+    SOURCEMETA_CORE_JSONPATH_SELECTOR_FILTER:
+      {
+        const auto *entry{std::get_if<JSONPath::SelectorFilter>(selector)};
+        if (type == JSON::Type::Object) {
+          const auto &object{current.as_object()};
+          auto [member, members_end]{member_range(object)};
+          for (; member != members_end; ++member) {
+            if (filter_matches(entry->expression, member->second, root)) {
+              pool.push_back(
+                  {.node = &member->second, .cursor = item.cursor + 1});
+            }
+          }
+        } else if (type == JSON::Type::Array) {
+          const auto &array{current.as_array()};
+          auto [element, elements_end]{element_range(array)};
+          for (; element != elements_end; ++element) {
+            if (filter_matches(entry->expression, *element, root)) {
+              pool.push_back({.node = element, .cursor = item.cursor + 1});
+            }
           }
         }
-      } else if (type == JSON::Type::Array) {
-        const auto &array{current.as_array()};
-        auto [element, elements_end]{element_range(array)};
-        for (; element != elements_end; ++element) {
-          if (filter_matches(entry->expression, *element, root)) {
-            pool.push_back({.node = element, .cursor = item.cursor + 1});
-          }
-        }
-      }
 
-      break;
-    }
+        break;
+      }
   }
 }
 
@@ -508,32 +509,33 @@ auto visit_selector(const std::vector<JSONPath::Segment> &segments,
 
       break;
     }
-    SOURCEMETA_CORE_JSONPATH_SELECTOR_FILTER: {
-      const auto *entry{std::get_if<JSONPath::SelectorFilter>(selector)};
-      if (type == JSON::Type::Object) {
-        const auto &object{current.as_object()};
-        auto [member, members_end]{member_range(object)};
-        for (; member != members_end; ++member) {
-          if (filter_matches(entry->expression, member->second, root) &&
-              !filter_query_visit(segments, cursor + 1, member->second, root,
-                                  collector, depth + 1)) {
-            return false;
+    SOURCEMETA_CORE_JSONPATH_SELECTOR_FILTER:
+      {
+        const auto *entry{std::get_if<JSONPath::SelectorFilter>(selector)};
+        if (type == JSON::Type::Object) {
+          const auto &object{current.as_object()};
+          auto [member, members_end]{member_range(object)};
+          for (; member != members_end; ++member) {
+            if (filter_matches(entry->expression, member->second, root) &&
+                !filter_query_visit(segments, cursor + 1, member->second, root,
+                                    collector, depth + 1)) {
+              return false;
+            }
+          }
+        } else if (type == JSON::Type::Array) {
+          const auto &array{current.as_array()};
+          auto [element, elements_end]{element_range(array)};
+          for (; element != elements_end; ++element) {
+            if (filter_matches(entry->expression, *element, root) &&
+                !filter_query_visit(segments, cursor + 1, *element, root,
+                                    collector, depth + 1)) {
+              return false;
+            }
           }
         }
-      } else if (type == JSON::Type::Array) {
-        const auto &array{current.as_array()};
-        auto [element, elements_end]{element_range(array)};
-        for (; element != elements_end; ++element) {
-          if (filter_matches(entry->expression, *element, root) &&
-              !filter_query_visit(segments, cursor + 1, *element, root,
-                                  collector, depth + 1)) {
-            return false;
-          }
-        }
-      }
 
-      break;
-    }
+        break;
+      }
   }
 
   return true;
@@ -821,17 +823,19 @@ inline auto evaluate_value_function(const JSONPath::FilterFunctionCall &call,
     }
     // RFC 9535 Section 2.4.8: the value function yields the value of a
     // single node and nothing otherwise
-    SOURCEMETA_CORE_JSONPATH_FUNCTION_VALUE: {
-      const auto &query{
-          std::get<JSONPath::FilterQuery>(call.arguments.front().value)};
-      FilterCollector collector{.limit = 2};
-      filter_query_visit(query.segments, 0, query.relative ? candidate : root,
-                         root, collector);
-      return collector.count == 1 ? collector.last : nullptr;
-    }
-    // The two functions that answer with a truth value rather than with a node
-    // are weighed where a test stands rather than here. Clang settles that no
-    // other value arrives, so only GCC and MSVC need to be told as much
+    SOURCEMETA_CORE_JSONPATH_FUNCTION_VALUE:
+      {
+        const auto &query{
+            std::get<JSONPath::FilterQuery>(call.arguments.front().value)};
+        FilterCollector collector{.limit = 2};
+        filter_query_visit(query.segments, 0, query.relative ? candidate : root,
+                           root, collector);
+        return collector.count == 1 ? collector.last : nullptr;
+      }
+      // The two functions that answer with a truth value rather than with a
+      // node are weighed where a test stands rather than here. Clang settles
+      // that no other value arrives, so only GCC and MSVC need to be told as
+      // much
 #if !defined(__clang__)
     default:
       std::unreachable();
@@ -1100,31 +1104,34 @@ inline auto evaluate_selector(const JSON &current, const WorkItem &item,
 
       break;
     }
-    SOURCEMETA_CORE_JSONPATH_SELECTOR_FILTER: {
-      const auto *entry{std::get_if<JSONPath::SelectorFilter>(selector)};
-      if (type == JSON::Type::Object) {
-        const auto &object{current.as_object()};
-        auto [member, members_end]{member_range(object)};
-        for (; member != members_end; ++member) {
-          if (filter_matches(entry->expression, member->second, *state.root)) {
-            stack.push_visit_property(&member->second, item.cursor + 1,
-                                      child_depth, member->first, member->hash);
+    SOURCEMETA_CORE_JSONPATH_SELECTOR_FILTER:
+      {
+        const auto *entry{std::get_if<JSONPath::SelectorFilter>(selector)};
+        if (type == JSON::Type::Object) {
+          const auto &object{current.as_object()};
+          auto [member, members_end]{member_range(object)};
+          for (; member != members_end; ++member) {
+            if (filter_matches(entry->expression, member->second,
+                               *state.root)) {
+              stack.push_visit_property(&member->second, item.cursor + 1,
+                                        child_depth, member->first,
+                                        member->hash);
+            }
+          }
+        } else if (type == JSON::Type::Array) {
+          const auto &array{current.as_array()};
+          auto [element, elements_end]{element_range(array)};
+          for (std::size_t index{0}; element != elements_end;
+               ++element, ++index) {
+            if (filter_matches(entry->expression, *element, *state.root)) {
+              stack.push_visit_index(element, item.cursor + 1, child_depth,
+                                     index);
+            }
           }
         }
-      } else if (type == JSON::Type::Array) {
-        const auto &array{current.as_array()};
-        auto [element, elements_end]{element_range(array)};
-        for (std::size_t index{0}; element != elements_end;
-             ++element, ++index) {
-          if (filter_matches(entry->expression, *element, *state.root)) {
-            stack.push_visit_index(element, item.cursor + 1, child_depth,
-                                   index);
-          }
-        }
-      }
 
-      break;
-    }
+        break;
+      }
   }
 }
 
@@ -1369,35 +1376,36 @@ inline auto evaluate_selectors(const std::vector<JSONPath::Segment> &segments,
 
         break;
       }
-      SOURCEMETA_CORE_JSONPATH_SELECTOR_FILTER: {
-        const auto *entry{std::get_if<JSONPath::SelectorFilter>(selector)};
-        if (type == JSON::Type::Object) {
-          const auto &object{current.as_object()};
-          auto [member, members_end]{member_range(object)};
-          for (; member != members_end; ++member) {
-            if (filter_matches(entry->expression, member->second,
-                               *state.root)) {
-              state.frames.push_property(member->first, member->hash);
-              evaluate_segments(segments, cursor + 1, member->second, state,
-                                depth);
-              state.frames.pop();
+      SOURCEMETA_CORE_JSONPATH_SELECTOR_FILTER:
+        {
+          const auto *entry{std::get_if<JSONPath::SelectorFilter>(selector)};
+          if (type == JSON::Type::Object) {
+            const auto &object{current.as_object()};
+            auto [member, members_end]{member_range(object)};
+            for (; member != members_end; ++member) {
+              if (filter_matches(entry->expression, member->second,
+                                 *state.root)) {
+                state.frames.push_property(member->first, member->hash);
+                evaluate_segments(segments, cursor + 1, member->second, state,
+                                  depth);
+                state.frames.pop();
+              }
+            }
+          } else if (type == JSON::Type::Array) {
+            const auto &array{current.as_array()};
+            auto [element, elements_end]{element_range(array)};
+            for (std::size_t index{0}; element != elements_end;
+                 ++element, ++index) {
+              if (filter_matches(entry->expression, *element, *state.root)) {
+                state.frames.push_index(index);
+                evaluate_segments(segments, cursor + 1, *element, state, depth);
+                state.frames.pop();
+              }
             }
           }
-        } else if (type == JSON::Type::Array) {
-          const auto &array{current.as_array()};
-          auto [element, elements_end]{element_range(array)};
-          for (std::size_t index{0}; element != elements_end;
-               ++element, ++index) {
-            if (filter_matches(entry->expression, *element, *state.root)) {
-              state.frames.push_index(index);
-              evaluate_segments(segments, cursor + 1, *element, state, depth);
-              state.frames.pop();
-            }
-          }
-        }
 
-        break;
-      }
+          break;
+        }
     }
   }
 }

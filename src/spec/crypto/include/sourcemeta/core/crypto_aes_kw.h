@@ -21,7 +21,7 @@ namespace sourcemeta::core {
 /// caller working on input it does not trust may pass a tighter bound of its
 /// own, and one wider than this is held to this.
 inline constexpr std::uint32_t AES_KW_MAXIMUM_INPUT_BYTES{
-    static_cast<std::uint32_t>(std::numeric_limits<std::int32_t>::max())};
+    static_cast<std::uint32_t>(std::numeric_limits<std::int32_t>::max()),};
 
 /// @ingroup crypto
 /// Wrap a key with AES Key Wrap (RFC 3394) under a key-encryption key whose

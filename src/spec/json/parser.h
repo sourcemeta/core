@@ -602,44 +602,45 @@ inline auto scan_json(const char *&cursor, const char *end,
    * Scan an array
    */
 
-do_scan_array: {
-  const auto start_index{tape.size()};
-  tape.push_back({.type = TapeType::ArrayStart,
-                  .flags = 0,
-                  .offset = 0,
-                  .length = 0,
-                  .count = 0,
-                  .line = line,
-                  .column = column});
-  container_stack.push_back({.tape_index = start_index, .child_count = 0});
-
-  internal::skip_whitespace<TrackPositions>(cursor, end, line, column);
-  if (cursor >= end) [[unlikely]] {
-    if constexpr (TrackPositions) {
-      column += 1;
-    }
-    throw JSONParseError(line, column);
-  }
-
-  if (*cursor == internal::TOKEN_ARRAY_END<CharT>) {
-    if constexpr (TrackPositions) {
-      column += 1;
-    }
-    cursor++;
-    tape[start_index].count = 0;
-    tape.push_back({.type = TapeType::ArrayEnd,
+do_scan_array:
+  {
+    const auto start_index{tape.size()};
+    tape.push_back({.type = TapeType::ArrayStart,
                     .flags = 0,
                     .offset = 0,
                     .length = 0,
                     .count = 0,
                     .line = line,
                     .column = column});
-    container_stack.pop_back();
-    goto do_scan_container_end;
-  }
+    container_stack.push_back({.tape_index = start_index, .child_count = 0});
 
-  goto do_scan_array_item;
-}
+    internal::skip_whitespace<TrackPositions>(cursor, end, line, column);
+    if (cursor >= end) [[unlikely]] {
+      if constexpr (TrackPositions) {
+        column += 1;
+      }
+      throw JSONParseError(line, column);
+    }
+
+    if (*cursor == internal::TOKEN_ARRAY_END<CharT>) {
+      if constexpr (TrackPositions) {
+        column += 1;
+      }
+      cursor++;
+      tape[start_index].count = 0;
+      tape.push_back({.type = TapeType::ArrayEnd,
+                      .flags = 0,
+                      .offset = 0,
+                      .length = 0,
+                      .count = 0,
+                      .line = line,
+                      .column = column});
+      container_stack.pop_back();
+      goto do_scan_container_end;
+    }
+
+    goto do_scan_array_item;
+  }
 
 do_scan_array_item:
   assert(!container_stack.empty());
@@ -759,44 +760,45 @@ do_scan_array_item_separator:
    * Scan an object
    */
 
-do_scan_object: {
-  const auto start_index{tape.size()};
-  tape.push_back({.type = TapeType::ObjectStart,
-                  .flags = 0,
-                  .offset = 0,
-                  .length = 0,
-                  .count = 0,
-                  .line = line,
-                  .column = column});
-  container_stack.push_back({.tape_index = start_index, .child_count = 0});
-
-  internal::skip_whitespace<TrackPositions>(cursor, end, line, column);
-  if (cursor >= end) [[unlikely]] {
-    if constexpr (TrackPositions) {
-      column += 1;
-    }
-    throw JSONParseError(line, column);
-  }
-
-  if (*cursor == internal::TOKEN_OBJECT_END<CharT>) {
-    if constexpr (TrackPositions) {
-      column += 1;
-    }
-    cursor++;
-    tape[start_index].count = 0;
-    tape.push_back({.type = TapeType::ObjectEnd,
+do_scan_object:
+  {
+    const auto start_index{tape.size()};
+    tape.push_back({.type = TapeType::ObjectStart,
                     .flags = 0,
                     .offset = 0,
                     .length = 0,
                     .count = 0,
                     .line = line,
                     .column = column});
-    container_stack.pop_back();
-    goto do_scan_container_end;
-  }
+    container_stack.push_back({.tape_index = start_index, .child_count = 0});
 
-  goto do_scan_object_key;
-}
+    internal::skip_whitespace<TrackPositions>(cursor, end, line, column);
+    if (cursor >= end) [[unlikely]] {
+      if constexpr (TrackPositions) {
+        column += 1;
+      }
+      throw JSONParseError(line, column);
+    }
+
+    if (*cursor == internal::TOKEN_OBJECT_END<CharT>) {
+      if constexpr (TrackPositions) {
+        column += 1;
+      }
+      cursor++;
+      tape[start_index].count = 0;
+      tape.push_back({.type = TapeType::ObjectEnd,
+                      .flags = 0,
+                      .offset = 0,
+                      .length = 0,
+                      .count = 0,
+                      .line = line,
+                      .column = column});
+      container_stack.pop_back();
+      goto do_scan_container_end;
+    }
+
+    goto do_scan_object_key;
+  }
 
 do_scan_object_key:
   assert(!container_stack.empty());

@@ -27,7 +27,7 @@ __attribute__((noinline)) auto ask_again_or_report(const std::size_t size,
     handler();
 
     void *pointer{alignment == 0 ? mi_malloc(size)
-                                 : mi_malloc_aligned(size, alignment)};
+                                 : mi_malloc_aligned(size, alignment),};
     if (pointer != nullptr) {
       return pointer;
     }
@@ -51,7 +51,7 @@ ask_again_or_nothing(const std::size_t size,
 auto allocate_or_report(const std::size_t size, const std::size_t alignment)
     -> void * {
   void *pointer{alignment == 0 ? mi_malloc(size)
-                               : mi_malloc_aligned(size, alignment)};
+                               : mi_malloc_aligned(size, alignment),};
   if (pointer == nullptr) [[unlikely]] {
     return ask_again_or_report(size, alignment);
   }
@@ -62,7 +62,7 @@ auto allocate_or_report(const std::size_t size, const std::size_t alignment)
 auto allocate_or_nothing(const std::size_t size,
                          const std::size_t alignment) noexcept -> void * {
   void *pointer{alignment == 0 ? mi_malloc(size)
-                               : mi_malloc_aligned(size, alignment)};
+                               : mi_malloc_aligned(size, alignment),};
   if (pointer == nullptr) [[unlikely]] {
     return ask_again_or_nothing(size, alignment);
   }

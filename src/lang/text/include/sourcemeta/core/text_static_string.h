@@ -39,6 +39,7 @@ public:
     // read past its end. It can never run, as the only way to reach it is an
     // argument that does not compile
     if (value[Length - 1] != '\0') {
+      // NOLINTNEXTLINE(bugprone-std-exception-baseclass)
       throw "A static string must be null-terminated";
     }
   }

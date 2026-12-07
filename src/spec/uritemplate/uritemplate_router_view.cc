@@ -534,14 +534,9 @@ URITemplateRouterView::URITemplateRouterView(
   this->data_ =
       this->owner_->size() > 0 ? this->owner_->as<std::uint8_t>(0) : nullptr;
   this->size_ = this->owner_->size();
-  // The formatter version this project pins puts a blank line at the top of a
-  // handler that belongs to a function whose whole body is a try block, which
-  // later versions no longer do
-  // clang-format off
 } catch (const FileViewError &) {
   throw URITemplateRouterReadError{path};
 }
-// clang-format on
 
 URITemplateRouterView::URITemplateRouterView(const std::uint8_t *data,
                                              const std::size_t size)

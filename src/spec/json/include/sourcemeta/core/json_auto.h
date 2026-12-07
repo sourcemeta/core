@@ -228,7 +228,7 @@ auto from_json(const JSON &value) -> std::optional<T> {
                 static_cast<std::uint64_t>(value.at(2).to_integer()))
             << 64) |
                static_cast<uint128_type>(
-                   static_cast<std::uint64_t>(value.at(3).to_integer()))};
+                   static_cast<std::uint64_t>(value.at(3).to_integer())),};
 }
 
 /// @ingroup json
@@ -365,7 +365,7 @@ template <typename T>
 auto from_json(const JSON &value) -> std::optional<T> {
   if (value.is_null()) {
     return std::optional<T>{
-        std::optional<typename T::value_type>{std::nullopt}};
+        std::optional<typename T::value_type>{std::nullopt},};
   }
   auto result{from_json<typename T::value_type>(value)};
   if (!result.has_value()) {
