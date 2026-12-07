@@ -92,6 +92,49 @@ struct PKCS8Key {
 // applies a rule of its own, and those rules disagree over what a component
 // that names no magnitude means: one turns the key away, another takes it and
 // then refuses to sign with it
+// RFC 8017 Appendix A.1.2 writes the further primes of a multi-prime key as a
+// SEQUENCE of at least one entry, each a SEQUENCE of three magnitudes, and the
+// key ends there
+inline auto other_prime_infos_readable(const std::string_view key) -> bool {
+  const auto sequence{der_read(key)};
+  if (!sequence.has_value() || sequence->tag != 0x30 ||
+      !sequence->rest.empty() || sequence->content.empty()) {
+    return false;
+  }
+
+  auto rest{sequence->content};
+  while (!rest.empty()) {
+    const auto info{der_read(rest)};
+    if (!info.has_value() || info->tag != 0x30) {
+      return false;
+    }
+
+    auto fields{info->content};
+    for (std::size_t index{0}; index < 3; index++) {
+      const auto element{der_read(fields)};
+      if (!element.has_value() || element->tag != 0x02) {
+        return false;
+      }
+
+      const auto magnitude{der_unsigned_integer(element->content)};
+      if (!magnitude.has_value() || magnitude->empty() ||
+          magnitude->size() > MAXIMUM_KEY_BYTES) {
+        return false;
+      }
+
+      fields = element->rest;
+    }
+
+    if (!fields.empty()) {
+      return false;
+    }
+
+    rest = info->rest;
+  }
+
+  return true;
+}
+
 inline auto read_rsa_private_key(const std::string_view key)
     -> std::optional<RSAPrivateKeyParts> {
   // A canonical RSAPrivateKey is exactly one SEQUENCE, so bytes trailing it
@@ -163,6 +206,20 @@ inline auto read_rsa_private_key(const std::string_view key)
 
     component = magnitude.value();
     rest = element->rest;
+  }
+
+  // RFC 8017 Appendix A.1.2 has the version be zero, or one where the further
+  // primes are present, so no other number names a key, and the further primes
+  // are omitted by the first and carried by the second. That makes the octets
+  // after the five components something the version has already promised, and a
+  // document that breaks the promise is one the platforms read differently
+  const auto two_prime{version->content.size() == 1 &&
+                       version->content.front() == '\x00'};
+  const auto multi_prime{version->content.size() == 1 &&
+                         version->content.front() == '\x01'};
+  if (two_prime ? !rest.empty()
+                : !multi_prime || !other_prime_infos_readable(rest)) {
+    return std::nullopt;
   }
 
   return RSAPrivateKeyParts{.version = version->content,
