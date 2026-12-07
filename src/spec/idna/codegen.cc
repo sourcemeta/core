@@ -41,7 +41,7 @@ struct TwoStageTable {
 auto property_from_token(const std::string_view token)
     -> sourcemeta::core::IDNAProperty {
 #define SOURCEMETA_CORE_IDNA_PROPERTY_CASE(name, alias)                        \
-  if (token == alias) {                                                        \
+  if (token == (alias)) {                                                      \
     return sourcemeta::core::IDNAProperty::name;                               \
   }
   SOURCEMETA_CORE_IDNA_PROPERTY_LIST(SOURCEMETA_CORE_IDNA_PROPERTY_CASE)
@@ -202,7 +202,7 @@ struct MappingTable {
 auto mapping_status_from_token(const std::string_view token)
     -> sourcemeta::core::IDNAMappingStatus {
 #define SOURCEMETA_CORE_IDNA_MAPPING_CASE(name, alias)                         \
-  if (token == alias) {                                                        \
+  if (token == (alias)) {                                                      \
     return sourcemeta::core::IDNAMappingStatus::name;                          \
   }
   SOURCEMETA_CORE_IDNA_MAPPING_STATUS_LIST(SOURCEMETA_CORE_IDNA_MAPPING_CASE)

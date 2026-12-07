@@ -23,7 +23,7 @@
 namespace sourcemeta::core::internal {
 constexpr auto LINE_WIDTH{80};
 
-constexpr auto &STRING_CONTROL_ESCAPES{
+inline constexpr auto &STRING_CONTROL_ESCAPES{
     CONSTANT_STRING_CONTROL_ESCAPES<JSON::Char, JSON::CharTraits>};
 
 inline auto stringify_string_size(const JSON::String &document) -> std::size_t {

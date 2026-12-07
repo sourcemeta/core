@@ -183,12 +183,14 @@ auto extract_crash_pc(void *context) -> void * {
 constexpr const char *SEPARATOR{"========================================"
                                 "========================================\n"};
 
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
 std::atomic<bool> crash_handler_installed{false};
 
 // A stack-overflow fault arrives on an already-exhausted stack, so the handler
 // must run on a separate region to be able to produce a trace. This is sized
 // generously to leave room for the backtrace machinery
 constexpr std::size_t ALTERNATE_STACK_SIZE{1 << 16};
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
 alignas(16) std::array<unsigned char, ALTERNATE_STACK_SIZE> alternate_stack{};
 
 } // namespace
@@ -202,7 +204,7 @@ alignas(16) std::array<unsigned char, ALTERNATE_STACK_SIZE> alternate_stack{};
 // Outside any anonymous namespace so `dladdr` reliably resolves the symbol
 // name across platforms. `extern "C"` inside an unnamed namespace does NOT
 // grant external linkage per C++11
-// NOLINTNEXTLINE(misc-definitions-in-headers)
+// NOLINTBEGIN(misc-definitions-in-headers)
 extern "C" __attribute__((visibility("default"))) auto
 sourcemeta_core_stacktrace_crash_handler(int signal_number,
                                          [[maybe_unused]] siginfo_t *info,
@@ -247,6 +249,8 @@ sourcemeta_core_stacktrace_crash_handler(int signal_number,
   ::sigaction(signal_number, &default_action, nullptr);
   ::raise(signal_number);
 }
+
+// NOLINTEND(misc-definitions-in-headers)
 
 namespace sourcemeta::core {
 

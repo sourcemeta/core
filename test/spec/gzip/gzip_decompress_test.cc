@@ -25,7 +25,8 @@ auto decompress_stream(const std::vector<std::uint8_t> &input) -> std::string {
 
 // Both decompression mechanisms must produce the same output for every input
 #define EXPECT_GZIP_DECOMPRESS(input, expected)                                \
-  EXPECT_EQ(sourcemeta::core::gunzip(input.data(), input.size()), expected);   \
+  EXPECT_EQ(sourcemeta::core::gunzip((input).data(), (input).size()),          \
+            expected);                                                         \
   EXPECT_EQ(decompress_stream(input), expected)
 
 TEST(decompress_header_with_ftext) {

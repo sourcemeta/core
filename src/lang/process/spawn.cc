@@ -39,6 +39,7 @@
 
 #include <csignal> // sigset_t, sigemptyset, sigaddset, sigismember, sigpending, sigwait, SIGPIPE, SIG_BLOCK, SIG_SETMASK
 
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
 extern char **environ;
 #endif
 
@@ -748,6 +749,7 @@ auto execute(const std::string &program,
   pid_t process_id;
   const int spawn_result{
       posix_spawnp(&process_id, program.c_str(), &file_actions, &attributes,
+                   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-const-cast)
                    const_cast<char *const *>(argv.data()),
                    input.environment.has_value() ? envp.data() : environ)};
 

@@ -1,6 +1,7 @@
 #include <sourcemeta/core/test.h>
 
 namespace {
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
 int live_instances{0};
 } // namespace
 

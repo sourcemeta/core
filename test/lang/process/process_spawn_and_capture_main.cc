@@ -15,6 +15,7 @@
 #include <stdlib.h> // _environ
 #else
 #include <csignal> // std::raise, SIGKILL
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
 extern char **environ;
 #endif
 

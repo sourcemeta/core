@@ -15,7 +15,7 @@
 
 #define EXPECT_ROUTER_SEGMENT_ERROR(router, input, identifier, expected)       \
   try {                                                                        \
-    router.add(input, "op", identifier);                                       \
+    (router).add(input, "op", identifier);                                     \
     FAIL();                                                                    \
   } catch (                                                                    \
       const sourcemeta::core::URITemplateRouterInvalidSegmentError &error) {   \

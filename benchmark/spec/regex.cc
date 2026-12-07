@@ -10,7 +10,7 @@
     assert(regex.has_value());                                                 \
     for (auto iteration : state) {                                             \
       auto result{sourcemeta::core::matches(regex.value(), input)};            \
-      assert(result == expected);                                              \
+      assert(result == (expected));                                            \
       sourcemeta::core::benchmark_do_not_optimize(result);                     \
     }                                                                          \
   }
@@ -27,7 +27,7 @@
     const std::string value{subject};                                          \
     for (auto iteration : state) {                                             \
       auto result{sourcemeta::core::matches(regex.value(), value)};            \
-      assert(result == expected);                                              \
+      assert(result == (expected));                                            \
       sourcemeta::core::benchmark_do_not_optimize(result);                     \
     }                                                                          \
   }

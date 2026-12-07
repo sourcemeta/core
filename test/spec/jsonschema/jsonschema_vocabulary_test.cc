@@ -187,7 +187,7 @@ TEST(known_vocabulary_to_string) {
 #define EXPECT_VOCABULARY_URI(vocabulary, expected_uri)                        \
   {                                                                            \
     std::ostringstream stream;                                                 \
-    stream << vocabulary;                                                      \
+    stream << (vocabulary);                                                    \
     EXPECT_EQ(stream.str(), expected_uri);                                     \
   }
 
