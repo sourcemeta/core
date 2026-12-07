@@ -824,21 +824,6 @@ auto pkcs8_document(const std::string_view algorithm,
                                             der_element(0x04, private_key)));
 }
 
-// An RSA private key whose four leading elements are given already encoded, so
-// that any one of them can be malformed while the rest stay well formed
-auto rsa_document(const std::string_view version,
-                  const std::string_view modulus,
-                  const std::string_view public_exponent,
-                  const std::string_view private_exponent) -> std::string {
-  return pkcs8_document(rsa_algorithm(),
-                        der_element(0x30, std::string{version} +
-                                              std::string{modulus} +
-                                              std::string{public_exponent} +
-                                              std::string{private_exponent}));
-}
-
-// The four elements an RSA private key document needs to get past every check,
-// so that a test can replace exactly one of them
 auto rsa_version() -> std::string {
   return der_element(0x02, std::string{'\x00'});
 }
@@ -853,6 +838,48 @@ auto rsa_public_exponent() -> std::string {
 
 auto rsa_private_exponent() -> std::string {
   return der_element(0x02, std::string{'\x00'} + std::string(128, '\xdd'));
+}
+
+auto rsa_crt_component(const char filler) -> std::string {
+  return der_element(0x02, std::string{'\x00'} + std::string(64, filler));
+}
+
+// RFC 8017 Appendix A.1.2 has these five follow the private exponent, and makes
+// none of them optional, so a document gets past no check without them
+auto rsa_crt_tail() -> std::string {
+  return rsa_crt_component('\xa1') + rsa_crt_component('\xa2') +
+         rsa_crt_component('\xa3') + rsa_crt_component('\xa4') +
+         rsa_crt_component('\xa5');
+}
+
+// The tail above with its first component replaced, which is where the reading
+// stops, so that one malformed component is the only thing wrong with it
+auto rsa_crt_tail_with_first(const std::string_view first) -> std::string {
+  return std::string{first} + rsa_crt_component('\xa2') +
+         rsa_crt_component('\xa3') + rsa_crt_component('\xa4') +
+         rsa_crt_component('\xa5');
+}
+
+// An RSA private key whose elements are given already encoded, so that any one
+// of them can be malformed while the rest stay well formed
+auto rsa_document_with_tail(const std::string_view version,
+                            const std::string_view modulus,
+                            const std::string_view public_exponent,
+                            const std::string_view private_exponent,
+                            const std::string_view tail) -> std::string {
+  return pkcs8_document(
+      rsa_algorithm(),
+      der_element(0x30, std::string{version} + std::string{modulus} +
+                            std::string{public_exponent} +
+                            std::string{private_exponent} + std::string{tail}));
+}
+
+auto rsa_document(const std::string_view version,
+                  const std::string_view modulus,
+                  const std::string_view public_exponent,
+                  const std::string_view private_exponent) -> std::string {
+  return rsa_document_with_tail(version, modulus, public_exponent,
+                                private_exponent, rsa_crt_tail());
 }
 
 } // namespace
@@ -1914,6 +1941,73 @@ TEST(make_private_key_rejects_an_rsa_private_exponent_past_the_size_limit) {
           rsa_document(rsa_version(), rsa_modulus(), rsa_public_exponent(),
                        der_element(0x02, std::string(513, '\x01'))))
           .has_value());
+}
+
+TEST(make_private_key_rejects_an_rsa_key_without_crt_components) {
+  EXPECT_FALSE(sourcemeta::core::make_private_key(
+                   rsa_document_with_tail(rsa_version(), rsa_modulus(),
+                                          rsa_public_exponent(),
+                                          rsa_private_exponent(), ""))
+                   .has_value());
+}
+
+TEST(make_private_key_rejects_an_rsa_crt_tail_that_runs_out) {
+  EXPECT_FALSE(sourcemeta::core::make_private_key(
+                   rsa_document_with_tail(
+                       rsa_version(), rsa_modulus(), rsa_public_exponent(),
+                       rsa_private_exponent(), rsa_crt_component('\xa1')))
+                   .has_value());
+}
+
+TEST(make_private_key_rejects_an_rsa_crt_component_that_is_not_an_integer) {
+  EXPECT_FALSE(
+      sourcemeta::core::make_private_key(
+          rsa_document_with_tail(rsa_version(), rsa_modulus(),
+                                 rsa_public_exponent(), rsa_private_exponent(),
+                                 rsa_crt_tail_with_first(der_element(
+                                     0x04, std::string(64, '\xa1')))))
+          .has_value());
+}
+
+TEST(make_private_key_rejects_a_zero_rsa_crt_component) {
+  EXPECT_FALSE(
+      sourcemeta::core::make_private_key(
+          rsa_document_with_tail(
+              rsa_version(), rsa_modulus(), rsa_public_exponent(),
+              rsa_private_exponent(),
+              rsa_crt_tail_with_first(der_element(0x02, std::string{'\x00'}))))
+          .has_value());
+}
+
+TEST(make_private_key_rejects_a_negative_rsa_crt_component) {
+  EXPECT_FALSE(
+      sourcemeta::core::make_private_key(
+          rsa_document_with_tail(
+              rsa_version(), rsa_modulus(), rsa_public_exponent(),
+              rsa_private_exponent(),
+              rsa_crt_tail_with_first(der_element(0x02, std::string{'\xff'}))))
+          .has_value());
+}
+
+TEST(make_private_key_rejects_an_rsa_crt_component_past_the_size_limit) {
+  EXPECT_FALSE(
+      sourcemeta::core::make_private_key(
+          rsa_document_with_tail(
+              rsa_version(), rsa_modulus(), rsa_public_exponent(),
+              rsa_private_exponent(),
+              rsa_crt_tail_with_first(der_element(
+                  0x02, std::string{'\x01'} + std::string(512, '\xa1')))))
+          .has_value());
+}
+
+// X.690 Section 8.3.2 writes an INTEGER in as few octets as it takes, so a
+// version padded out to more of them names neither of the two forms
+TEST(make_private_key_rejects_an_rsa_version_wider_than_one_octet) {
+  EXPECT_FALSE(sourcemeta::core::make_private_key(
+                   rsa_document(der_element(0x02, std::string{"\x00\x00", 2}),
+                                rsa_modulus(), rsa_public_exponent(),
+                                rsa_private_exponent()))
+                   .has_value());
 }
 
 // A component wider than the key size the parsing paths admit is turned away
