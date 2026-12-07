@@ -824,35 +824,94 @@ auto pkcs8_document(const std::string_view algorithm,
                                             der_element(0x04, private_key)));
 }
 
-// An RSA private key whose four leading elements are given already encoded, so
-// that any one of them can be malformed while the rest stay well formed
-auto rsa_document(const std::string_view version,
-                  const std::string_view modulus,
-                  const std::string_view public_exponent,
-                  const std::string_view private_exponent) -> std::string {
-  return pkcs8_document(rsa_algorithm(),
-                        der_element(0x30, std::string{version} +
-                                              std::string{modulus} +
-                                              std::string{public_exponent} +
-                                              std::string{private_exponent}));
-}
-
-// The four elements an RSA private key document needs to get past every check,
-// so that a test can replace exactly one of them
 auto rsa_version() -> std::string {
   return der_element(0x02, std::string{'\x00'});
 }
 
+auto rsa_multi_prime_version() -> std::string {
+  return der_element(0x02, std::string{'\x01'});
+}
+
+// A magnitude as a DER INTEGER, with the leading zero X.690 Section 8.3.2 asks
+// for where the top octet would otherwise read as a negative number
+auto der_integer(const std::string_view magnitude) -> std::string {
+  if (!magnitude.empty() &&
+      static_cast<unsigned char>(magnitude.front()) >= 0x80) {
+    return der_element(0x02, std::string{'\x00'} + std::string{magnitude});
+  }
+
+  return der_element(0x02, magnitude);
+}
+
+// These are the components of the key at the top of this file, rather than
+// well-formed numbers that are no key, so that the document they build is one a
+// provider can load. A provider that checks the key material turns the latter
+// away whatever is wrong with it, which leaves a test that varies one element
+// passing without ever reaching the element it names
 auto rsa_modulus() -> std::string {
-  return der_element(0x02, std::string{'\x00'} + std::string(128, '\xcc'));
+  return der_integer(sourcemeta::core::hex_to_bytes(MODULUS_HEX).value());
 }
 
 auto rsa_public_exponent() -> std::string {
-  return der_element(0x02, std::string{"\x01\x00\x01", 3});
+  return der_integer(sourcemeta::core::hex_to_bytes(EXPONENT_HEX).value());
 }
 
 auto rsa_private_exponent() -> std::string {
-  return der_element(0x02, std::string{'\x00'} + std::string(128, '\xdd'));
+  return der_integer(
+      sourcemeta::core::hex_to_bytes(PRIVATE_EXPONENT_HEX).value());
+}
+
+// RFC 8017 Appendix A.1.2 has five components follow the private exponent, and
+// makes none of them optional, so a document gets past no check without them.
+// The first is given here because reading stops there, which leaves one
+// malformed component the only thing wrong with the document
+auto rsa_crt_tail_with_first(const std::string_view first) -> std::string {
+  return std::string{first} +
+         der_integer(sourcemeta::core::hex_to_bytes(PRIME2_HEX).value()) +
+         der_integer(sourcemeta::core::hex_to_bytes(EXPONENT1_HEX).value()) +
+         der_integer(sourcemeta::core::hex_to_bytes(EXPONENT2_HEX).value()) +
+         der_integer(sourcemeta::core::hex_to_bytes(COEFFICIENT_HEX).value());
+}
+
+auto rsa_crt_tail() -> std::string {
+  return rsa_crt_tail_with_first(
+      der_integer(sourcemeta::core::hex_to_bytes(PRIME1_HEX).value()));
+}
+
+// RFC 8017 Appendix A.1.2 writes each further prime as a SEQUENCE of three
+// magnitudes, inside one SEQUENCE carrying at least one of them
+auto rsa_other_prime_info() -> std::string {
+  return der_element(
+      0x30,
+      der_integer(sourcemeta::core::hex_to_bytes(PRIME2_HEX).value()) +
+          der_integer(sourcemeta::core::hex_to_bytes(EXPONENT2_HEX).value()) +
+          der_integer(sourcemeta::core::hex_to_bytes(COEFFICIENT_HEX).value()));
+}
+
+auto rsa_other_prime_infos() -> std::string {
+  return der_element(0x30, rsa_other_prime_info());
+}
+
+// An RSA private key whose elements are given already encoded, so that any one
+// of them can be malformed while the rest stay well formed
+auto rsa_document_with_tail(const std::string_view version,
+                            const std::string_view modulus,
+                            const std::string_view public_exponent,
+                            const std::string_view private_exponent,
+                            const std::string_view tail) -> std::string {
+  return pkcs8_document(
+      rsa_algorithm(),
+      der_element(0x30, std::string{version} + std::string{modulus} +
+                            std::string{public_exponent} +
+                            std::string{private_exponent} + std::string{tail}));
+}
+
+auto rsa_document(const std::string_view version,
+                  const std::string_view modulus,
+                  const std::string_view public_exponent,
+                  const std::string_view private_exponent) -> std::string {
+  return rsa_document_with_tail(version, modulus, public_exponent,
+                                private_exponent, rsa_crt_tail());
 }
 
 } // namespace
@@ -1851,6 +1910,16 @@ TEST(make_private_key_rejects_trailing_data_within_the_private_key) {
                    .has_value());
 }
 
+// The control every test below varies one element of, so that each of them is
+// known to turn its document away for the element it names and not for the
+// shape they share
+TEST(make_private_key_reads_an_rsa_key_of_well_formed_elements) {
+  EXPECT_TRUE(sourcemeta::core::make_private_key(
+                  rsa_document(rsa_version(), rsa_modulus(),
+                               rsa_public_exponent(), rsa_private_exponent()))
+                  .has_value());
+}
+
 TEST(make_private_key_rejects_an_rsa_modulus_that_is_not_an_integer) {
   EXPECT_FALSE(sourcemeta::core::make_private_key(
                    rsa_document(rsa_version(),
@@ -1913,6 +1982,149 @@ TEST(make_private_key_rejects_an_rsa_private_exponent_past_the_size_limit) {
       sourcemeta::core::make_private_key(
           rsa_document(rsa_version(), rsa_modulus(), rsa_public_exponent(),
                        der_element(0x02, std::string(513, '\x01'))))
+          .has_value());
+}
+
+TEST(make_private_key_rejects_an_rsa_key_without_crt_components) {
+  EXPECT_FALSE(sourcemeta::core::make_private_key(
+                   rsa_document_with_tail(rsa_version(), rsa_modulus(),
+                                          rsa_public_exponent(),
+                                          rsa_private_exponent(), ""))
+                   .has_value());
+}
+
+TEST(make_private_key_rejects_an_rsa_crt_tail_that_runs_out) {
+  EXPECT_FALSE(
+      sourcemeta::core::make_private_key(
+          rsa_document_with_tail(
+              rsa_version(), rsa_modulus(), rsa_public_exponent(),
+              rsa_private_exponent(),
+              der_integer(sourcemeta::core::hex_to_bytes(PRIME1_HEX).value())))
+          .has_value());
+}
+
+TEST(make_private_key_rejects_an_rsa_crt_component_that_is_not_an_integer) {
+  EXPECT_FALSE(
+      sourcemeta::core::make_private_key(
+          rsa_document_with_tail(
+              rsa_version(), rsa_modulus(), rsa_public_exponent(),
+              rsa_private_exponent(),
+              rsa_crt_tail_with_first(der_element(
+                  0x04, sourcemeta::core::hex_to_bytes(PRIME1_HEX).value()))))
+          .has_value());
+}
+
+TEST(make_private_key_rejects_a_zero_rsa_crt_component) {
+  EXPECT_FALSE(
+      sourcemeta::core::make_private_key(
+          rsa_document_with_tail(
+              rsa_version(), rsa_modulus(), rsa_public_exponent(),
+              rsa_private_exponent(),
+              rsa_crt_tail_with_first(der_element(0x02, std::string{'\x00'}))))
+          .has_value());
+}
+
+TEST(make_private_key_rejects_a_negative_rsa_crt_component) {
+  EXPECT_FALSE(
+      sourcemeta::core::make_private_key(
+          rsa_document_with_tail(
+              rsa_version(), rsa_modulus(), rsa_public_exponent(),
+              rsa_private_exponent(),
+              rsa_crt_tail_with_first(der_element(0x02, std::string{'\xff'}))))
+          .has_value());
+}
+
+TEST(make_private_key_rejects_an_rsa_crt_component_past_the_size_limit) {
+  EXPECT_FALSE(
+      sourcemeta::core::make_private_key(
+          rsa_document_with_tail(
+              rsa_version(), rsa_modulus(), rsa_public_exponent(),
+              rsa_private_exponent(),
+              rsa_crt_tail_with_first(der_element(
+                  0x02, std::string{'\x01'} + std::string(512, '\xa1')))))
+          .has_value());
+}
+
+// X.690 Section 8.3.2 writes an INTEGER in as few octets as it takes, so a
+// version padded out to more of them names neither of the two forms
+TEST(make_private_key_rejects_an_rsa_version_wider_than_one_octet) {
+  EXPECT_FALSE(sourcemeta::core::make_private_key(
+                   rsa_document(der_element(0x02, std::string{"\x00\x00", 2}),
+                                rsa_modulus(), rsa_public_exponent(),
+                                rsa_private_exponent()))
+                   .has_value());
+}
+
+// RFC 8017 Appendix A.1.2 has the version be zero or one and nothing else
+TEST(make_private_key_rejects_an_rsa_version_that_names_no_form) {
+  EXPECT_FALSE(
+      sourcemeta::core::make_private_key(
+          rsa_document(der_element(0x02, std::string{'\x02'}), rsa_modulus(),
+                       rsa_public_exponent(), rsa_private_exponent()))
+          .has_value());
+}
+
+TEST(make_private_key_rejects_a_two_prime_rsa_key_with_further_primes) {
+  EXPECT_FALSE(
+      sourcemeta::core::make_private_key(
+          rsa_document_with_tail(rsa_version(), rsa_modulus(),
+                                 rsa_public_exponent(), rsa_private_exponent(),
+                                 rsa_crt_tail() + rsa_other_prime_infos()))
+          .has_value());
+}
+
+TEST(make_private_key_rejects_a_multi_prime_rsa_key_without_further_primes) {
+  EXPECT_FALSE(
+      sourcemeta::core::make_private_key(
+          rsa_document_with_tail(rsa_multi_prime_version(), rsa_modulus(),
+                                 rsa_public_exponent(), rsa_private_exponent(),
+                                 rsa_crt_tail()))
+          .has_value());
+}
+
+TEST(make_private_key_rejects_further_rsa_primes_that_are_not_a_sequence) {
+  EXPECT_FALSE(
+      sourcemeta::core::make_private_key(
+          rsa_document_with_tail(rsa_multi_prime_version(), rsa_modulus(),
+                                 rsa_public_exponent(), rsa_private_exponent(),
+                                 rsa_crt_tail() + rsa_other_prime_info()))
+          .has_value());
+}
+
+TEST(make_private_key_rejects_an_empty_further_rsa_prime_sequence) {
+  EXPECT_FALSE(
+      sourcemeta::core::make_private_key(
+          rsa_document_with_tail(rsa_multi_prime_version(), rsa_modulus(),
+                                 rsa_public_exponent(), rsa_private_exponent(),
+                                 rsa_crt_tail() + der_element(0x30, "")))
+          .has_value());
+}
+
+TEST(make_private_key_rejects_a_further_rsa_prime_missing_a_field) {
+  const auto incomplete{der_element(
+      0x30,
+      der_element(
+          0x30,
+          der_integer(sourcemeta::core::hex_to_bytes(PRIME2_HEX).value()) +
+              der_integer(
+                  sourcemeta::core::hex_to_bytes(EXPONENT2_HEX).value())))};
+  EXPECT_FALSE(
+      sourcemeta::core::make_private_key(
+          rsa_document_with_tail(rsa_multi_prime_version(), rsa_modulus(),
+                                 rsa_public_exponent(), rsa_private_exponent(),
+                                 rsa_crt_tail() + incomplete))
+          .has_value());
+}
+
+TEST(make_private_key_rejects_data_after_the_further_rsa_primes) {
+  EXPECT_FALSE(
+      sourcemeta::core::make_private_key(
+          rsa_document_with_tail(
+              rsa_multi_prime_version(), rsa_modulus(), rsa_public_exponent(),
+              rsa_private_exponent(),
+              rsa_crt_tail() + rsa_other_prime_infos() +
+                  der_integer(
+                      sourcemeta::core::hex_to_bytes(PRIME1_HEX).value())))
           .has_value());
 }
 
