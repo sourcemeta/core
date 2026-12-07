@@ -1,7 +1,7 @@
 #include <sourcemeta/core/io.h>
 #include <sourcemeta/core/test.h>
 
-#include <algorithm>
+#include <algorithm> // std::ranges::remove
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -34,7 +34,7 @@ TEST(text_file) {
   auto result{contents.str()};
   // Strip `\r` in the tests, as there is no portable way of normalising this at
   // the library level
-  result.erase(std::remove(result.begin(), result.end(), '\r'), result.end());
+  result.erase(std::ranges::remove(result, '\r').begin(), result.end());
   EXPECT_EQ(result, "Hello World\n");
 }
 

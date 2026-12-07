@@ -5,11 +5,9 @@
 #include <sourcemeta/core/uritemplate_export.h>
 #endif
 
-// NOLINTBEGIN(misc-include-cleaner)
 #include <sourcemeta/core/uritemplate_error.h>
 #include <sourcemeta/core/uritemplate_router.h>
 #include <sourcemeta/core/uritemplate_token.h>
-// NOLINTEND(misc-include-cleaner)
 
 #include <cstddef>     // std::size_t
 #include <cstdint>     // std::uint64_t

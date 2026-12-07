@@ -4,7 +4,7 @@
 #include "helpers.h"
 #include "iterator.h"
 
-#include <algorithm> // std::ranges::all_of, std::ranges::any_of, std::ranges::contains, std::ranges::sort
+#include <algorithm> // std::ranges::all_of, std::ranges::any_of, std::ranges::contains, std::ranges::find, std::ranges::sort
 #include <cassert>   // assert
 #include <cstdint>   // std::uint64_t
 #include <deque>     // std::deque
@@ -411,8 +411,7 @@ auto requires_plain_name_anchors(
 // locations are framed under
 auto canonicalize_pointer_fragment(sourcemeta::core::URI &uri) -> void {
   const auto fragment{uri.fragment()};
-  if (!fragment.has_value() ||
-      fragment.value().find('%') == std::string_view::npos) {
+  if (!fragment.has_value() || !fragment.value().contains('%')) {
     return;
   }
 
@@ -472,7 +471,7 @@ auto canonicalize_reference(const sourcemeta::core::JSON::String &uri)
 // not tried yet
 auto other_spelling(const sourcemeta::core::JSON::String &uri)
     -> std::optional<sourcemeta::core::JSON::String> {
-  const auto canonical{canonicalize_reference(uri)};
+  auto canonical{canonicalize_reference(uri)};
   if (!canonical.has_value() || canonical.value() == uri) {
     return std::nullopt;
   }

@@ -5,13 +5,10 @@
 #include <sourcemeta/core/jsonschema_export.h>
 #endif
 
-// NOLINTBEGIN(misc-include-cleaner)
-#include <sourcemeta/core/jsonschema_error.h>
-#include <sourcemeta/core/jsonschema_types.h>
-// NOLINTEND(misc-include-cleaner)
-
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/jsonpointer.h>
+#include <sourcemeta/core/jsonschema_error.h>
+#include <sourcemeta/core/jsonschema_types.h>
 
 #include <concepts>   // std::invocable
 #include <cstdint>    // std::uint8_t

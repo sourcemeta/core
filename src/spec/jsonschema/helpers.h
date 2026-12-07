@@ -517,11 +517,11 @@ struct ForeignError : public std::exception {
 
 // ClangTidy 23 reports the pack this forwards as never forwarded, as it does
 // not see through a generic lambda that spells out its template parameters
-// NOLINTBEGIN(cppcoreguidelines-missing-std-forward)
 // The result borrows the function, so it must not outlive it
 template <typename Function>
 inline auto guard_foreign(const Function &function) {
   return [&function]<typename... Arguments>(
+             // NOLINTNEXTLINE(cppcoreguidelines-missing-std-forward)
              Arguments &&...arguments) -> decltype(auto) {
     try {
       return function(std::forward<Arguments>(arguments)...);
@@ -530,8 +530,6 @@ inline auto guard_foreign(const Function &function) {
     }
   };
 }
-
-// NOLINTEND(cppcoreguidelines-missing-std-forward)
 
 #undef SOURCEMETA_CORE_JSONSCHEMA_LEGACY_IDENTIFIER_DIALECTS
 #undef SOURCEMETA_CORE_JSONSCHEMA_NO_DEFINITIONS_DIALECTS

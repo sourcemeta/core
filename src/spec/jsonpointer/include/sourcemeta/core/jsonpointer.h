@@ -6,14 +6,11 @@
 #endif
 
 #include <sourcemeta/core/json.h>
-#include <sourcemeta/core/uri.h>
-
-// NOLINTBEGIN(misc-include-cleaner)
 #include <sourcemeta/core/jsonpointer_error.h>
 #include <sourcemeta/core/jsonpointer_pointer.h>
 #include <sourcemeta/core/jsonpointer_position.h>
 #include <sourcemeta/core/jsonpointer_walker.h>
-// NOLINTEND(misc-include-cleaner)
+#include <sourcemeta/core/uri.h>
 
 #include <cassert>     // assert
 #include <concepts>    // std::same_as

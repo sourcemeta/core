@@ -21,7 +21,7 @@ enum class JSONTestType : std::uint8_t { Accept, Reject };
 // outside what a double carries is kept rather than refused, and a byte that
 // stands in no valid UTF-8 sequence travels as it was written
 // See https://www.rfc-editor.org/rfc/rfc8259
-// NOLINTBEGIN(cert-err58-cpp,bugprone-throwing-static-initialization)
+// NOLINTNEXTLINE(cert-err58-cpp,bugprone-throwing-static-initialization)
 const std::set<std::string_view> IMPLEMENTATION_DEFINED_ACCEPTED{
     "i_number_double_huge_neg_exp.json",
     "i_number_neg_int_huge_exp.json",
@@ -43,8 +43,6 @@ const std::set<std::string_view> IMPLEMENTATION_DEFINED_ACCEPTED{
     "i_string_overlong_sequence_6_bytes_null.json",
     "i_string_truncated-utf-8.json",
     "i_structure_500_nested_arrays.json"};
-
-// NOLINTEND(cert-err58-cpp,bugprone-throwing-static-initialization)
 
 // A name beginning with `y` must be accepted and one beginning with `n` must
 // be refused, while the rest are the ones above

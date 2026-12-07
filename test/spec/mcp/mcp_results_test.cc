@@ -12704,7 +12704,7 @@ TEST(write_result_accepts_a_precomputed_tool_entry) {
   })JSON"),
       sourcemeta::core::MCPCachePolicy{
           .ttl_ms = 1, .scope = sourcemeta::core::MCPCacheScope::Public});
-  EXPECT_TRUE(stream.str().find("\"name\":\"t\"") != std::string::npos);
+  EXPECT_TRUE(stream.str().contains("\"name\":\"t\""));
 }
 
 TEST(write_result_accepts_string_discovery_instructions) {
@@ -12719,8 +12719,7 @@ TEST(write_result_accepts_string_discovery_instructions) {
   })JSON"),
       sourcemeta::core::MCPCachePolicy{
           .ttl_ms = 1, .scope = sourcemeta::core::MCPCacheScope::Public});
-  EXPECT_TRUE(stream.str().find("\"instructions\":\"hello\"") !=
-              std::string::npos);
+  EXPECT_TRUE(stream.str().contains("\"instructions\":\"hello\""));
 }
 
 // Structured content arrived in 2025-06-18 as an object, and only 2026-07-28

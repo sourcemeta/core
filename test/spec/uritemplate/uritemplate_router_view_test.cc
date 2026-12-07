@@ -62,7 +62,7 @@ auto corrupt_node(const std::uint32_t string_offset,
     -> std::array<std::uint32_t, 8> {
   return {{string_offset, string_length, first_literal_child,
            literal_child_count, variable_child,
-           static_cast<std::uint32_t>(static_cast<std::uint32_t>(type)) |
+           static_cast<std::uint32_t>(type) |
                (static_cast<std::uint32_t>(identifier) << 16),
            0, 0}};
 }

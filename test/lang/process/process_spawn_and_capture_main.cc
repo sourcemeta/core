@@ -58,9 +58,11 @@ auto find_environment(const std::string_view name) -> const char * {
 
 auto write_all(std::FILE *stream, const std::string_view payload) -> void {
   if (!payload.empty()) {
+    // NOLINTNEXTLINE(cert-err33-c)
     std::fwrite(payload.data(), 1, payload.size(), stream);
   }
 
+  // NOLINTNEXTLINE(cert-err33-c)
   std::fflush(stream);
 }
 
@@ -256,6 +258,7 @@ auto main(int argc, char *argv[]) -> int {
   // that never gets to exit
   if (command == "terminate") {
     write_all(stdout, "partial");
+    // NOLINTNEXTLINE(cert-err33-c)
     std::raise(SIGKILL);
   }
 #endif

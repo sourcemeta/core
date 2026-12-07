@@ -9,7 +9,7 @@
 
 #include "lexer.h"
 
-#include <algorithm>     // std::max, std::find_if
+#include <algorithm>     // std::ranges::find_if, std::find_if, std::max
 #include <cassert>       // assert
 #include <cstdint>       // std::uint64_t, std::int64_t
 #include <optional>      // std::optional
@@ -428,7 +428,10 @@ private:
     auto &comments{this->roundtrip_->explicit_document_start
                        ? this->roundtrip_->post_start_comments
                        : this->roundtrip_->leading_comments};
+    // The position found here is walked back to one of the container's own
+    // iterators below, which a reversed view of it cannot give
     const auto blank{
+        // NOLINTNEXTLINE(modernize-use-ranges)
         std::find_if(comments.crbegin(), comments.crend(),
                      [](const auto &comment) { return comment.empty(); })};
     if (blank == comments.crbegin()) {
@@ -2893,8 +2896,7 @@ private:
     // it would put a line break inside a key that nothing marks as explicit,
     // which is not a document that can be read again, where writing the key
     // out afresh keeps it to one line
-    if (!quoted_original.empty() &&
-        quoted_original.find('\n') == std::string_view::npos) {
+    if (!quoted_original.empty() && !quoted_original.contains('\n')) {
       this->roundtrip_->key_quoted_contents[this->pointer_stack_] =
           std::string{quoted_original};
     }

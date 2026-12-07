@@ -1,7 +1,7 @@
 #include <sourcemeta/core/parallel.h>
 #include <sourcemeta/core/test.h>
 
-#include <algorithm>
+#include <algorithm> // std::ranges::sort
 #include <array>
 #include <atomic>
 #include <climits>
@@ -32,7 +32,7 @@ TEST(processes_all_elements_once) {
       });
 
   EXPECT_EQ(processed.size(), items.size());
-  std::sort(processed.begin(), processed.end());
+  std::ranges::sort(processed);
   EXPECT_EQ(processed, items);
 }
 
@@ -171,7 +171,7 @@ TEST(forward_iterator_retains_parallel_workers) {
       },
       2);
 
-  std::sort(processed.begin(), processed.end());
+  std::ranges::sort(processed);
   EXPECT_EQ(processed.size(), items.size());
   EXPECT_EQ(processed[0], (std::array<std::size_t, 3>{{1, 1, 2}}));
   EXPECT_EQ(processed[1], (std::array<std::size_t, 3>{{2, 2, 2}}));
@@ -216,7 +216,7 @@ TEST(custom_stack_size) {
       4, 1048576);
 
   EXPECT_EQ(processed.size(), items.size());
-  std::sort(processed.begin(), processed.end());
+  std::ranges::sort(processed);
   EXPECT_EQ(processed, items);
 }
 

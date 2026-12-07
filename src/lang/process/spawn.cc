@@ -1,8 +1,6 @@
 #include <sourcemeta/core/process.h>
 
-// NOLINTBEGIN(misc-include-cleaner)
 #include "command_line.h"
-// NOLINTEND(misc-include-cleaner)
 
 #include <array>            // std::array
 #include <cassert>          // assert

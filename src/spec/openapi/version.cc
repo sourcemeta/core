@@ -25,10 +25,7 @@ auto contains_line_terminator(const sourcemeta::core::JSON::StringView value)
 
   // UTF-8 is self-synchronising, so neither of these sequences can occur
   // within the encoding of any other code point
-  return value.find("\xE2\x80\xA8"sv) !=
-             sourcemeta::core::JSON::StringView::npos ||
-         value.find("\xE2\x80\xA9"sv) !=
-             sourcemeta::core::JSON::StringView::npos;
+  return value.contains("\xE2\x80\xA8"sv) || value.contains("\xE2\x80\xA9"sv);
 }
 
 // OpenAPI Specification 3.1.1, Section 4.1: "The `major`.`minor` portion of

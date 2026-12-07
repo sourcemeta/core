@@ -95,7 +95,7 @@ TEST(weak_empty_property) {
   sourcemeta::core::JSON document =
       sourcemeta::core::parse_json(R"JSON({ "foo": 1, "": 2 })JSON");
 
-  const std::string empty = "";
+  const std::string empty;
   EXPECT_TRUE(sourcemeta::core::remove(
       document, sourcemeta::core::WeakPointer{std::cref(empty)}));
   EXPECT_EQ(document, sourcemeta::core::parse_json(R"JSON({ "foo": 1 })JSON"));

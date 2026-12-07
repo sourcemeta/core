@@ -204,8 +204,8 @@ alignas(16) std::array<unsigned char, ALTERNATE_STACK_SIZE> alternate_stack{};
 // Outside any anonymous namespace so `dladdr` reliably resolves the symbol
 // name across platforms. `extern "C"` inside an unnamed namespace does NOT
 // grant external linkage per C++11
-// NOLINTBEGIN(misc-definitions-in-headers)
 extern "C" __attribute__((visibility("default"))) auto
+// NOLINTNEXTLINE(misc-definitions-in-headers)
 sourcemeta_core_stacktrace_crash_handler(int signal_number,
                                          [[maybe_unused]] siginfo_t *info,
                                          void *context) -> void {
@@ -247,10 +247,9 @@ sourcemeta_core_stacktrace_crash_handler(int signal_number,
   default_action.sa_handler = SIG_DFL;
   sigemptyset(&default_action.sa_mask);
   ::sigaction(signal_number, &default_action, nullptr);
+  // NOLINTNEXTLINE(cert-err33-c)
   ::raise(signal_number);
 }
-
-// NOLINTEND(misc-definitions-in-headers)
 
 namespace sourcemeta::core {
 
@@ -269,9 +268,9 @@ __attribute__((visibility("default"))) auto stacktrace_on_crash() -> void {
 
   struct sigaction action{};
   action.sa_sigaction = &sourcemeta_core_stacktrace_crash_handler;
-  int flags{static_cast<int>(SA_SIGINFO | SA_RESETHAND | SA_NODEFER)};
+  int flags{SA_SIGINFO | SA_RESETHAND | SA_NODEFER};
   if (alternate_stack_ready) {
-    flags |= static_cast<int>(SA_ONSTACK);
+    flags |= SA_ONSTACK;
   }
   action.sa_flags = flags;
   sigemptyset(&action.sa_mask);

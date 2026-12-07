@@ -3,7 +3,7 @@
 
 #include <sourcemeta/core/json.h>
 
-#include <algorithm>   // std::all_of
+#include <algorithm>   // std::ranges::all_of
 #include <string_view> // std::string_view, std::string_view_literals
 
 namespace sourcemeta::core {
@@ -303,7 +303,7 @@ inline auto mcp_is_plain_header_value(const JSON::StringView value) noexcept
     return false;
   }
 
-  return std::all_of(value.begin(), value.end(), [](const char character) {
+  return std::ranges::all_of(value, [](const char character) {
     const auto byte{static_cast<unsigned char>(character)};
     return byte >= 0x20 && byte < 0x7f;
   });

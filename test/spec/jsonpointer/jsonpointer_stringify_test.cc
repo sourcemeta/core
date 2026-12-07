@@ -376,7 +376,7 @@ TEST(no_uri_escape) {
 }
 
 TEST(weak_empty_string) {
-  const std::string empty_string = "";
+  const std::string empty_string;
   const sourcemeta::core::WeakPointer pointer{std::cref(empty_string)};
   std::ostringstream stream;
   sourcemeta::core::stringify(pointer, stream);

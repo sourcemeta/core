@@ -8,7 +8,7 @@
 #include "helpers.h"
 #include "validation.h"
 
-#include <algorithm> // std::find
+#include <algorithm> // std::ranges::find
 #include <cassert>   // assert
 #include <cmath>     // std::isfinite
 #include <optional>  // std::optional, std::nullopt
@@ -744,8 +744,8 @@ auto mcp_make_initialize_response(
   const auto requested{
       mcp_resolve_protocol_version(protocol_version_field->to_string())};
   if (requested && mcp_uses_initialization_handshake(*requested) &&
-      std::find(supported_versions.begin(), supported_versions.end(),
-                protocol_version_field->to_string()) !=
+      std::ranges::find(supported_versions,
+                        protocol_version_field->to_string()) !=
           supported_versions.end()) {
     chosen = requested;
   }
@@ -788,8 +788,8 @@ auto mcp_make_server_discover_response(
   internal::require(!supported_versions.empty(),
                     "Discovery must declare supported versions");
   internal::require(
-      std::find(supported_versions.begin(), supported_versions.end(),
-                MCP_PROTOCOL_VERSION_2026_07_28) != supported_versions.end(),
+      std::ranges::find(supported_versions, MCP_PROTOCOL_VERSION_2026_07_28) !=
+          supported_versions.end(),
       "Discovery must include the serving revision");
   for (const auto wire : supported_versions) {
     internal::require(mcp_resolve_protocol_version(wire).has_value(),

@@ -255,6 +255,8 @@ auto to_double(const std::string_view input) noexcept -> std::optional<double> {
   // is not guaranteed to be null-terminated, so it must be bounded first.
   // Darwin documents that a null locale argument selects the C locale, so a
   // failed locale construction still yields the intended behavior
+  // The handle is what is const here, which is all the platform type allows
+  // NOLINTNEXTLINE(misc-misplaced-const)
   static const locale_t C_LOCALE{newlocale(LC_ALL_MASK, "C", nullptr)};
   std::array<char, 64> buffer;
   std::string overflow;

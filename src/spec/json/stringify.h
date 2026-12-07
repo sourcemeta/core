@@ -342,7 +342,7 @@ stringify_decimal(const Decimal &decimal,
     -> void {
   if (!decimal.is_double()) {
     const auto plain{decimal.to_string()};
-    if (plain.find('e') == std::string::npos) {
+    if (!plain.contains('e')) {
       stream << plain;
       return;
     }

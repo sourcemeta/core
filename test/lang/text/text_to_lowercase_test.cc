@@ -336,7 +336,7 @@ TEST(size_unchanged) {
 }
 
 TEST(wstring_empty) {
-  std::wstring value{L""};
+  std::wstring value;
   sourcemeta::core::to_lowercase(value);
   EXPECT_EQ(value, L"");
   EXPECT_TRUE(sourcemeta::core::is_lowercase(value));

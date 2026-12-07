@@ -5,11 +5,8 @@
 #include <sourcemeta/core/semver_export.h>
 #endif
 
-// NOLINTBEGIN(misc-include-cleaner)
-#include <sourcemeta/core/semver_error.h>
-// NOLINTEND(misc-include-cleaner)
-
 #include <sourcemeta/core/preprocessor.h>
+#include <sourcemeta/core/semver_error.h>
 
 #include <cstdint>     // std::uint64_t
 #include <optional>    // std::optional

@@ -5,7 +5,6 @@
 #include <sourcemeta/core/http_export.h>
 #endif
 
-// NOLINTBEGIN(misc-include-cleaner)
 #include <sourcemeta/core/http_aws_sigv4.h>
 #include <sourcemeta/core/http_baggage.h>
 #include <sourcemeta/core/http_error.h>
@@ -17,7 +16,6 @@
 #include <sourcemeta/core/http_syntax.h>
 #include <sourcemeta/core/http_system.h>
 #include <sourcemeta/core/http_tracecontext.h>
-// NOLINTEND(misc-include-cleaner)
 
 #include <chrono>           // std::chrono::system_clock
 #include <cstddef>          // std::size_t

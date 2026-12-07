@@ -18,13 +18,12 @@ namespace {
 
 // Every key a fixture may declare. Anything else is a mistake that would
 // otherwise go unnoticed, as the runner would simply not read it
-// NOLINTBEGIN(cert-err58-cpp,bugprone-throwing-static-initialization)
+// NOLINTNEXTLINE(cert-err58-cpp,bugprone-throwing-static-initialization)
 const std::vector<std::string> KNOWN_KEYS{
     "schema",       "resolver",       "defaultDialect",
     "defaultId",    "defaultBase",    "paths",
     "root",         "identifierMode", "pointers",
     "reachability", "standalone",     "standaloneIgnoringMetaschemas"};
-// NOLINTEND(cert-err58-cpp,bugprone-throwing-static-initialization)
 
 // Every type of location and every mode that the frame reports, so that a
 // fixture blessing an unknown one does not go unnoticed

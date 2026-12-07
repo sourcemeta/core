@@ -6,7 +6,7 @@
 
 static auto contains(const std::string &haystack, const std::string_view needle)
     -> bool {
-  return haystack.find(needle) != std::string::npos;
+  return haystack.contains(needle);
 }
 
 TEST(build_includes_the_core_parameters) {

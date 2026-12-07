@@ -6,10 +6,7 @@
 #endif
 
 #include <sourcemeta/core/text.h>
-
-// NOLINTBEGIN(misc-include-cleaner)
 #include <sourcemeta/core/uri_error.h>
-// NOLINTEND(misc-include-cleaner)
 
 #include <array>       // std::array
 #include <concepts>    // std::convertible_to, std::same_as

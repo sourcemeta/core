@@ -144,7 +144,7 @@ auto divide_ceil(const Dividend &dividend, const Divisor &divisor) {
       return decimal_dividend;
     }
     if (decimal_dividend >= Decimal{0}) {
-      const Decimal quotient{decimal_dividend.divide_integer(decimal_divisor)};
+      Decimal quotient{decimal_dividend.divide_integer(decimal_divisor)};
       if (decimal_dividend % decimal_divisor == Decimal{0}) {
         return quotient;
       }

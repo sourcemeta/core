@@ -12,7 +12,7 @@
 #include <sourcemeta/core/numeric.h>
 #include <sourcemeta/core/preprocessor.h>
 
-#include <algorithm>        // std::any_of
+#include <algorithm>        // std::any_of, std::for_each, std::sort
 #include <bitset>           // std::bitset
 #include <cassert>          // assert
 #include <cmath>            // std::modf, std::trunc, std::isinf, std::isnan
@@ -777,7 +777,7 @@ public:
   ///
   /// ```cpp
   /// #include <sourcemeta/core/json.h>
-  /// #include <algorithm>
+  /// #include <algorithm> // std::any_of, std::for_each, std::sort
   /// #include <iostream>
   ///
   /// const sourcemeta::core::JSON document =
@@ -804,7 +804,7 @@ public:
   ///
   /// ```cpp
   /// #include <sourcemeta/core/json.h>
-  /// #include <algorithm>
+  /// #include <algorithm> // std::any_of, std::for_each, std::sort
   /// #include <iostream>
   ///
   /// const sourcemeta::core::JSON document =
@@ -821,7 +821,7 @@ public:
   ///
   /// ```cpp
   /// #include <sourcemeta/core/json.h>
-  /// #include <algorithm>
+  /// #include <algorithm> // std::any_of, std::for_each, std::sort
   /// #include <iostream>
   ///
   /// sourcemeta::core::JSON document =
@@ -848,7 +848,7 @@ public:
   ///
   /// ```cpp
   /// #include <sourcemeta/core/json.h>
-  /// #include <algorithm>
+  /// #include <algorithm> // std::any_of, std::for_each, std::sort
   /// #include <iostream>
   ///
   /// sourcemeta::core::JSON document =
@@ -998,7 +998,7 @@ public:
     assert(this->is_object());
     assert(this->defines(key));
     const auto &object{this->data_object};
-    return object.at(key, object.hash(key));
+    return object.at(key, Object::hash(key));
   }
 
   /// This method retrieves an object element by string view key
@@ -1059,7 +1059,7 @@ public:
     assert(this->is_object());
     assert(this->defines(key));
     auto &object{this->data_object};
-    return object.at(key, object.hash(key));
+    return object.at(key, Object::hash(key));
   }
 
   /// This method retrieves an object element by string view key
@@ -1419,7 +1419,7 @@ public:
       -> const JSON * {
     assert(this->is_object());
     const auto &object{this->data_object};
-    return object.try_at(key, object.hash(key));
+    return object.try_at(key, Object::hash(key));
   }
 
   /// This method tries to retrieve an object element by string view key
@@ -1485,7 +1485,7 @@ public:
       -> JSON * {
     assert(this->is_object());
     auto &object{this->data_object};
-    return object.try_at(key, object.hash(key));
+    return object.try_at(key, Object::hash(key));
   }
 
   /// This method tries to retrieve a mutable object element by string view key
@@ -1590,7 +1590,7 @@ public:
       -> bool {
     assert(this->is_object());
     const auto &object{this->data_object};
-    return object.defines(key, object.hash(key));
+    return object.defines(key, Object::hash(key));
   }
 
   /// This method checks whether an input JSON object defines a specific

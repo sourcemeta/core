@@ -91,9 +91,9 @@ FileView::~FileView() {
 
 #else
 
-FileView::FileView(const std::filesystem::path &path) {
-  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg)
-  this->file_descriptor_ = open(path.c_str(), O_RDONLY);
+FileView::FileView(const std::filesystem::path &path)
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg)
+    : file_descriptor_{open(path.c_str(), O_RDONLY)} {
   if (this->file_descriptor_ == -1) {
     throw FileViewError("Could not open the file", path);
   }

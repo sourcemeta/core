@@ -9,7 +9,7 @@
 #include "inlines.h"
 #include "references.h"
 
-#include <algorithm>     // std::sort
+#include <algorithm>     // std::ranges::sort
 #include <array>         // std::array
 #include <cassert>       // assert
 #include <cstddef>       // std::size_t
@@ -130,10 +130,10 @@ public:
       this->ordered_.push_back(entry.second);
     }
 
-    std::sort(this->ordered_.begin(), this->ordered_.end(),
-              [&nodes](const std::uint32_t left, const std::uint32_t right) {
-                return nodes[left].extra < nodes[right].extra;
-              });
+    std::ranges::sort(this->ordered_, [&nodes](const std::uint32_t left,
+                                               const std::uint32_t right) {
+      return nodes[left].extra < nodes[right].extra;
+    });
     for (const auto definition : this->ordered_) {
       this->document_.unlink(definition);
       if (nodes[definition].extra > 0) {

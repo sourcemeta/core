@@ -7,7 +7,7 @@
 #include <sourcemeta/core/numeric.h>
 #include <sourcemeta/core/options.h>
 
-#include <algorithm>   // std::replace
+#include <algorithm>   // std::ranges::replace
 #include <cstddef>     // std::size_t
 #include <cstdint>     // std::uint8_t
 #include <cstdio>      // stdout
@@ -86,7 +86,7 @@ auto main(int argc, char *argv[]) -> int {
 
   if (application.contains("pwd")) {
     auto directory{std::filesystem::current_path().string()};
-    std::replace(directory.begin(), directory.end(), '\\', '/');
+    std::ranges::replace(directory, '\\', '/');
     std::cout << directory << "\n";
   }
 

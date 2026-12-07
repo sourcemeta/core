@@ -2,7 +2,7 @@
 #include <sourcemeta/core/numeric.h>
 #include <sourcemeta/core/test.h>
 
-#include <algorithm>   // std::transform, std::any_of
+#include <algorithm>   // std::ranges::any_of, std::ranges::transform
 #include <array>       // std::array
 #include <cctype>      // std::tolower, std::isalnum
 #include <cstddef>     // std::size_t
@@ -49,10 +49,9 @@ struct DecTestContext {
 };
 
 static auto to_lower(std::string value) -> std::string {
-  std::transform(value.begin(), value.end(), value.begin(),
-                 [](unsigned char character) {
-                   return static_cast<char>(std::tolower(character));
-                 });
+  std::ranges::transform(value, value.begin(), [](unsigned char character) {
+    return static_cast<char>(std::tolower(character));
+  });
   return value;
 }
 
@@ -66,16 +65,16 @@ static auto strip_quotes(const std::string &value) -> std::string {
 
 static auto has_condition(const std::vector<std::string> &conditions,
                           std::string_view name) -> bool {
-  return std::any_of(
-      conditions.begin(), conditions.end(),
-      [name](const auto &condition) { return to_lower(condition) == name; });
+  return std::ranges::any_of(conditions, [name](const auto &condition) {
+    return to_lower(condition) == name;
+  });
 }
 
 static auto has_skip_condition(const std::vector<std::string> &conditions)
     -> bool {
-  return std::any_of(
-      std::begin(SKIP_CONDITIONS), std::end(SKIP_CONDITIONS),
-      [&](const auto name) { return has_condition(conditions, name); });
+  return std::ranges::any_of(SKIP_CONDITIONS, [&](const auto name) {
+    return has_condition(conditions, name);
+  });
 }
 
 static auto make_decimal(const std::string &raw) -> sourcemeta::core::Decimal {
@@ -206,8 +205,7 @@ static auto run_comparison(const DecTestCase &test_case) -> void {
   // operation, which these operators never raise. That signal belongs to a
   // predicate this Decimal does not expose, and dropping the rows instead
   // would give up the operand spellings they alone parse
-  if (to_lower(strip_quotes(test_case.expected)).find("nan") !=
-      std::string::npos) {
+  if (to_lower(strip_quotes(test_case.expected)).contains("nan")) {
     EXPECT_FALSE(left == right);
     EXPECT_TRUE(left != right);
     EXPECT_FALSE(left < right);
@@ -476,15 +474,16 @@ static auto run_dectest_case(const DecTestCase &test_case) -> void {
 
 static auto is_supported_operation(const std::string &operation) -> bool {
   const auto lower{to_lower(operation)};
-  return std::any_of(std::begin(SUPPORTED_OPERATIONS),
-                     std::end(SUPPORTED_OPERATIONS),
-                     [&lower](const auto name) { return lower == name; });
+  return std::ranges::any_of(
+      SUPPORTED_OPERATIONS,
+
+      [&lower](const auto name) { return lower == name; });
 }
 
 static auto is_unary_operation(std::string_view operation) -> bool {
-  return std::any_of(
-      std::begin(UNARY_OPERATIONS), std::end(UNARY_OPERATIONS),
-      [operation](const auto name) { return operation == name; });
+  return std::ranges::any_of(UNARY_OPERATIONS, [operation](const auto name) {
+    return operation == name;
+  });
 }
 
 static auto read_quoted_token(std::istringstream &stream, std::string &token)
@@ -588,9 +587,9 @@ static auto parse_directive(const std::string &line, DecTestContext &context)
     return true;
   }
 
-  return std::any_of(
-      std::begin(KNOWN_DIRECTIVES), std::end(KNOWN_DIRECTIVES),
-      [&lower_key](const auto name) { return lower_key == name; });
+  return std::ranges::any_of(KNOWN_DIRECTIVES, [&lower_key](const auto name) {
+    return lower_key == name;
+  });
 }
 
 static auto should_skip_file(const std::string &filename) -> bool {
@@ -601,16 +600,14 @@ static auto should_skip_file(const std::string &filename) -> bool {
     // cannot be asked for, so their arithmetic cannot be judged here. Copying,
     // comparing and asking whether two operands share a quantum reach no
     // context at all, and those families carry rows no other file does
-    if (lower.find("copy") != std::string::npos ||
-        lower.find("compare") != std::string::npos ||
-        lower.find("samequantum") != std::string::npos) {
+    if (lower.contains("copy") || lower.contains("compare") ||
+        lower.contains("samequantum")) {
       return false;
     }
 
     return true;
   }
-  return lower.find("randoms") != std::string::npos ||
-         lower.find("randombound") != std::string::npos ||
+  return lower.contains("randoms") || lower.contains("randombound") ||
          lower == "testall.dectest" || lower == "inexact.dectest" ||
          lower == "rounding.dectest" || lower == "powersqrt.dectest";
 }
@@ -642,9 +639,8 @@ static auto should_skip_test(const DecTestCase &test_case,
                              const DecTestContext &context) -> bool {
   const auto operation{to_lower(test_case.operation)};
 
-  if (test_case.operand1.find('#') != std::string::npos ||
-      test_case.operand2.find('#') != std::string::npos ||
-      test_case.expected.find('#') != std::string::npos) {
+  if (test_case.operand1.contains('#') || test_case.operand2.contains('#') ||
+      test_case.expected.contains('#')) {
     return true;
   }
 
@@ -673,8 +669,7 @@ static auto should_skip_test(const DecTestCase &test_case,
   // does not decide its outcome and it is run whatever that directive says
   if (operation == "tointegral" || operation == "tointegralx") {
     const auto rounding_free{
-        to_lower(strip_quotes(test_case.operand1)).find("nan") !=
-        std::string::npos};
+        to_lower(strip_quotes(test_case.operand1)).contains("nan")};
     if (context.rounding != "half_even" && !rounding_free) {
       return true;
     }
@@ -717,12 +712,12 @@ static auto should_skip_test(const DecTestCase &test_case,
 static auto sanitize_test_name(const std::string &name) -> std::string {
   std::string result;
   result.reserve(name.size());
-  std::transform(name.begin(), name.end(), std::back_inserter(result),
-                 [](unsigned char character) -> char {
-                   return std::isalnum(character) || character == '_'
-                              ? static_cast<char>(character)
-                              : '_';
-                 });
+  std::ranges::transform(name, std::back_inserter(result),
+                         [](unsigned char character) -> char {
+                           return std::isalnum(character) || character == '_'
+                                      ? static_cast<char>(character)
+                                      : '_';
+                         });
   return result;
 }
 

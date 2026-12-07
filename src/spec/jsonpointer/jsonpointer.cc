@@ -32,13 +32,13 @@ namespace {
 // See https://www.rfc-editor.org/rfc/rfc6901#section-4
 auto append_reference_token(sourcemeta::core::JSON::String &output,
                             const std::string_view token) -> bool {
-  if (token.find('%') == std::string_view::npos) {
+  if (!token.contains('%')) {
     output.append(token);
     return true;
   }
 
   const auto decoded{sourcemeta::core::URI::unescape(token)};
-  if (decoded.find('/') != std::string::npos) {
+  if (decoded.contains('/')) {
     return false;
   }
 

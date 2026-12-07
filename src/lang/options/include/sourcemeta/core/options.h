@@ -5,9 +5,7 @@
 #include <sourcemeta/core/options_export.h>
 #endif
 
-// NOLINTBEGIN(misc-include-cleaner)
 #include <sourcemeta/core/options_error.h>
-// NOLINTEND(misc-include-cleaner)
 
 #include <cstddef>          // std::size_t
 #include <initializer_list> // std::initializer_list

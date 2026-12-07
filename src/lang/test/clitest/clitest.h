@@ -13,7 +13,7 @@
 #include <sourcemeta/core/unicode.h>
 #include <sourcemeta/core/uri.h>
 
-#include <algorithm>    // std::sort
+#include <algorithm>    // std::ranges::sort, std::max, std::sort
 #include <cassert>      // assert
 #include <compare>      // std::strong_ordering
 #include <cstddef>      // std::size_t
@@ -834,6 +834,9 @@ inline auto clitest_check(const std::vector<CLITestStatement> &statements,
     }
   }
 
+  // The ordering below is a weak order rather than a total one, which the
+  // range form of this call demands
+  // NOLINTNEXTLINE(modernize-use-ranges)
   std::sort(problems.begin(), problems.end());
   return problems;
 }
@@ -883,14 +886,14 @@ inline auto clitest_expand(const CLITestEnvironment &environment,
 inline auto clitest_resolve(const CLITestEnvironment &environment,
                             const std::string_view token,
                             const std::size_t line) -> std::filesystem::path {
-  const auto expanded{clitest_expand(environment, token, line)};
+  auto expanded{clitest_expand(environment, token, line)};
   // A leading separator names an absolute path here on every platform, where a
   // filesystem path would call it relative on Windows for want of a drive
   if (expanded.starts_with('/')) {
     return {expanded};
   }
 
-  const std::filesystem::path path{expanded};
+  std::filesystem::path path{expanded};
   if (path.is_absolute()) {
     return path;
   }

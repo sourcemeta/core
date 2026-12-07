@@ -5,7 +5,7 @@
 
 #include "entity_hash.h"
 
-#include <algorithm> // std::max, std::ranges::find, std::ranges::stable_sort
+#include <algorithm> // std::ranges::find, std::ranges::stable_sort, std::max
 #include <cstddef>   // std::size_t
 #include <cstdint> // std::uint8_t, std::uint16_t, std::uint32_t, std::uint64_t
 #include <cstdlib> // EXIT_FAILURE, EXIT_SUCCESS
@@ -146,6 +146,8 @@ auto build_perfect_hash(const std::vector<Entity> &entries) -> PerfectHash {
     }
 
     std::vector<std::uint32_t> order(bucket_count, 0);
+    // The standard library here does not carry the range form of this call
+    // NOLINTNEXTLINE(modernize-use-ranges)
     std::iota(order.begin(), order.end(), 0);
     std::ranges::stable_sort(
         order, [&members](const std::uint32_t left, const std::uint32_t right) {
