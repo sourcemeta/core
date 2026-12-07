@@ -1399,7 +1399,10 @@ mcp_validate_continuation(MCPProtocolVersion version, const JSON &parameters,
 /// The caller must route it on the response stream of that same request.
 /// For 2026-07-28 server list/resource updates, subscription_id and the already
 /// acknowledged filter are mandatory. A server cancellation must name that
-/// subscription. Runtime code owns acknowledgment ordering, token activity,
+/// subscription. Both rules are about the subscription the notification goes
+/// out naming, which is subscription_id when given and otherwise whatever the
+/// caller's own metadata already named.
+/// Runtime code owns acknowledgment ordering, token activity,
 /// increasing progress, authorization and stream lifetime. For example:
 ///
 /// ```cpp

@@ -251,6 +251,18 @@ auto mcp_make_error_request_meta(
       return mcp_make_error(version, identifier, JSONRPC_CODE_INVALID_PARAMS,
                             "Invalid params: protocolVersion must be a string");
     case MCPRequestMetaStatus::UnsupportedProtocolVersion:
+      // A request whose bytes are not text is not a message this protocol
+      // carries at all, so it named no version to refuse and the reply cannot
+      // claim to be the error that names one. What is left is a malformed
+      // field, which "the server MUST reject [...] with JSON-RPC error code
+      // -32602 (Invalid params)"
+      // https://modelcontextprotocol.io/specification/2026-07-28/basic/transports
+      // https://modelcontextprotocol.io/specification/2026-07-28/basic/index#_meta
+      if (!is_valid_utf8(requested)) {
+        return mcp_make_error(version, identifier, JSONRPC_CODE_INVALID_PARAMS,
+                              "Invalid params: malformed metadata field");
+      }
+
       return mcp_make_error_unsupported_protocol_version(version, identifier,
                                                          requested, supported);
     case MCPRequestMetaStatus::MissingClientCapabilities:
@@ -330,8 +342,11 @@ auto mcp_request_name_from_body(const sourcemeta::core::JSON &envelope)
 
 auto mcp_encode_header_value(const JSON::StringView value) -> std::string {
   internal::require(is_valid_utf8(value), "MCP header values must be UTF-8");
+  // What a producer must encode is any value matching the sentinel pattern,
+  // which a value too short to enclose a body still does, so the pattern is
+  // what this asks about rather than the longer form a reader decodes
   if (sourcemeta::core::mcp_is_plain_header_value(value) &&
-      !sourcemeta::core::mcp_is_encoded_header_value(value)) {
+      !sourcemeta::core::mcp_matches_header_sentinel(value)) {
     return std::string{value};
   }
   return std::string{sourcemeta::core::MCP_HEADER_SENTINEL_PREFIX} +
