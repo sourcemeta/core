@@ -125,7 +125,7 @@ TEST_F(IOReadFileToStringTest, fifo) {
   const auto path{this->workspace_ / "fifo"};
   std::filesystem::remove(path);
   EXPECT_EQ(::mkfifo(path.c_str(), S_IRUSR | S_IWUSR), 0);
-  std::thread writer{[&path]() {
+  std::thread writer{[&path] {
     std::ofstream stream{path};
     stream << "piped payload\nsecond line\n";
   }};

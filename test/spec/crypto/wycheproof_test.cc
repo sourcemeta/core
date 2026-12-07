@@ -62,7 +62,7 @@ auto run_wycheproof_test_case(const std::function<void()> &assertion) -> void {
 auto register_case(const std::string &suite_name, const std::string &test_name,
                    std::function<void()> assertion) -> void {
   sourcemeta::core::test_register(suite_name + "." + test_name,
-                                  [assertion = std::move(assertion)]() -> void {
+                                  [assertion = std::move(assertion)] -> void {
                                     run_wycheproof_test_case(assertion);
                                   });
 }
@@ -168,23 +168,22 @@ auto register_rsa_tests(const std::filesystem::path &path,
       const std::string message_hex{test.at("msg").to_string()};
       const std::string signature_hex{test.at("sig").to_string()};
       const auto identifier{test.at("tcId").to_integer()};
-      register_case(
-          suite_name, stem + "_tc" + std::to_string(identifier), [=]() {
-            const auto modulus{sourcemeta::core::hex_to_bytes(modulus_hex)};
-            const auto exponent{sourcemeta::core::hex_to_bytes(exponent_hex)};
-            const auto message{sourcemeta::core::hex_to_bytes(message_hex)};
-            const auto signature{sourcemeta::core::hex_to_bytes(signature_hex)};
-            const auto got{
-                modulus.has_value() && exponent.has_value() &&
-                message.has_value() && signature.has_value() &&
-                // The modulus carries an ASN.1 leading zero sign byte, which is
-                // stripped so the byte length is not inflated past the key
-                // limit
-                verify(hash_function,
-                       sourcemeta::core::strip_left(modulus.value(), '\x00'),
-                       exponent.value(), message.value(), signature.value())};
-            EXPECT_EQ(got, expected);
-          });
+      register_case(suite_name, stem + "_tc" + std::to_string(identifier), [=] {
+        const auto modulus{sourcemeta::core::hex_to_bytes(modulus_hex)};
+        const auto exponent{sourcemeta::core::hex_to_bytes(exponent_hex)};
+        const auto message{sourcemeta::core::hex_to_bytes(message_hex)};
+        const auto signature{sourcemeta::core::hex_to_bytes(signature_hex)};
+        const auto got{
+            modulus.has_value() && exponent.has_value() &&
+            message.has_value() && signature.has_value() &&
+            // The modulus carries an ASN.1 leading zero sign byte, which is
+            // stripped so the byte length is not inflated past the key
+            // limit
+            verify(hash_function,
+                   sourcemeta::core::strip_left(modulus.value(), '\x00'),
+                   exponent.value(), message.value(), signature.value())};
+        EXPECT_EQ(got, expected);
+      });
     }
   }
 }
@@ -210,22 +209,21 @@ auto register_rsa_sign_tests(const std::filesystem::path &path,
       const std::string message_hex{test.at("msg").to_string()};
       const std::string signature_hex{test.at("sig").to_string()};
       const auto identifier{test.at("tcId").to_integer()};
-      register_case(
-          suite_name, stem + "_tc" + std::to_string(identifier), [=]() {
-            const auto der{sourcemeta::core::hex_to_bytes(private_key_hex)};
-            const auto message{sourcemeta::core::hex_to_bytes(message_hex)};
-            std::string signature_hex_got;
-            if (der.has_value() && message.has_value()) {
-              const auto signature{sign_pkcs1(
-                  hash_function, to_pkcs8_pem(der.value()), message.value())};
-              if (signature.has_value()) {
-                signature_hex_got =
-                    sourcemeta::core::bytes_to_hex(signature.value());
-              }
-            }
+      register_case(suite_name, stem + "_tc" + std::to_string(identifier), [=] {
+        const auto der{sourcemeta::core::hex_to_bytes(private_key_hex)};
+        const auto message{sourcemeta::core::hex_to_bytes(message_hex)};
+        std::string signature_hex_got;
+        if (der.has_value() && message.has_value()) {
+          const auto signature{sign_pkcs1(
+              hash_function, to_pkcs8_pem(der.value()), message.value())};
+          if (signature.has_value()) {
+            signature_hex_got =
+                sourcemeta::core::bytes_to_hex(signature.value());
+          }
+        }
 
-            EXPECT_EQ(signature_hex_got, signature_hex);
-          });
+        EXPECT_EQ(signature_hex_got, signature_hex);
+      });
     }
   }
 }
@@ -256,23 +254,22 @@ auto register_ecdsa_tests(const std::filesystem::path &path,
       const std::string message_hex{test.at("msg").to_string()};
       const std::string signature_hex{test.at("sig").to_string()};
       const auto identifier{test.at("tcId").to_integer()};
-      register_case(
-          suite_name, stem + "_tc" + std::to_string(identifier), [=]() {
-            const auto point{sourcemeta::core::hex_to_bytes(point_hex)};
-            const auto message{sourcemeta::core::hex_to_bytes(message_hex)};
-            const auto signature{sourcemeta::core::hex_to_bytes(signature_hex)};
-            // The uncompressed point is a 0x04 prefix followed by the two
-            // field-width coordinates
-            const auto got{
-                point.has_value() && point.value().size() == 1 + (2 * width) &&
-                message.has_value() && signature.has_value() &&
-                verify_ecdsa(
-                    curve_identifier, hash_function,
-                    std::string_view{point.value()}.substr(1, width),
-                    std::string_view{point.value()}.substr(1 + width, width),
-                    message.value(), signature.value())};
-            EXPECT_EQ(got, expected);
-          });
+      register_case(suite_name, stem + "_tc" + std::to_string(identifier), [=] {
+        const auto point{sourcemeta::core::hex_to_bytes(point_hex)};
+        const auto message{sourcemeta::core::hex_to_bytes(message_hex)};
+        const auto signature{sourcemeta::core::hex_to_bytes(signature_hex)};
+        // The uncompressed point is a 0x04 prefix followed by the two
+        // field-width coordinates
+        const auto got{
+            point.has_value() && point.value().size() == 1 + (2 * width) &&
+            message.has_value() && signature.has_value() &&
+            verify_ecdsa(
+                curve_identifier, hash_function,
+                std::string_view{point.value()}.substr(1, width),
+                std::string_view{point.value()}.substr(1 + width, width),
+                message.value(), signature.value())};
+        EXPECT_EQ(got, expected);
+      });
     }
   }
 }
@@ -320,27 +317,25 @@ auto register_hmac_tests(const std::filesystem::path &path,
       const std::string message_hex{test.at("msg").to_string()};
       const std::string tag_hex{test.at("tag").to_string()};
       const auto identifier{test.at("tcId").to_integer()};
-      register_case(
-          suite_name, stem + "_tc" + std::to_string(identifier), [=]() {
-            const auto key{sourcemeta::core::hex_to_bytes(key_hex)};
-            const auto message{sourcemeta::core::hex_to_bytes(message_hex)};
-            auto got{false};
-            if (key.has_value() && message.has_value()) {
-              const auto computed{function(key.value(), message.value())};
-              got = computed.substr(0, tag_characters) == tag_hex;
-            }
+      register_case(suite_name, stem + "_tc" + std::to_string(identifier), [=] {
+        const auto key{sourcemeta::core::hex_to_bytes(key_hex)};
+        const auto message{sourcemeta::core::hex_to_bytes(message_hex)};
+        auto got{false};
+        if (key.has_value() && message.has_value()) {
+          const auto computed{function(key.value(), message.value())};
+          got = computed.substr(0, tag_characters) == tag_hex;
+        }
 
-            EXPECT_EQ(got, expected);
+        EXPECT_EQ(got, expected);
 
-            if (multi_part_function != nullptr && key.has_value() &&
-                message.has_value()) {
-              const auto parts{split_in_halves(message.value())};
-              const auto computed{
-                  digest_to_hex(multi_part_function(key.value(), parts))};
-              EXPECT_EQ(computed.substr(0, tag_characters) == tag_hex,
-                        expected);
-            }
-          });
+        if (multi_part_function != nullptr && key.has_value() &&
+            message.has_value()) {
+          const auto parts{split_in_halves(message.value())};
+          const auto computed{
+              digest_to_hex(multi_part_function(key.value(), parts))};
+          EXPECT_EQ(computed.substr(0, tag_characters) == tag_hex, expected);
+        }
+      });
     }
   }
 }
@@ -363,18 +358,16 @@ auto register_eddsa_tests(const std::filesystem::path &path,
       const std::string message_hex{test.at("msg").to_string()};
       const std::string signature_hex{test.at("sig").to_string()};
       const auto identifier{test.at("tcId").to_integer()};
-      register_case(
-          suite_name, stem + "_tc" + std::to_string(identifier), [=]() {
-            const auto public_key{
-                sourcemeta::core::hex_to_bytes(public_key_hex)};
-            const auto message{sourcemeta::core::hex_to_bytes(message_hex)};
-            const auto signature{sourcemeta::core::hex_to_bytes(signature_hex)};
-            const auto got{public_key.has_value() && message.has_value() &&
-                           signature.has_value() &&
-                           verify_eddsa(curve, public_key.value(),
-                                        message.value(), signature.value())};
-            EXPECT_EQ(got, expected);
-          });
+      register_case(suite_name, stem + "_tc" + std::to_string(identifier), [=] {
+        const auto public_key{sourcemeta::core::hex_to_bytes(public_key_hex)};
+        const auto message{sourcemeta::core::hex_to_bytes(message_hex)};
+        const auto signature{sourcemeta::core::hex_to_bytes(signature_hex)};
+        const auto got{public_key.has_value() && message.has_value() &&
+                       signature.has_value() &&
+                       verify_eddsa(curve, public_key.value(), message.value(),
+                                    signature.value())};
+        EXPECT_EQ(got, expected);
+      });
     }
   }
 }
@@ -445,7 +438,7 @@ auto register_aes_gcm_tests(const std::filesystem::path &path,
                      associated_data = associated_data.value(),
                      ciphertext = ciphertext.value(), tag = tag.value(),
                      plaintext = message.value(),
-                     expected = (result == "valid")]() {
+                     expected = (result == "valid")] {
                       check_aes_gcm(key, iv, associated_data, ciphertext, tag,
                                     plaintext, expected);
                     });
@@ -519,7 +512,7 @@ auto register_aes_cbc_hmac_tests(const std::filesystem::path &path,
                      associated_data = associated_data.value(),
                      ciphertext = ciphertext.value(), tag = tag.value(),
                      plaintext = message.value(),
-                     expected = (result == "valid")]() {
+                     expected = (result == "valid")] {
                       check_aes_cbc_hmac(key, iv, associated_data, ciphertext,
                                          tag, plaintext, expected);
                     });
@@ -578,7 +571,7 @@ auto register_aes_kw_tests(const std::filesystem::path &path,
                     stem + "_tc" + std::to_string(test.at("tcId").to_integer()),
                     [key_encryption_key = key_encryption_key.value(),
                      key = key.value(), wrapped = wrapped.value(),
-                     expected = (result == "valid")]() {
+                     expected = (result == "valid")] {
                       check_aes_kw(key_encryption_key, key, wrapped, expected);
                     });
     }
@@ -638,7 +631,7 @@ auto register_hkdf_tests(const std::filesystem::path &path,
            salt = salt.value(), info = info.value(),
            size = static_cast<std::size_t>(test.at("size").to_integer()),
            expected = (okm == nullptr ? std::string{} : okm->to_string()),
-           valid = (result == "valid")]() {
+           valid = (result == "valid")] {
             check_hkdf(derive, input_key_material, salt, info, size, expected,
                        valid);
           });
@@ -719,7 +712,7 @@ auto register_rsa_oaep_tests(const std::filesystem::path &path,
           suite_name,
           stem + "_tc" + std::to_string(test.at("tcId").to_integer()),
           [pem, hash = hash.value(), ciphertext = ciphertext.value(),
-           plaintext = message.value(), expected = (result == "valid")]() {
+           plaintext = message.value(), expected = (result == "valid")] {
             check_rsa_oaep(pem, hash, ciphertext, plaintext, expected);
           });
     }
@@ -892,7 +885,7 @@ auto register_ecdh_tests(const std::filesystem::path &path,
       register_case(suite_name,
                     stem + "_tc" + std::to_string(test.at("tcId").to_integer()),
                     [private_key, info = info.value(), peer = peer.value(),
-                     shared, expected]() {
+                     shared, expected] {
                       EXPECT_NE(private_key, nullptr);
                       if (private_key == nullptr) {
                         return;

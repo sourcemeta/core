@@ -316,10 +316,12 @@ TEST(base_does_not_borrow_from_the_caller) {
   })JSON")};
 
   // Canonicalising means the frame owns what it reports, so a base that goes
-  // away afterwards cannot dangle
+  // away afterwards cannot dangle, which only a base that dies with the
+  // construction can hold the implementation to
   const sourcemeta::core::OpenAPIFrame frame{
       document, sourcemeta::core::schema_walker,
       sourcemeta::core::schema_resolver,
+      // NOLINTNEXTLINE(performance-string-view-conversions)
       sourcemeta::core::JSON::String{"https://example.com/openapi.json"}};
   EXPECT_EQ(frame.base(), "https://example.com/openapi.json");
 }

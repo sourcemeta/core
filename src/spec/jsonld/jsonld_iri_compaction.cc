@@ -84,7 +84,7 @@ auto select_compact_term(const ActiveContext &active_context,
     default_language = active_context.default_language.has_value()
                            ? lowercase(active_context.default_language.value())
                            : JSON::String{};
-    default_language += "_";
+    default_language += '_';
     default_language += lowercase(active_context.default_direction.value());
   } else if (active_context.default_language.has_value()) {
     default_language = lowercase(active_context.default_language.value());
@@ -407,7 +407,7 @@ auto compact_iri(const ActiveContext &active_context,
       continue;
     }
     auto compact{term};
-    compact += ":";
+    compact += ':';
     compact += variable.substr(definition.iri.value().size());
     // A term already answering to the candidate spelling stands in its way
     // unless it maps this very IRI and no value narrows the choice: a prefix

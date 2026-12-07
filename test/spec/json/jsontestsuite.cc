@@ -120,7 +120,7 @@ auto main(int argc, char **argv) -> int {
     const std::filesystem::path &test_path{entry.path()};
     const auto name{test_path.filename().string()};
     sourcemeta::core::test_register(
-        name, [test_path, type = expectation_of(name)]() -> void {
+        name, [test_path, type = expectation_of(name)] -> void {
           run_json_test_case(test_path, type);
         });
   }

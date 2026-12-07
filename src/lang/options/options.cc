@@ -8,9 +8,9 @@ namespace {
 
 template <typename T, typename V>
 auto emplace_back_unique(T &container, V &&element) -> const auto & {
-  return *(container.emplace_back(
+  return *container.emplace_back(
       std::make_unique<typename T::value_type::element_type>(
-          std::forward<V>(element))));
+          std::forward<V>(element)));
 }
 
 template <typename T>

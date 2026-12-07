@@ -2503,7 +2503,7 @@ TEST(multithreaded_construction) {
   threads.reserve(NUMBER_OF_THREADS);
 
   for (int index = 0; index < NUMBER_OF_THREADS; index++) {
-    threads.emplace_back([]() {
+    threads.emplace_back([] {
       const sourcemeta::core::Decimal value{42};
       const sourcemeta::core::Decimal result{value +
                                              sourcemeta::core::Decimal{1}};
@@ -4119,7 +4119,7 @@ TEST(multithreaded_parsing) {
   threads.reserve(NUMBER_OF_THREADS);
 
   for (int index = 0; index < NUMBER_OF_THREADS; index++) {
-    threads.emplace_back([]() {
+    threads.emplace_back([] {
       const sourcemeta::core::Decimal value{"3.14159265358979"};
       EXPECT_FALSE(value.is_zero());
       EXPECT_TRUE(value.is_finite());
@@ -4137,7 +4137,7 @@ TEST(multithreaded_stringification) {
   threads.reserve(NUMBER_OF_THREADS);
 
   for (int index = 0; index < NUMBER_OF_THREADS; index++) {
-    threads.emplace_back([]() {
+    threads.emplace_back([] {
       const sourcemeta::core::Decimal value{12345};
       EXPECT_EQ(value.to_string(), "12345");
     });
@@ -4154,7 +4154,7 @@ TEST(multithreaded_comparison) {
   threads.reserve(NUMBER_OF_THREADS);
 
   for (int index = 0; index < NUMBER_OF_THREADS; index++) {
-    threads.emplace_back([]() {
+    threads.emplace_back([] {
       const sourcemeta::core::Decimal left{100};
       const sourcemeta::core::Decimal right{200};
       EXPECT_TRUE(left < right);
@@ -4174,7 +4174,7 @@ TEST(multithreaded_divisibility) {
   threads.reserve(NUMBER_OF_THREADS);
 
   for (int index = 0; index < NUMBER_OF_THREADS; index++) {
-    threads.emplace_back([]() {
+    threads.emplace_back([] {
       const sourcemeta::core::Decimal dividend{100};
       const sourcemeta::core::Decimal divisor{5};
       EXPECT_TRUE(dividend.divisible_by(divisor));
@@ -4192,7 +4192,7 @@ TEST(multithreaded_mixed_operations) {
   threads.reserve(NUMBER_OF_THREADS);
 
   for (int index = 0; index < NUMBER_OF_THREADS; index++) {
-    threads.emplace_back([index]() {
+    threads.emplace_back([index] {
       if (index % 4 == 0) {
         EXPECT_EQ(sourcemeta::core::Decimal{10} + sourcemeta::core::Decimal{5},
                   sourcemeta::core::Decimal{15});
@@ -4219,7 +4219,7 @@ TEST(multithreaded_high_thread_count) {
   threads.reserve(NUMBER_OF_THREADS);
 
   for (int index = 0; index < NUMBER_OF_THREADS; index++) {
-    threads.emplace_back([]() {
+    threads.emplace_back([] {
       const sourcemeta::core::Decimal value{42};
       const sourcemeta::core::Decimal result{value +
                                              sourcemeta::core::Decimal{1}};
@@ -5630,54 +5630,54 @@ TEST(multithreaded_special_construction) {
   std::vector<std::thread> threads;
   threads.reserve(8);
 
-  threads.emplace_back([]() {
+  threads.emplace_back([] {
     const sourcemeta::core::Decimal value{"NaN"};
     EXPECT_TRUE(value.is_qnan());
     EXPECT_FALSE(value.is_signed());
     EXPECT_EQ(value.nan_payload(), 0U);
     EXPECT_EQ(value.to_string(), "NaN");
   });
-  threads.emplace_back([]() {
+  threads.emplace_back([] {
     const sourcemeta::core::Decimal value{"-NaN"};
     EXPECT_TRUE(value.is_qnan());
     EXPECT_TRUE(value.is_signed());
     EXPECT_EQ(value.nan_payload(), 0U);
     EXPECT_EQ(value.to_string(), "-NaN");
   });
-  threads.emplace_back([]() {
+  threads.emplace_back([] {
     const sourcemeta::core::Decimal value{"sNaN"};
     EXPECT_TRUE(value.is_snan());
     EXPECT_FALSE(value.is_signed());
     EXPECT_EQ(value.nan_payload(), 0U);
     EXPECT_EQ(value.to_string(), "sNaN");
   });
-  threads.emplace_back([]() {
+  threads.emplace_back([] {
     const sourcemeta::core::Decimal value{"-sNaN456"};
     EXPECT_TRUE(value.is_snan());
     EXPECT_TRUE(value.is_signed());
     EXPECT_EQ(value.nan_payload(), 456U);
     EXPECT_EQ(value.to_string(), "-sNaN456");
   });
-  threads.emplace_back([]() {
+  threads.emplace_back([] {
     const sourcemeta::core::Decimal value{"Infinity"};
     EXPECT_TRUE(value.is_infinite());
     EXPECT_FALSE(value.is_signed());
     EXPECT_EQ(value.to_string(), "Infinity");
   });
-  threads.emplace_back([]() {
+  threads.emplace_back([] {
     const sourcemeta::core::Decimal value{"-Infinity"};
     EXPECT_TRUE(value.is_infinite());
     EXPECT_TRUE(value.is_signed());
     EXPECT_EQ(value.to_string(), "-Infinity");
   });
-  threads.emplace_back([]() {
+  threads.emplace_back([] {
     const sourcemeta::core::Decimal value{"NaN123"};
     EXPECT_TRUE(value.is_qnan());
     EXPECT_FALSE(value.is_signed());
     EXPECT_EQ(value.nan_payload(), 123U);
     EXPECT_EQ(value.to_string(), "NaN123");
   });
-  threads.emplace_back([]() {
+  threads.emplace_back([] {
     const sourcemeta::core::Decimal value{"-Infinity"};
     EXPECT_TRUE(value.is_infinite());
     EXPECT_TRUE(value.is_signed());

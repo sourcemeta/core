@@ -629,7 +629,7 @@ auto register_tests(const std::filesystem::path &directory) -> std::size_t {
 
     const auto test{sourcemeta::core::read_json(entry.path())};
     sourcemeta::core::test_register(suite, name.str(), __FILE__, __LINE__,
-                                    [test, version]() -> void {
+                                    [test, version] -> void {
                                       check_shape(test, version);
                                       if (test.defines("error")) {
                                         run_fail_test(test);

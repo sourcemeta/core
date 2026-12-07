@@ -168,7 +168,7 @@ auto benchmark_use_char_pointer(const volatile char *pointer) -> void;
 // records that it moved off Facebook's folly after hitting compilation problems
 // and settled on these exact constraints
 //
-// NOLINTBEGIN(hicpp-no-assembler)
+// NOLINTBEGIN(portability-no-assembler)
 
 /// @ingroup benchmark
 ///
@@ -239,7 +239,7 @@ SOURCEMETA_FORCEINLINE inline auto benchmark_do_not_optimize(const Type &value)
 #endif
 }
 
-// NOLINTEND(hicpp-no-assembler)
+// NOLINTEND(portability-no-assembler)
 
 /// @ingroup benchmark
 ///
@@ -272,14 +272,12 @@ auto benchmark_run(int argc, char **argv) -> int;
 // every naming rule that would otherwise apply to it
 #define SOURCEMETA_CORE_BENCHMARK_REGISTER(name)                               \
   static auto sourcemeta_benchmark_body_##name(                                \
-      ::sourcemeta::core::BenchmarkState &)                                    \
-      ->void;                                                                  \
+      ::sourcemeta::core::BenchmarkState &) -> void;                           \
   [[maybe_unused]] static const int sourcemeta_benchmark_registration_##name = \
       ::sourcemeta::core::benchmark_register(                                  \
           #name, __FILE__, __LINE__, &sourcemeta_benchmark_body_##name);       \
   static auto sourcemeta_benchmark_body_##name(                                \
-      ::sourcemeta::core::BenchmarkState &state)                               \
-      ->void
+      ::sourcemeta::core::BenchmarkState &state) -> void
 
 #define BENCHMARK(name) SOURCEMETA_CORE_BENCHMARK_REGISTER(name)
 // NOLINTEND(cert-err58-cpp,bugprone-throwing-static-initialization)

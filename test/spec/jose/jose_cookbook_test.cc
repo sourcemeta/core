@@ -123,10 +123,10 @@ auto main(int argc, char **argv) -> int {
 
   for (const auto example : EXAMPLES) {
     const auto name{std::filesystem::path{example}.stem().string()};
-    sourcemeta::core::test_register(name + ".verify", [example]() {
+    sourcemeta::core::test_register(name + ".verify", [example] {
       EXPECT_TRUE(verify_example(load("jws", example)));
     });
-    sourcemeta::core::test_register(name + ".sign", [example]() {
+    sourcemeta::core::test_register(name + ".sign", [example] {
       EXPECT_TRUE(sign_example(load("jws", example)));
     });
   }
@@ -146,7 +146,7 @@ auto main(int argc, char **argv) -> int {
 
   for (const auto example : ENCRYPTION_EXAMPLES) {
     const auto name{std::filesystem::path{example}.stem().string()};
-    sourcemeta::core::test_register(name + ".decrypt", [example]() {
+    sourcemeta::core::test_register(name + ".decrypt", [example] {
       EXPECT_TRUE(decrypt_example(load("jwe", example)));
     });
   }

@@ -1696,12 +1696,12 @@ private:
   const std::uint8_t *history_start_{nullptr};
   // Every table is built before it is read, so zeroing them upfront would
   // only slow down every construction
-  // NOLINTBEGIN(cppcoreguidelines-pro-type-member-init,hicpp-member-init)
+  // NOLINTBEGIN(cppcoreguidelines-pro-type-member-init,cppcoreguidelines-pro-type-member-init)
   std::array<std::uint32_t, INFLATE_LITERAL_LENGTH_TABLE_SIZE>
       literal_length_table_;
   std::array<std::uint32_t, INFLATE_DISTANCE_TABLE_SIZE> distance_table_;
   std::array<std::uint32_t, INFLATE_CODE_LENGTH_TABLE_SIZE> code_length_table_;
-  // NOLINTEND(cppcoreguidelines-pro-type-member-init,hicpp-member-init)
+  // NOLINTEND(cppcoreguidelines-pro-type-member-init,cppcoreguidelines-pro-type-member-init)
 };
 
 } // namespace sourcemeta::core

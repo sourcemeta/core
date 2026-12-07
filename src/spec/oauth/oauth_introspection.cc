@@ -39,7 +39,7 @@ auto oauth_build_introspection_request(const std::string_view token,
 }
 
 OAuthIntrospectionResponse::OAuthIntrospectionResponse(const JSON &data)
-    : data_{&data}, active_{[&data]() -> bool {
+    : data_{&data}, active_{[&data] -> bool {
         if (!data.is_object()) {
           return false;
         }

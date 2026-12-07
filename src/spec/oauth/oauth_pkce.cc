@@ -27,6 +27,7 @@ namespace sourcemeta::core {
 
 auto oauth_pkce_method_code(const OAuthPKCEMethod method) noexcept
     -> std::string_view {
+  // NOLINTNEXTLINE(readability-trivial-switch)
   switch (method) {
     SOURCEMETA_CORE_OAUTH_LEAVING_CASE(OAuthPKCEMethod::Plain)
     break;
@@ -100,6 +101,7 @@ auto oauth_pkce_verify(const std::string_view verifier,
     return OAuthPKCEOutcome::MalformedVerifier;
   }
 
+  // NOLINTNEXTLINE(readability-trivial-switch)
   switch (method) {
     SOURCEMETA_CORE_OAUTH_LEAVING_CASE(OAuthPKCEMethod::S256)
     break;

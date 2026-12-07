@@ -215,7 +215,7 @@ inline auto clitest_normalise_path(const std::string_view path) -> std::string {
   std::size_t leading_slashes{0};
   if (path.starts_with("//") && !path.starts_with("///")) {
     leading_slashes = 2;
-  } else if (path.starts_with("/")) {
+  } else if (path.starts_with('/')) {
     leading_slashes = 1;
   }
 
@@ -775,11 +775,11 @@ inline auto clitest_check(const std::vector<CLITestStatement> &statements,
       }
 
       clitest_collect(consumed, operands[1], bindings);
-    } else if (statement.keyword == "ENV" && operands.size() == 2) {
-      // Tracked so that a path spelled through a variable still resolves
-      if (!operands[1].contains('$')) {
-        bindings.insert_or_assign(operands[0], operands[1]);
-      }
+    } else if ((statement.keyword == "ENV" && operands.size() == 2) &&
+               (!operands[1].contains('$')))
+    // Tracked so that a path spelled through a variable still resolves
+    {
+      bindings.insert_or_assign(operands[0], operands[1]);
     }
   }
 
@@ -1042,7 +1042,8 @@ inline auto clitest_command_write(const CLITestCommand &command) -> void {
 inline auto clitest_command_env(const CLITestCommand &command) -> void {
   if (command.size() != 2) {
     command.usage("ENV <name> <value>");
-  } else if (clitest_is_reserved(command.at(0))) {
+  }
+  if (clitest_is_reserved(command.at(0))) {
     command.fail("this name is reserved and cannot be set", command.at(0));
   }
 
@@ -1376,7 +1377,8 @@ inline auto clitest_command_checksum(const CLITestCommand &command) -> void {
   if (command.size() != 4 || command.at(0) != "SHA256" ||
       command.at(2) != "AS") {
     command.usage("CHECKSUM SHA256 <file> AS <variable>");
-  } else if (clitest_is_reserved(command.at(3))) {
+  }
+  if (clitest_is_reserved(command.at(3))) {
     command.fail("this name is reserved and cannot be set", command.at(3));
   }
 

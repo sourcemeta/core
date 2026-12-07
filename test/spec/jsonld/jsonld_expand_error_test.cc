@@ -604,7 +604,7 @@ TEST(context_overflow_on_distinct_remote_contexts) {
       [](const sourcemeta::core::JSON::StringView identifier)
       -> std::optional<sourcemeta::core::JSON> {
     auto next{sourcemeta::core::JSON::String{identifier}};
-    next += "x";
+    next += 'x';
     auto document{sourcemeta::core::JSON::make_object()};
     document.assign("@context", sourcemeta::core::JSON{std::move(next)});
     return document;
@@ -3902,7 +3902,7 @@ TEST(context_overflow_on_a_chain_of_distinct_scoped_imports) {
       [](const sourcemeta::core::JSON::StringView identifier)
       -> std::optional<sourcemeta::core::JSON> {
     auto next{sourcemeta::core::JSON::String{identifier}};
-    next += "x";
+    next += 'x';
     auto document{sourcemeta::core::parse_json(R"({
       "@context": {
         "term": { "@id": "http://example.com/term", "@context": {} }

@@ -780,7 +780,7 @@ auto main(int argc, char **argv) -> int {
       const auto test_name{sanitize_test_name(test_case.id)};
       sourcemeta::core::test_register(
           suite_name, test_name, __FILE__, __LINE__,
-          [test_case = std::move(test_case)]() -> void {
+          [test_case = std::move(test_case)] -> void {
             run_dectest_case(test_case);
           });
       total_registered++;

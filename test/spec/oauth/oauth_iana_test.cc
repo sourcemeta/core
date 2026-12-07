@@ -56,7 +56,7 @@ auto register_membership(const std::string &suite, const std::string_view value,
   const std::string name{value};
   const bool registered{registry.contains(name)};
   sourcemeta::core::test_register(
-      suite + "." + name, [registered]() -> void { EXPECT_TRUE(registered); });
+      suite + "." + name, [registered] -> void { EXPECT_TRUE(registered); });
 }
 
 template <typename Error, std::size_t Size>

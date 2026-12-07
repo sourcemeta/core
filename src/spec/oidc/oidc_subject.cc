@@ -24,6 +24,7 @@ namespace sourcemeta::core {
 
 auto oidc_subject_type_name(const OIDCSubjectType type) noexcept
     -> std::string_view {
+  // NOLINTNEXTLINE(readability-trivial-switch)
   switch (type) {
     // The arm that leaves the switch for the answer below it opens the switch,
     // as that is where the fold reads as the case label it stands for

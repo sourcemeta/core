@@ -191,7 +191,7 @@ TEST(dir_a256cbc_hs512_round_trips) {
 
 TEST(encrypt_rejects_a_non_object_header) {
   const auto public_key{sourcemeta::core::JWK::from(
-      sourcemeta::core::parse_json(std::string{JWE_RSA_PUBLIC_JWK}))};
+      sourcemeta::core::parse_json(JWE_RSA_PUBLIC_JWK))};
   EXPECT_TRUE(public_key.has_value());
   EXPECT_FALSE(sourcemeta::core::jwe_encrypt(sourcemeta::core::JSON{true},
                                              PLAINTEXT, public_key.value())
@@ -200,7 +200,7 @@ TEST(encrypt_rejects_a_non_object_header) {
 
 TEST(encrypt_rejects_a_critical_header) {
   const auto public_key{sourcemeta::core::JWK::from(
-      sourcemeta::core::parse_json(std::string{JWE_RSA_PUBLIC_JWK}))};
+      sourcemeta::core::parse_json(JWE_RSA_PUBLIC_JWK))};
   EXPECT_TRUE(public_key.has_value());
   auto header{header_for("RSA-OAEP", "A128GCM")};
   header.assign("crit", sourcemeta::core::JSON::make_array());
@@ -211,7 +211,7 @@ TEST(encrypt_rejects_a_critical_header) {
 
 TEST(encrypt_rejects_a_missing_encryption) {
   const auto public_key{sourcemeta::core::JWK::from(
-      sourcemeta::core::parse_json(std::string{JWE_RSA_PUBLIC_JWK}))};
+      sourcemeta::core::parse_json(JWE_RSA_PUBLIC_JWK))};
   EXPECT_TRUE(public_key.has_value());
   auto header{sourcemeta::core::JSON::make_object()};
   header.assign("alg", sourcemeta::core::JSON{std::string{"RSA-OAEP"}});
@@ -222,7 +222,7 @@ TEST(encrypt_rejects_a_missing_encryption) {
 
 TEST(encrypt_rejects_an_unsupported_algorithm) {
   const auto public_key{sourcemeta::core::JWK::from(
-      sourcemeta::core::parse_json(std::string{JWE_RSA_PUBLIC_JWK}))};
+      sourcemeta::core::parse_json(JWE_RSA_PUBLIC_JWK))};
   EXPECT_TRUE(public_key.has_value());
   EXPECT_FALSE(sourcemeta::core::jwe_encrypt(header_for("RSA1_5", "A128GCM"),
                                              PLAINTEXT, public_key.value())
@@ -282,9 +282,9 @@ TEST(binary_plaintext_round_trips) {
 
 TEST(ecdh_es_round_trips_with_party_information) {
   const auto public_key{sourcemeta::core::JWK::from(
-      sourcemeta::core::parse_json(std::string{JWE_EC_PUBLIC_JWK}))};
+      sourcemeta::core::parse_json(JWE_EC_PUBLIC_JWK))};
   const auto private_key{sourcemeta::core::JWKPrivate::from(
-      sourcemeta::core::parse_json(std::string{JWE_EC_PRIVATE_JWK}))};
+      sourcemeta::core::parse_json(JWE_EC_PRIVATE_JWK))};
   EXPECT_TRUE(public_key.has_value());
   EXPECT_TRUE(private_key.has_value());
   auto header{header_for("ECDH-ES", "A128GCM")};
@@ -324,7 +324,7 @@ TEST(encrypt_is_randomized) {
 
 TEST(encrypt_generates_a_fresh_ephemeral_key) {
   const auto public_key{sourcemeta::core::JWK::from(
-      sourcemeta::core::parse_json(std::string{JWE_EC_PUBLIC_JWK}))};
+      sourcemeta::core::parse_json(JWE_EC_PUBLIC_JWK))};
   EXPECT_TRUE(public_key.has_value());
   const auto first{sourcemeta::core::jwe_encrypt(
       header_for("ECDH-ES", "A128GCM"), PLAINTEXT, public_key.value())};
@@ -338,7 +338,7 @@ TEST(encrypt_generates_a_fresh_ephemeral_key) {
 
 TEST(encrypt_rejects_a_non_string_agreement_party) {
   const auto public_key{sourcemeta::core::JWK::from(
-      sourcemeta::core::parse_json(std::string{JWE_EC_PUBLIC_JWK}))};
+      sourcemeta::core::parse_json(JWE_EC_PUBLIC_JWK))};
   EXPECT_TRUE(public_key.has_value());
   // RFC 7518 Section 4.6.1.2 makes the party information a base64url string, so
   // a value of another type is malformed rather than absent
@@ -351,7 +351,7 @@ TEST(encrypt_rejects_a_non_string_agreement_party) {
 
 TEST(encrypt_rejects_an_agreement_party_that_is_not_base64url) {
   const auto public_key{sourcemeta::core::JWK::from(
-      sourcemeta::core::parse_json(std::string{JWE_EC_PUBLIC_JWK}))};
+      sourcemeta::core::parse_json(JWE_EC_PUBLIC_JWK))};
   EXPECT_TRUE(public_key.has_value());
   auto header{header_for("ECDH-ES", "A128GCM")};
   header.assign("apv", sourcemeta::core::JSON{"not base64url!"});

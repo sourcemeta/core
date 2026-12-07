@@ -581,9 +581,9 @@ auto register_tests(const std::filesystem::path &directory) -> std::size_t {
     }
 
     const auto test{sourcemeta::core::read_json(entry.path())};
-    sourcemeta::core::test_register(
-        "BundleSuite_" + suite, name.str(), __FILE__, __LINE__,
-        [test]() -> void { run_bundle_test(test); });
+    sourcemeta::core::test_register("BundleSuite_" + suite, name.str(),
+                                    __FILE__, __LINE__,
+                                    [test] -> void { run_bundle_test(test); });
     count += 1;
   }
 

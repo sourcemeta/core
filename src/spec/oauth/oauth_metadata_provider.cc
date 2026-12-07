@@ -106,10 +106,8 @@ auto OAuthMetadataProvider::metadata()
   // means a failed retrieval backs off for the minimum lifetime instead of
   // being retried on every call during an outage, whether or not a prior good
   // document exists to serve meanwhile
-  if (now >= this->next_refresh_) {
-    if (!this->fetch_and_install_locked(now)) {
-      this->next_refresh_ = now + this->options_.minimum_ttl;
-    }
+  if ((now >= this->next_refresh_) && (!this->fetch_and_install_locked(now))) {
+    this->next_refresh_ = now + this->options_.minimum_ttl;
   }
 
   return this->metadata_;
@@ -193,10 +191,8 @@ auto OAuthResourceMetadataProvider::metadata()
   // means a failed retrieval backs off for the minimum lifetime instead of
   // being retried on every call during an outage, whether or not a prior good
   // document exists to serve meanwhile
-  if (now >= this->next_refresh_) {
-    if (!this->fetch_and_install_locked(now)) {
-      this->next_refresh_ = now + this->options_.minimum_ttl;
-    }
+  if ((now >= this->next_refresh_) && (!this->fetch_and_install_locked(now))) {
+    this->next_refresh_ = now + this->options_.minimum_ttl;
   }
 
   return this->metadata_;

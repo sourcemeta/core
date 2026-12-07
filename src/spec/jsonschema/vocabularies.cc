@@ -131,10 +131,8 @@ sourcemeta::core::SchemaVocabularies::SchemaVocabularies(
 // NOLINTNEXTLINE(bugprone-exception-escape)
 auto sourcemeta::core::SchemaVocabularies::contains(
     const sourcemeta::core::JSON::String &uri) const noexcept -> bool {
-  if (this->unknown_.has_value()) {
-    if (this->unknown_->contains(uri)) {
-      return true;
-    }
+  if (this->unknown_.has_value() && this->unknown_->contains(uri)) {
+    return true;
   }
 
   const auto maybe_known{uri_to_known_vocabulary(uri)};

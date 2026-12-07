@@ -347,7 +347,7 @@ TEST(jsonpath_parse_deep_parenthesis_nesting_rejected) {
   expression += std::string(100, '(');
   expression += "@.a";
   expression += std::string(100, ')');
-  expression += "]";
+  expression += ']';
   try {
     const sourcemeta::core::JSONPath path{expression};
     FAIL();

@@ -94,7 +94,7 @@ public:
   // source, as a conversion to the stored function and then to a source would
   // be two of them where the language allows one
   template <RandomDraw Draw>
-  // NOLINTNEXTLINE(google-explicit-constructor,hicpp-explicit-conversions)
+  // NOLINTNEXTLINE(google-explicit-constructor,cppcoreguidelines-explicit-constructor)
   RandomSource(Draw draw,
                const std::size_t maximum_per_call =
                    std::numeric_limits<std::size_t>::max(),

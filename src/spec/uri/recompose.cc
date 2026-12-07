@@ -56,27 +56,23 @@ auto escape_component_to_string(std::string &output, std::string_view input,
       continue;
     }
 
-    if (mode == URIEscapeMode::Path) {
-      if (character == URI_COLON || character == URI_AT ||
-          character == URI_SLASH) {
-        output += character;
-        continue;
-      }
+    if ((mode == URIEscapeMode::Path) &&
+        (character == URI_COLON || character == URI_AT ||
+         character == URI_SLASH)) {
+      output += character;
+      continue;
     }
 
-    if (mode == URIEscapeMode::Fragment) {
-      if (character == URI_COLON || character == URI_AT ||
-          character == URI_SLASH || character == URI_QUESTION) {
-        output += character;
-        continue;
-      }
+    if ((mode == URIEscapeMode::Fragment) &&
+        (character == URI_COLON || character == URI_AT ||
+         character == URI_SLASH || character == URI_QUESTION)) {
+      output += character;
+      continue;
     }
 
-    if (mode == URIEscapeMode::UserInfo) {
-      if (character == URI_COLON) {
-        output += character;
-        continue;
-      }
+    if ((mode == URIEscapeMode::UserInfo) && (character == URI_COLON)) {
+      output += character;
+      continue;
     }
 
     output += URI_PERCENT;

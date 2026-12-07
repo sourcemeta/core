@@ -253,7 +253,7 @@ template <typename T>
   requires std::is_same_v<T, std::filesystem::file_time_type>
 auto from_json(const JSON &value) -> std::optional<T> {
   if (value.is_integer()) {
-    using file_time_type = std::filesystem::file_time_type;
+    using std::filesystem::file_time_type;
     return file_time_type{file_time_type::duration{
         static_cast<file_time_type::duration::rep>(value.to_integer())}};
   }

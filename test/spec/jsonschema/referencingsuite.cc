@@ -137,7 +137,7 @@ static auto register_tests(const std::filesystem::path &subdirectory,
       test_name << '_' << index;
       sourcemeta::core::test_register(
           suite_name, test_name.str(), __FILE__, __LINE__,
-          [test, index, default_dialect]() -> void {
+          [test, index, default_dialect] -> void {
             run_referencing_test(test, test.at("tests").at(index),
                                  default_dialect);
           });

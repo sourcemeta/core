@@ -143,7 +143,7 @@ auto register_suite_case(const std::filesystem::path &request_path) -> void {
 
   sourcemeta::core::test_register(
       "AWS_SigV4." + name, [content, expected_canonical,
-                            expected_string_to_sign, expected_authorization]() {
+                            expected_string_to_sign, expected_authorization] {
         run_case(content, expected_canonical, expected_string_to_sign,
                  expected_authorization);
       });

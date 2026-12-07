@@ -1304,10 +1304,9 @@ private:
     // YAML 1.2.2 Section 10.3.2: the hexadecimal and octal integer forms carry
     // no sign and use a lowercase indicator, so a preceding sign or an
     // uppercase indicator makes the value a plain string rather than an integer
-    if (start == 0 && value.size() > 1 && value[0] == '0') {
-      if (value[1] == 'x' || value[1] == 'o') {
-        return true;
-      }
+    if ((start == 0 && value.size() > 1 && value[0] == '0') &&
+        (value[1] == 'x' || value[1] == 'o')) {
+      return true;
     }
 
     bool has_digit{false};
@@ -1388,7 +1387,7 @@ private:
   }
 
   auto parse_integer(const std::string_view value) -> JSON {
-    const auto result{to_int64_t(std::string{value})};
+    const auto result{to_int64_t(value)};
     return result.has_value() ? JSON{result.value()} : JSON{Decimal{value}};
   }
 
@@ -1396,7 +1395,7 @@ private:
       -> JSON {
     // YAML 1.2.2 Section 10.3.2: the base indicator is two characters and no
     // sign precedes it, so parsing starts at the third character
-    const auto result{to_int64_t(std::string{value.substr(2)}, base)};
+    const auto result{to_int64_t(value.substr(2), base)};
     if (result.has_value()) {
       return JSON{result.value()};
     }
@@ -1407,11 +1406,10 @@ private:
     std::size_t significant_digits{0};
     bool seen_nonzero{false};
     for (const char character : value) {
-      if (character >= '0' && character <= '9') {
-        if (character != '0' || seen_nonzero) {
-          seen_nonzero = true;
-          significant_digits++;
-        }
+      if ((character >= '0' && character <= '9') &&
+          (character != '0' || seen_nonzero)) {
+        seen_nonzero = true;
+        significant_digits++;
       }
     }
 

@@ -461,7 +461,7 @@ auto register_tests(const std::filesystem::path &directory) -> std::size_t {
     const auto test{sourcemeta::core::read_json(entry.path())};
     sourcemeta::core::test_register(
         "DependenciesSuite_" + suite, name.str(), __FILE__, __LINE__,
-        [test]() -> void { run_dependencies_test(test); });
+        [test] -> void { run_dependencies_test(test); });
     count += 1;
   }
 

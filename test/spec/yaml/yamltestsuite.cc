@@ -132,7 +132,7 @@ auto register_yaml_test_case(const std::filesystem::path &test_directory,
     return;
   }
 
-  sourcemeta::core::test_register(test_name, [test_directory, type]() -> void {
+  sourcemeta::core::test_register(test_name, [test_directory, type] -> void {
     run_yaml_test_case(test_directory, type);
   });
 
@@ -143,7 +143,7 @@ auto register_yaml_test_case(const std::filesystem::path &test_directory,
   const auto yaml_path{test_directory / "in.yaml"};
   sourcemeta::core::test_register(
       test_name + "/roundtrip",
-      [yaml_path]() -> void { run_yaml_roundtrip_case(yaml_path); });
+      [yaml_path] -> void { run_yaml_roundtrip_case(yaml_path); });
 }
 } // namespace
 

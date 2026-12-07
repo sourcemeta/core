@@ -12,7 +12,7 @@ TEST(carriage_returns_survive) {
   const sourcemeta::core::TemporaryDirectory directory{
       std::filesystem::temp_directory_path(), "core-io-"};
   const auto path{directory.path() / "crlf.txt"};
-  sourcemeta::core::write_file(path, std::string{"alpha\r\nbeta\r\n"});
+  sourcemeta::core::write_file(path, "alpha\r\nbeta\r\n");
   EXPECT_EQ(sourcemeta::core::read_file_to_string(path), "alpha\r\nbeta\r\n");
 }
 
@@ -20,7 +20,7 @@ TEST(the_size_matches_the_file) {
   const sourcemeta::core::TemporaryDirectory directory{
       std::filesystem::temp_directory_path(), "core-io-"};
   const auto path{directory.path() / "crlf.txt"};
-  sourcemeta::core::write_file(path, std::string{"a\r\nb\r\n"});
+  sourcemeta::core::write_file(path, "a\r\nb\r\n");
   EXPECT_EQ(sourcemeta::core::read_file_to_string(path).size(),
             std::filesystem::file_size(path));
 }
@@ -29,7 +29,7 @@ TEST(a_lone_carriage_return_survives) {
   const sourcemeta::core::TemporaryDirectory directory{
       std::filesystem::temp_directory_path(), "core-io-"};
   const auto path{directory.path() / "cr.txt"};
-  sourcemeta::core::write_file(path, std::string{"alpha\rbeta"});
+  sourcemeta::core::write_file(path, "alpha\rbeta");
   EXPECT_EQ(sourcemeta::core::read_file_to_string(path), "alpha\rbeta");
 }
 
@@ -83,7 +83,7 @@ TEST(an_unreadable_file) {
   const sourcemeta::core::TemporaryDirectory directory{
       std::filesystem::temp_directory_path(), "core-io-"};
   const auto path{directory.path() / "locked.txt"};
-  sourcemeta::core::write_file(path, std::string{"secret"});
+  sourcemeta::core::write_file(path, "secret");
   std::filesystem::permissions(path, std::filesystem::perms::none,
                                std::filesystem::perm_options::replace);
 

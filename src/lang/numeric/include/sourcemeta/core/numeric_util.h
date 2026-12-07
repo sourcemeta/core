@@ -233,7 +233,7 @@ auto count_multiples(const Minimum &minimum, const Maximum &maximum,
 // UINT_MAX macro from the C standard library
 template <unsigned int T>
 // NOLINTNEXTLINE(readability-identifier-naming)
-constexpr auto uint_max = []() -> std::uint64_t {
+constexpr auto uint_max = [] -> std::uint64_t {
   static_assert(T > 0 && T < 64, "uint_max<T> requires 0 < T < 64");
   return (std::uint64_t{1} << T) - 1;
 }();

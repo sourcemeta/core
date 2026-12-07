@@ -227,7 +227,7 @@ auto sign_and_verify_eddsa(const sourcemeta::core::EdwardsCurve curve,
 auto register_case(const std::string &suite_name, const std::string &test_name,
                    std::function<void()> assertion) -> void {
   sourcemeta::core::test_register(suite_name + "." + test_name,
-                                  [assertion = std::move(assertion)]() -> void {
+                                  [assertion = std::move(assertion)] -> void {
                                     run_pyca_test_case(assertion);
                                   });
 }
@@ -260,7 +260,7 @@ auto register_sha_msg_tests(const std::filesystem::path &file_path,
       const auto empty_message{current_length == "0"};
       const auto &message_hex{current_message_hex};
 
-      register_case(suite_name, "len_" + current_length, [=]() {
+      register_case(suite_name, "len_" + current_length, [=] {
         const auto message{
             empty_message
                 ? std::string{}
@@ -300,7 +300,7 @@ auto register_sha_monte_tests(const std::filesystem::path &file_path,
       const auto expected_digest{std::string{field->second}};
       const auto current_seed{seed};
 
-      register_case(suite_name, "count_" + current_count, [=]() {
+      register_case(suite_name, "count_" + current_count, [=] {
         // NIST SHAVS Monte Carlo pseudocode:
         // MD[0] = MD[1] = MD[2] = Seed
         // For i = 3 to 1002:
@@ -368,7 +368,7 @@ auto register_hmac_tests(const std::filesystem::path &file_path,
       const auto &current_key{key_hex};
       const auto &current_message{message_hex};
       case_count += 1;
-      register_case(suite_name, "case_" + std::to_string(case_count), [=]() {
+      register_case(suite_name, "case_" + std::to_string(case_count), [=] {
         const auto key{sourcemeta::core::hex_to_bytes(current_key).value()};
         const auto message{
             sourcemeta::core::hex_to_bytes(current_message).value()};
@@ -446,13 +446,13 @@ auto register_rsa_sigver15_tests(const std::filesystem::path &file_path)
     }
 
     const auto hash_function{hash.value()};
-    const auto expected{result.starts_with("P")};
+    const auto expected{result.starts_with('P')};
     const auto test_name{
         "mod" + vector.modulus_bits + "_" + vector.sha_algorithm + "_case_" +
         std::to_string(case_count) + "_" + (expected ? "pass" : "fail")};
     register_case(
         "PyCA_Cryptography_RSA_SigVer15", test_name,
-        [vector, hash_function, expected]() {
+        [vector, hash_function, expected] {
           EXPECT_EQ(
               verify_pkcs1(
                   hash_function,
@@ -486,8 +486,7 @@ auto register_rsa_sigverpss_tests(const std::filesystem::path &file_path)
                          vector.sha_algorithm + "_case_" +
                          std::to_string(case_count)};
     register_case(
-        "PyCA_Cryptography_RSA_SigVerPSS", test_name,
-        [vector, hash_function]() {
+        "PyCA_Cryptography_RSA_SigVerPSS", test_name, [vector, hash_function] {
           EXPECT_FALSE(verify_pss(
               hash_function,
               sourcemeta::core::hex_to_bytes(vector.modulus_hex).value(),
@@ -548,10 +547,10 @@ auto register_ecdsa_sigver_tests(const std::filesystem::path &file_path)
       const auto width{current_curve.value().coordinate_bytes};
       const auto curve{current_curve.value().curve};
       const auto hash{current_hash.value()};
-      const auto expected{field->second.starts_with("P")};
+      const auto expected{field->second.starts_with('P')};
       const auto test_name{"case_" + std::to_string(case_count) + "_" +
                            (expected ? "pass" : "fail")};
-      register_case("PyCA_Cryptography_ECDSA_SigVer", test_name, [=]() {
+      register_case("PyCA_Cryptography_ECDSA_SigVer", test_name, [=] {
         // The vectors elide leading zero nibbles, so an odd hex length means a
         // single zero was dropped, and each coordinate is padded to the curve
         // width
@@ -627,7 +626,7 @@ auto register_ecdsa_siggen_tests(const std::filesystem::path &file_path)
       const auto hash{current_hash.value()};
       register_case(
           "PyCA_Cryptography_ECDSA_SigGen",
-          "case_" + std::to_string(case_count), [=]() {
+          "case_" + std::to_string(case_count), [=] {
             // The vectors elide leading zero nibbles, so an odd hex
             // length means a single zero was dropped, and each value
             // is padded to the curve width
@@ -677,7 +676,7 @@ auto register_eddsa_25519_tests(const std::filesystem::path &file_path)
     const std::string signature_hex{third->second.substr(0, 128)};
     case_count += 1;
     register_case("PyCA_Cryptography_Ed25519_SigVer",
-                  "case_" + std::to_string(case_count), [=]() {
+                  "case_" + std::to_string(case_count), [=] {
                     EXPECT_TRUE(verify_eddsa(
                         sourcemeta::core::EdwardsCurve::Ed25519,
                         sourcemeta::core::hex_to_bytes(public_key_hex).value(),
@@ -733,7 +732,7 @@ auto register_eddsa_448_tests(const std::filesystem::path &file_path) -> void {
       const auto &message{message_hex};
       const auto signature{signature_hex};
       register_case("PyCA_Cryptography_Ed448_SigVer", "count_" + current_count,
-                    [=]() {
+                    [=] {
                       EXPECT_TRUE(verify_eddsa(
                           sourcemeta::core::EdwardsCurve::Ed448,
                           sourcemeta::core::hex_to_bytes(public_key).value(),
@@ -770,7 +769,7 @@ auto register_eddsa_25519_sign_tests(const std::filesystem::path &file_path)
     const std::string message_hex{third->first};
     case_count += 1;
     register_case("PyCA_Cryptography_Ed25519_SigGen",
-                  "case_" + std::to_string(case_count), [=]() {
+                  "case_" + std::to_string(case_count), [=] {
                     EXPECT_TRUE(sign_and_verify_eddsa(
                         sourcemeta::core::EdwardsCurve::Ed25519,
                         sourcemeta::core::hex_to_bytes(seed_hex).value(),
@@ -823,7 +822,7 @@ auto register_eddsa_448_sign_tests(const std::filesystem::path &file_path)
       const auto &message{message_hex};
       const std::string expected_signature_hex{value};
       register_case(
-          "PyCA_Cryptography_Ed448_SigGen", "count_" + current_count, [=]() {
+          "PyCA_Cryptography_Ed448_SigGen", "count_" + current_count, [=] {
             const auto key_pair{sourcemeta::core::make_edwards_private_key(
                 sourcemeta::core::EdwardsCurve::Ed448,
                 sourcemeta::core::hex_to_bytes(seed).value())};

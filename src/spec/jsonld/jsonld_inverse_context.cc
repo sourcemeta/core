@@ -38,7 +38,7 @@ auto create_inverse_context(const ActiveContext &active_context) -> JSON {
     default_language = active_context.default_language.has_value()
                            ? lowercase(active_context.default_language.value())
                            : JSON::String{};
-    default_language += "_";
+    default_language += '_';
     default_language += lowercase(active_context.default_direction.value());
   } else if (active_context.default_language.has_value()) {
     default_language = lowercase(active_context.default_language.value());
@@ -111,7 +111,7 @@ auto create_inverse_context(const ActiveContext &active_context) -> JSON {
       JSON::String key;
       if (definition.language.has_value() && definition.direction.has_value()) {
         key = lowercase(definition.language.value());
-        key += "_";
+        key += '_';
         key += lowercase(definition.direction.value());
       } else if (definition.language.has_value()) {
         key = lowercase(definition.language.value());
