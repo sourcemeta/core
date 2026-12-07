@@ -225,21 +225,6 @@ TEST(random_bytes_raises_where_a_later_chunk_refuses) {
   FAIL();
 }
 
-// A source that takes nothing per call would leave the filling loop sitting on
-// a chunk that never advances, so it is refused where it is built
-TEST(random_source_refuses_a_limit_of_no_octets) {
-  try {
-    [[maybe_unused]] const sourcemeta::core::RandomSource source{
-        [](const std::span<std::uint8_t>) { return true; }, 0};
-  } catch (const sourcemeta::core::CryptoError &error) {
-    EXPECT_STREQ(error.what(),
-                 "A random source must take at least one octet per call");
-    return;
-  }
-
-  FAIL();
-}
-
 // A limit of a single octet still fills, one octet per draw, which is the
 // smallest limit a source can carry
 TEST(random_bytes_fills_a_buffer_one_octet_at_a_time) {

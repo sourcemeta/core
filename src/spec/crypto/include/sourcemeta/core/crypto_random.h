@@ -5,10 +5,9 @@
 #include <sourcemeta/core/crypto_export.h>
 #endif
 
-#include <sourcemeta/core/crypto_error.h>
-
 #include <sourcemeta/core/text.h>
 
+#include <cassert>     // assert
 #include <cstddef>     // std::size_t
 #include <cstdint>     // std::uint8_t
 #include <functional>  // std::function
@@ -64,8 +63,8 @@ concept RandomDraw =
 ///     }};
 /// assert(sourcemeta::core::random_bytes(4, source).size() == 4);
 /// ```
-// The members below are standard library types that carry no dll-interface of
-// their own, which MSVC warns about for an exported class on a shared build
+// The members below are types that carry no dll-interface of their own, which
+// MSVC warns about for an exported class on a shared build
 #if defined(_MSC_VER)
 #pragma warning(push)
 #pragma warning(disable : 4251)
@@ -103,12 +102,8 @@ public:
       : draw_{std::move(draw)}, maximum_per_call_{maximum_per_call},
         message_{message} {
     // A source that takes nothing per call could never fill a buffer, and the
-    // loop that hands out the chunks would sit on one that never advances, so
-    // it is refused where it is built rather than where it is first drawn from
-    if (maximum_per_call == 0) {
-      throw CryptoError{
-          "A random source must take at least one octet per call"};
-    }
+    // loop that hands out the chunks would sit on one that never advances
+    assert(maximum_per_call > 0);
   }
 
   /// Fill the whole of the given buffer, in the chunks this source takes,
