@@ -39,8 +39,9 @@
 #ifdef SOURCEMETA_CORE_JSON_SCAN_X86
 #include <immintrin.h> // __m256i, _mm256_cmpeq_epi64, __m128i, _mm_cmpeq_epi64
 #if defined(_MSC_VER) && !defined(__clang__)
-#include <array>    // std::array
 #include <intrin.h> // __cpuid, __cpuidex, _xgetbv
+
+#include <array> // std::array
 #endif
 #endif
 

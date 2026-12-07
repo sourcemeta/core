@@ -1,12 +1,10 @@
-#include <sourcemeta/core/jose_decrypt.h>
-
-#include "jose_switch.h"
-
 #include <sourcemeta/core/crypto.h>
+#include <sourcemeta/core/jose_decrypt.h>
 #include <sourcemeta/core/jose_jwk.h>
 #include <sourcemeta/core/json.h>
 
 #include "jose_jwe_internal.h"
+#include "jose_switch.h"
 
 #include <optional>    // std::optional, std::nullopt
 #include <string>      // std::string

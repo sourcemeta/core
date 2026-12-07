@@ -1,6 +1,5 @@
-#include <sourcemeta/core/test.h>
-
 #include <sourcemeta/core/jsonschema.h>
+#include <sourcemeta/core/test.h>
 
 TEST(identifier_keyword_2020_12) {
   EXPECT_EQ(sourcemeta::core::schema_identifier_keyword(

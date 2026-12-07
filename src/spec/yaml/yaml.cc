@@ -1,10 +1,10 @@
-#include "lexer.h"
-#include "parser.h"
-#include "stringify.h"
-
 #include <sourcemeta/core/io.h>
 #include <sourcemeta/core/json_error.h>
 #include <sourcemeta/core/yaml.h>
+
+#include "lexer.h"
+#include "parser.h"
+#include "stringify.h"
 
 #include <algorithm>   // std::min, std::max
 #include <cstddef>     // std::size_t

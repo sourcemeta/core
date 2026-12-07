@@ -2,7 +2,6 @@
 #define SOURCEMETA_CORE_JSONSCHEMA_HELPERS_H
 
 #include <sourcemeta/core/jsonschema.h>
-
 #include <sourcemeta/core/text.h>
 #include <sourcemeta/core/uri.h>
 

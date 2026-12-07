@@ -1,7 +1,6 @@
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/jsonschema.h>
 #include <sourcemeta/core/openapi.h>
-
 #include <sourcemeta/core/test.h>
 
 #include <sstream> // std::ostringstream

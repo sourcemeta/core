@@ -1,8 +1,7 @@
-#include <sourcemeta/core/test.h>
-
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/jsonpointer.h>
 #include <sourcemeta/core/jsonschema.h>
+#include <sourcemeta/core/test.h>
 
 #include <algorithm> // std::ranges::find, std::ranges::any_of, std::ranges::sort
 #include <array>     // std::array

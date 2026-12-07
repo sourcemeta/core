@@ -7,7 +7,6 @@
 
 #include <sourcemeta/core/jose_algorithm.h>
 #include <sourcemeta/core/jose_jwk_private.h>
-
 #include <sourcemeta/core/json.h>
 
 #include <array>       // std::array

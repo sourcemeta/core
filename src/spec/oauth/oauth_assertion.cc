@@ -1,11 +1,10 @@
-#include <sourcemeta/core/oauth_assertion.h>
-
 #include <sourcemeta/core/crypto.h>
 #include <sourcemeta/core/jose_algorithm.h>
 #include <sourcemeta/core/jose_jwt.h>
 #include <sourcemeta/core/jose_sign.h>
 #include <sourcemeta/core/jose_verify.h>
 #include <sourcemeta/core/json.h>
+#include <sourcemeta/core/oauth_assertion.h>
 #include <sourcemeta/core/oauth_random.h>
 #include <sourcemeta/core/uri.h>
 

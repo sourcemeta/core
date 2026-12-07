@@ -1,4 +1,8 @@
 #include <sourcemeta/core/benchmark.h>
+#include <sourcemeta/core/io.h>
+#include <sourcemeta/core/json.h>
+#include <sourcemeta/core/jsonschema.h>
+#include <sourcemeta/core/openapi.h>
 
 #include <cassert>     // assert
 #include <cstddef>     // std::size_t
@@ -8,12 +12,6 @@
 #include <string_view> // std::string_view
 #include <utility>     // std::move, std::pair
 #include <vector>      // std::vector
-
-#include <sourcemeta/core/openapi.h>
-
-#include <sourcemeta/core/io.h>
-#include <sourcemeta/core/json.h>
-#include <sourcemeta/core/jsonschema.h>
 
 // A description of this size takes milliseconds to read and seconds to frame,
 // so what it measures is the walk rather than the parser. It comes from the

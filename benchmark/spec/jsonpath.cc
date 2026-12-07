@@ -1,10 +1,9 @@
 #include <sourcemeta/core/benchmark.h>
+#include <sourcemeta/core/json.h>
+#include <sourcemeta/core/jsonpath.h>
 
 #include <cassert> // assert
 #include <cstddef> // std::size_t
-
-#include <sourcemeta/core/json.h>
-#include <sourcemeta/core/jsonpath.h>
 
 BENCHMARK(JSONPath_Descendant_Filter_Nested) {
   const auto document{sourcemeta::core::parse_json(R"JSON({

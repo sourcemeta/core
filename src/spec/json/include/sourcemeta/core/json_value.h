@@ -9,7 +9,6 @@
 #include <sourcemeta/core/json_error.h>
 #include <sourcemeta/core/json_hash.h>
 #include <sourcemeta/core/json_object.h>
-
 #include <sourcemeta/core/numeric.h>
 #include <sourcemeta/core/preprocessor.h>
 

@@ -1,5 +1,4 @@
 #include <sourcemeta/core/benchmark.h>
-
 #include <sourcemeta/core/markdown.h>
 
 #include <cstddef> // std::size_t

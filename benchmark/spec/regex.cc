@@ -1,9 +1,8 @@
 #include <sourcemeta/core/benchmark.h>
+#include <sourcemeta/core/regex.h>
 
 #include <cassert> // assert
 #include <string>  // std::string
-
-#include <sourcemeta/core/regex.h>
 
 #define BENCHMARK_REGEX_RESULT(name, pattern, input, expected)                 \
   BENCHMARK(name) {                                                            \

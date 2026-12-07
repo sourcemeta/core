@@ -1,5 +1,4 @@
 #include <sourcemeta/core/markdown.h>
-
 #include <sourcemeta/core/test.h>
 
 // The specification example renders the apostrophe as is, which is the same

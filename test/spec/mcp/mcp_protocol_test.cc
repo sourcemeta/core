@@ -1,7 +1,5 @@
-#include <sourcemeta/core/mcp.h>
-
 #include <sourcemeta/core/json.h>
-
+#include <sourcemeta/core/mcp.h>
 #include <sourcemeta/core/test.h>
 
 #include <string> // std::string

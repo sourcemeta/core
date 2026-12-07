@@ -1,6 +1,5 @@
-#include <sourcemeta/core/oauth_pkce.h>
-
 #include <sourcemeta/core/crypto.h>
+#include <sourcemeta/core/oauth_pkce.h>
 
 #include "oauth_syntax.h"
 

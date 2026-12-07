@@ -1,9 +1,8 @@
+#include <sourcemeta/core/http.h>
 #include <sourcemeta/core/test.h>
 
 #include <chrono>
 #include <ctime>
-
-#include <sourcemeta/core/http.h>
 
 namespace {
 

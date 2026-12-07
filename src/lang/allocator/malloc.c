@@ -5,10 +5,9 @@
 #define _DEFAULT_SOURCE
 #endif
 
-#include <mimalloc.h>
-
 #include "entrypoint.h"
 
+#include <mimalloc.h>
 #include <stdlib.h> // size_t, malloc, calloc, realloc, free, posix_memalign, aligned_alloc, valloc, reallocarray
 #include <string.h> // strdup, strndup
 

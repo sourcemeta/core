@@ -1,11 +1,10 @@
 #include <sourcemeta/core/benchmark.h>
+#include <sourcemeta/core/json.h>
+#include <sourcemeta/core/yaml.h>
 
 #include <cassert> // assert
 #include <cstddef> // std::size_t
 #include <string>  // std::string, std::to_string
-
-#include <sourcemeta/core/json.h>
-#include <sourcemeta/core/yaml.h>
 
 // The record count sets how much of each construct the parser walks over, so
 // it is the knob to turn when stress testing this functionality

@@ -1,5 +1,4 @@
 #include <sourcemeta/core/numeric_parse.h>
-
 #include <sourcemeta/core/numeric_util.h>
 
 #include <array>        // std::array
@@ -11,10 +10,11 @@
 #include <system_error> // std::errc
 
 #if defined(__APPLE__)
+#include <xlocale.h>
+
 #include <cerrno>  // errno, ERANGE
 #include <cstring> // std::memcpy
 #include <string>  // std::string
-#include <xlocale.h>
 #endif
 
 namespace {

@@ -2,13 +2,12 @@
 #define SOURCEMETA_CORE_OPENAPI_SERVER_H_
 
 #include <sourcemeta/core/openapi.h>
-
-#include "helpers.h"
-
 #include <sourcemeta/core/text.h>
 #include <sourcemeta/core/unicode.h>
 #include <sourcemeta/core/uri.h>
 #include <sourcemeta/core/uritemplate.h>
+
+#include "helpers.h"
 
 #include <algorithm>   // std::ranges::any_of
 #include <array>       // std::array

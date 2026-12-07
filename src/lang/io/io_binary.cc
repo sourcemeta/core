@@ -1,6 +1,5 @@
 #include <sourcemeta/core/io_binary.h>
 #include <sourcemeta/core/io_error.h>
-
 #include <sourcemeta/core/numeric.h>
 
 #include <array>     // std::array

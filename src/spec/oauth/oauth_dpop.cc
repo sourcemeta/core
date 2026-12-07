@@ -1,5 +1,3 @@
-#include <sourcemeta/core/oauth_dpop.h>
-
 #include <sourcemeta/core/crypto.h>
 #include <sourcemeta/core/jose_algorithm.h>
 #include <sourcemeta/core/jose_jwk.h>
@@ -7,6 +5,7 @@
 #include <sourcemeta/core/jose_sign.h>
 #include <sourcemeta/core/jose_verify.h>
 #include <sourcemeta/core/json.h>
+#include <sourcemeta/core/oauth_dpop.h>
 #include <sourcemeta/core/oauth_random.h>
 #include <sourcemeta/core/time.h>
 

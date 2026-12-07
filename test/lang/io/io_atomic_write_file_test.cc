@@ -1,12 +1,10 @@
 #include <sourcemeta/core/io.h>
 #include <sourcemeta/core/test.h>
 
-#include <barrier>   // std::barrier
-#include <exception> // std::exception_ptr, std::current_exception
-#include <thread>    // std::jthread
-
 #include <array>        // std::array
+#include <barrier>      // std::barrier
 #include <cstddef>      // std::byte
+#include <exception>    // std::exception_ptr, std::current_exception
 #include <filesystem>   // std::filesystem
 #include <fstream>      // std::ifstream, std::istreambuf_iterator
 #include <ios>          // std::ios::binary
@@ -16,6 +14,7 @@
 #include <string>       // std::string
 #include <string_view>  // std::string_view
 #include <system_error> // std::error_code
+#include <thread>       // std::jthread
 
 #if defined(_WIN32)
 #include <windows.h> // ERROR_SHARING_VIOLATION

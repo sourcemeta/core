@@ -1,14 +1,13 @@
 #include <sourcemeta/core/benchmark.h>
+#include <sourcemeta/core/json.h>
+#include <sourcemeta/core/jsonld.h>
+#include <sourcemeta/core/jsonpointer.h>
 
 #include <cassert>    // assert
 #include <cstddef>    // std::size_t
 #include <functional> // std::cref
 #include <string>     // std::string, std::to_string
 #include <utility>    // std::move
-
-#include <sourcemeta/core/json.h>
-#include <sourcemeta/core/jsonld.h>
-#include <sourcemeta/core/jsonpointer.h>
 
 // The catalog dimensions set how many entries the annotation list carries
 // and how many instance positions materialization visits, so they are the

@@ -1,12 +1,10 @@
 #include <sourcemeta/core/benchmark.h>
-
-#include <algorithm> // std::ranges
-#include <cassert>   // assert
-
 #include <sourcemeta/core/io.h>
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/numeric.h>
 
+#include <algorithm>   // std::ranges
+#include <cassert>     // assert
 #include <cstddef>     // std::size_t
 #include <cstdint>     // std::uint64_t
 #include <filesystem>  // std::filesystem

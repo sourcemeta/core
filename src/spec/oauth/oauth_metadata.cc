@@ -1,7 +1,6 @@
-#include <sourcemeta/core/oauth_metadata.h>
-
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/oauth_error.h>
+#include <sourcemeta/core/oauth_metadata.h>
 #include <sourcemeta/core/uri.h>
 
 #include "oauth_syntax.h"

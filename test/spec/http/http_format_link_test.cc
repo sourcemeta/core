@@ -1,10 +1,9 @@
+#include <sourcemeta/core/http.h>
 #include <sourcemeta/core/test.h>
 
 #include <array>
 #include <string>
 #include <utility>
-
-#include <sourcemeta/core/http.h>
 
 TEST(single_rel_describedby) {
   const auto value{sourcemeta::core::http_format_link(

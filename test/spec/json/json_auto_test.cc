@@ -1,3 +1,4 @@
+#include <sourcemeta/core/json.h>
 #include <sourcemeta/core/test.h>
 
 #include <bitset>
@@ -13,8 +14,6 @@
 #include <utility>
 #include <variant>
 #include <vector>
-
-#include <sourcemeta/core/json.h>
 
 struct ClassWithCustomMethod {
   [[nodiscard]] auto to_json() const -> sourcemeta::core::JSON {

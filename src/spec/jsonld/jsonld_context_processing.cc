@@ -1,8 +1,8 @@
-#include "jsonld_algorithms.h"
-#include "jsonld_keywords.h"
-
 #include <sourcemeta/core/numeric.h>
 #include <sourcemeta/core/uri.h>
+
+#include "jsonld_algorithms.h"
+#include "jsonld_keywords.h"
 
 #include <cassert>  // assert
 #include <memory>   // std::make_shared

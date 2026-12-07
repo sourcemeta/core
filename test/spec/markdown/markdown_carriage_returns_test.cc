@@ -1,5 +1,4 @@
 #include <sourcemeta/core/markdown.h>
-
 #include <sourcemeta/core/test.h>
 
 // CommonMark 0.29 section 2.1 counts a carriage return that is not followed by

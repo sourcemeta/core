@@ -1,5 +1,4 @@
 #include <sourcemeta/core/jose_verify.h>
-
 #include <sourcemeta/core/time.h>
 
 #include <chrono>      // std::chrono::seconds, std::chrono::system_clock

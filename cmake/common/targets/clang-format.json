@@ -1,4 +1,13 @@
 {
   "BasedOnStyle": "LLVM",
-  "IndentCaseLabels": true
+  "IndentCaseLabels": true,
+  "IncludeBlocks": "Regroup",
+  "IncludeIsMainRegex": "$^",
+  "IncludeCategories": [
+    { "Regex": "^<sourcemeta/", "Priority": 1 },
+    { "Regex": "^\"", "Priority": 2 },
+    { "Regex": "^<[^/>]+/", "Priority": 3 },
+    { "Regex": "^<[A-Za-z_]+\\.h>", "Priority": 3 },
+    { "Regex": ".*", "Priority": 4 }
+  ]
 }

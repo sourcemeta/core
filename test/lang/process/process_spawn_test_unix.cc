@@ -1,10 +1,11 @@
 #include <sourcemeta/core/process.h>
 #include <sourcemeta/core/test.h>
 
-#include <csignal>        // SIGPIPE, sigaddset, sigemptyset, sigset_t
-#include <filesystem>     // std::filesystem::path
 #include <pthread.h>      // pthread_sigmask
 #include <sys/resource.h> // RLIMIT_NOFILE, getrlimit, rlimit, setrlimit
+
+#include <csignal>    // SIGPIPE, sigaddset, sigemptyset, sigset_t
+#include <filesystem> // std::filesystem::path
 
 TEST(usr_bin_true_returns_zero) {
   const int exit_code{sourcemeta::core::spawn("/usr/bin/true", {})};

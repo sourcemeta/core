@@ -1,11 +1,10 @@
-#include <sourcemeta/core/mcp.h>
-
-#include "validation.h"
-
 #include <sourcemeta/core/crypto.h>
 #include <sourcemeta/core/http.h>
+#include <sourcemeta/core/mcp.h>
 #include <sourcemeta/core/text.h>
 #include <sourcemeta/core/unicode.h>
+
+#include "validation.h"
 
 #include <algorithm> // std::sort, std::lower_bound, std::lexicographical_compare
 #include <iterator>  // std::next

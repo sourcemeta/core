@@ -1,13 +1,12 @@
+#include <sourcemeta/core/crypto.h>
 #include <sourcemeta/core/jose.h>
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/test.h>
 
 #include "jose_jwe_test_keys.h"
 
-#include <sourcemeta/core/crypto.h>
-#include <sstream> // std::ostringstream
-
 #include <optional>    // std::optional
+#include <sstream>     // std::ostringstream
 #include <string>      // std::string
 #include <string_view> // std::string_view
 

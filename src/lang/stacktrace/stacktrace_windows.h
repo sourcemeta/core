@@ -8,12 +8,13 @@
 #include <dbghelp.h>
 // clang-format on
 
-#include <atomic>    // std::atomic
-#include <cstdio>    // std::snprintf
-#include <cstring>   // std::strlen
 #include <io.h>      // _write
-#include <mutex>     // std::mutex, std::lock_guard
 #include <process.h> // _getpid
+
+#include <atomic>  // std::atomic
+#include <cstdio>  // std::snprintf
+#include <cstring> // std::strlen
+#include <mutex>   // std::mutex, std::lock_guard
 
 namespace {
 

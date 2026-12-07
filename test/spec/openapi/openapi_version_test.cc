@@ -1,6 +1,5 @@
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/openapi.h>
-
 #include <sourcemeta/core/test.h>
 
 #include <optional> // std::optional

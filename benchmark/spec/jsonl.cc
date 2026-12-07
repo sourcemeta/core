@@ -1,5 +1,4 @@
 #include <sourcemeta/core/benchmark.h>
-
 #include <sourcemeta/core/jsonl.h>
 
 #include <cassert>    // assert

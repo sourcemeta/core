@@ -1,10 +1,8 @@
-#include <sourcemeta/core/test.h>
-
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/jsonschema.h>
+#include <sourcemeta/core/test.h>
 
-#include <format> // std::format
-
+#include <format>        // std::format
 #include <optional>      // std::nullopt
 #include <sstream>       // std::ostringstream
 #include <stdexcept>     // std::logic_error

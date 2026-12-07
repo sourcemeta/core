@@ -1,6 +1,5 @@
-#include <sourcemeta/core/oauth_random.h>
-
 #include <sourcemeta/core/crypto.h>
+#include <sourcemeta/core/oauth_random.h>
 
 #include <algorithm>   // std::ranges::copy
 #include <array>       // std::array

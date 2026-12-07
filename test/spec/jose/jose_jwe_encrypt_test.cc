@@ -1,10 +1,9 @@
+#include <sourcemeta/core/crypto.h>
 #include <sourcemeta/core/jose.h>
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/test.h>
 
 #include "jose_jwe_test_keys.h"
-
-#include <sourcemeta/core/crypto.h>
 
 #include <cstdint>     // std::uint8_t
 #include <span>        // std::span

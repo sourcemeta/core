@@ -4,12 +4,12 @@
 // Curve and algorithm mappings shared by the public JWK and the private
 // JWKPrivate parsing paths
 
-#include "jose_switch.h"
-
 #include <sourcemeta/core/crypto.h>
 #include <sourcemeta/core/jose_algorithm.h>
 #include <sourcemeta/core/jose_jwk.h>
 #include <sourcemeta/core/jose_jwk_private.h>
+
+#include "jose_switch.h"
 
 #include <bit>         // std::countl_zero
 #include <cstddef>     // std::size_t

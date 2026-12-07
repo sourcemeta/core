@@ -1,5 +1,4 @@
 #include <sourcemeta/core/io.h>
-
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/json_error.h>
 #include <sourcemeta/core/json_value.h>

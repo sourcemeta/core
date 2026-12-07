@@ -1,13 +1,12 @@
-#include <sourcemeta/core/mcp.h>
-
-#include "helpers.h"
-#include "validation.h"
-
 #include <sourcemeta/core/http.h>
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/jsonrpc.h>
+#include <sourcemeta/core/mcp.h>
 #include <sourcemeta/core/unicode.h>
 #include <sourcemeta/core/uri.h>
+
+#include "helpers.h"
+#include "validation.h"
 
 #include <algorithm> // std::find
 #include <cassert>   // assert

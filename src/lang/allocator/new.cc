@@ -1,6 +1,6 @@
-#include <mimalloc.h>
-
 #include "entrypoint.h"
+
+#include <mimalloc.h>
 
 #include <cstddef> // std::size_t
 #include <new> // std::align_val_t, std::nothrow_t, std::bad_alloc, std::get_new_handler

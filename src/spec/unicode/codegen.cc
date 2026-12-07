@@ -1,9 +1,8 @@
-#include <sourcemeta/core/unicode_ucd.h>
-
 #include <sourcemeta/core/io.h>
 #include <sourcemeta/core/numeric.h>
 #include <sourcemeta/core/options.h>
 #include <sourcemeta/core/text.h>
+#include <sourcemeta/core/unicode_ucd.h>
 
 #include <algorithm> // std::ranges::sort, std::ranges::find
 #include <array>     // std::array

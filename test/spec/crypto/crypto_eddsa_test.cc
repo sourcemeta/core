@@ -2,11 +2,10 @@
 #include <sourcemeta/core/test.h>
 #include <sourcemeta/core/text.h>
 
+#include <cstddef>     // std::size_t
 #include <optional>    // std::optional
+#include <string>      // std::string
 #include <string_view> // std::string_view
-
-#include <cstddef> // std::size_t
-#include <string>  // std::string
 
 // Public keys, messages, and signatures from the Ed25519 test vectors of RFC
 // 8032 Section 7.1, the authoritative source
