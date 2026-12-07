@@ -82,6 +82,7 @@ auto test_register(std::string_view name, std::function<void()> body,
 
 [[noreturn]] auto test_report_failure(std::string_view file, int line,
                                       std::string_view message) -> void {
+  // NOLINTNEXTLINE(bugprone-std-exception-baseclass)
   throw TestAbortError{base_name(file) + ":" + std::to_string(line) + ": " +
                        std::string{message}};
 }

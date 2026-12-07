@@ -94,6 +94,20 @@ function(sourcemeta_clang_tidy_attempt_enable)
     return()
   endif()
 
+  set(CLANG_TIDY_CONFIG "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/clang-tidy.yaml")
+
+  # The cached setup names the configuration file, so a build directory
+  # configured before that file was renamed holds a path that is no longer
+  # there, and every analysed target fails on it until the entry is recomputed
+  if(SOURCEMETA_CXX_CLANG_TIDY)
+    string(FIND "${SOURCEMETA_CXX_CLANG_TIDY}" "${CLANG_TIDY_CONFIG}"
+        CLANG_TIDY_CONFIG_POSITION)
+    if(CLANG_TIDY_CONFIG_POSITION EQUAL -1)
+      unset(SOURCEMETA_CXX_CLANG_TIDY CACHE)
+      unset(CLANG_TIDY_BIN CACHE)
+    endif()
+  endif()
+
   # We rely on this cache variable to not pre-compute the ClangTidy
   # setup over and over again for every single target
   if(NOT SOURCEMETA_CXX_CLANG_TIDY)
@@ -104,7 +118,6 @@ function(sourcemeta_clang_tidy_attempt_enable)
         PATHS "${PROJECT_BINARY_DIR}/bin"
         REQUIRED)
 
-    set(CLANG_TIDY_CONFIG "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/clang-tidy.yaml")
     execute_process(COMMAND xcrun --show-sdk-path
         OUTPUT_VARIABLE MACOSX_SDK_PATH OUTPUT_STRIP_TRAILING_WHITESPACE)
 

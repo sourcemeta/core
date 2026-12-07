@@ -7,7 +7,6 @@
 
 #include <sourcemeta/core/numeric_util.h>
 
-#include <exception>       // std::exception
 #include <functional>      // std::function
 #include <ostream>         // std::ostream
 #include <source_location> // std::source_location
@@ -38,21 +37,12 @@ namespace sourcemeta::core {
 
 /// @ingroup test
 ///
-/// Thrown to abort the current test on the first failed expectation. It derives
-/// from the standard exception hierarchy, so a test that catches that hierarchy
-/// broadly around an expectation catches this too.
-struct SOURCEMETA_CORE_TEST_EXPORT TestAbortError : public std::exception {
-  /// Record the message describing the failed expectation
-  explicit TestAbortError(std::string value) : message{std::move(value)} {
-  }
-
+/// Thrown to abort the current test on the first failed expectation. It does
+/// not derive from the standard exception hierarchy so that a broad catch block
+/// in a test does not accidentally swallow it.
+struct SOURCEMETA_CORE_TEST_EXPORT TestAbortError {
   /// The message describing the failed expectation.
   std::string message;
-
-  /// Describe the failed expectation
-  [[nodiscard]] auto what() const noexcept -> const char * override {
-    return this->message.c_str();
-  }
 };
 
 /// @ingroup test
