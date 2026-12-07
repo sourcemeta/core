@@ -1,11 +1,10 @@
 #include <sourcemeta/core/test.h>
+#include <sourcemeta/core/time.h>
 
 #include <chrono>
 #include <ctime>
 #include <string>
 #include <string_view>
-
-#include <sourcemeta/core/time.h>
 
 TEST(format_round_trip) {
   std::tm parts = {};

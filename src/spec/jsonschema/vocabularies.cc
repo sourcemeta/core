@@ -1,8 +1,7 @@
+#include <sourcemeta/core/jsonschema_error.h>
 #include <sourcemeta/core/jsonschema_vocabularies.h>
 
 #include "helpers.h"
-
-#include <sourcemeta/core/jsonschema_error.h>
 
 #include <algorithm>   // std::ranges::none_of
 #include <array>       // std::array

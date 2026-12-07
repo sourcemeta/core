@@ -23,19 +23,21 @@
 #endif
 #include <sourcemeta/core/text.h>
 
+#include <windows.h> // CreateProcessW, CreatePipe, CreateFileW, DuplicateHandle, GetStdHandle, ReadFile, WriteFile, SetHandleInformation, STARTUPINFOW, PROCESS_INFORMATION, WaitForSingleObject, GetExitCodeProcess, MultiByteToWideChar, CloseHandle, WAIT_FAILED
+
 #include <algorithm>  // std::sort
 #include <functional> // std::ref
 #include <map>        // std::map
 #include <thread>     // std::thread
-#include <windows.h> // CreateProcessW, CreatePipe, CreateFileW, DuplicateHandle, GetStdHandle, ReadFile, WriteFile, SetHandleInformation, STARTUPINFOW, PROCESS_INFORMATION, WaitForSingleObject, GetExitCodeProcess, MultiByteToWideChar, CloseHandle, WAIT_FAILED
 #else
-#include <csignal> // sigset_t, sigemptyset, sigaddset, sigismember, sigpending, sigwait, SIGPIPE, SIG_BLOCK, SIG_SETMASK
 #include <fcntl.h> // fcntl, FD_CLOEXEC, F_GETFD, F_SETFD, F_GETFL, F_SETFL, O_NONBLOCK
 #include <poll.h> // poll, pollfd, POLLIN, POLLOUT, POLLERR, POLLHUP, POLLNVAL
 #include <pthread.h> // pthread_sigmask
 #include <spawn.h> // posix_spawnp, posix_spawnattr_t, posix_spawnattr_init, posix_spawnattr_destroy, posix_spawn_file_actions_t, posix_spawn_file_actions_init, posix_spawn_file_actions_destroy, posix_spawn_file_actions_adddup2, pid_t
 #include <sys/wait.h> // waitpid, WIFEXITED, WEXITSTATUS
 #include <unistd.h> // pipe, read, write, close, chdir, STDIN_FILENO, STDOUT_FILENO, STDERR_FILENO
+
+#include <csignal> // sigset_t, sigemptyset, sigaddset, sigismember, sigpending, sigwait, SIGPIPE, SIG_BLOCK, SIG_SETMASK
 
 extern char **environ;
 #endif

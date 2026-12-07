@@ -8,7 +8,9 @@
 #endif
 
 #include <windows.h> // DWORD, GetLastError, LPVOID
+// clang-format off
 #include <winhttp.h> // WinHttp*
+// clang-format on
 
 // `windows.h` defines a `DELETE` macro that conflicts with
 // `sourcemeta::core::HTTPMethod::DELETE`

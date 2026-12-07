@@ -3,7 +3,6 @@
 
 #include <sourcemeta/core/json_error.h>
 #include <sourcemeta/core/json_value.h>
-
 #include <sourcemeta/core/numeric.h>
 #include <sourcemeta/core/text.h>
 #include <sourcemeta/core/unicode.h>

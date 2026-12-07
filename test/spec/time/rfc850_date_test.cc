@@ -1,9 +1,8 @@
 #include <sourcemeta/core/test.h>
+#include <sourcemeta/core/time.h>
 
 #include <chrono>
 #include <ctime>
-
-#include <sourcemeta/core/time.h>
 
 TEST(parse_rfc_example) {
   const auto point{

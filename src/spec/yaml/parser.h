@@ -1,13 +1,13 @@
 #ifndef SOURCEMETA_CORE_YAML_PARSER_H_
 #define SOURCEMETA_CORE_YAML_PARSER_H_
 
-#include "lexer.h"
-
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/jsonpointer.h>
 #include <sourcemeta/core/numeric.h>
 #include <sourcemeta/core/yaml_error.h>
 #include <sourcemeta/core/yaml_roundtrip.h>
+
+#include "lexer.h"
 
 #include <algorithm>     // std::max, std::find_if
 #include <cassert>       // assert

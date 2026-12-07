@@ -1,9 +1,8 @@
 #include <sourcemeta/core/test.h>
+#include <sourcemeta/core/time.h>
 
 #include <chrono>
 #include <ctime>
-
-#include <sourcemeta/core/time.h>
 
 TEST(parse_rfc_example) {
   const auto point{sourcemeta::core::from_asctime("Sun Nov  6 08:49:37 1994")};

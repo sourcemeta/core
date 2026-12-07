@@ -13,8 +13,9 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
-#include <limits>    // std::numeric_limits
 #include <windows.h> // MultiByteToWideChar, WideCharToMultiByte, CP_UTF8
+
+#include <limits> // std::numeric_limits
 #endif
 
 #include "unicode_data.h"

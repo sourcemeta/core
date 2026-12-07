@@ -6,7 +6,9 @@
 #endif
 #include <windows.h> // ULONG
 
+// clang-format off
 #include <bcrypt.h> // BCryptGenRandom, BCRYPT_SUCCESS, BCRYPT_USE_SYSTEM_PREFERRED_RNG
+// clang-format on
 
 #include <cstddef> // std::size_t
 #include <cstdint> // std::uint8_t

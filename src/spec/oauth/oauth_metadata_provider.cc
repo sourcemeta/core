@@ -1,7 +1,6 @@
-#include <sourcemeta/core/oauth_metadata_provider.h>
-
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/oauth_metadata.h>
+#include <sourcemeta/core/oauth_metadata_provider.h>
 
 #include "oauth_ttl.h"
 

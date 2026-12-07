@@ -1,8 +1,7 @@
-#include <sourcemeta/core/oauth_par.h>
-
 #include <sourcemeta/core/crypto.h>
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/oauth_authorization.h>
+#include <sourcemeta/core/oauth_par.h>
 #include <sourcemeta/core/oauth_random.h>
 #include <sourcemeta/core/uri.h>
 

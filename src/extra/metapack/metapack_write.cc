@@ -1,11 +1,10 @@
-#include <sourcemeta/core/metapack_write.h>
-
-#include "signature.h"
-
 #include <sourcemeta/core/crypto.h>
 #include <sourcemeta/core/gzip.h>
 #include <sourcemeta/core/io.h>
 #include <sourcemeta/core/json.h>
+#include <sourcemeta/core/metapack_write.h>
+
+#include "signature.h"
 
 #include <chrono>      // std::chrono
 #include <cstdint>     // std::uint16_t, std::uint32_t

@@ -1,5 +1,4 @@
 #include <sourcemeta/core/jose_jwks_provider.h>
-
 #include <sourcemeta/core/json.h> // sourcemeta::core::try_parse_json
 
 #include <algorithm> // std::max, std::min

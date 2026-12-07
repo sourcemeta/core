@@ -1,5 +1,4 @@
 #include <sourcemeta/core/markdown.h>
-
 #include <sourcemeta/core/test.h>
 
 TEST(html_entity_named) {

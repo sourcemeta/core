@@ -1,4 +1,7 @@
 #include <sourcemeta/core/benchmark.h>
+#include <sourcemeta/core/json.h>
+#include <sourcemeta/core/jsonpointer.h>
+#include <sourcemeta/core/jsonschema.h>
 
 #include <cassert>     // assert
 #include <filesystem>  // std::filesystem
@@ -7,11 +10,6 @@
 #include <string>      // std::string, std::to_string
 #include <string_view> // std::string_view
 #include <utility>     // std::move
-
-#include <sourcemeta/core/jsonschema.h>
-
-#include <sourcemeta/core/json.h>
-#include <sourcemeta/core/jsonpointer.h>
 
 // Google Benchmark reports these names as the benchmark labels, so they
 // have to stay comparable against previously recorded runs

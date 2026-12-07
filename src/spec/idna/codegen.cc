@@ -1,5 +1,4 @@
 #include <sourcemeta/core/idna_ucd.h>
-
 #include <sourcemeta/core/io.h>
 #include <sourcemeta/core/numeric.h>
 #include <sourcemeta/core/options.h>

@@ -1,9 +1,7 @@
-#include <sourcemeta/core/mcp.h>
-
 #include <sourcemeta/core/http.h>
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/jsonrpc.h>
-
+#include <sourcemeta/core/mcp.h>
 #include <sourcemeta/core/test.h>
 
 #include "mcp_helpers.h"

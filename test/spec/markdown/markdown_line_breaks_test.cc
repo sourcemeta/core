@@ -1,5 +1,4 @@
 #include <sourcemeta/core/markdown.h>
-
 #include <sourcemeta/core/test.h>
 
 TEST(soft_line_break) {

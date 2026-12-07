@@ -11,7 +11,8 @@
 
 #if !defined(_WIN32)
 #include <sys/stat.h> // mkfifo, S_IRUSR, S_IWUSR
-#include <thread>     // std::thread
+
+#include <thread> // std::thread
 #endif
 
 class IOReadFileToStringTest {

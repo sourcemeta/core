@@ -1,6 +1,5 @@
-#include <sourcemeta/core/jsonl.h>
-
 #include <sourcemeta/core/gzip.h>
+#include <sourcemeta/core/jsonl.h>
 
 #include <istream> // std::basic_istream, std::istream
 #include <memory>  // std::make_unique, std::unique_ptr

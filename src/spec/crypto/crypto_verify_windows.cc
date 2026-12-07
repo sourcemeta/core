@@ -11,7 +11,9 @@
 #endif
 #include <windows.h> // ULONG, LPCWSTR
 
+// clang-format off
 #include <bcrypt.h> // BCrypt*, BCRYPT_*
+// clang-format on
 
 #include "crypto_windows.h"
 

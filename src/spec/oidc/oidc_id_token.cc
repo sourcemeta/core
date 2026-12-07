@@ -1,10 +1,9 @@
-#include <sourcemeta/core/oidc_id_token.h>
-
 #include <sourcemeta/core/crypto.h>
 #include <sourcemeta/core/jose.h>
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/numeric.h>
 #include <sourcemeta/core/oidc_hash.h>
+#include <sourcemeta/core/oidc_id_token.h>
 #include <sourcemeta/core/time.h>
 
 #include <cassert> // assert

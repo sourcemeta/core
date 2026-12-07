@@ -3,6 +3,11 @@
 
 #include <sourcemeta/core/stacktrace.h>
 
+#include <dlfcn.h>        // dladdr, Dl_info
+#include <sys/ucontext.h> // ucontext_t
+#include <unistd.h>       // write, getpid, STDERR_FILENO
+#include <unwind.h>       // _Unwind_*, _URC_*
+
 #include <array>  // std::array
 #include <atomic> // std::atomic
 #include <csignal> // sigaction, struct sigaction, SIG*, raise, sigaltstack, stack_t, SA_ONSTACK
@@ -10,11 +15,6 @@
 #include <cstdint>          // std::uintptr_t
 #include <cstring>          // std::strlen
 #include <initializer_list> // std::initializer_list
-
-#include <dlfcn.h>        // dladdr, Dl_info
-#include <sys/ucontext.h> // ucontext_t
-#include <unistd.h>       // write, getpid, STDERR_FILENO
-#include <unwind.h>       // _Unwind_*, _URC_*
 
 namespace {
 

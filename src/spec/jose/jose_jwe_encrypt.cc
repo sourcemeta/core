@@ -1,6 +1,5 @@
-#include <sourcemeta/core/jose_encrypt.h>
-
 #include <sourcemeta/core/crypto.h>
+#include <sourcemeta/core/jose_encrypt.h>
 #include <sourcemeta/core/json.h>
 
 #include "jose_jwe_internal.h"

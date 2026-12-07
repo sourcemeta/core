@@ -1,11 +1,10 @@
+#include <sourcemeta/core/json.h>
+#include <sourcemeta/core/jsonrpc.h>
 #include <sourcemeta/core/mcp.h>
+#include <sourcemeta/core/unicode.h>
 
 #include "helpers.h"
 #include "validation.h"
-
-#include <sourcemeta/core/json.h>
-#include <sourcemeta/core/jsonrpc.h>
-#include <sourcemeta/core/unicode.h>
 
 #include <span>    // std::span
 #include <utility> // std::move

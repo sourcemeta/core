@@ -2,7 +2,6 @@
 #define SOURCEMETA_CORE_OPENAPI_DOCUMENT_H_
 
 #include <sourcemeta/core/openapi.h>
-
 #include <sourcemeta/core/uri.h>
 
 #include "components.h"

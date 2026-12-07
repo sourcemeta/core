@@ -2,7 +2,6 @@
 #define SOURCEMETA_CORE_JSONSCHEMA_ITERATOR_H_
 
 #include <sourcemeta/core/json.h>
-
 #include <sourcemeta/core/jsonschema.h>
 
 #include "helpers.h"

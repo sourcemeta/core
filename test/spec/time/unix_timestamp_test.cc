@@ -1,10 +1,9 @@
 #include <sourcemeta/core/test.h>
+#include <sourcemeta/core/time.h>
 
 #include <chrono>
 #include <ctime>
 #include <limits>
-
-#include <sourcemeta/core/time.h>
 
 TEST(from_epoch) {
   const auto point{

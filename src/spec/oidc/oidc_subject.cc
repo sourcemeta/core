@@ -1,6 +1,5 @@
-#include <sourcemeta/core/oidc_subject.h>
-
 #include <sourcemeta/core/crypto.h>
+#include <sourcemeta/core/oidc_subject.h>
 
 #include <optional>    // std::optional, std::nullopt
 #include <string>      // std::string

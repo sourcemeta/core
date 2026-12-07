@@ -1,7 +1,7 @@
+#include <sourcemeta/core/uri.h>
+
 #include "jsonld_algorithms.h"
 #include "jsonld_keywords.h"
-
-#include <sourcemeta/core/uri.h>
 
 #include <algorithm> // std::ranges::sort, std::ranges::find_if
 #include <cassert>   // assert

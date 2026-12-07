@@ -1,9 +1,8 @@
+#include <sourcemeta/core/json.h>
 #include <sourcemeta/core/mcp.h>
 
 #include "helpers.h"
 #include "validation.h"
-
-#include <sourcemeta/core/json.h>
 
 #include <cassert> // assert
 #include <utility> // std::move, std::pair

@@ -3,6 +3,7 @@
 
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/jsonpointer_token.h>
+#include <sourcemeta/core/preprocessor.h>
 
 #include <algorithm>        // std::move, std::equal
 #include <cassert>          // assert
@@ -15,8 +16,6 @@
 #include <type_traits>      // std::is_same_v, std::decay_t
 #include <utility>          // std::move
 #include <vector>           // std::vector
-
-#include <sourcemeta/core/preprocessor.h>
 
 namespace sourcemeta::core {
 

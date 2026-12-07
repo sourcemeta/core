@@ -1,7 +1,6 @@
-#include <sourcemeta/core/oauth_device.h>
-
 #include <sourcemeta/core/crypto.h>
 #include <sourcemeta/core/json.h>
+#include <sourcemeta/core/oauth_device.h>
 #include <sourcemeta/core/text.h>
 #include <sourcemeta/core/uri.h>
 

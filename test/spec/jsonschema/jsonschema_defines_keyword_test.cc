@@ -1,6 +1,5 @@
-#include <sourcemeta/core/test.h>
-
 #include <sourcemeta/core/jsonschema.h>
+#include <sourcemeta/core/test.h>
 
 // NOLINTBEGIN(cert-err58-cpp,bugprone-throwing-static-initialization)
 static const sourcemeta::core::SchemaVocabularies VOCABULARIES_2020_12_CORE{

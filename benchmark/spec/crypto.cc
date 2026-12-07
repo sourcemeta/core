@@ -1,5 +1,4 @@
 #include <sourcemeta/core/benchmark.h>
-
 #include <sourcemeta/core/crypto.h>
 #include <sourcemeta/core/io.h>
 

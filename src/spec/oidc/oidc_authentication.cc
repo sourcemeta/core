@@ -1,7 +1,6 @@
-#include <sourcemeta/core/oidc_authentication.h>
-
 #include <sourcemeta/core/crypto.h>
 #include <sourcemeta/core/oauth.h>
+#include <sourcemeta/core/oidc_authentication.h>
 #include <sourcemeta/core/text.h>
 
 #include <array>       // std::array

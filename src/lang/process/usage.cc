@@ -18,25 +18,25 @@
 // of its own rather than being sorted ahead of it
 #include <psapi.h> // GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS
 #elif defined(__APPLE__)
-#include <cstddef> // std::size_t
-#include <cstdlib> // std::malloc, std::free
-
 #include <libproc.h> // proc_pidinfo, proc_bsdinfo, PROC_PIDLISTFDS, PROC_PIDLISTFD_SIZE, PROC_PIDTBSDINFO, PROC_PIDTBSDINFO_SIZE
 #include <mach/mach.h> // mach_task_self, task_info, task_info_t, mach_task_basic_info, mach_msg_type_number_t, MACH_TASK_BASIC_INFO, MACH_TASK_BASIC_INFO_COUNT, KERN_SUCCESS
 #include <sys/resource.h> // getrusage, getrlimit, rusage, rlimit, RUSAGE_SELF, RLIMIT_NOFILE, RLIM_INFINITY
 #include <unistd.h>       // getpid
+
+#include <cstddef> // std::size_t
+#include <cstdlib> // std::malloc, std::free
 #elif defined(__linux__)
 #include <sourcemeta/core/numeric.h>
-
-#include <array>       // std::array
-#include <cerrno>      // EINTR, errno
-#include <cstddef>     // std::size_t
-#include <string_view> // std::string_view
 
 #include <dirent.h>       // opendir, readdir, closedir, DIR, dirent
 #include <fcntl.h>        // open, O_RDONLY, O_CLOEXEC
 #include <sys/resource.h> // getrlimit, rlimit, RLIMIT_NOFILE, RLIM_INFINITY
 #include <unistd.h>       // read, close, sysconf, _SC_CLK_TCK, _SC_PAGESIZE
+
+#include <array>       // std::array
+#include <cerrno>      // EINTR, errno
+#include <cstddef>     // std::size_t
+#include <string_view> // std::string_view
 #endif
 
 #if defined(_WIN32) && !defined(__MSYS__) && !defined(__CYGWIN__)

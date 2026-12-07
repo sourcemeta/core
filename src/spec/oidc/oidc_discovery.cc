@@ -1,7 +1,6 @@
-#include <sourcemeta/core/oidc_discovery.h>
-
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/oauth.h>
+#include <sourcemeta/core/oidc_discovery.h>
 #include <sourcemeta/core/text.h>
 #include <sourcemeta/core/uri.h>
 

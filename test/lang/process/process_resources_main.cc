@@ -1,17 +1,18 @@
 #include <sourcemeta/core/process.h>
 
-#include <array>  // std::array
-#include <cerrno> // errno, EBADF, ECHILD
-#include <csignal> // SIGCHLD, SIG_IGN, SIGPIPE, SIG_BLOCK, sigaction, sigpending, sigwait
-#include <cstddef>        // std::size_t
 #include <fcntl.h>        // fcntl, F_DUPFD_CLOEXEC, F_GETFD
-#include <iostream>       // std::cerr
 #include <pthread.h>      // pthread_sigmask
-#include <string>         // std::string
-#include <string_view>    // std::string_view
 #include <sys/resource.h> // getrlimit, setrlimit, RLIMIT_NOFILE
 #include <sys/wait.h>     // waitpid, WNOHANG
 #include <unistd.h> // alarm, close, STDIN_FILENO, STDOUT_FILENO, STDERR_FILENO
+
+#include <array>  // std::array
+#include <cerrno> // errno, EBADF, ECHILD
+#include <csignal> // SIGCHLD, SIG_IGN, SIGPIPE, SIG_BLOCK, sigaction, sigpending, sigwait
+#include <cstddef>     // std::size_t
+#include <iostream>    // std::cerr
+#include <string>      // std::string
+#include <string_view> // std::string_view
 
 namespace {
 

@@ -1,5 +1,4 @@
 #include <sourcemeta/core/jsonschema.h>
-
 #include <sourcemeta/core/uri.h>
 
 #include "helpers.h"

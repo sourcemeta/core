@@ -1,13 +1,11 @@
+#include <sourcemeta/core/jsonschema.h>
 #include <sourcemeta/core/test.h>
 
-#include <sourcemeta/core/jsonschema.h>
-
-#include <algorithm>   // std::ranges::equal
-#include <array>       // std::to_array
-#include <string_view> // std::string_view
-#include <variant>     // std::holds_alternative, std::get
-
+#include <algorithm>     // std::ranges::equal
+#include <array>         // std::to_array
+#include <string_view>   // std::string_view
 #include <unordered_set> // std::unordered_set
+#include <variant>       // std::holds_alternative, std::get
 
 #define EXPECT_VOCABULARY_KNOWN(vocabulary_value, expected_known)              \
   EXPECT_TRUE(                                                                 \

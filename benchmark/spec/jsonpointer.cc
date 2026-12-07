@@ -1,13 +1,12 @@
 #include <sourcemeta/core/benchmark.h>
+#include <sourcemeta/core/json.h>
+#include <sourcemeta/core/jsonpointer.h>
 
 #include <cassert>    // assert
 #include <filesystem> // std::filesystem
 #include <fstream>    // std::ifstream
 #include <functional> // std::ref
 #include <sstream>    // std::ostringstream
-
-#include <sourcemeta/core/json.h>
-#include <sourcemeta/core/jsonpointer.h>
 
 BENCHMARK(Pointer_Object_Traverse) {
   const auto document{sourcemeta::core::parse_json(R"JSON({

@@ -2,12 +2,11 @@
 #define SOURCEMETA_CORE_OPENAPI_PATHS_H_
 
 #include <sourcemeta/core/openapi.h>
+#include <sourcemeta/core/text.h>
+#include <sourcemeta/core/uri.h>
 
 #include "helpers.h"
 #include "path_item.h"
-
-#include <sourcemeta/core/text.h>
-#include <sourcemeta/core/uri.h>
 
 #include <cassert>     // assert
 #include <cstddef>     // std::size_t

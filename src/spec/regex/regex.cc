@@ -2,11 +2,11 @@
 #include <sourcemeta/core/regex.h>
 #include <sourcemeta/core/unicode.h>
 
-#include <pcre2.h>
-
 #include "ecma262.h"
 #include "iregexp.h"
 #include "permissive.h"
+
+#include <pcre2.h>
 
 #include <cassert>      // assert
 #include <charconv>     // std::from_chars

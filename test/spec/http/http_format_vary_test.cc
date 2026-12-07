@@ -1,10 +1,9 @@
+#include <sourcemeta/core/http.h>
 #include <sourcemeta/core/test.h>
 
 #include <array>       // std::array
 #include <string>      // std::string
 #include <string_view> // std::string_view
-
-#include <sourcemeta/core/http.h>
 
 // RFC 9110 §12.5.5: "a response that contains Vary: accept-encoding,
 // accept-language indicates that the origin server might have used the
