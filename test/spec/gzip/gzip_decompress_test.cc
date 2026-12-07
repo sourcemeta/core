@@ -11,14 +11,6 @@
 
 namespace {
 
-auto decompress_one_shot(const std::vector<std::uint8_t> &input,
-                         const std::size_t output_hint = 0,
-                         const std::size_t maximum_size = 268435456)
-    -> std::string {
-  return sourcemeta::core::gunzip(input.data(), input.size(), output_hint,
-                                  maximum_size);
-}
-
 auto decompress_stream(const std::vector<std::uint8_t> &input) -> std::string {
   std::istringstream stream{std::string{input.cbegin(), input.cend()}};
   sourcemeta::core::GZIPStreamBuffer buffer{stream};
@@ -33,7 +25,7 @@ auto decompress_stream(const std::vector<std::uint8_t> &input) -> std::string {
 
 // Both decompression mechanisms must produce the same output for every input
 #define EXPECT_GZIP_DECOMPRESS(input, expected)                                \
-  EXPECT_EQ(decompress_one_shot(input), expected);                             \
+  EXPECT_EQ(sourcemeta::core::gunzip(input.data(), input.size()), expected);   \
   EXPECT_EQ(decompress_stream(input), expected)
 
 TEST(decompress_header_with_ftext) {

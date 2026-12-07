@@ -21,13 +21,10 @@ auto decompress_stream(const std::vector<std::uint8_t> &input) -> std::string {
   return result;
 }
 
-auto decompress_one_shot_error(const std::vector<std::uint8_t> &input,
-                               const std::size_t output_hint = 0,
-                               const std::size_t maximum_size = 268435456)
+auto decompress_one_shot_error(const std::vector<std::uint8_t> &input)
     -> std::string {
   try {
-    sourcemeta::core::gunzip(input.data(), input.size(), output_hint,
-                             maximum_size);
+    sourcemeta::core::gunzip(input.data(), input.size());
   } catch (const sourcemeta::core::GZIPError &error) {
     return error.what();
   }
