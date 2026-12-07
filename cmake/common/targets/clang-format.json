@@ -7,7 +7,7 @@
     { "Regex": "^<sourcemeta/", "Priority": 1 },
     { "Regex": "^\"", "Priority": 2 },
     { "Regex": "^<[^/>]+/", "Priority": 3 },
-    { "Regex": "^<[A-Za-z_]+\\.h>", "Priority": 3 },
+    { "Regex": "^<[^/>]*\\.h>", "Priority": 3 },
     { "Regex": ".*", "Priority": 4 }
   ]
 }
