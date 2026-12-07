@@ -2,7 +2,8 @@
 #include <sourcemeta/core/test.h>
 #include <sourcemeta/core/text.h>
 
-#include <cstdint>     // std::uint32_t
+#include <cstdint>     // std::uint32_t, std::uint8_t
+#include <span>        // std::span
 #include <string>      // std::string
 #include <string_view> // std::string_view
 
@@ -32,7 +33,7 @@ static constexpr std::string::size_type TAG_SIZE{16};
 TEST(aes_256_gcm_round_trips) {
   const std::string_view plaintext{"a secret session cookie payload"};
   const auto sealed{sourcemeta::core::aes_256_gcm_seal(
-      KEY, plaintext, sourcemeta::core::system_random_generator)};
+      KEY, plaintext, sourcemeta::core::system_random_source())};
   EXPECT_TRUE(sealed.has_value());
   const auto opened{sourcemeta::core::aes_256_gcm_unseal(KEY, sealed.value())};
   EXPECT_TRUE(opened.has_value());
@@ -41,7 +42,7 @@ TEST(aes_256_gcm_round_trips) {
 
 TEST(aes_256_gcm_round_trips_empty_plaintext) {
   const auto sealed{sourcemeta::core::aes_256_gcm_seal(
-      KEY, "", sourcemeta::core::system_random_generator)};
+      KEY, "", sourcemeta::core::system_random_source())};
   EXPECT_TRUE(sealed.has_value());
   const auto opened{sourcemeta::core::aes_256_gcm_unseal(KEY, sealed.value())};
   EXPECT_TRUE(opened.has_value());
@@ -51,7 +52,7 @@ TEST(aes_256_gcm_round_trips_empty_plaintext) {
 TEST(aes_256_gcm_round_trips_across_block_boundaries) {
   const std::string plaintext(100, 'z');
   const auto sealed{sourcemeta::core::aes_256_gcm_seal(
-      KEY, plaintext, sourcemeta::core::system_random_generator)};
+      KEY, plaintext, sourcemeta::core::system_random_source())};
   EXPECT_TRUE(sealed.has_value());
   const auto opened{sourcemeta::core::aes_256_gcm_unseal(KEY, sealed.value())};
   EXPECT_TRUE(opened.has_value());
@@ -61,9 +62,9 @@ TEST(aes_256_gcm_round_trips_across_block_boundaries) {
 TEST(aes_256_gcm_uses_a_fresh_nonce_per_seal) {
   // The random nonce makes two seals of the same plaintext differ
   const auto first{sourcemeta::core::aes_256_gcm_seal(
-      KEY, "identical", sourcemeta::core::system_random_generator)};
+      KEY, "identical", sourcemeta::core::system_random_source())};
   const auto second{sourcemeta::core::aes_256_gcm_seal(
-      KEY, "identical", sourcemeta::core::system_random_generator)};
+      KEY, "identical", sourcemeta::core::system_random_source())};
   EXPECT_TRUE(first.has_value());
   EXPECT_TRUE(second.has_value());
   EXPECT_NE(first.value(), second.value());
@@ -71,7 +72,7 @@ TEST(aes_256_gcm_uses_a_fresh_nonce_per_seal) {
 
 TEST(aes_256_gcm_unseal_rejects_a_tampered_tag) {
   auto sealed{sourcemeta::core::aes_256_gcm_seal(
-                  KEY, "hello", sourcemeta::core::system_random_generator)
+                  KEY, "hello", sourcemeta::core::system_random_source())
                   .value()};
   sealed.back() = static_cast<char>(sealed.back() ^ 0x01);
   EXPECT_FALSE(sourcemeta::core::aes_256_gcm_unseal(KEY, sealed).has_value());
@@ -80,7 +81,7 @@ TEST(aes_256_gcm_unseal_rejects_a_tampered_tag) {
 TEST(aes_256_gcm_unseal_rejects_a_tampered_ciphertext) {
   auto sealed{sourcemeta::core::aes_256_gcm_seal(
                   KEY, "a longer payload here",
-                  sourcemeta::core::system_random_generator)
+                  sourcemeta::core::system_random_source())
                   .value()};
   // The first ciphertext byte follows the twelve byte nonce
   sealed[12] = static_cast<char>(sealed[12] ^ 0x01);
@@ -89,7 +90,7 @@ TEST(aes_256_gcm_unseal_rejects_a_tampered_ciphertext) {
 
 TEST(aes_256_gcm_unseal_rejects_a_different_key) {
   const auto sealed{sourcemeta::core::aes_256_gcm_seal(
-                        KEY, "hello", sourcemeta::core::system_random_generator)
+                        KEY, "hello", sourcemeta::core::system_random_source())
                         .value()};
   const auto other{sourcemeta::core::hex_to_bytes(
       "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff")};
@@ -99,7 +100,7 @@ TEST(aes_256_gcm_unseal_rejects_a_different_key) {
 
 TEST(aes_256_gcm_unseal_rejects_a_wrong_size_key) {
   const auto sealed{sourcemeta::core::aes_256_gcm_seal(
-                        KEY, "hello", sourcemeta::core::system_random_generator)
+                        KEY, "hello", sourcemeta::core::system_random_source())
                         .value()};
   EXPECT_FALSE(
       sourcemeta::core::aes_256_gcm_unseal(std::string(31, '\x00'), sealed)
@@ -109,7 +110,7 @@ TEST(aes_256_gcm_unseal_rejects_a_wrong_size_key) {
 TEST(aes_256_gcm_seal_rejects_a_wrong_size_key) {
   EXPECT_FALSE(sourcemeta::core::aes_256_gcm_seal(
                    std::string(31, '\x00'), "x",
-                   sourcemeta::core::system_random_generator)
+                   sourcemeta::core::system_random_source())
                    .has_value());
 }
 
@@ -292,7 +293,7 @@ TEST(aes_gcm_decrypt_rejects_a_wrong_size_iv) {
 TEST(aes_256_gcm_round_trips_past_a_counter_byte_carry) {
   const std::string plaintext(4160, 'x');
   const auto sealed{sourcemeta::core::aes_256_gcm_seal(
-      KEY, plaintext, sourcemeta::core::system_random_generator)};
+      KEY, plaintext, sourcemeta::core::system_random_source())};
   EXPECT_TRUE(sealed.has_value());
   const auto opened{sourcemeta::core::aes_256_gcm_unseal(KEY, sealed.value())};
   EXPECT_TRUE(opened.has_value());
@@ -345,14 +346,14 @@ TEST(aes_gcm_decrypt_refuses_associated_data_past_a_tightened_bound) {
 // rather than reaching for the primitive
 TEST(aes_256_gcm_seal_refuses_a_plaintext_past_a_tightened_bound) {
   EXPECT_FALSE(sourcemeta::core::aes_256_gcm_seal(
-                   KEY, "hello", sourcemeta::core::system_random_generator,
+                   KEY, "hello", sourcemeta::core::system_random_source(),
                    std::uint32_t{4})
                    .has_value());
 }
 
 TEST(aes_256_gcm_unseal_refuses_a_message_past_a_tightened_bound) {
   const auto sealed{sourcemeta::core::aes_256_gcm_seal(
-      KEY, "hello", sourcemeta::core::system_random_generator)};
+      KEY, "hello", sourcemeta::core::system_random_source())};
   EXPECT_TRUE(sealed.has_value());
   EXPECT_FALSE(sourcemeta::core::aes_256_gcm_unseal(KEY, sealed.value(),
                                                     std::uint32_t{4})
@@ -361,11 +362,22 @@ TEST(aes_256_gcm_unseal_refuses_a_message_past_a_tightened_bound) {
 
 TEST(aes_256_gcm_seal_round_trips_within_a_tightened_bound) {
   const auto sealed{sourcemeta::core::aes_256_gcm_seal(
-      KEY, "hello", sourcemeta::core::system_random_generator,
+      KEY, "hello", sourcemeta::core::system_random_source(),
       std::uint32_t{32})};
   EXPECT_TRUE(sealed.has_value());
   const auto opened{sourcemeta::core::aes_256_gcm_unseal(KEY, sealed.value(),
                                                          std::uint32_t{32})};
   EXPECT_TRUE(opened.has_value());
   EXPECT_EQ(opened.value(), "hello");
+}
+
+// The nonce is drawn before any backend is reached, so a source that refuses
+// leaves no value on every build rather than a message sealed under a nonce
+// the caller never vouched for
+TEST(aes_256_gcm_seal_reports_a_source_that_refuses_the_nonce) {
+  EXPECT_FALSE(sourcemeta::core::aes_256_gcm_seal(
+                   KEY, "hello",
+                   sourcemeta::core::RandomSource{
+                       [](const std::span<std::uint8_t>) { return false; }})
+                   .has_value());
 }

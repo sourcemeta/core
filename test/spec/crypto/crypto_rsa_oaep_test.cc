@@ -117,7 +117,7 @@ TEST(rsa_oaep_round_trips_with_sha256) {
   EXPECT_TRUE(public_key.has_value());
   const auto wrapped{sourcemeta::core::rsa_oaep_encrypt(
       public_key.value(), sourcemeta::core::RSAOAEPHash::SHA256, plaintext,
-      sourcemeta::core::system_random_generator)};
+      sourcemeta::core::system_random_source())};
   EXPECT_TRUE(wrapped.has_value());
   const auto unwrapped{sourcemeta::core::rsa_oaep_decrypt(
       private_key.value(), sourcemeta::core::RSAOAEPHash::SHA256,
@@ -135,7 +135,7 @@ TEST(rsa_oaep_round_trips_with_sha1) {
   EXPECT_TRUE(public_key.has_value());
   const auto wrapped{sourcemeta::core::rsa_oaep_encrypt(
       public_key.value(), sourcemeta::core::RSAOAEPHash::SHA1, plaintext,
-      sourcemeta::core::system_random_generator)};
+      sourcemeta::core::system_random_source())};
   EXPECT_TRUE(wrapped.has_value());
   const auto unwrapped{sourcemeta::core::rsa_oaep_decrypt(
       private_key.value(), sourcemeta::core::RSAOAEPHash::SHA1,
@@ -150,7 +150,7 @@ TEST(rsa_oaep_ciphertext_matches_the_modulus_size) {
       sourcemeta::core::derive_public_key(private_key.value())};
   const auto wrapped{sourcemeta::core::rsa_oaep_encrypt(
       public_key.value(), sourcemeta::core::RSAOAEPHash::SHA256, "short",
-      sourcemeta::core::system_random_generator)};
+      sourcemeta::core::system_random_source())};
   EXPECT_TRUE(wrapped.has_value());
   EXPECT_EQ(wrapped.value().size(), std::string::size_type{256});
 }
@@ -161,10 +161,10 @@ TEST(rsa_oaep_encrypt_is_randomized) {
       sourcemeta::core::derive_public_key(private_key.value())};
   const auto first{sourcemeta::core::rsa_oaep_encrypt(
       public_key.value(), sourcemeta::core::RSAOAEPHash::SHA256, "identical",
-      sourcemeta::core::system_random_generator)};
+      sourcemeta::core::system_random_source())};
   const auto second{sourcemeta::core::rsa_oaep_encrypt(
       public_key.value(), sourcemeta::core::RSAOAEPHash::SHA256, "identical",
-      sourcemeta::core::system_random_generator)};
+      sourcemeta::core::system_random_source())};
   EXPECT_TRUE(first.has_value());
   EXPECT_TRUE(second.has_value());
   EXPECT_NE(first.value(), second.value());
@@ -176,7 +176,7 @@ TEST(rsa_oaep_decrypt_rejects_a_tampered_ciphertext) {
       sourcemeta::core::derive_public_key(private_key.value())};
   auto wrapped{sourcemeta::core::rsa_oaep_encrypt(
                    public_key.value(), sourcemeta::core::RSAOAEPHash::SHA256,
-                   "hello", sourcemeta::core::system_random_generator)
+                   "hello", sourcemeta::core::system_random_source())
                    .value()};
   wrapped.back() = static_cast<char>(wrapped.back() ^ 0x01);
   EXPECT_FALSE(
@@ -191,7 +191,7 @@ TEST(rsa_oaep_decrypt_rejects_the_wrong_hash) {
       sourcemeta::core::derive_public_key(private_key.value())};
   const auto wrapped{sourcemeta::core::rsa_oaep_encrypt(
       public_key.value(), sourcemeta::core::RSAOAEPHash::SHA256, "hello",
-      sourcemeta::core::system_random_generator)};
+      sourcemeta::core::system_random_source())};
   EXPECT_FALSE(sourcemeta::core::rsa_oaep_decrypt(
                    private_key.value(), sourcemeta::core::RSAOAEPHash::SHA1,
                    wrapped.value())
@@ -206,7 +206,7 @@ TEST(rsa_oaep_encrypt_rejects_a_too_long_plaintext) {
   const std::string plaintext(200, 'x');
   EXPECT_FALSE(sourcemeta::core::rsa_oaep_encrypt(
                    public_key.value(), sourcemeta::core::RSAOAEPHash::SHA256,
-                   plaintext, sourcemeta::core::system_random_generator)
+                   plaintext, sourcemeta::core::system_random_source())
                    .has_value());
 }
 
@@ -218,7 +218,7 @@ TEST(rsa_oaep_decrypt_rejects_a_ciphertext_of_the_wrong_length) {
   EXPECT_TRUE(public_key.has_value());
   const auto wrapped{sourcemeta::core::rsa_oaep_encrypt(
       public_key.value(), sourcemeta::core::RSAOAEPHash::SHA256, "hello",
-      sourcemeta::core::system_random_generator)};
+      sourcemeta::core::system_random_source())};
   EXPECT_TRUE(wrapped.has_value());
 
   const std::string appended{wrapped.value() + '\x00'};
@@ -272,7 +272,7 @@ TEST(rsa_oaep_decrypt_rejects_a_zero_padded_ciphertext) {
   EXPECT_TRUE(public_key.has_value());
   const auto wrapped{sourcemeta::core::rsa_oaep_encrypt(
       public_key.value(), sourcemeta::core::RSAOAEPHash::SHA256, "hello",
-      sourcemeta::core::system_random_generator)};
+      sourcemeta::core::system_random_source())};
   EXPECT_TRUE(wrapped.has_value());
 
   const std::string padded{std::string(1, '\x00') + wrapped.value()};
@@ -301,7 +301,7 @@ TEST(rsa_oaep_decrypt_refuses_a_pss_restricted_key) {
   EXPECT_TRUE(public_key.has_value());
   const auto wrapped{sourcemeta::core::rsa_oaep_encrypt(
       public_key.value(), sourcemeta::core::RSAOAEPHash::SHA256, "hello",
-      sourcemeta::core::system_random_generator)};
+      sourcemeta::core::system_random_source())};
   EXPECT_TRUE(wrapped.has_value());
   EXPECT_FALSE(sourcemeta::core::rsa_oaep_decrypt(
                    private_key.value(), sourcemeta::core::RSAOAEPHash::SHA256,
@@ -313,7 +313,7 @@ TEST(rsa_oaep_encrypt_rejects_a_key_that_holds_nothing) {
   const sourcemeta::core::PublicKey key{nullptr};
   EXPECT_FALSE(sourcemeta::core::rsa_oaep_encrypt(
                    key, sourcemeta::core::RSAOAEPHash::SHA256, "secret",
-                   sourcemeta::core::system_random_generator)
+                   sourcemeta::core::system_random_source())
                    .has_value());
 }
 
@@ -333,7 +333,7 @@ TEST(rsa_oaep_encrypt_rejects_a_modulus_too_small_for_two_digests) {
   EXPECT_TRUE(public_key.has_value());
   EXPECT_FALSE(sourcemeta::core::rsa_oaep_encrypt(
                    public_key.value(), sourcemeta::core::RSAOAEPHash::SHA256,
-                   "secret", sourcemeta::core::system_random_generator)
+                   "secret", sourcemeta::core::system_random_source())
                    .has_value());
 }
 
@@ -357,7 +357,7 @@ TEST(rsa_oaep_encrypt_rejects_an_elliptic_curve_key) {
   EXPECT_FALSE(sourcemeta::core::rsa_oaep_encrypt(
                    key.value(), sourcemeta::core::RSAOAEPHash::SHA256,
                    "a content encryption key",
-                   sourcemeta::core::system_random_generator)
+                   sourcemeta::core::system_random_source())
                    .has_value());
 }
 

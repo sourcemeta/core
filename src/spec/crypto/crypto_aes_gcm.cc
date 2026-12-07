@@ -57,7 +57,7 @@ auto aes_gcm_decrypt(const std::string_view key, const std::string_view iv,
 
 auto aes_256_gcm_seal(const std::string_view key,
                       const std::string_view plaintext,
-                      const RandomGenerator &generator,
+                      const RandomSource &source,
                       const std::uint32_t maximum_input_bytes)
     -> std::optional<std::string> {
   if (key.size() != SEAL_KEY_BYTES) {
@@ -66,7 +66,7 @@ auto aes_256_gcm_seal(const std::string_view key,
 
   std::string nonce(IV_BYTES, '\x00');
   try {
-    generator(std::span<std::uint8_t>{
+    source.fill(std::span<std::uint8_t>{
         reinterpret_cast<std::uint8_t *>(nonce.data()), IV_BYTES});
   } catch (const std::exception &) {
     return std::nullopt;

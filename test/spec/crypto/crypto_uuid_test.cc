@@ -7,25 +7,27 @@
 #include <span>      // std::span
 
 namespace {
-auto zeroed_generator(const std::span<std::uint8_t> buffer) -> void {
+auto zeroed_source(const std::span<std::uint8_t> buffer) -> bool {
   std::ranges::fill(buffer, std::uint8_t{0x00});
+  return true;
 }
 
-auto saturated_generator(const std::span<std::uint8_t> buffer) -> void {
+auto saturated_source(const std::span<std::uint8_t> buffer) -> bool {
   std::ranges::fill(buffer, std::uint8_t{0xff});
+  return true;
 }
 } // namespace
 
-// Drawing from a generator that answers the same way every time is what fixes
+// Drawing from a source that answers the same way every time is what fixes
 // the whole identifier, so the version and variant the format reserves can be
 // read off it (RFC 9562 Section 5.4)
 TEST(every_bit_clear) {
-  EXPECT_EQ(sourcemeta::core::uuidv4(zeroed_generator),
+  EXPECT_EQ(sourcemeta::core::uuidv4(zeroed_source),
             "00000000-0000-4000-8000-000000000000");
 }
 
 TEST(every_bit_set) {
-  EXPECT_EQ(sourcemeta::core::uuidv4(saturated_generator),
+  EXPECT_EQ(sourcemeta::core::uuidv4(saturated_source),
             "ffffffff-ffff-4fff-bfff-ffffffffffff");
 }
 
