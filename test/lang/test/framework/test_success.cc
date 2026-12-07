@@ -1,5 +1,21 @@
 #include <sourcemeta/core/test.h>
 
+#include <stdexcept> // std::runtime_error
+
+namespace {
+
+auto throws_standard_exception() -> void {
+  throw std::runtime_error{"something went wrong"};
+}
+
+// Reaching an assertion only through a helper is what proves the tally
+// follows a call rather than only seeing the body of a test
+auto expects_through_a_helper() -> void {
+  EXPECT_EQ(1 + 1, 2);
+}
+
+} // namespace
+
 TEST(arithmetic) {
   EXPECT_EQ(1 + 1, 2);
 }
@@ -26,4 +42,13 @@ TEST(string_equal) {
 
 TEST(absent_strings_are_equal) {
   EXPECT_STREQ(nullptr, nullptr);
+}
+
+TEST(expected_exception) {
+  EXPECT_THROW(throws_standard_exception(), std::runtime_error,
+               "something went wrong");
+}
+
+TEST(assertion_through_a_helper) {
+  expects_through_a_helper();
 }

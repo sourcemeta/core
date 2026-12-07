@@ -7,7 +7,14 @@
 
 TEST(test_txt) {
   const auto path{std::filesystem::path{STUBS_DIRECTORY} / "test.txt"};
-  sourcemeta::core::flush(path);
+  bool refused{false};
+  try {
+    sourcemeta::core::flush(path);
+  } catch (const sourcemeta::core::IOFilesystemError &) {
+    refused = true;
+  }
+
+  EXPECT_FALSE(refused);
 }
 
 TEST(not_exists) {
@@ -28,14 +35,9 @@ TEST(not_exists) {
 #if !defined(_WIN32)
 TEST(flush_a_directory_throws) {
   const auto path{std::filesystem::path{STUBS_DIRECTORY}};
-  try {
-    sourcemeta::core::flush(path);
-    FAIL();
-  } catch (const sourcemeta::core::IOFilesystemError &) {
-    // Refusing the unflushable path is expected
-  } catch (...) {
-    FAIL();
-  }
+  EXPECT_THROW(sourcemeta::core::flush(path),
+               sourcemeta::core::IOFilesystemError,
+               "Failed to open the file for flushing");
 }
 #endif
 
@@ -58,10 +60,20 @@ TEST(flush_an_unreadable_file_throws_permission_error) {
   probe.close();
 
   if (readable) {
-    sourcemeta::core::flush(path);
+    // Privileges that bypass the mode bits leave no refusal to provoke, so
+    // what is left to state is that the flush the caller asked for went
+    // through
+    bool refused{false};
+    try {
+      sourcemeta::core::flush(path);
+    } catch (const sourcemeta::core::IOFilePermissionError &) {
+      refused = true;
+    }
+
     std::filesystem::permissions(path, std::filesystem::perms::owner_all,
                                  std::filesystem::perm_options::replace);
     std::filesystem::remove(path);
+    EXPECT_FALSE(refused);
     return;
   }
 

@@ -8,6 +8,7 @@
 #include <cstddef>     // std::size_t
 #include <filesystem>  // std::filesystem
 #include <iostream>    // std::cerr
+#include <optional>    // std::optional
 #include <sstream>     // std::istringstream
 #include <string>      // std::string
 #include <string_view> // std::string_view
@@ -230,56 +231,36 @@ static auto run_binary(const DecTestCase &test_case, Operation operation)
   const auto has_divzero{
       has_condition(test_case.conditions, "division_by_zero")};
 
-  if (has_invalid) {
-    try {
-      const auto result{operation(make_decimal(test_case.operand1),
-                                  make_decimal(test_case.operand2))};
-      expect_decimal_eq(result, make_decimal(test_case.expected));
-    } catch (const sourcemeta::core::NumericInvalidOperationError &) {
-      // Signalling the condition rather than returning NaN is expected too
-    } catch (const sourcemeta::core::NumericDivisionByZeroError &) {
-      // Signalling the condition rather than returning NaN is expected too
+  try {
+    const auto result{operation(make_decimal(test_case.operand1),
+                                make_decimal(test_case.operand2))};
+    const auto expected_value{make_decimal(test_case.expected)};
+    if (has_divzero && !has_invalid) {
+      EXPECT_TRUE(expected_value.is_infinite());
+      EXPECT_TRUE(result.is_infinite());
+      EXPECT_EQ(result.is_signed(), expected_value.is_signed());
+    } else {
+      expect_decimal_eq(result, expected_value);
     }
-    return;
+  } catch (const sourcemeta::core::NumericInvalidOperationError &) {
+    // Signalling the condition rather than handing back the quiet result is
+    // allowed either way, so what is left to check is that the row named the
+    // condition that was signalled
+    EXPECT_TRUE(has_invalid);
+  } catch (const sourcemeta::core::NumericDivisionByZeroError &) {
+    EXPECT_TRUE(has_invalid || has_divzero);
   }
-
-  if (has_divzero) {
-    try {
-      const auto result{operation(make_decimal(test_case.operand1),
-                                  make_decimal(test_case.operand2))};
-      const auto expected_value{make_decimal(test_case.expected)};
-      if (expected_value.is_infinite() && result.is_infinite()) {
-        EXPECT_EQ(result.is_signed(), expected_value.is_signed());
-      } else {
-        FAIL();
-      }
-    } catch (const sourcemeta::core::NumericDivisionByZeroError &) {
-      // Signalling the condition rather than returning infinity is expected too
-    }
-    return;
-  }
-
-  const auto expected_value{make_decimal(test_case.expected)};
-  const auto result{operation(make_decimal(test_case.operand1),
-                              make_decimal(test_case.operand2))};
-  expect_decimal_eq(result, expected_value);
 }
 
 template <typename Operation>
 static auto run_unary(const DecTestCase &test_case, Operation operation)
     -> void {
-  if (has_condition(test_case.conditions, "invalid_operation")) {
-    try {
-      expect_decimal_eq(operation(make_decimal(test_case.operand1)),
-                        make_decimal(test_case.expected));
-    } catch (const sourcemeta::core::NumericInvalidOperationError &) {
-      // Signalling the condition rather than returning NaN is expected too
-    }
-    return;
+  try {
+    expect_decimal_eq(operation(make_decimal(test_case.operand1)),
+                      make_decimal(test_case.expected));
+  } catch (const sourcemeta::core::NumericInvalidOperationError &) {
+    EXPECT_TRUE(has_condition(test_case.conditions, "invalid_operation"));
   }
-
-  expect_decimal_eq(operation(make_decimal(test_case.operand1)),
-                    make_decimal(test_case.expected));
 }
 
 // TODO: Our to_scientific_string() always uses exponential form
@@ -288,18 +269,25 @@ static auto run_unary(const DecTestCase &test_case, Operation operation)
 // to-engineering-string. We compare parsed values instead of strings.
 static auto run_conversion(const DecTestCase &test_case) -> void {
   const auto input{strip_quotes(test_case.operand1)};
+  const auto has_syntax{
+      has_condition(test_case.conditions, "conversion_syntax")};
 
-  if (has_condition(test_case.conditions, "conversion_syntax")) {
-    try {
-      const auto result{sourcemeta::core::Decimal{input}};
-      EXPECT_TRUE(result.is_nan());
-    } catch (const sourcemeta::core::DecimalParseError &) {
-      // Rejecting the operand outright is expected too
-    }
+  std::optional<sourcemeta::core::Decimal> parsed;
+  try {
+    parsed.emplace(input);
+  } catch (const sourcemeta::core::DecimalParseError &) {
+    // Rejecting the operand outright is allowed either way, so what is left to
+    // check is that the row named the condition
+    EXPECT_TRUE(has_syntax);
     return;
   }
 
-  const sourcemeta::core::Decimal result{input};
+  const auto &result{parsed.value()};
+  if (has_syntax) {
+    EXPECT_TRUE(result.is_nan());
+    return;
+  }
+
   const auto expected{make_decimal(test_case.expected)};
 
   // An engineering form shifts the point to leave the exponent a multiple of
@@ -327,13 +315,9 @@ static auto run_copysign(const DecTestCase &test_case) -> void {
 
 static auto run_logb(const DecTestCase &test_case) -> void {
   if (has_condition(test_case.conditions, "division_by_zero")) {
-    try {
-      [[maybe_unused]] const auto result{
-          make_decimal(test_case.operand1).logb()};
-      FAIL();
-    } catch (const sourcemeta::core::NumericDivisionByZeroError &) {
-      // Signalling the condition rather than returning infinity is expected too
-    }
+    EXPECT_THROW(make_decimal(test_case.operand1).logb(),
+                 sourcemeta::core::NumericDivisionByZeroError,
+                 "Division by zero");
     return;
   }
 

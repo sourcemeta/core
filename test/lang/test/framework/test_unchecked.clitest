@@ -1,0 +1,14 @@
+RUN STDIN /dev/null IN . INTO result.txt EXPECTING 1
+WRITE expected.txt UNTIL EXPECTED
+1> TAP version 14
+1> 1..4
+1> not ok 1 - test_unchecked.empty_body
+1> # test_unchecked.cc:15: the test made no assertions
+1> not ok 2 - test_unchecked.helper_checks_nothing
+1> # test_unchecked.cc:18: the test made no assertions
+1> ok 3 - test_unchecked.checks_something_between_two_that_do_not
+1> not ok 4 - test_unchecked.loop_never_runs
+1> # test_unchecked.cc:29: the test made no assertions
+1> # 1 passed, 3 failed
+EXPECTED
+COMPARE result.txt AGAINST expected.txt
