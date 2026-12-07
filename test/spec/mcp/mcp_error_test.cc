@@ -360,19 +360,6 @@ TEST(make_error_accepts_resource_not_found_on_2025_11_25) {
   })JSON"));
 }
 
-TEST(make_error_accepts_url_elicitation_required_on_2025_11_25) {
-  const sourcemeta::core::JSON identifier{1};
-  EXPECT_EQ(sourcemeta::core::mcp_make_error(
-                sourcemeta::core::MCPProtocolVersion::V_2025_11_25, &identifier,
-                sourcemeta::core::MCP_CODE_URL_ELICITATION_REQUIRED,
-                "URL elicitation required"),
-            sourcemeta::core::parse_json(R"JSON({
-    "jsonrpc": "2.0",
-    "id": 1,
-    "error": { "code": -32042, "message": "URL elicitation required" }
-  })JSON"));
-}
-
 // Codes from -32020 to -32099 belong to the specification, and an
 // implementation must not emit one the specification does not define
 // https://modelcontextprotocol.io/specification/2026-07-28/basic/index#error-codes
@@ -1188,4 +1175,835 @@ TEST(make_error_unsupported_protocol_version_rejects_missing_supported) {
           "Unsupported protocol version",
           sourcemeta::core::parse_json(R"JSON({ "requested": "x" })JSON")),
       "Invalid protocol version error data");
+}
+
+// Every revision requires an error to name its reason, so a reason whose
+// bytes are not text leaves no response to build
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/transports
+TEST(make_error_rejects_a_message_that_is_not_text) {
+  const sourcemeta::core::JSON identifier{1};
+  EXPECT_MCP_REJECTS(
+      sourcemeta::core::mcp_make_error(
+          sourcemeta::core::MCPProtocolVersion::V_2026_07_28, &identifier,
+          sourcemeta::core::JSONRPC_CODE_INVALID_REQUEST, "a\xFF"),
+      "An error message must be text");
+}
+
+// An identifier reaches a response as the bytes a caller handed over, and a
+// response is a message that must be text, so bytes that are not leave nothing
+// readable to echo
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/transports
+TEST(make_error_omits_an_identifier_that_is_not_text_2026_07_28) {
+  const sourcemeta::core::JSON identifier{"a\xFF"};
+  EXPECT_EQ(sourcemeta::core::mcp_make_error(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28, &identifier,
+                sourcemeta::core::JSONRPC_CODE_INVALID_REQUEST,
+                "Invalid Request"),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "error": { "code": -32600, "message": "Invalid Request" }
+  })JSON"));
+}
+
+TEST(make_error_omits_an_identifier_that_is_not_text_2025_11_25) {
+  const sourcemeta::core::JSON identifier{"a\xFF"};
+  EXPECT_EQ(sourcemeta::core::mcp_make_error(
+                sourcemeta::core::MCPProtocolVersion::V_2025_11_25, &identifier,
+                sourcemeta::core::JSONRPC_CODE_INVALID_REQUEST,
+                "Invalid Request"),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "error": { "code": -32600, "message": "Invalid Request" }
+  })JSON"));
+}
+
+TEST(make_error_rejects_an_identifier_that_is_not_text_2025_06_18) {
+  const sourcemeta::core::JSON identifier{"a\xFF"};
+  EXPECT_MCP_REJECTS(
+      sourcemeta::core::mcp_make_error(
+          sourcemeta::core::MCPProtocolVersion::V_2025_06_18, &identifier,
+          sourcemeta::core::JSONRPC_CODE_INVALID_REQUEST, "Invalid Request"),
+      "This MCP revision requires a readable error identifier");
+}
+
+TEST(make_error_transport_nulls_an_identifier_that_is_not_text_2025_03_26) {
+  const sourcemeta::core::JSON identifier{"a\xFF"};
+  EXPECT_EQ(sourcemeta::core::mcp_make_error(
+                sourcemeta::core::MCPProtocolVersion::V_2025_03_26, &identifier,
+                sourcemeta::core::JSONRPC_CODE_INVALID_REQUEST,
+                "Invalid Request", std::nullopt,
+                sourcemeta::core::MCPErrorContext::Transport),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": null,
+    "error": { "code": -32600, "message": "Invalid Request" }
+  })JSON"));
+}
+
+// The chokepoint holds the member that names the refused version to the same
+// rule as the builder that fills it in
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/transports
+TEST(make_error_unsupported_protocol_version_rejects_non_text_requested) {
+  const sourcemeta::core::JSON identifier{1};
+  auto data{sourcemeta::core::parse_json(
+      R"JSON({ "supported": [ "2026-07-28" ] })JSON")};
+  data.assign("requested", sourcemeta::core::JSON{"a\xFF"});
+  EXPECT_MCP_REJECTS(
+      sourcemeta::core::mcp_make_error(
+          sourcemeta::core::MCPProtocolVersion::V_2026_07_28, &identifier,
+          sourcemeta::core::MCP_CODE_UNSUPPORTED_PROTOCOL_VERSION,
+          "Unsupported protocol version", std::move(data)),
+      "The requested protocol version must be text");
+}
+
+TEST(make_error_unsupported_protocol_version_rejects_missing_requested) {
+  const sourcemeta::core::JSON identifier{1};
+  EXPECT_MCP_REJECTS(
+      sourcemeta::core::mcp_make_error(
+          sourcemeta::core::MCPProtocolVersion::V_2026_07_28, &identifier,
+          sourcemeta::core::MCP_CODE_UNSUPPORTED_PROTOCOL_VERSION,
+          "Unsupported protocol version",
+          sourcemeta::core::parse_json(
+              R"JSON({ "supported": [ "2026-07-28" ] })JSON")),
+      "Invalid protocol version error data");
+}
+
+TEST(make_error_header_mismatch_omits_a_header_name_that_is_not_text) {
+  const sourcemeta::core::JSON identifier{1};
+  EXPECT_EQ(sourcemeta::core::mcp_make_error_header_mismatch(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28, &identifier,
+                "a\xFF", "foo", "bar"),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+      "code": -32020,
+      "message": "Header mismatch",
+      "data": { "headerValue": "foo", "bodyValue": "bar" }
+    }
+  })JSON"));
+}
+
+// A control byte is text the transport carries, and a response says it in
+// escaped form rather than not at all, unlike a byte that is not text
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/transports
+TEST(make_error_header_mismatch_keeps_bytes_a_response_can_escape) {
+  const sourcemeta::core::JSON identifier{1};
+  EXPECT_EQ(sourcemeta::core::mcp_make_error_header_mismatch(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28, &identifier,
+                "Mcp-Name", sourcemeta::core::JSON::StringView{"a\0b", 3},
+                "c\r\nd"),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+      "code": -32020,
+      "message": "Header mismatch",
+      "data": {
+        "header": "Mcp-Name",
+        "headerValue": "a\u0000b",
+        "bodyValue": "c\r\nd"
+      }
+    }
+  })JSON"));
+}
+
+TEST(make_error_header_mismatch_omits_an_unexpected_name_that_is_not_text) {
+  const sourcemeta::core::JSON identifier{1};
+  EXPECT_EQ(sourcemeta::core::mcp_make_error_header_mismatch(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28, &identifier,
+                "a\xFF", "foo"),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+      "code": -32020,
+      "message": "Header mismatch: unexpected header provided",
+      "data": { "headerValue": "foo" }
+    }
+  })JSON"));
+}
+
+TEST(make_error_header_mismatch_keeps_unexpected_bytes_a_response_can_escape) {
+  const sourcemeta::core::JSON identifier{1};
+  EXPECT_EQ(sourcemeta::core::mcp_make_error_header_mismatch(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28, &identifier,
+                "Mcp-Name", sourcemeta::core::JSON::StringView{"a\0\r\nb", 5}),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+      "code": -32020,
+      "message": "Header mismatch: unexpected header provided",
+      "data": { "header": "Mcp-Name", "headerValue": "a\u0000\r\nb" }
+    }
+  })JSON"));
+}
+
+// This error names its reason in the words the caller gives it, so a reason
+// whose bytes are not text leaves no response to build rather than one to
+// answer under another reason
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/transports
+TEST(make_error_header_mismatch_rejects_a_message_that_is_not_text) {
+  const sourcemeta::core::JSON identifier{1};
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_error_header_mismatch(
+                         sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                         &identifier, "Duplicate routing header\xFF"),
+                     "An error message must be text");
+}
+
+TEST(make_error_header_mismatch_keeps_a_message_that_is_not_ascii) {
+  const sourcemeta::core::JSON identifier{1};
+  auto expected{sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+      "code": -32020
+    }
+  })JSON")};
+  expected.at("error").assign(
+      "message", sourcemeta::core::JSON{"Cabecera duplicada: caf\xC3\xA9"});
+  EXPECT_EQ(sourcemeta::core::mcp_make_error_header_mismatch(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28, &identifier,
+                "Cabecera duplicada: caf\xC3\xA9"),
+            expected);
+}
+
+TEST(make_error_url_elicitation_requires_data) {
+  const sourcemeta::core::JSON identifier{1};
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_error(
+                         sourcemeta::core::MCPProtocolVersion::V_2025_11_25,
+                         &identifier,
+                         sourcemeta::core::MCP_CODE_URL_ELICITATION_REQUIRED,
+                         "URL elicitation required"),
+                     "URL elicitation error requires data");
+}
+
+TEST(make_error_url_elicitation_rejects_non_object_data) {
+  const sourcemeta::core::JSON identifier{1};
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_error(
+                         sourcemeta::core::MCPProtocolVersion::V_2025_11_25,
+                         &identifier,
+                         sourcemeta::core::MCP_CODE_URL_ELICITATION_REQUIRED,
+                         "URL elicitation required",
+                         sourcemeta::core::parse_json(R"JSON([])JSON")),
+                     "URL elicitation error requires data");
+}
+
+TEST(make_error_url_elicitation_requires_elicitations) {
+  const sourcemeta::core::JSON identifier{1};
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_error(
+                         sourcemeta::core::MCPProtocolVersion::V_2025_11_25,
+                         &identifier,
+                         sourcemeta::core::MCP_CODE_URL_ELICITATION_REQUIRED,
+                         "URL elicitation required",
+                         sourcemeta::core::parse_json(R"JSON({})JSON")),
+                     "URL elicitation error requires elicitations");
+}
+
+TEST(make_error_url_elicitation_rejects_non_array_elicitations) {
+  const sourcemeta::core::JSON identifier{1};
+  EXPECT_MCP_REJECTS(
+      sourcemeta::core::mcp_make_error(
+          sourcemeta::core::MCPProtocolVersion::V_2025_11_25, &identifier,
+          sourcemeta::core::MCP_CODE_URL_ELICITATION_REQUIRED,
+          "URL elicitation required",
+          sourcemeta::core::parse_json(R"JSON({ "elicitations": {} })JSON")),
+      "URL elicitation error requires elicitations");
+}
+
+// The revision that defines this error marks no least number of elicitations
+// on it, so a report that names none is still one a server may build
+// https://modelcontextprotocol.io/specification/2025-11-25/schema
+TEST(make_error_url_elicitation_accepts_an_empty_elicitation_list) {
+  const sourcemeta::core::JSON identifier{1};
+  EXPECT_EQ(
+      sourcemeta::core::mcp_make_error(
+          sourcemeta::core::MCPProtocolVersion::V_2025_11_25, &identifier,
+          sourcemeta::core::MCP_CODE_URL_ELICITATION_REQUIRED,
+          "URL elicitation required",
+          sourcemeta::core::parse_json(R"JSON({ "elicitations": [] })JSON")),
+      sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+      "code": -32042,
+      "message": "URL elicitation required",
+      "data": { "elicitations": [] }
+    }
+  })JSON"));
+}
+
+TEST(make_error_url_elicitation_rejects_an_elicitation_without_a_mode) {
+  const sourcemeta::core::JSON identifier{1};
+  EXPECT_MCP_REJECTS(
+      sourcemeta::core::mcp_make_error(
+          sourcemeta::core::MCPProtocolVersion::V_2025_11_25, &identifier,
+          sourcemeta::core::MCP_CODE_URL_ELICITATION_REQUIRED,
+          "URL elicitation required", sourcemeta::core::parse_json(R"JSON({
+        "elicitations": [
+          {
+            "elicitationId": "e1",
+            "message": "m",
+            "url": "https://a.test/b"
+          }
+        ]
+      })JSON")),
+      "Invalid URL elicitation");
+}
+
+TEST(make_error_url_elicitation_rejects_a_non_string_elicitation_mode) {
+  const sourcemeta::core::JSON identifier{1};
+  EXPECT_MCP_REJECTS(
+      sourcemeta::core::mcp_make_error(
+          sourcemeta::core::MCPProtocolVersion::V_2025_11_25, &identifier,
+          sourcemeta::core::MCP_CODE_URL_ELICITATION_REQUIRED,
+          "URL elicitation required", sourcemeta::core::parse_json(R"JSON({
+        "elicitations": [
+          {
+            "mode": 1,
+            "elicitationId": "e1",
+            "message": "m",
+            "url": "https://a.test/b"
+          }
+        ]
+      })JSON")),
+      "Invalid URL elicitation");
+}
+
+TEST(make_error_url_elicitation_rejects_another_elicitation_mode) {
+  const sourcemeta::core::JSON identifier{1};
+  EXPECT_MCP_REJECTS(
+      sourcemeta::core::mcp_make_error(
+          sourcemeta::core::MCPProtocolVersion::V_2025_11_25, &identifier,
+          sourcemeta::core::MCP_CODE_URL_ELICITATION_REQUIRED,
+          "URL elicitation required", sourcemeta::core::parse_json(R"JSON({
+        "elicitations": [
+          {
+            "mode": "form",
+            "elicitationId": "e1",
+            "message": "m",
+            "url": "https://a.test/b"
+          }
+        ]
+      })JSON")),
+      "Invalid URL elicitation");
+}
+
+TEST(make_error_url_elicitation_rejects_an_elicitation_without_an_identifier) {
+  const sourcemeta::core::JSON identifier{1};
+  EXPECT_MCP_REJECTS(
+      sourcemeta::core::mcp_make_error(
+          sourcemeta::core::MCPProtocolVersion::V_2025_11_25, &identifier,
+          sourcemeta::core::MCP_CODE_URL_ELICITATION_REQUIRED,
+          "URL elicitation required", sourcemeta::core::parse_json(R"JSON({
+        "elicitations": [
+          {
+            "mode": "url",
+            "message": "m",
+            "url": "https://a.test/b"
+          }
+        ]
+      })JSON")),
+      "Invalid URL elicitation");
+}
+
+TEST(make_error_url_elicitation_rejects_an_elicitation_without_a_message) {
+  const sourcemeta::core::JSON identifier{1};
+  EXPECT_MCP_REJECTS(
+      sourcemeta::core::mcp_make_error(
+          sourcemeta::core::MCPProtocolVersion::V_2025_11_25, &identifier,
+          sourcemeta::core::MCP_CODE_URL_ELICITATION_REQUIRED,
+          "URL elicitation required", sourcemeta::core::parse_json(R"JSON({
+        "elicitations": [
+          {
+            "mode": "url",
+            "elicitationId": "e1",
+            "url": "https://a.test/b"
+          }
+        ]
+      })JSON")),
+      "Invalid URL elicitation");
+}
+
+// The user is sent out of band to this address, so a reference to resolve
+// against something else names no destination
+TEST(make_error_url_elicitation_rejects_a_relative_elicitation_url) {
+  const sourcemeta::core::JSON identifier{1};
+  EXPECT_MCP_REJECTS(
+      sourcemeta::core::mcp_make_error(
+          sourcemeta::core::MCPProtocolVersion::V_2025_11_25, &identifier,
+          sourcemeta::core::MCP_CODE_URL_ELICITATION_REQUIRED,
+          "URL elicitation required", sourcemeta::core::parse_json(R"JSON({
+        "elicitations": [
+          {
+            "mode": "url",
+            "elicitationId": "e1",
+            "message": "m",
+            "url": "auth/start"
+          }
+        ]
+      })JSON")),
+      "Invalid URL elicitation");
+}
+
+TEST(make_error_url_elicitation_rejects_a_non_string_elicitation_identifier) {
+  const sourcemeta::core::JSON identifier{1};
+  EXPECT_MCP_REJECTS(
+      sourcemeta::core::mcp_make_error(
+          sourcemeta::core::MCPProtocolVersion::V_2025_11_25, &identifier,
+          sourcemeta::core::MCP_CODE_URL_ELICITATION_REQUIRED,
+          "URL elicitation required", sourcemeta::core::parse_json(R"JSON({
+        "elicitations": [
+          {
+            "mode": "url",
+            "elicitationId": 1,
+            "message": "m",
+            "url": "https://a.test/b"
+          }
+        ]
+      })JSON")),
+      "Invalid URL elicitation");
+}
+
+// The revision that defines this error requires the member that names an
+// elicitation, so bytes a response cannot hold leave it with nothing to name
+// rather than a member to leave out
+// https://modelcontextprotocol.io/specification/2025-11-25/schema
+TEST(make_error_url_elicitation_rejects_an_unreadable_elicitation_identifier) {
+  const sourcemeta::core::JSON identifier{1};
+  auto data{sourcemeta::core::parse_json(R"JSON({
+    "elicitations": [
+      { "mode": "url", "message": "m", "url": "https://a.test/b" }
+    ]
+  })JSON")};
+  data.at("elicitations")
+      .at(0)
+      .assign("elicitationId", sourcemeta::core::JSON{"a\xFF"});
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_error(
+                         sourcemeta::core::MCPProtocolVersion::V_2025_11_25,
+                         &identifier,
+                         sourcemeta::core::MCP_CODE_URL_ELICITATION_REQUIRED,
+                         "URL elicitation required", std::move(data)),
+                     "Invalid URL elicitation");
+}
+
+TEST(make_error_url_elicitation_rejects_an_unreadable_elicitation_message) {
+  const sourcemeta::core::JSON identifier{1};
+  auto data{sourcemeta::core::parse_json(R"JSON({
+    "elicitations": [
+      { "mode": "url", "elicitationId": "e1", "url": "https://a.test/b" }
+    ]
+  })JSON")};
+  data.at("elicitations")
+      .at(0)
+      .assign("message", sourcemeta::core::JSON{"a\xFF"});
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_error(
+                         sourcemeta::core::MCPProtocolVersion::V_2025_11_25,
+                         &identifier,
+                         sourcemeta::core::MCP_CODE_URL_ELICITATION_REQUIRED,
+                         "URL elicitation required", std::move(data)),
+                     "Invalid URL elicitation");
+}
+
+TEST(make_error_url_elicitation_rejects_an_unreadable_elicitation_url) {
+  const sourcemeta::core::JSON identifier{1};
+  auto data{sourcemeta::core::parse_json(R"JSON({
+    "elicitations": [
+      { "mode": "url", "elicitationId": "e1", "message": "m" }
+    ]
+  })JSON")};
+  data.at("elicitations")
+      .at(0)
+      .assign("url", sourcemeta::core::JSON{"https://a.test/a\xFF"});
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_error(
+                         sourcemeta::core::MCPProtocolVersion::V_2025_11_25,
+                         &identifier,
+                         sourcemeta::core::MCP_CODE_URL_ELICITATION_REQUIRED,
+                         "URL elicitation required", std::move(data)),
+                     "Invalid URL elicitation");
+}
+
+// Every elicitation the error carries is one the client is asked to run, so
+// each is held to the shape the revision names rather than the first alone
+// https://modelcontextprotocol.io/specification/2025-11-25/schema#elicitrequesturlparams
+TEST(make_error_url_elicitation_rejects_a_later_malformed_entry) {
+  const sourcemeta::core::JSON identifier{1};
+  EXPECT_MCP_REJECTS(
+      sourcemeta::core::mcp_make_error(
+          sourcemeta::core::MCPProtocolVersion::V_2025_11_25, &identifier,
+          sourcemeta::core::MCP_CODE_URL_ELICITATION_REQUIRED,
+          "URL elicitation required", sourcemeta::core::parse_json(R"JSON({
+                  "elicitations": [
+                    {
+                      "mode": "url",
+                      "elicitationId": "e1",
+                      "message": "Sign in to continue",
+                      "url": "https://example.com/auth"
+                    },
+                    {
+                      "mode": "url",
+                      "elicitationId": "e2",
+                      "message": "Sign in to continue"
+                    }
+                  ]
+                })JSON")),
+      "Invalid URL elicitation");
+}
+
+// An elicitation the error carries is the parameters of a request, and this
+// revision states the format of a key name for the metadata those parameters
+// hold
+// https://modelcontextprotocol.io/specification/2025-11-25/basic/index#_meta
+TEST(make_error_url_elicitation_rejects_a_malformed_metadata_key) {
+  const sourcemeta::core::JSON identifier{1};
+  EXPECT_MCP_REJECTS(
+      sourcemeta::core::mcp_make_error(
+          sourcemeta::core::MCPProtocolVersion::V_2025_11_25, &identifier,
+          sourcemeta::core::MCP_CODE_URL_ELICITATION_REQUIRED,
+          "URL elicitation required", sourcemeta::core::parse_json(R"JSON({
+        "elicitations": [
+          {
+            "mode": "url",
+            "elicitationId": "e1",
+            "message": "Sign in to continue",
+            "url": "https://example.com/auth",
+            "_meta": { "invalid key": true }
+          }
+        ]
+      })JSON")),
+      "Invalid URL elicitation");
+}
+
+TEST(make_error_url_elicitation_rejects_unreadable_elicitation_metadata) {
+  const sourcemeta::core::JSON identifier{1};
+  EXPECT_MCP_REJECTS(
+      sourcemeta::core::mcp_make_error(
+          sourcemeta::core::MCPProtocolVersion::V_2025_11_25, &identifier,
+          sourcemeta::core::MCP_CODE_URL_ELICITATION_REQUIRED,
+          "URL elicitation required", sourcemeta::core::parse_json(R"JSON({
+        "elicitations": [
+          {
+            "mode": "url",
+            "elicitationId": "e1",
+            "message": "m",
+            "url": "https://a.test/b",
+            "_meta": 1
+          }
+        ]
+      })JSON")),
+      "Invalid URL elicitation");
+}
+
+// Text outside the ASCII range and a control character a response escapes are
+// both values a reply can hold, so they reach the client as they arrived
+// https://modelcontextprotocol.io/specification/2025-11-25/schema
+TEST(make_error_url_elicitation_accepts_text_beyond_ascii) {
+  const sourcemeta::core::JSON identifier{1};
+  EXPECT_EQ(sourcemeta::core::mcp_make_error(
+                sourcemeta::core::MCPProtocolVersion::V_2025_11_25, &identifier,
+                sourcemeta::core::MCP_CODE_URL_ELICITATION_REQUIRED,
+                "URL elicitation required",
+                sourcemeta::core::parse_json(R"JSON({
+                  "elicitations": [
+                    {
+                      "mode": "url",
+                      "elicitationId": "caf\u00e9\u0001",
+                      "message": "Se connecter \u00e0 caf\u00e9",
+                      "url": "https://a.test/b"
+                    }
+                  ]
+                })JSON")),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+      "code": -32042,
+      "message": "URL elicitation required",
+      "data": {
+        "elicitations": [
+          {
+            "mode": "url",
+            "elicitationId": "caf\u00e9\u0001",
+            "message": "Se connecter \u00e0 caf\u00e9",
+            "url": "https://a.test/b"
+          }
+        ]
+      }
+    }
+  })JSON"));
+}
+
+// The metadata an elicitation carries takes any value under a key of the
+// caller's, so what the declared fields are held to does not reach inside one
+// https://modelcontextprotocol.io/specification/2025-11-25/schema#elicitrequesturlparams
+TEST(make_error_keeps_elicitation_metadata_a_message_could_not_carry) {
+  const sourcemeta::core::JSON identifier{1};
+  auto data{sourcemeta::core::parse_json(R"JSON({
+    "elicitations": [
+      {
+        "mode": "url",
+        "elicitationId": "e1",
+        "message": "Sign in to continue",
+        "url": "https://example.com/auth",
+        "_meta": { "example.com/trace": {} }
+      }
+    ]
+  })JSON")};
+  data.at("elicitations")
+      .at(0)
+      .at("_meta")
+      .at("example.com/trace")
+      .assign("note", sourcemeta::core::JSON{"a\xFF"});
+  auto expected{sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+      "code": -32042,
+      "message": "URL elicitation required",
+      "data": {
+        "elicitations": [
+          {
+            "mode": "url",
+            "elicitationId": "e1",
+            "message": "Sign in to continue",
+            "url": "https://example.com/auth",
+            "_meta": { "example.com/trace": {} }
+          }
+        ]
+      }
+    }
+  })JSON")};
+  expected.at("error")
+      .at("data")
+      .at("elicitations")
+      .at(0)
+      .at("_meta")
+      .at("example.com/trace")
+      .assign("note", sourcemeta::core::JSON{"a\xFF"});
+  EXPECT_EQ(sourcemeta::core::mcp_make_error(
+                sourcemeta::core::MCPProtocolVersion::V_2025_11_25, &identifier,
+                sourcemeta::core::MCP_CODE_URL_ELICITATION_REQUIRED,
+                "URL elicitation required", std::move(data)),
+            expected);
+}
+
+// No earlier revision defines this error, so what it carries is left to
+// whoever emits it
+TEST(make_error_accepts_url_elicitation_required_without_data_on_2025_06_18) {
+  const sourcemeta::core::JSON identifier{1};
+  EXPECT_EQ(sourcemeta::core::mcp_make_error(
+                sourcemeta::core::MCPProtocolVersion::V_2025_06_18, &identifier,
+                sourcemeta::core::MCP_CODE_URL_ELICITATION_REQUIRED,
+                "URL elicitation required"),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": { "code": -32042, "message": "URL elicitation required" }
+  })JSON"));
+}
+
+// The revision that defines this error requires the elicitations its data
+// carries, each of them a request the client is asked to run in a browser
+// https://modelcontextprotocol.io/specification/2025-11-25/schema
+TEST(make_error_accepts_url_elicitation_required_on_2025_11_25) {
+  const sourcemeta::core::JSON identifier{1};
+  EXPECT_EQ(sourcemeta::core::mcp_make_error(
+                sourcemeta::core::MCPProtocolVersion::V_2025_11_25, &identifier,
+                sourcemeta::core::MCP_CODE_URL_ELICITATION_REQUIRED,
+                "URL elicitation required",
+                sourcemeta::core::parse_json(R"JSON({
+                  "elicitations": [
+                    {
+                      "mode": "url",
+                      "elicitationId": "e1",
+                      "message": "Sign in to continue",
+                      "url": "https://example.com/auth"
+                    }
+                  ]
+                })JSON")),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+      "code": -32042,
+      "message": "URL elicitation required",
+      "data": {
+        "elicitations": [
+          {
+            "mode": "url",
+            "elicitationId": "e1",
+            "message": "Sign in to continue",
+            "url": "https://example.com/auth"
+          }
+        ]
+      }
+    }
+  })JSON"));
+}
+
+// What a caller attaches to an error is the caller's to shape, so the general
+// builder forwards it as it arrives even where its members share the names a
+// specialized builder reads
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/index#error-objects
+TEST(make_error_keeps_opaque_data_under_a_header_mismatch_code) {
+  const sourcemeta::core::JSON identifier{1};
+  auto data{sourcemeta::core::JSON::make_object()};
+  data.assign("header", sourcemeta::core::JSON{"a\xFF"});
+  data.assign("headerValue", sourcemeta::core::JSON{"a\xFF"});
+  data.assign("bodyValue", sourcemeta::core::JSON{"a\xFF"});
+  data.assign("nested", sourcemeta::core::JSON{data});
+  EXPECT_EQ(sourcemeta::core::mcp_make_error(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28, &identifier,
+                sourcemeta::core::MCP_CODE_HEADER_MISMATCH, "Header mismatch",
+                data)
+                .at("error")
+                .at("data"),
+            data);
+}
+
+TEST(make_error_keeps_opaque_members_beside_a_required_capability) {
+  const sourcemeta::core::JSON identifier{1};
+  auto data{sourcemeta::core::parse_json(R"JSON({
+    "requiredCapabilities": {},
+    "example.com/note": ""
+  })JSON")};
+  data.assign("example.com/note", sourcemeta::core::JSON{"a\xFF"});
+  auto expected{sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+      "code": -32021,
+      "message": "Missing required client capability",
+      "data": {
+        "requiredCapabilities": {},
+        "example.com/note": ""
+      }
+    }
+  })JSON")};
+  expected.at("error").at("data").assign("example.com/note",
+                                         sourcemeta::core::JSON{"a\xFF"});
+  EXPECT_EQ(sourcemeta::core::mcp_make_error(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28, &identifier,
+                sourcemeta::core::MCP_CODE_MISSING_REQUIRED_CLIENT_CAPABILITY,
+                "Missing required client capability", std::move(data)),
+            expected);
+}
+
+// The members a revision names in an error's data are the ones held to it, so
+// a member standing beside them under a key of the caller's own goes out as it
+// came, whatever it holds
+// https://modelcontextprotocol.io/specification/2026-07-28/schema#unsupportedprotocolversionerror
+TEST(make_error_keeps_opaque_members_beside_the_ones_it_models) {
+  const sourcemeta::core::JSON identifier{1};
+  const auto version{sourcemeta::core::MCPProtocolVersion::V_2026_07_28};
+  auto data{sourcemeta::core::parse_json(R"JSON({
+    "supported": [ "2026-07-28" ],
+    "requested": "1999-01-01",
+    "example.com/list": [],
+    "example.com/object": {}
+  })JSON")};
+  data.assign("example.com/text", sourcemeta::core::JSON{"a\xFF"});
+  data.at("example.com/list").push_back(sourcemeta::core::JSON{"b\xFF"});
+  data.at("example.com/object")
+      .assign("inner", sourcemeta::core::JSON{"c\xFF"});
+  auto expected{sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+      "code": -32022,
+      "message": "Unsupported protocol version",
+      "data": {
+        "supported": [ "2026-07-28" ],
+        "requested": "1999-01-01",
+        "example.com/list": [],
+        "example.com/object": {}
+      }
+    }
+  })JSON")};
+  auto &carried{expected.at("error").at("data")};
+  carried.assign("example.com/text", sourcemeta::core::JSON{"a\xFF"});
+  carried.at("example.com/list").push_back(sourcemeta::core::JSON{"b\xFF"});
+  carried.at("example.com/object")
+      .assign("inner", sourcemeta::core::JSON{"c\xFF"});
+  EXPECT_EQ(sourcemeta::core::mcp_make_error(
+                version, &identifier,
+                sourcemeta::core::MCP_CODE_UNSUPPORTED_PROTOCOL_VERSION,
+                "Unsupported protocol version", std::move(data)),
+            expected);
+}
+
+TEST(make_error_missing_required_capability_builder_rejects_a_list_set) {
+  const sourcemeta::core::JSON identifier{1};
+  EXPECT_MCP_REJECTS(
+      sourcemeta::core::mcp_make_error_missing_required_capability(
+          sourcemeta::core::MCPProtocolVersion::V_2026_07_28, &identifier,
+          sourcemeta::core::JSON::make_array(), "Roots are required"),
+      "Invalid required client capabilities");
+}
+
+// The settings this reports are the capabilities the request needed, which the
+// revision states as an object, so a set of another shape is turned down by the
+// reply that reports it rather than read for members it has none of
+// https://modelcontextprotocol.io/specification/2026-07-28/schema#missingrequiredclientcapabilityerror
+TEST(make_error_missing_required_capability_builder_rejects_a_scalar_set) {
+  const sourcemeta::core::JSON identifier{1};
+  EXPECT_MCP_REJECTS(
+      sourcemeta::core::mcp_make_error_missing_required_capability(
+          sourcemeta::core::MCPProtocolVersion::V_2026_07_28, &identifier,
+          sourcemeta::core::JSON{nullptr}, "Roots are required"),
+      "Invalid required client capabilities");
+  EXPECT_MCP_REJECTS(
+      sourcemeta::core::mcp_make_error_missing_required_capability(
+          sourcemeta::core::MCPProtocolVersion::V_2026_07_28, &identifier,
+          sourcemeta::core::JSON{false}, "Roots are required"),
+      "Invalid required client capabilities");
+  EXPECT_MCP_REJECTS(
+      sourcemeta::core::mcp_make_error_missing_required_capability(
+          sourcemeta::core::MCPProtocolVersion::V_2026_07_28, &identifier,
+          sourcemeta::core::JSON{5}, "Roots are required"),
+      "Invalid required client capabilities");
+  EXPECT_MCP_REJECTS(
+      sourcemeta::core::mcp_make_error_missing_required_capability(
+          sourcemeta::core::MCPProtocolVersion::V_2026_07_28, &identifier,
+          sourcemeta::core::JSON{"roots"}, "Roots are required"),
+      "Invalid required client capabilities");
+}
+
+// The capabilities an error names are the caller's to describe, so a setting
+// the revision does not define reaches the response as it arrived
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/index#capabilities
+TEST(make_error_missing_required_capability_keeps_a_setting_not_text) {
+  const sourcemeta::core::JSON identifier{"x"};
+  auto custom{sourcemeta::core::JSON::make_object()};
+  custom.assign("setting", sourcemeta::core::JSON{"a\xFF"});
+  auto sampling{sourcemeta::core::JSON::make_object()};
+  sampling.assign("custom", std::move(custom));
+  auto required{sourcemeta::core::JSON::make_object()};
+  required.assign("sampling", std::move(sampling));
+  const auto error{sourcemeta::core::mcp_make_error_missing_required_capability(
+      sourcemeta::core::MCPProtocolVersion::V_2026_07_28, &identifier, required,
+      "Sampling is required")};
+  EXPECT_EQ(error.at("error").at("data").at("requiredCapabilities"), required);
+}
+
+// The list a client picks its next attempt from can only name revisions this
+// library speaks, so one naming anything else turns the error down rather than
+// going out with that entry left off it
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning
+TEST(make_error_unsupported_protocol_version_rejects_an_unknown_advertisement) {
+  const sourcemeta::core::JSON identifier{1};
+  const auto version{sourcemeta::core::MCPProtocolVersion::V_2026_07_28};
+  constexpr std::array<sourcemeta::core::JSON::StringView, 1> UNKNOWN{
+      {"1999-01-01"}};
+  EXPECT_MCP_REJECTS(
+      sourcemeta::core::mcp_make_error_unsupported_protocol_version(
+          version, &identifier, "2026-07-28", UNKNOWN),
+      "Unknown server-supported MCP version");
+  constexpr std::array<sourcemeta::core::JSON::StringView, 2> MIXED{
+      {"2026-07-28", "1999-01-01"}};
+  EXPECT_MCP_REJECTS(
+      sourcemeta::core::mcp_make_error_unsupported_protocol_version(
+          version, &identifier, "2026-07-28", MIXED),
+      "Unknown server-supported MCP version");
 }

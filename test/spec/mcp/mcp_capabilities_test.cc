@@ -1019,3 +1019,102 @@ TEST(
           sourcemeta::core::MCPProtocolVersion::V_2026_07_28, capabilities),
       sourcemeta::core::parse_json(R"JSON({})JSON"));
 }
+
+// A peer that predates the modes reads a bare declaration as the form kind, so
+// a client that takes only the url kind declares nothing to it rather than
+// claiming the one kind it cannot take
+TEST(serialize_client_capabilities_downgrade_drops_a_url_only_elicitation) {
+  const auto capabilities{sourcemeta::core::mcp_parse_client_capabilities(
+      sourcemeta::core::MCPProtocolVersion::V_2025_11_25,
+      sourcemeta::core::parse_json(
+          R"JSON({ "elicitation": { "url": {} } })JSON"))};
+  EXPECT_EQ(
+      sourcemeta::core::mcp_serialize_client_capabilities(
+          sourcemeta::core::MCPProtocolVersion::V_2025_06_18, capabilities),
+      sourcemeta::core::parse_json(R"JSON({})JSON"));
+}
+
+TEST(serialize_client_capabilities_keeps_a_url_only_elicitation_on_2025_11_25) {
+  const auto capabilities{sourcemeta::core::mcp_parse_client_capabilities(
+      sourcemeta::core::MCPProtocolVersion::V_2025_11_25,
+      sourcemeta::core::parse_json(
+          R"JSON({ "elicitation": { "url": {} } })JSON"))};
+  EXPECT_EQ(
+      sourcemeta::core::mcp_serialize_client_capabilities(
+          sourcemeta::core::MCPProtocolVersion::V_2025_11_25, capabilities),
+      sourcemeta::core::parse_json(
+          R"JSON({ "elicitation": { "url": {} } })JSON"));
+}
+
+// The form kind is the one a peer that predates the modes understands, so a
+// client that takes it declares elicitation to that peer
+TEST(serialize_client_capabilities_downgrade_keeps_a_form_only_elicitation) {
+  sourcemeta::core::MCPClientCapabilities capabilities;
+  capabilities.elicitation_form = true;
+  EXPECT_EQ(
+      sourcemeta::core::mcp_serialize_client_capabilities(
+          sourcemeta::core::MCPProtocolVersion::V_2025_06_18, capabilities),
+      sourcemeta::core::parse_json(R"JSON({ "elicitation": {} })JSON"));
+}
+
+TEST(serialize_client_capabilities_downgrade_keeps_a_bare_elicitation) {
+  sourcemeta::core::MCPClientCapabilities capabilities;
+  capabilities.elicitation = true;
+  EXPECT_EQ(
+      sourcemeta::core::mcp_serialize_client_capabilities(
+          sourcemeta::core::MCPProtocolVersion::V_2025_06_18, capabilities),
+      sourcemeta::core::parse_json(R"JSON({ "elicitation": {} })JSON"));
+}
+
+// A capability the revision does not know is read by nothing, so whatever
+// stands there is left where it is rather than held to a shape
+TEST(parse_client_capabilities_elicitation_of_any_type_on_2025_03_26) {
+  const auto capabilities{sourcemeta::core::mcp_parse_client_capabilities(
+      sourcemeta::core::MCPProtocolVersion::V_2025_03_26,
+      sourcemeta::core::parse_json(R"JSON({ "elicitation": 1 })JSON"))};
+  EXPECT_FALSE(capabilities.elicitation);
+  EXPECT_FALSE(capabilities.elicitation_form);
+  EXPECT_FALSE(capabilities.elicitation_url);
+}
+
+// A member the revision no longer knows is read by nothing, so whatever stands
+// there is left where it is rather than held to the shape it once had
+TEST(parse_client_capabilities_roots_list_changed_of_any_type_on_2026_07_28) {
+  const auto capabilities{sourcemeta::core::mcp_parse_client_capabilities(
+      sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+      sourcemeta::core::parse_json(
+          R"JSON({ "roots": { "listChanged": "yes" } })JSON"))};
+  EXPECT_TRUE(capabilities.roots);
+  EXPECT_FALSE(capabilities.roots_list_changed);
+}
+
+// A capability the revision does not define holds whatever a caller put there,
+// so the snapshot a round trip keeps goes back out as it came in
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/index#capabilities
+TEST(serialize_client_capabilities_keeps_a_sampling_setting_that_is_not_text) {
+  auto custom{sourcemeta::core::JSON::make_object()};
+  custom.assign("setting", sourcemeta::core::JSON{"a\xFF"});
+  auto sampling{sourcemeta::core::JSON::make_object()};
+  sampling.assign("custom", std::move(custom));
+  auto source{sourcemeta::core::JSON::make_object()};
+  source.assign("sampling", std::move(sampling));
+  const auto capabilities{sourcemeta::core::mcp_parse_client_capabilities(
+      sourcemeta::core::MCPProtocolVersion::V_2026_07_28, source)};
+  EXPECT_EQ(
+      sourcemeta::core::mcp_serialize_client_capabilities(
+          sourcemeta::core::MCPProtocolVersion::V_2026_07_28, capabilities),
+      source);
+}
+
+TEST(serialize_server_capabilities_keeps_a_tools_setting_that_is_not_text) {
+  auto tools{sourcemeta::core::JSON::make_object()};
+  tools.assign("custom", sourcemeta::core::JSON{"a\xFF"});
+  auto source{sourcemeta::core::JSON::make_object()};
+  source.assign("tools", std::move(tools));
+  const auto capabilities{sourcemeta::core::mcp_parse_server_capabilities(
+      sourcemeta::core::MCPProtocolVersion::V_2026_07_28, source)};
+  EXPECT_EQ(
+      sourcemeta::core::mcp_serialize_server_capabilities(
+          sourcemeta::core::MCPProtocolVersion::V_2026_07_28, capabilities),
+      source);
+}

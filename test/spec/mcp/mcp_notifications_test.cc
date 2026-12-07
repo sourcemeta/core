@@ -2865,3 +2865,702 @@ TEST(validate_continuation_rejects_content_for_a_non_string_mode) {
       sourcemeta::core::MCPProtocolVersion::V_2026_07_28, parameters, prior,
       std::nullopt));
 }
+
+// A cancellation gives a reason only when there is one to give, so bytes no
+// message can hold leave the notification without the member while the
+// request it cancels is named as it was
+TEST(make_notification_cancellation_omits_a_reason_that_is_not_text) {
+  auto parameters{
+      sourcemeta::core::parse_json(R"JSON({ "requestId": 0 })JSON")};
+  parameters.assign("reason", sourcemeta::core::JSON{"a\xFF"});
+  EXPECT_EQ(sourcemeta::core::mcp_make_notification(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28, false,
+                "notifications/cancelled", std::move(parameters), std::nullopt),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "method": "notifications/cancelled",
+    "params": { "requestId": 0 }
+  })JSON"));
+}
+
+// A reason leaving the parameters shifts what they hold, so the request a
+// subscription is weighed against is the one that stayed
+TEST(make_notification_server_cancellation_omits_a_reason_standing_first) {
+  auto parameters{sourcemeta::core::JSON::make_object()};
+  parameters.assign("reason", sourcemeta::core::JSON{"a\xFF"});
+  parameters.assign("requestId", sourcemeta::core::JSON{"listen"});
+  parameters.assign("_meta", sourcemeta::core::JSON::make_object());
+  EXPECT_EQ(sourcemeta::core::mcp_make_notification(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28, true,
+                "notifications/cancelled", std::move(parameters),
+                sourcemeta::core::JSON{"listen"}),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "method": "notifications/cancelled",
+    "params": {
+      "requestId": "listen",
+      "_meta": { "io.modelcontextprotocol/subscriptionId": "listen" }
+    }
+  })JSON"));
+}
+
+// The notification names the elicitation that finished in a member the
+// server must include, so bytes no message can hold leave it nothing to
+// report rather than a member to leave out
+// https://modelcontextprotocol.io/specification/2025-11-25/client/elicitation
+TEST(make_notification_elicitation_complete_rejects_an_id_that_is_not_text) {
+  auto parameters{sourcemeta::core::JSON::make_object()};
+  parameters.assign("elicitationId", sourcemeta::core::JSON{"a\xFF"});
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_notification(
+                         sourcemeta::core::MCPProtocolVersion::V_2025_11_25,
+                         true, "notifications/elicitation/complete",
+                         std::move(parameters), std::nullopt),
+                     "Elicitation completion requires an ID");
+}
+
+// Progress reports a description only when there is one to report, so bytes
+// no message can hold leave the notification without the member while what it
+// is there to say goes out unchanged
+TEST(make_notification_progress_omits_a_message_that_is_not_text) {
+  auto parameters{sourcemeta::core::parse_json(
+      R"JSON({ "progressToken": 0, "progress": 1 })JSON")};
+  parameters.assign("message", sourcemeta::core::JSON{"a\xFF"});
+  EXPECT_EQ(sourcemeta::core::mcp_make_notification(
+                sourcemeta::core::MCPProtocolVersion::V_2025_11_25, true,
+                "notifications/progress", std::move(parameters), std::nullopt),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "method": "notifications/progress",
+    "params": { "progressToken": 0, "progress": 1 }
+  })JSON"));
+}
+
+// A description leaving the notification shifts what the parameters hold, so
+// the fields the revision requires are read where they stand once it has gone
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/utilities/progress
+TEST(make_notification_progress_omits_a_leading_message_that_is_not_text) {
+  auto parameters{sourcemeta::core::JSON::make_object()};
+  parameters.assign("message", sourcemeta::core::JSON{"a\xFF"});
+  parameters.assign("progressToken", sourcemeta::core::JSON{7});
+  parameters.assign("progress", sourcemeta::core::JSON{1});
+  parameters.assign("total", sourcemeta::core::JSON{2});
+  EXPECT_EQ(sourcemeta::core::mcp_make_notification(
+                sourcemeta::core::MCPProtocolVersion::V_2025_11_25, true,
+                "notifications/progress", std::move(parameters), std::nullopt),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "method": "notifications/progress",
+    "params": { "progressToken": 7, "progress": 1, "total": 2 }
+  })JSON"));
+}
+
+TEST(make_notification_progress_omits_a_leading_message_without_a_total) {
+  auto parameters{sourcemeta::core::JSON::make_object()};
+  parameters.assign("message", sourcemeta::core::JSON{"a\xFF"});
+  parameters.assign("progressToken", sourcemeta::core::JSON{7});
+  parameters.assign("progress", sourcemeta::core::JSON{1});
+  EXPECT_EQ(sourcemeta::core::mcp_make_notification(
+                sourcemeta::core::MCPProtocolVersion::V_2025_11_25, true,
+                "notifications/progress", std::move(parameters), std::nullopt),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "method": "notifications/progress",
+    "params": { "progressToken": 7, "progress": 1 }
+  })JSON"));
+}
+
+// A log message names its logger only when it has one to name, so bytes no
+// message can hold leave the notification without the member while the data
+// it carries goes out unchanged
+TEST(make_notification_message_omits_a_logger_that_is_not_text) {
+  auto parameters{sourcemeta::core::parse_json(
+      R"JSON({ "level": "info", "data": null })JSON")};
+  parameters.assign("logger", sourcemeta::core::JSON{"a\xFF"});
+  EXPECT_EQ(sourcemeta::core::mcp_make_notification(
+                sourcemeta::core::MCPProtocolVersion::V_2025_11_25, true,
+                "notifications/message", std::move(parameters), std::nullopt),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "method": "notifications/message",
+    "params": { "level": "info", "data": null }
+  })JSON"));
+}
+
+// What a log record carries is the caller's to shape, so the same bytes that
+// leave the logger name out stay as they are in the record itself
+TEST(make_notification_message_keeps_data_a_logger_could_not_carry) {
+  auto parameters{
+      sourcemeta::core::parse_json(R"JSON({ "level": "info" })JSON")};
+  parameters.assign("logger", sourcemeta::core::JSON{"a\xFF"});
+  parameters.assign("data", sourcemeta::core::JSON{"a\xFF"});
+  const auto notification{sourcemeta::core::mcp_make_notification(
+      sourcemeta::core::MCPProtocolVersion::V_2025_11_25, true,
+      "notifications/message", std::move(parameters), std::nullopt)};
+  EXPECT_FALSE(notification.at("params").defines("logger"));
+  EXPECT_EQ(notification.at("params").at("data"),
+            sourcemeta::core::JSON{"a\xFF"});
+}
+
+// What a client encoded is the client's, so media data arriving from it is
+// read as the text it is rather than decoded here to check the encoding
+TEST(validate_continuation_accepts_received_media_data_that_is_not_base64) {
+  const auto parameters{sourcemeta::core::parse_json(R"JSON({
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {}
+    },
+    "inputResponses": {
+      "s": {
+        "role": "assistant",
+        "model": "m",
+        "content": {
+          "type": "audio",
+          "data": "binary?",
+          "mimeType": "audio/wav"
+        }
+      }
+    }
+  })JSON")};
+  const auto prior{sourcemeta::core::parse_json(R"JSON({
+    "s": { "method": "sampling/createMessage" }
+  })JSON")};
+  EXPECT_TRUE(sourcemeta::core::mcp_validate_continuation(
+      sourcemeta::core::MCPProtocolVersion::V_2026_07_28, parameters, prior,
+      std::nullopt));
+}
+
+TEST(validate_continuation_accepts_a_received_blob_that_is_not_base64) {
+  const auto parameters{sourcemeta::core::parse_json(R"JSON({
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {}
+    },
+    "inputResponses": {
+      "s": {
+        "role": "assistant",
+        "model": "m",
+        "content": {
+          "type": "tool_result",
+          "toolUseId": "t",
+          "content": [
+            {
+              "type": "resource",
+              "resource": {
+                "uri": "file:///a",
+                "blob": "binary?"
+              }
+            }
+          ]
+        }
+      }
+    }
+  })JSON")};
+  const auto prior{sourcemeta::core::parse_json(R"JSON({
+    "s": { "method": "sampling/createMessage" }
+  })JSON")};
+  EXPECT_TRUE(sourcemeta::core::mcp_validate_continuation(
+      sourcemeta::core::MCPProtocolVersion::V_2026_07_28, parameters, prior,
+      std::nullopt));
+}
+
+// The parameters a notification goes out with carry metadata of their own,
+// and the revision that states the format of a key name asks it of every
+// metadata member it describes
+// https://modelcontextprotocol.io/specification/2025-06-18/basic/index#_meta
+TEST(make_notification_rejects_a_malformed_metadata_key_on_2025_11_25) {
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_notification(
+                         sourcemeta::core::MCPProtocolVersion::V_2025_11_25,
+                         false, "notifications/roots/list_changed",
+                         sourcemeta::core::parse_json(
+                             R"JSON({ "_meta": { "invalid key": 1 } })JSON"),
+                         std::nullopt),
+                     "Invalid notification metadata");
+}
+
+TEST(make_notification_accepts_a_malformed_metadata_key_on_2025_03_26) {
+  EXPECT_EQ(sourcemeta::core::mcp_make_notification(
+                sourcemeta::core::MCPProtocolVersion::V_2025_03_26, false,
+                "notifications/roots/list_changed",
+                sourcemeta::core::parse_json(
+                    R"JSON({ "_meta": { "invalid key": 1 } })JSON"),
+                std::nullopt),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "method": "notifications/roots/list_changed",
+    "params": { "_meta": { "invalid key": 1 } }
+  })JSON"));
+}
+
+// The key that names a subscription arrived with subscriptions themselves, so
+// on a revision without them it is a key of the caller's own and goes out as
+// it came rather than naming a stream that revision cannot open
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions
+TEST(make_notification_keeps_a_metadata_key_the_revision_does_not_reserve) {
+  EXPECT_EQ(sourcemeta::core::mcp_make_notification(
+                sourcemeta::core::MCPProtocolVersion::V_2025_11_25, true,
+                "notifications/tools/list_changed",
+                sourcemeta::core::parse_json(R"JSON({
+            "_meta": { "io.modelcontextprotocol/subscriptionId": 1 }
+          })JSON"),
+                std::nullopt),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "method": "notifications/tools/list_changed",
+    "params": {
+      "_meta": { "io.modelcontextprotocol/subscriptionId": 1 }
+    }
+  })JSON"));
+}
+
+// A resource is addressed by scheme, and every revision asks the update to
+// name one, so a reference to resolve against something else names no resource
+// https://modelcontextprotocol.io/specification/2026-07-28/server/resources#security-considerations
+TEST(make_notification_resources_updated_rejects_a_relative_uri) {
+  sourcemeta::core::MCPSubscriptionFilter acknowledged;
+  acknowledged.resource_subscriptions =
+      std::vector<sourcemeta::core::JSON::StringView>{"/relative"};
+  EXPECT_MCP_REJECTS(
+      sourcemeta::core::mcp_make_notification(
+          sourcemeta::core::MCPProtocolVersion::V_2026_07_28, true,
+          "notifications/resources/updated",
+          sourcemeta::core::parse_json(R"JSON({ "uri": "/relative" })JSON"),
+          sourcemeta::core::JSON{5}, &acknowledged),
+      "Resource update requires a URI");
+}
+
+TEST(make_notification_resources_updated_rejects_a_relative_uri_2025_11_25) {
+  EXPECT_MCP_REJECTS(
+      sourcemeta::core::mcp_make_notification(
+          sourcemeta::core::MCPProtocolVersion::V_2025_11_25, true,
+          "notifications/resources/updated",
+          sourcemeta::core::parse_json(R"JSON({ "uri": "/relative" })JSON"),
+          std::nullopt),
+      "Resource update requires a URI");
+}
+
+// A logging notification names no subscription however the name got there, so
+// the caller's own metadata is held to the same rule as the explicit argument
+TEST(make_notification_message_cannot_name_a_subscription_in_metadata) {
+  const auto parameters{sourcemeta::core::parse_json(R"JSON({
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {},
+      "io.modelcontextprotocol/logLevel": "info"
+    }
+  })JSON")};
+  const auto context{
+      sourcemeta::core::mcp_validate_request_parameters(parameters)};
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_notification(
+                         sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                         true, "notifications/message",
+                         sourcemeta::core::parse_json(R"JSON({
+            "level": "info",
+            "data": "hello",
+            "_meta": { "io.modelcontextprotocol/subscriptionId": 1 }
+          })JSON"),
+                         std::nullopt, nullptr, &context.second.value()),
+                     "Logging cannot be sent on a subscription stream");
+}
+
+TEST(make_notification_rejects_a_metadata_subscription_from_client) {
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_notification(
+                         sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                         false, "notifications/cancelled",
+                         sourcemeta::core::parse_json(R"JSON({
+            "requestId": 1,
+            "_meta": { "io.modelcontextprotocol/subscriptionId": 1 }
+          })JSON"),
+                         std::nullopt),
+                     "Invalid subscription notification context");
+}
+
+// The explicit identifier is the one a notification goes out naming, so a
+// subscription the caller's own metadata already named gives way to it
+TEST(make_notification_replaces_the_subscription_its_metadata_already_named) {
+  sourcemeta::core::MCPSubscriptionFilter acknowledged;
+  acknowledged.tools_list_changed = true;
+  EXPECT_EQ(sourcemeta::core::mcp_make_notification(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28, true,
+                "notifications/tools/list_changed",
+                sourcemeta::core::parse_json(R"JSON({
+            "_meta": { "io.modelcontextprotocol/subscriptionId": 9 }
+          })JSON"),
+                sourcemeta::core::JSON{5}, &acknowledged),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "method": "notifications/tools/list_changed",
+    "params": {
+      "_meta": { "io.modelcontextprotocol/subscriptionId": 5 }
+    }
+  })JSON"));
+}
+
+// The explicit identifier is the one the notification goes out naming, so what
+// the caller's own metadata said under that key is replaced rather than read,
+// whatever it was
+TEST(make_notification_replaces_a_subscription_its_metadata_left_unnamed) {
+  sourcemeta::core::MCPSubscriptionFilter acknowledged;
+  acknowledged.tools_list_changed = true;
+  EXPECT_EQ(sourcemeta::core::mcp_make_notification(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28, true,
+                "notifications/tools/list_changed",
+                sourcemeta::core::parse_json(R"JSON({
+            "_meta": { "io.modelcontextprotocol/subscriptionId": null }
+          })JSON"),
+                sourcemeta::core::JSON{5}, &acknowledged),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "method": "notifications/tools/list_changed",
+    "params": {
+      "_meta": { "io.modelcontextprotocol/subscriptionId": 5 }
+    }
+  })JSON"));
+}
+
+// What a vendor hangs on a notification under its own key is the vendor's to
+// shape, whatever it holds, so the bytes that leave the reason out stay as
+// they are everywhere the caller owns what they say
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/index#_meta
+TEST(make_notification_cancellation_keeps_metadata_of_its_own) {
+  auto nested{sourcemeta::core::JSON::make_object()};
+  nested.assign("inner", sourcemeta::core::JSON{"a\xFF"});
+  auto list{sourcemeta::core::JSON::make_array()};
+  list.push_back(sourcemeta::core::JSON{"a\xFF"});
+  auto metadata{sourcemeta::core::JSON::make_object()};
+  metadata.assign("example.com/text", sourcemeta::core::JSON{"a\xFF"});
+  metadata.assign("example.com/object", std::move(nested));
+  metadata.assign("example.com/array", std::move(list));
+  auto parameters{
+      sourcemeta::core::parse_json(R"JSON({ "requestId": 5 })JSON")};
+  parameters.assign("reason", sourcemeta::core::JSON{"a\xFF"});
+  parameters.assign("_meta", metadata);
+  const auto notification{sourcemeta::core::mcp_make_notification(
+      sourcemeta::core::MCPProtocolVersion::V_2026_07_28, false,
+      "notifications/cancelled", std::move(parameters), std::nullopt)};
+  EXPECT_FALSE(notification.at("params").defines("reason"));
+  EXPECT_EQ(notification.at("params").at("_meta"), metadata);
+}
+
+// The revision before the reserved tracing values arrived asks a key for its
+// format and nothing of what it names, so a record's own metadata goes out
+// unchanged there too
+// https://modelcontextprotocol.io/specification/2025-11-25/basic/index#_meta
+TEST(make_notification_message_keeps_metadata_of_its_own) {
+  auto metadata{sourcemeta::core::JSON::make_object()};
+  metadata.assign("example.com/text", sourcemeta::core::JSON{"a\xFF"});
+  auto parameters{sourcemeta::core::parse_json(
+      R"JSON({ "level": "info", "data": null })JSON")};
+  parameters.assign("_meta", metadata);
+  EXPECT_EQ(sourcemeta::core::mcp_make_notification(
+                sourcemeta::core::MCPProtocolVersion::V_2025_11_25, true,
+                "notifications/message", std::move(parameters), std::nullopt)
+                .at("params")
+                .at("_meta"),
+            metadata);
+}
+
+// A member the revision describes nowhere is the caller's to shape, so the
+// check that leaves a named member out does not reach one, nor anything an
+// unnamed member holds
+// https://modelcontextprotocol.io/specification/2025-11-25/schema#cancellednotificationparams
+TEST(make_notification_keeps_an_extension_member_a_message_could_not_carry) {
+  auto nested{sourcemeta::core::parse_json(R"JSON({})JSON")};
+  nested.assign("inner", sourcemeta::core::JSON{"b\xFF"});
+  auto parameters{sourcemeta::core::parse_json(R"JSON({
+    "requestId": 4
+  })JSON")};
+  parameters.assign("reason", sourcemeta::core::JSON{"a\xFF"});
+  parameters.assign("example.com/extra", sourcemeta::core::JSON{"c\xFF"});
+  parameters.assign("example.com/nested", std::move(nested));
+  auto expected{sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "method": "notifications/cancelled",
+    "params": {
+      "requestId": 4,
+      "example.com/nested": {}
+    }
+  })JSON")};
+  expected.at("params").assign("example.com/extra",
+                               sourcemeta::core::JSON{"c\xFF"});
+  expected.at("params")
+      .at("example.com/nested")
+      .assign("inner", sourcemeta::core::JSON{"b\xFF"});
+  EXPECT_EQ(sourcemeta::core::mcp_make_notification(
+                sourcemeta::core::MCPProtocolVersion::V_2025_11_25, false,
+                "notifications/cancelled", std::move(parameters), std::nullopt),
+            expected);
+}
+
+// Each optional member a notification reports belongs to the method that names
+// it, so on a method naming none of them the same names are the caller's and
+// go out as they arrived
+// https://modelcontextprotocol.io/specification/2025-11-25/schema
+TEST(make_notification_keeps_members_the_method_does_not_name) {
+  auto parameters{sourcemeta::core::parse_json(R"JSON({})JSON")};
+  parameters.assign("message", sourcemeta::core::JSON{"a\xFF"});
+  parameters.assign("logger", sourcemeta::core::JSON{"b\xFF"});
+  parameters.assign("reason", sourcemeta::core::JSON{"c\xFF"});
+  auto expected{sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "method": "notifications/tools/list_changed",
+    "params": {}
+  })JSON")};
+  expected.at("params").assign("message", sourcemeta::core::JSON{"a\xFF"});
+  expected.at("params").assign("logger", sourcemeta::core::JSON{"b\xFF"});
+  expected.at("params").assign("reason", sourcemeta::core::JSON{"c\xFF"});
+  EXPECT_EQ(sourcemeta::core::mcp_make_notification(
+                sourcemeta::core::MCPProtocolVersion::V_2025_11_25, true,
+                "notifications/tools/list_changed", std::move(parameters),
+                std::nullopt),
+            expected);
+}
+
+// Neither field is bounded, so a number wider or finer than a binary64 could
+// stand in for is reported as the number it was given
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/utilities/progress
+TEST(make_notification_progress_keeps_numbers_beyond_binary64) {
+  const auto parameters{sourcemeta::core::parse_json(R"JSON({
+    "progressToken": 0,
+    "progress": 1e400,
+    "total": 1e-400
+  })JSON")};
+  EXPECT_EQ(sourcemeta::core::mcp_make_notification(
+                sourcemeta::core::MCPProtocolVersion::V_2025_11_25, true,
+                "notifications/progress", parameters, std::nullopt)
+                .at("params"),
+            parameters);
+}
+
+// This revision holds a subscription entry to being a string and marks no
+// other form on it, so an entry that names no locator is still one a client may
+// ask for
+// https://modelcontextprotocol.io/specification/2026-07-28/schema#subscriptionfilter
+TEST(parse_subscription_filter_keeps_an_entry_that_names_no_locator) {
+  // The parsed filter borrows the resource URIs from the parameters, so the
+  // parameters outlive it here
+  const auto parameters{sourcemeta::core::parse_json(R"JSON({
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {}
+    },
+    "notifications": {
+      "resourceSubscriptions": [ "relative/path" ]
+    }
+  })JSON")};
+  const auto filter{sourcemeta::core::mcp_parse_subscription_filter(
+      sourcemeta::core::MCPProtocolVersion::V_2026_07_28, parameters)};
+  EXPECT_TRUE(filter.has_value());
+  EXPECT_EQ(filter->resource_subscriptions->size(), 1);
+  EXPECT_EQ(filter->resource_subscriptions->front(), "relative/path");
+  EXPECT_EQ(sourcemeta::core::mcp_make_subscription_acknowledged_notification(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                sourcemeta::core::JSON{1}, *filter, *filter),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "method": "notifications/subscriptions/acknowledged",
+    "params": {
+      "_meta": { "io.modelcontextprotocol/subscriptionId": 1 },
+      "notifications": { "resourceSubscriptions": [ "relative/path" ] }
+    }
+  })JSON"));
+}
+
+TEST(request_subscription_id_ignores_a_fractional_identifier) {
+  const auto envelope{sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "_meta": { "io.modelcontextprotocol/subscriptionId": 1.5 }
+  })JSON")};
+  EXPECT_EQ(sourcemeta::core::mcp_request_subscription_id(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28, envelope),
+            nullptr);
+}
+
+TEST(request_subscription_id_ignores_an_absent_identifier) {
+  const auto envelope{sourcemeta::core::parse_json(
+      R"JSON({ "jsonrpc": "2.0", "_meta": {} })JSON")};
+  EXPECT_EQ(sourcemeta::core::mcp_request_subscription_id(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28, envelope),
+            nullptr);
+}
+
+TEST(request_subscription_id_ignores_metadata_that_is_not_an_object) {
+  const auto envelope{sourcemeta::core::parse_json(
+      R"JSON({ "jsonrpc": "2.0", "_meta": 1 })JSON")};
+  EXPECT_EQ(sourcemeta::core::mcp_request_subscription_id(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28, envelope),
+            nullptr);
+}
+
+// A subscription identifier is read out of whichever member of an envelope
+// carries metadata, and it names a request the way any identifier does
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions
+TEST(request_subscription_id_reads_metadata_beside_the_envelope) {
+  const auto envelope{sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "_meta": { "io.modelcontextprotocol/subscriptionId": 7 }
+  })JSON")};
+  EXPECT_EQ(*sourcemeta::core::mcp_request_subscription_id(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28, envelope),
+            sourcemeta::core::JSON{7});
+}
+
+TEST(request_subscription_id_reads_past_a_result_that_is_not_an_object) {
+  const auto envelope{sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "result": true,
+    "_meta": { "io.modelcontextprotocol/subscriptionId": 7 }
+  })JSON")};
+  EXPECT_EQ(*sourcemeta::core::mcp_request_subscription_id(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28, envelope),
+            sourcemeta::core::JSON{7});
+}
+
+// The identifier is read out of whichever member carries metadata, so a
+// member that is not an object sends the search on to the next one
+TEST(request_subscription_id_reads_past_positional_parameters) {
+  const auto envelope{sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "params": [],
+    "_meta": { "io.modelcontextprotocol/subscriptionId": 7 }
+  })JSON")};
+  EXPECT_EQ(*sourcemeta::core::mcp_request_subscription_id(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28, envelope),
+            sourcemeta::core::JSON{7});
+}
+
+TEST(validate_continuation_accepts_a_received_link_with_a_loose_media_type) {
+  const auto prior{sourcemeta::core::parse_json(R"JSON({
+    "s": { "method": "sampling/createMessage" }
+  })JSON")};
+  const auto parameters{sourcemeta::core::parse_json(R"JSON({
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {}
+    },
+    "inputResponses": {
+      "s": {
+        "role": "assistant",
+        "model": "m",
+        "content": {
+          "type": "tool_result",
+          "toolUseId": "t",
+          "content": [
+            {
+              "type": "resource_link",
+              "uri": "file:///a",
+              "name": "a",
+              "mimeType": "not a media type"
+            }
+          ]
+        }
+      }
+    }
+  })JSON")};
+  EXPECT_TRUE(sourcemeta::core::mcp_validate_continuation(
+      sourcemeta::core::MCPProtocolVersion::V_2026_07_28, parameters, prior,
+      std::nullopt));
+}
+
+TEST(validate_continuation_accepts_a_received_link_with_a_loose_timestamp) {
+  const auto prior{sourcemeta::core::parse_json(R"JSON({
+    "s": { "method": "sampling/createMessage" }
+  })JSON")};
+  const auto parameters{sourcemeta::core::parse_json(R"JSON({
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {}
+    },
+    "inputResponses": {
+      "s": {
+        "role": "assistant",
+        "model": "m",
+        "content": {
+          "type": "tool_result",
+          "toolUseId": "t",
+          "content": [
+            {
+              "type": "resource_link",
+              "uri": "file:///a",
+              "name": "a",
+              "mimeType": "text/plain",
+              "annotations": { "lastModified": "whenever" }
+            }
+          ]
+        }
+      }
+    }
+  })JSON")};
+  EXPECT_TRUE(sourcemeta::core::mcp_validate_continuation(
+      sourcemeta::core::MCPProtocolVersion::V_2026_07_28, parameters, prior,
+      std::nullopt));
+}
+
+TEST(validate_continuation_accepts_a_received_link_with_a_loose_uri) {
+  const auto prior{sourcemeta::core::parse_json(R"JSON({
+    "s": { "method": "sampling/createMessage" }
+  })JSON")};
+  const auto parameters{sourcemeta::core::parse_json(R"JSON({
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {}
+    },
+    "inputResponses": {
+      "s": {
+        "role": "assistant",
+        "model": "m",
+        "content": {
+          "type": "tool_result",
+          "toolUseId": "t",
+          "content": [
+            {
+              "type": "resource_link",
+              "uri": "not a uri at all",
+              "name": "a",
+              "mimeType": "text/plain"
+            }
+          ]
+        }
+      }
+    }
+  })JSON")};
+  EXPECT_TRUE(sourcemeta::core::mcp_validate_continuation(
+      sourcemeta::core::MCPProtocolVersion::V_2026_07_28, parameters, prior,
+      std::nullopt));
+}
+
+// An update names a subscription the way every rule beside it reads one, so an
+// identifier the caller's own metadata already carries names the stream just as
+// the explicit argument does, and travels as it came
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions
+TEST(make_notification_accepts_an_update_named_only_in_metadata) {
+  sourcemeta::core::MCPSubscriptionFilter acknowledged;
+  acknowledged.tools_list_changed = true;
+  EXPECT_EQ(sourcemeta::core::mcp_make_notification(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28, true,
+                "notifications/tools/list_changed",
+                sourcemeta::core::parse_json(R"JSON({
+            "_meta": { "io.modelcontextprotocol/subscriptionId": 9 }
+          })JSON"),
+                std::nullopt, &acknowledged),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "method": "notifications/tools/list_changed",
+    "params": {
+      "_meta": { "io.modelcontextprotocol/subscriptionId": 9 }
+    }
+  })JSON"));
+}
+
+// An update still has to name a subscription, so one named nowhere is turned
+// down however its filter reads
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions
+TEST(make_notification_rejects_an_update_naming_no_subscription) {
+  sourcemeta::core::MCPSubscriptionFilter acknowledged;
+  acknowledged.tools_list_changed = true;
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_notification(
+                         sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                         true, "notifications/tools/list_changed",
+                         sourcemeta::core::JSON::make_object(), std::nullopt,
+                         &acknowledged),
+                     "Updates require an acknowledged subscription");
+}

@@ -77,6 +77,34 @@ auto emit_capability(
   }
   result.assign_assume_new(JSON::String{name}, std::move(settings), hash);
 }
+
+// "For backwards compatibility, an empty capabilities object is equivalent to
+// declaring support for form mode only", so a revision from before the modes
+// existed reads a bare declaration as the form kind, which is also how a bare
+// declaration reads everywhere else here. A client that only takes the url
+// kind therefore declares nothing to such a peer, since the declaration it
+// would otherwise carry claims the one kind that client cannot do, and
+// "servers MUST NOT send elicitation requests with modes that are not
+// supported by the client"
+// https://modelcontextprotocol.io/specification/2026-07-28/client/elicitation#capabilities
+// https://modelcontextprotocol.io/specification/2025-06-18/schema#clientcapabilities
+auto declares_elicitation(
+    const sourcemeta::core::MCPProtocolVersion version,
+    const sourcemeta::core::MCPClientCapabilities &capabilities) -> bool {
+  if (!sourcemeta::core::mcp_protocol_version_at_least(
+          version, sourcemeta::core::MCPProtocolVersion::V_2025_06_18)) {
+    return false;
+  }
+
+  if (sourcemeta::core::mcp_protocol_version_at_least(
+          version, sourcemeta::core::MCPProtocolVersion::V_2025_11_25)) {
+    return capabilities.elicitation || capabilities.elicitation_form ||
+           capabilities.elicitation_url;
+  }
+
+  return capabilities.elicitation_form ||
+         (capabilities.elicitation && !capabilities.elicitation_url);
+}
 } // namespace
 
 namespace sourcemeta::core {
@@ -250,10 +278,7 @@ auto mcp_serialize_client_capabilities(
                              sourcemeta::core::MCP_HASH_SAMPLING);
   }
 
-  if (mcp_protocol_version_at_least(version,
-                                    MCPProtocolVersion::V_2025_06_18) &&
-      (capabilities.elicitation || capabilities.elicitation_form ||
-       capabilities.elicitation_url)) {
+  if (declares_elicitation(version, capabilities)) {
     auto elicitation_object{capability_settings(
         capabilities, "elicitation", sourcemeta::core::MCP_HASH_ELICITATION)};
     if (!mcp_protocol_version_at_least(version,
