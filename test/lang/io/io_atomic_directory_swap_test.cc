@@ -26,6 +26,12 @@ public:
     std::filesystem::remove(path_ / "permission-created", error);
   }
 
+  ReadOnlyAtomicParent(const ReadOnlyAtomicParent &) = delete;
+  ReadOnlyAtomicParent(ReadOnlyAtomicParent &&) = delete;
+  auto operator=(const ReadOnlyAtomicParent &)
+      -> ReadOnlyAtomicParent & = delete;
+  auto operator=(ReadOnlyAtomicParent &&) -> ReadOnlyAtomicParent & = delete;
+
   // Privileged processes and some filesystems can bypass the requested bits.
   [[nodiscard]] auto allows_modification() const -> bool {
     std::error_code error;

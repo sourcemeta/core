@@ -36,6 +36,10 @@ struct MarkdownConverter {
 };
 
 // Give up the state of the thread even when the conversion throws
+// The release below is what this type exists for, and every use builds one
+// by naming its fields, which declaring any handover operation would
+// take away
+// NOLINTNEXTLINE(cppcoreguidelines-special-member-functions)
 struct ConverterRelease {
   std::optional<MarkdownConverter> &converter;
   bool oversized;

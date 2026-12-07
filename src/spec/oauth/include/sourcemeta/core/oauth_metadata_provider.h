@@ -111,6 +111,7 @@ public:
       -> OAuthMetadataProvider & = delete;
   OAuthMetadataProvider(OAuthMetadataProvider &&) = delete;
   auto operator=(OAuthMetadataProvider &&) -> OAuthMetadataProvider & = delete;
+  ~OAuthMetadataProvider() = default;
 
   /// The cached metadata, retrieving it on the first call and refreshing it
   /// once its freshness lifetime has elapsed. A failed refresh keeps serving
@@ -201,6 +202,7 @@ public:
   OAuthResourceMetadataProvider(OAuthResourceMetadataProvider &&) = delete;
   auto operator=(OAuthResourceMetadataProvider &&)
       -> OAuthResourceMetadataProvider & = delete;
+  ~OAuthResourceMetadataProvider() = default;
 
   /// The cached metadata, retrieving it on the first call and refreshing it
   /// once its freshness lifetime has elapsed. A failed refresh keeps serving

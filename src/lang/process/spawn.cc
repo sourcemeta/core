@@ -236,6 +236,10 @@ public:
   Descriptor(const Descriptor &) = delete;
   auto operator=(const Descriptor &) -> Descriptor & = delete;
 
+  Descriptor(Descriptor &&other) noexcept : value_{other.value_} {
+    other.value_ = -1;
+  }
+
   auto operator=(Descriptor &&other) noexcept -> Descriptor & {
     if (this != &other) {
       this->close();

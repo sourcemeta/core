@@ -19,7 +19,17 @@
 #include <vector>       // std::vector
 
 class URITemplateRouterViewTest {
+public:
+  URITemplateRouterViewTest(const URITemplateRouterViewTest &) = delete;
+  URITemplateRouterViewTest(URITemplateRouterViewTest &&) = delete;
+  auto operator=(const URITemplateRouterViewTest &)
+      -> URITemplateRouterViewTest & = delete;
+  auto operator=(URITemplateRouterViewTest &&)
+      -> URITemplateRouterViewTest & = delete;
+
 protected:
+  URITemplateRouterViewTest() = default;
+
   ~URITemplateRouterViewTest() {
     std::error_code error;
     std::filesystem::remove(this->path_, error);

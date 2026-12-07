@@ -59,6 +59,7 @@ public:
   auto operator=(JWK &&other) noexcept -> JWK & = default;
   JWK(const JWK &) = delete;
   auto operator=(const JWK &) -> JWK & = delete;
+  ~JWK() = default;
 
   /// Parse a JSON Web Key from a JSON value, returning no value on invalid
   /// input.

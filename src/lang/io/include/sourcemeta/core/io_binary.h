@@ -40,6 +40,7 @@ public:
   BinaryWriter(BinaryWriter &&) = delete;
   auto operator=(const BinaryWriter &) -> BinaryWriter & = delete;
   auto operator=(BinaryWriter &&) -> BinaryWriter & = delete;
+  ~BinaryWriter() = default;
 
   /// Write a single byte.
   auto put_byte(const std::uint8_t value) -> void;
@@ -99,6 +100,7 @@ public:
   BinaryReader(BinaryReader &&) = delete;
   auto operator=(const BinaryReader &) -> BinaryReader & = delete;
   auto operator=(BinaryReader &&) -> BinaryReader & = delete;
+  ~BinaryReader() = default;
 
   /// Read a single byte.
   [[nodiscard]] auto get_byte() -> std::uint8_t;

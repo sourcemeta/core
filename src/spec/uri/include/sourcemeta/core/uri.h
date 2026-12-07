@@ -55,6 +55,9 @@ public:
   /// Move assignment operator
   auto operator=(URI &&) noexcept -> URI & = default;
 
+  /// Destructor
+  ~URI() = default;
+
   /// This constructor creates a URI from a string. For example:
   ///
   /// ```cpp

@@ -14,6 +14,12 @@
 #include <system_error> // std::error_code
 
 class IOWriteFileTest {
+public:
+  IOWriteFileTest(const IOWriteFileTest &) = delete;
+  IOWriteFileTest(IOWriteFileTest &&) = delete;
+  auto operator=(const IOWriteFileTest &) -> IOWriteFileTest & = delete;
+  auto operator=(IOWriteFileTest &&) -> IOWriteFileTest & = delete;
+
 protected:
   IOWriteFileTest() {
     std::filesystem::create_directories(this->workspace_);

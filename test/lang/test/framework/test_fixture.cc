@@ -6,6 +6,12 @@ int live_instances{0};
 } // namespace
 
 class ExampleFixture {
+public:
+  ExampleFixture(const ExampleFixture &) = delete;
+  ExampleFixture(ExampleFixture &&) = delete;
+  auto operator=(const ExampleFixture &) -> ExampleFixture & = delete;
+  auto operator=(ExampleFixture &&) -> ExampleFixture & = delete;
+
 protected:
   ExampleFixture() {
     live_instances += 1;

@@ -232,6 +232,12 @@ ConstJSONLIterator::ConstJSONLIterator(
 
 ConstJSONLIterator::~ConstJSONLIterator() = default;
 
+ConstJSONLIterator::ConstJSONLIterator(ConstJSONLIterator &&) noexcept =
+    default;
+
+auto ConstJSONLIterator::operator=(ConstJSONLIterator &&) noexcept
+    -> ConstJSONLIterator & = default;
+
 auto operator==(const ConstJSONLIterator &left, const ConstJSONLIterator &right)
     -> bool {
   if ((left.data_ == nullptr) || (right.data_ == nullptr)) {

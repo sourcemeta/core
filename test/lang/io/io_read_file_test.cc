@@ -8,6 +8,12 @@
 #include <system_error>
 
 class IOReadFileTest {
+public:
+  IOReadFileTest(const IOReadFileTest &) = delete;
+  IOReadFileTest(IOReadFileTest &&) = delete;
+  auto operator=(const IOReadFileTest &) -> IOReadFileTest & = delete;
+  auto operator=(IOReadFileTest &&) -> IOReadFileTest & = delete;
+
 protected:
   IOReadFileTest() {
     std::filesystem::create_directories(this->workspace_);

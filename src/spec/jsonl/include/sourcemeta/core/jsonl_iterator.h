@@ -35,6 +35,11 @@ public:
   ConstJSONLIterator(std::basic_istream<JSON::Char, JSON::CharTraits> *stream,
                      JSONLFraming framing = JSONLFraming::LineFeed);
   ~ConstJSONLIterator();
+
+  ConstJSONLIterator(const ConstJSONLIterator &) = delete;
+  auto operator=(const ConstJSONLIterator &) -> ConstJSONLIterator & = delete;
+  ConstJSONLIterator(ConstJSONLIterator &&) noexcept;
+  auto operator=(ConstJSONLIterator &&) noexcept -> ConstJSONLIterator &;
   using iterator_category = std::forward_iterator_tag;
   using difference_type = std::ptrdiff_t;
   using value_type = JSON;

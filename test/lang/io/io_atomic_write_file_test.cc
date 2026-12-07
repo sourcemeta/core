@@ -23,6 +23,13 @@
 #endif
 
 class IOAtomicWriteFileTest {
+public:
+  IOAtomicWriteFileTest(const IOAtomicWriteFileTest &) = delete;
+  IOAtomicWriteFileTest(IOAtomicWriteFileTest &&) = delete;
+  auto operator=(const IOAtomicWriteFileTest &)
+      -> IOAtomicWriteFileTest & = delete;
+  auto operator=(IOAtomicWriteFileTest &&) -> IOAtomicWriteFileTest & = delete;
+
 protected:
   IOAtomicWriteFileTest() {
     std::filesystem::create_directories(this->workspace_);
@@ -340,6 +347,10 @@ TEST_F(IOAtomicWriteFileTest, concurrent_writers_publish_one_complete_value) {
 }
 
 TEST_F(IOAtomicWriteFileTest, bare_filename_uses_current_directory) {
+  // The release below is what this type exists for, and every use builds one
+  // by naming its fields, which declaring any handover operation would
+  // take away
+  // NOLINTNEXTLINE(cppcoreguidelines-special-member-functions)
   struct CurrentDirectory {
     std::filesystem::path previous{std::filesystem::current_path()};
 

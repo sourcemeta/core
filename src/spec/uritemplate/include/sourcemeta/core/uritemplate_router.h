@@ -116,6 +116,7 @@ public:
   URITemplateRouter(URITemplateRouter &&) = delete;
   auto operator=(const URITemplateRouter &) -> URITemplateRouter & = delete;
   auto operator=(URITemplateRouter &&) -> URITemplateRouter & = delete;
+  ~URITemplateRouter() = default;
 
   /// Add a route to the router. Make sure the string lifetime survives the
   /// router. The operation identifier must match the regular expression

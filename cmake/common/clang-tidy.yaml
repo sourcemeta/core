@@ -107,18 +107,13 @@ Checks:
   # below it, and an aggregate is brace-initialised at every use. Honouring
   # it would cost a store in each case
   - "-cppcoreguidelines-pro-type-member-init"
-  # Revisited, and it is right: it finds parameters taken by rvalue
-  # reference and then copied, including a constructor that hands its
-  # argument to the copy one. Worth a pass of its own rather than an
-  # exemption here
+  # Looks for a move of the parameter itself, so a function that instead
+  # moves the parameter's members one by one is reported even though nothing
+  # is left behind. The rest of what it flags binds a caller's temporary on
+  # purpose, either so that a wipe lands on the only buffer the value ever
+  # occupied, or so that a call reads the same whether it is handed a name or
+  # a temporary, where the work it does builds fresh storage anyway
   - "-cppcoreguidelines-rvalue-reference-param-not-moved"
-  # Revisited, and it finds something real, though what it asks for
-  # differs by type: a destructor on one that already deletes every way of
-  # being copied or moved and owns nothing to release, or the handover
-  # operations on one whose out-of-line destructor keeps its
-  # implementation private and, in doing so, stops it being moved at all.
-  # Worth a pass of its own rather than an exemption here
-  - "-cppcoreguidelines-special-member-functions"
   # A test opens the namespace so that the expectations below read as prose
   # instead of repeating a long prefix on every line
   - "-google-build-using-namespace"
@@ -130,9 +125,9 @@ Checks:
   # The widths it objects to are the ones the platform interfaces state,
   # so restating them as fixed-width types would describe them wrongly
   - "-google-runtime-int"
-  # Revisited, and it is right: an internal header carrying an unnamed
-  # namespace is included by several units, so each one gets its own copy.
-  # Worth a pass of its own rather than an exemption here
+  # Every header it flags is the private implementation of one translation
+  # unit and is included by that unit alone, so the unnamed namespace it
+  # objects to has exactly one copy, which is the point of writing it
   - "-misc-anonymous-namespace-in-header"
   # Asks for const on a local that is then returned, where const is
   # precisely what stops that return from moving, which another rule in

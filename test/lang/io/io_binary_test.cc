@@ -31,6 +31,12 @@ struct ExampleHeader {
 } // namespace
 
 class IOBinaryTest {
+public:
+  IOBinaryTest(const IOBinaryTest &) = delete;
+  IOBinaryTest(IOBinaryTest &&) = delete;
+  auto operator=(const IOBinaryTest &) -> IOBinaryTest & = delete;
+  auto operator=(IOBinaryTest &&) -> IOBinaryTest & = delete;
+
 protected:
   IOBinaryTest() {
     std::filesystem::create_directories(this->workspace_);

@@ -75,6 +75,9 @@ public:
   Options(Options &&) noexcept = default;
   auto operator=(Options &&) noexcept -> Options & = default;
 
+  /// Destructor
+  ~Options() = default;
+
   /// Declare a new option, which must take a value
   auto option(std::string &&name, std::initializer_list<std::string> aliases)
       -> void;

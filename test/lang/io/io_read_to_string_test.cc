@@ -16,6 +16,14 @@
 #endif
 
 class IOReadFileToStringTest {
+public:
+  IOReadFileToStringTest(const IOReadFileToStringTest &) = delete;
+  IOReadFileToStringTest(IOReadFileToStringTest &&) = delete;
+  auto operator=(const IOReadFileToStringTest &)
+      -> IOReadFileToStringTest & = delete;
+  auto operator=(IOReadFileToStringTest &&)
+      -> IOReadFileToStringTest & = delete;
+
 protected:
   IOReadFileToStringTest() {
     std::filesystem::create_directories(this->workspace_);
@@ -110,6 +118,10 @@ TEST_F(IOReadFileToStringTest, empty_file) {
 
 #if !defined(_WIN32)
 TEST_F(IOReadFileToStringTest, fifo) {
+  // The release below is what this type exists for, and every use builds one
+  // by naming its fields, which declaring any handover operation would
+  // take away
+  // NOLINTNEXTLINE(cppcoreguidelines-special-member-functions)
   struct ThreadJoiner {
     std::thread &thread;
 
