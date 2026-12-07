@@ -51,8 +51,8 @@ auto mcp_make_error(const MCPProtocolVersion version, const JSON *identifier,
       // This member is the one that names the version the error refused, and
       // the schema requires both it and the advertised list, so bytes that are
       // not text leave it with nothing to say rather than a member to leave
-      // out. The list is asked for first, since the call already has a reply
-      // for what it holds
+      // out. The list is asked about first, so a list the call turns down is
+      // refused on its own grounds before this is reached
       // https://modelcontextprotocol.io/specification/2026-07-28/basic/transports
       internal::require(is_valid_utf8(requested->to_string()),
                         "The requested protocol version must be text");
@@ -111,8 +111,8 @@ auto mcp_make_error(const MCPProtocolVersion version, const JSON *identifier,
   // "JSON-RPC messages MUST be UTF-8 encoded", and an error names its reason
   // in a member every revision requires of it, so bytes that are not text
   // leave no response to build rather than one to leave a member out of. This
-  // stands after every refusal the call already makes, each of which already
-  // has a reply of its own for what it turns down
+  // stands last, so whatever the call turns down earlier is refused on its own
+  // grounds first
   // https://modelcontextprotocol.io/specification/2026-07-28/basic/transports
   internal::require(is_valid_utf8(message), "An error message must be text");
   auto result{

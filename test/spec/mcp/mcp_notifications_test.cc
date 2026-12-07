@@ -3091,9 +3091,6 @@ TEST(make_notification_accepts_a_malformed_metadata_key_on_2025_03_26) {
   })JSON"));
 }
 
-// What a client reads off the wire is the identifier the notification carries,
-// so the caller's own metadata names a subscription just as the explicit
-// argument does
 // The key that names a subscription arrived with subscriptions themselves, so
 // on a revision without them it is a key of the caller's own and goes out as
 // it came rather than naming a stream that revision cannot open
@@ -3529,4 +3526,41 @@ TEST(validate_continuation_accepts_a_received_link_with_a_loose_uri) {
   EXPECT_TRUE(sourcemeta::core::mcp_validate_continuation(
       sourcemeta::core::MCPProtocolVersion::V_2026_07_28, parameters, prior,
       std::nullopt));
+}
+
+// An update names a subscription the way every rule beside it reads one, so an
+// identifier the caller's own metadata already carries names the stream just as
+// the explicit argument does, and travels as it came
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions
+TEST(make_notification_accepts_an_update_named_only_in_metadata) {
+  sourcemeta::core::MCPSubscriptionFilter acknowledged;
+  acknowledged.tools_list_changed = true;
+  EXPECT_EQ(sourcemeta::core::mcp_make_notification(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28, true,
+                "notifications/tools/list_changed",
+                sourcemeta::core::parse_json(R"JSON({
+            "_meta": { "io.modelcontextprotocol/subscriptionId": 9 }
+          })JSON"),
+                std::nullopt, &acknowledged),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "method": "notifications/tools/list_changed",
+    "params": {
+      "_meta": { "io.modelcontextprotocol/subscriptionId": 9 }
+    }
+  })JSON"));
+}
+
+// An update still has to name a subscription, so one named nowhere is turned
+// down however its filter reads
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions
+TEST(make_notification_rejects_an_update_naming_no_subscription) {
+  sourcemeta::core::MCPSubscriptionFilter acknowledged;
+  acknowledged.tools_list_changed = true;
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_notification(
+                         sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                         true, "notifications/tools/list_changed",
+                         sourcemeta::core::JSON::make_object(), std::nullopt,
+                         &acknowledged),
+                     "Updates require an acknowledged subscription");
 }

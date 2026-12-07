@@ -5877,9 +5877,6 @@ TEST(validate_request_headers_omits_an_unexpected_header_that_is_not_text) {
   })JSON"));
 }
 
-// Field names are compared case insensitively, so the same parameter cannot
-// arrive twice under different spellings
-// https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http#case-sensitivity
 // An argument of the type its descriptor names is one this call mirrors, so
 // bytes no message carries leave the comparison to reach the reply it already
 // gives for a header that disagrees, with the value it could not say left out

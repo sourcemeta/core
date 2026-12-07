@@ -13442,44 +13442,32 @@ TEST(make_embedded_resource_rejects_a_media_type_without_a_format) {
                      "Invalid embedded resource");
 }
 
-// The contents are the object the call is given, so a payload member of it
-// whose bytes no message can hold leaves the entry without that member and
-// the other payload goes out on its own
+// A payload is what the entry carries, so one whose bytes no message can hold
+// is turned down rather than dropped in favour of the payload beside it, which
+// would report a resource the caller never gave
 // https://modelcontextprotocol.io/specification/2026-07-28/basic/transports
-TEST(make_embedded_resource_omits_a_text_that_is_not_text_beside_a_blob) {
+TEST(make_embedded_resource_rejects_a_text_that_is_not_text_beside_a_blob) {
   auto resource{sourcemeta::core::parse_json(R"JSON({
     "uri": "file:///a",
     "blob": "YWJj"
   })JSON")};
   resource.assign("text", sourcemeta::core::JSON{"a\xFF"});
-  EXPECT_EQ(sourcemeta::core::mcp_make_embedded_resource(
-                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
-                std::move(resource)),
-            sourcemeta::core::parse_json(R"JSON({
-    "type": "resource",
-    "resource": {
-      "uri": "file:///a",
-      "blob": "YWJj"
-    }
-  })JSON"));
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_embedded_resource(
+                         sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                         std::move(resource)),
+                     "Invalid embedded resource");
 }
 
-TEST(make_embedded_resource_omits_a_blob_that_is_not_text_beside_a_text) {
+TEST(make_embedded_resource_rejects_a_blob_that_is_not_text_beside_a_text) {
   auto resource{sourcemeta::core::parse_json(R"JSON({
     "uri": "file:///a",
     "text": "Hello"
   })JSON")};
   resource.assign("blob", sourcemeta::core::JSON{"a\xFF"});
-  EXPECT_EQ(sourcemeta::core::mcp_make_embedded_resource(
-                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
-                std::move(resource)),
-            sourcemeta::core::parse_json(R"JSON({
-    "type": "resource",
-    "resource": {
-      "uri": "file:///a",
-      "text": "Hello"
-    }
-  })JSON"));
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_embedded_resource(
+                         sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                         std::move(resource)),
+                     "Invalid embedded resource");
 }
 
 // Leaving the only payload out would leave an entry reporting nothing, so
@@ -13688,10 +13676,10 @@ TEST(make_input_required_result_accepts_a_state_beyond_ascii) {
   EXPECT_EQ(sourcemeta::core::mcp_make_input_required_response(
                 sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
                 "resources/read", sourcemeta::core::JSON{0}, std::nullopt,
-                "caf\u00e9", {})
+                "caf\xC3\xA9", {})
                 .at("result")
                 .at("requestState"),
-            sourcemeta::core::JSON{"caf\u00e9"});
+            sourcemeta::core::JSON{"caf\xC3\xA9"});
 }
 
 // A state the result cannot report leaves nothing to continue from even where
@@ -14710,10 +14698,6 @@ TEST(input_required_result_rejects_a_priority_just_below_zero) {
                      "Invalid or unsupported nested input requests");
 }
 
-// The contents an embedded resource carries are the object the call is given,
-// so a media type standing among their members is left out the way the
-// builders of those same contents leave it out
-// https://modelcontextprotocol.io/specification/2026-07-28/basic/transports
 // A resource is held to the members the revision names for it, so a member
 // standing beside them under a key of the caller's own goes out as it came,
 // whatever it holds

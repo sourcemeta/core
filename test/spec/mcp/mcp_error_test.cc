@@ -1177,9 +1177,6 @@ TEST(make_error_unsupported_protocol_version_rejects_missing_supported) {
       "Invalid protocol version error data");
 }
 
-// From 2025-11-25 onwards the identifier is optional on an error response, so
-// an unreadable one is omitted rather than reported as null
-// https://modelcontextprotocol.io/specification/2026-07-28/basic/index#error-responses
 // Every revision requires an error to name its reason, so a reason whose
 // bytes are not text leaves no response to build
 // https://modelcontextprotocol.io/specification/2026-07-28/basic/transports

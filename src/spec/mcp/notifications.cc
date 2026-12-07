@@ -228,7 +228,7 @@ auto mcp_make_notification(const MCPProtocolVersion version,
                       "Invalid subscription notification context");
   }
   if (method == MCP_METHOD_NOTIFICATIONS_PROGRESS) {
-    // Progress describes itself only when there is a description to give
+    // A description whose bytes no message can hold is left out
     internal::validation::drop_unreportable(parameters, "message",
                                             sourcemeta::core::MCP_HASH_MESSAGE);
     const auto *token{parameters.try_at(
@@ -251,7 +251,7 @@ auto mcp_make_notification(const MCPProtocolVersion version,
                 parameters, "message", sourcemeta::core::MCP_HASH_MESSAGE),
         "Invalid progress notification");
   } else if (method == MCP_METHOD_NOTIFICATIONS_MESSAGE) {
-    // A log message names its logger only when it has one to name
+    // A logger whose bytes no message can hold is left unnamed
     internal::validation::drop_unreportable(parameters, "logger",
                                             sourcemeta::core::MCP_HASH_LOGGER);
     const auto *level{
@@ -274,7 +274,7 @@ auto mcp_make_notification(const MCPProtocolVersion version,
                         "Logging notification is below the request threshold");
     }
   } else if (method == MCP_METHOD_NOTIFICATIONS_CANCELLED) {
-    // A cancellation gives a reason only when there is one to give
+    // A reason whose bytes no message can hold is left out
     internal::validation::drop_unreportable(parameters, "reason",
                                             sourcemeta::core::MCP_HASH_REASON);
     const auto *identifier{
@@ -316,7 +316,8 @@ auto mcp_make_notification(const MCPProtocolVersion version,
        method == MCP_METHOD_NOTIFICATIONS_PROMPTS_LIST_CHANGED ||
        method == MCP_METHOD_NOTIFICATIONS_RESOURCES_LIST_CHANGED ||
        method == MCP_METHOD_NOTIFICATIONS_RESOURCES_UPDATED)) {
-    internal::require(subscription_id && (acknowledged != nullptr),
+    internal::require((carried_subscription != nullptr) &&
+                          (acknowledged != nullptr),
                       "Updates require an acknowledged subscription");
     const bool enabled{
         method == MCP_METHOD_NOTIFICATIONS_TOOLS_LIST_CHANGED

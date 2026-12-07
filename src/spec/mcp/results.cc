@@ -164,18 +164,14 @@ auto mcp_make_audio_block(const MCPProtocolVersion version,
 auto mcp_make_embedded_resource(const MCPProtocolVersion version, JSON resource,
                                 const MCPResourceAnnotations &annotations)
     -> JSON {
-  // The contents are the object this is given, so a member of it whose bytes
-  // no message can hold leaves them without that member, which is what the
-  // builders of those same contents do with the same bytes. An entry left
-  // carrying neither payload is turned down below, since there is nothing left
-  // for it to report
+  // The contents are the object this is given, so a media type among their
+  // members whose bytes no message can hold is left out the way the builders
+  // of those same contents leave it out. A payload is turned down instead,
+  // since it is what the entry carries and those builders refuse one they
+  // cannot send rather than report a resource the caller never gave
   // https://modelcontextprotocol.io/specification/2026-07-28/basic/transports
   internal::validation::drop_unreportable(resource, "mimeType",
                                           sourcemeta::core::MCP_HASH_MIME_TYPE);
-  internal::validation::drop_unreportable(resource, "text",
-                                          sourcemeta::core::MCP_HASH_TEXT);
-  internal::validation::drop_unreportable(resource, "blob",
-                                          sourcemeta::core::MCP_HASH_BLOB);
   internal::require(internal::valid_resource(version, resource, true, false),
                     "Invalid embedded resource");
   auto result{JSON::make_object()};
@@ -1117,8 +1113,8 @@ auto mcp_make_completion_result(const MCPProtocolVersion version, JSON values,
       "Invalid completion total");
   // A value is one of the choices the result offers, so bytes no message can
   // hold would have it offer a choice the caller never gave rather than leave
-  // an entry out. Every refusal the call already makes is asked for first,
-  // since each already has a reply of its own
+  // an entry out. This stands last, so whatever the call turns down earlier is
+  // refused on its own grounds first
   // https://modelcontextprotocol.io/specification/2026-07-28/basic/transports
   internal::require(internal::validation::text_array(values),
                     "Completion values must be text");
