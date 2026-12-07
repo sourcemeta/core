@@ -1,7 +1,9 @@
 #include <sourcemeta/core/test.h>
 #include <sourcemeta/core/uri.h>
 
-TEST(scheme_minimal) { EXPECT_TRUE(sourcemeta::core::URI::is_uri("a:")); }
+TEST(scheme_minimal) {
+  EXPECT_TRUE(sourcemeta::core::URI::is_uri("a:"));
+}
 
 TEST(scheme_uppercase) {
   EXPECT_TRUE(sourcemeta::core::URI::is_uri("HTTP://example.com"));
@@ -87,7 +89,9 @@ TEST(hier_part_path_rootless) {
   EXPECT_TRUE(sourcemeta::core::URI::is_uri("a:b/c"));
 }
 
-TEST(hier_part_path_empty) { EXPECT_TRUE(sourcemeta::core::URI::is_uri("a:")); }
+TEST(hier_part_path_empty) {
+  EXPECT_TRUE(sourcemeta::core::URI::is_uri("a:"));
+}
 
 TEST(hier_part_path_empty_with_query) {
   EXPECT_TRUE(sourcemeta::core::URI::is_uri("a:?q"));
@@ -656,11 +660,17 @@ TEST(fragment_only_reference) {
   EXPECT_FALSE(sourcemeta::core::URI::is_uri("#frag"));
 }
 
-TEST(empty_string) { EXPECT_FALSE(sourcemeta::core::URI::is_uri("")); }
+TEST(empty_string) {
+  EXPECT_FALSE(sourcemeta::core::URI::is_uri(""));
+}
 
-TEST(bare_word) { EXPECT_FALSE(sourcemeta::core::URI::is_uri("abc")); }
+TEST(bare_word) {
+  EXPECT_FALSE(sourcemeta::core::URI::is_uri("abc"));
+}
 
-TEST(dot_segment_only) { EXPECT_FALSE(sourcemeta::core::URI::is_uri(".")); }
+TEST(dot_segment_only) {
+  EXPECT_FALSE(sourcemeta::core::URI::is_uri("."));
+}
 
 TEST(rfc_example_ftp) {
   EXPECT_TRUE(

@@ -22,9 +22,13 @@ TEST(only_first_occurrence) {
   EXPECT_EQ(sourcemeta::core::take_until("a#b#c", '#'), "a");
 }
 
-TEST(empty_input) { EXPECT_EQ(sourcemeta::core::take_until("", '#'), ""); }
+TEST(empty_input) {
+  EXPECT_EQ(sourcemeta::core::take_until("", '#'), "");
+}
 
-TEST(marker_only) { EXPECT_EQ(sourcemeta::core::take_until("#", '#'), ""); }
+TEST(marker_only) {
+  EXPECT_EQ(sourcemeta::core::take_until("#", '#'), "");
+}
 
 TEST(marker_null_byte) {
   EXPECT_EQ(sourcemeta::core::take_until(std::string_view{"ab\0cd", 5}, '\0'),

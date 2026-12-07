@@ -11,7 +11,9 @@ TEST(slash) {
   EXPECT_EQ(sourcemeta::core::URI::unescape("path%2Fto%2Fkey"), "path/to/key");
 }
 
-TEST(percent) { EXPECT_EQ(sourcemeta::core::URI::unescape("100%25"), "100%"); }
+TEST(percent) {
+  EXPECT_EQ(sourcemeta::core::URI::unescape("100%25"), "100%");
+}
 
 TEST(uppercase_hex) {
   EXPECT_EQ(sourcemeta::core::URI::unescape("%C3%A9"), "\xc3\xa9");
@@ -38,7 +40,9 @@ TEST(invalid_hex_is_literal) {
   EXPECT_EQ(sourcemeta::core::URI::unescape("a%2Gb"), "a%2Gb");
 }
 
-TEST(empty) { EXPECT_EQ(sourcemeta::core::URI::unescape(""), ""); }
+TEST(empty) {
+  EXPECT_EQ(sourcemeta::core::URI::unescape(""), "");
+}
 
 TEST(round_trip_with_escape) {
   const std::string original{"a b/c%d?e=f&g:h@i"};

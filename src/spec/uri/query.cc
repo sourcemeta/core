@@ -25,9 +25,12 @@ auto parse_pair(const std::string_view raw, const std::size_t pair_start)
 
 namespace sourcemeta::core {
 
-URI::Query::Query(const std::string_view raw) : raw_{raw} {}
+URI::Query::Query(const std::string_view raw) : raw_{raw} {
+}
 
-auto URI::Query::raw() const -> std::string_view { return this->raw_; }
+auto URI::Query::raw() const -> std::string_view {
+  return this->raw_;
+}
 
 auto URI::query() const -> std::optional<URI::Query> {
   if (!this->query_.has_value()) {

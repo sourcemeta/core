@@ -40,7 +40,8 @@ public:
   /// const sourcemeta::core::Pointer pointer;
   /// assert(pointer.empty());
   /// ```
-  GenericPointer() noexcept : data_{} {}
+  GenericPointer() noexcept : data_{} {
+  }
 
   /// This constructor is the preferred way of creating a pointer.
   /// For example:
@@ -54,7 +55,8 @@ public:
   /// assert(pointer.size() == 3);
   /// ```
   GenericPointer(std::initializer_list<Token> tokens)
-      : data_{std::move(tokens)} {}
+      : data_{std::move(tokens)} {
+  }
 
   // Member types
   using value_type = Container::value_type;
@@ -71,41 +73,60 @@ public:
   using const_reverse_iterator = Container::const_reverse_iterator;
 
   /// Get a mutable begin iterator on the pointer
-  auto begin() noexcept -> iterator { return this->data_.begin(); }
+  auto begin() noexcept -> iterator {
+    return this->data_.begin();
+  }
+
   /// Get a mutable end iterator on the pointer
-  auto end() noexcept -> iterator { return this->data_.end(); }
+  auto end() noexcept -> iterator {
+    return this->data_.end();
+  }
+
   /// Get a constant begin iterator on the pointer
   [[nodiscard]] auto begin() const noexcept -> const_iterator {
     return this->data_.begin();
   }
+
   /// Get a constant end iterator on the pointer
   [[nodiscard]] auto end() const noexcept -> const_iterator {
     return this->data_.end();
   }
+
   /// Get a constant begin iterator on the pointer
   [[nodiscard]] auto cbegin() const noexcept -> const_iterator {
     return this->data_.cbegin();
   }
+
   /// Get a constant end iterator on the pointer
   [[nodiscard]] auto cend() const noexcept -> const_iterator {
     return this->data_.cend();
   }
+
   /// Get a mutable reverse begin iterator on the pointer
-  auto rbegin() noexcept -> reverse_iterator { return this->data_.rbegin(); }
+  auto rbegin() noexcept -> reverse_iterator {
+    return this->data_.rbegin();
+  }
+
   /// Get a mutable reverse end iterator on the pointer
-  auto rend() noexcept -> reverse_iterator { return this->data_.rend(); }
+  auto rend() noexcept -> reverse_iterator {
+    return this->data_.rend();
+  }
+
   /// Get a constant reverse begin iterator on the pointer
   [[nodiscard]] auto rbegin() const noexcept -> const_reverse_iterator {
     return this->data_.rbegin();
   }
+
   /// Get a constant reverse end iterator on the pointer
   [[nodiscard]] auto rend() const noexcept -> const_reverse_iterator {
     return this->data_.rend();
   }
+
   /// Get a constant reverse begin iterator on the pointer
   [[nodiscard]] auto crbegin() const noexcept -> const_reverse_iterator {
     return this->data_.crbegin();
   }
+
   /// Get a constant reverse end iterator on the pointer
   [[nodiscard]] auto crend() const noexcept -> const_reverse_iterator {
     return this->data_.crend();

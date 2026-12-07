@@ -15,7 +15,9 @@
 class ClassMemberInitializerList {
 public:
   ClassMemberInitializerList(sourcemeta::core::JSON document)
-      : data_{std::move(document)} {}
+      : data_{std::move(document)} {
+  }
+
   [[nodiscard]] auto get() const -> const sourcemeta::core::JSON & {
     return this->data_;
   }

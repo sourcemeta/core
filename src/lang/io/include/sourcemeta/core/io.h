@@ -282,7 +282,9 @@ auto read_file_to_string(const std::filesystem::path &path)
 ///
 /// const auto input{sourcemeta::core::read_stdin()};
 /// ```
-inline auto read_stdin() -> std::string { return read_to_string(std::cin); }
+inline auto read_stdin() -> std::string {
+  return read_to_string(std::cin);
+}
 
 /// @ingroup io
 ///

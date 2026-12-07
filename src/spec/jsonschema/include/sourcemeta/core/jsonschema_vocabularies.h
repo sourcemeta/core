@@ -259,6 +259,7 @@ template <> struct std::formatter<sourcemeta::core::SchemaVocabularies::URI> {
     return std::format_to(context.out(), "{}", stream.str());
   }
 };
+
 /// @endcond
 
 #endif

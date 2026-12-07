@@ -12,11 +12,17 @@ TEST(before_bmp_private_use_excluded) {
 }
 
 // BMP private use area: U+E000..U+F8FF
-TEST(bmp_lower_bound) { EXPECT_TRUE(sourcemeta::core::is_iprivate(0xE000)); }
+TEST(bmp_lower_bound) {
+  EXPECT_TRUE(sourcemeta::core::is_iprivate(0xE000));
+}
 
-TEST(bmp_middle) { EXPECT_TRUE(sourcemeta::core::is_iprivate(0xE800)); }
+TEST(bmp_middle) {
+  EXPECT_TRUE(sourcemeta::core::is_iprivate(0xE800));
+}
 
-TEST(bmp_upper_bound) { EXPECT_TRUE(sourcemeta::core::is_iprivate(0xF8FF)); }
+TEST(bmp_upper_bound) {
+  EXPECT_TRUE(sourcemeta::core::is_iprivate(0xF8FF));
+}
 
 TEST(just_above_bmp_excluded) {
   EXPECT_FALSE(sourcemeta::core::is_iprivate(0xF900));
@@ -27,7 +33,9 @@ TEST(plane15_lower_bound) {
   EXPECT_TRUE(sourcemeta::core::is_iprivate(0xF0000));
 }
 
-TEST(plane15_middle) { EXPECT_TRUE(sourcemeta::core::is_iprivate(0xF8000)); }
+TEST(plane15_middle) {
+  EXPECT_TRUE(sourcemeta::core::is_iprivate(0xF8000));
+}
 
 TEST(plane15_upper_bound) {
   EXPECT_TRUE(sourcemeta::core::is_iprivate(0xFFFFD));
@@ -46,7 +54,9 @@ TEST(plane16_lower_bound) {
   EXPECT_TRUE(sourcemeta::core::is_iprivate(0x100000));
 }
 
-TEST(plane16_middle) { EXPECT_TRUE(sourcemeta::core::is_iprivate(0x108000)); }
+TEST(plane16_middle) {
+  EXPECT_TRUE(sourcemeta::core::is_iprivate(0x108000));
+}
 
 TEST(plane16_upper_bound) {
   EXPECT_TRUE(sourcemeta::core::is_iprivate(0x10FFFD));
@@ -61,14 +71,18 @@ TEST(beyond_max_codepoint) {
 }
 
 // Plane 14 (ucschar) is not iprivate
-TEST(plane14_excluded) { EXPECT_FALSE(sourcemeta::core::is_iprivate(0xE1000)); }
+TEST(plane14_excluded) {
+  EXPECT_FALSE(sourcemeta::core::is_iprivate(0xE1000));
+}
 
 // BMP non-ASCII letters are not iprivate
 TEST(latin_extended_excluded) {
   EXPECT_FALSE(sourcemeta::core::is_iprivate(0x00C0));
 }
 
-TEST(han_excluded) { EXPECT_FALSE(sourcemeta::core::is_iprivate(0x4E2D)); }
+TEST(han_excluded) {
+  EXPECT_FALSE(sourcemeta::core::is_iprivate(0x4E2D));
+}
 
 // The last plane of private use ends at U+10FFFD, so the two noncharacters
 // past it are not private use. The value is built at runtime so the answer

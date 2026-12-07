@@ -299,13 +299,16 @@ auto to_json(const std::vector<Measurement> &measurements)
 namespace sourcemeta::core {
 
 BenchmarkState::BenchmarkState(const std::uint64_t iterations)
-    : iterations_{iterations} {}
+    : iterations_{iterations} {
+}
 
 auto BenchmarkState::iterations() const -> std::uint64_t {
   return this->iterations_;
 }
 
-auto BenchmarkState::measured() const -> bool { return this->finished_; }
+auto BenchmarkState::measured() const -> bool {
+  return this->finished_;
+}
 
 auto BenchmarkState::real_time() const -> std::chrono::nanoseconds {
   return this->real_elapsed_;
@@ -338,7 +341,8 @@ auto BenchmarkState::finish() -> void {
 }
 
 #if !defined(__clang__) && !defined(__GNUC__)
-auto benchmark_use_char_pointer(const volatile char *) -> void {}
+auto benchmark_use_char_pointer(const volatile char *) -> void {
+}
 #endif
 
 auto benchmark_register(std::string_view name, std::string_view file, int line,

@@ -28,6 +28,7 @@ static const std::string KEYWORD_SCHEMA{"$schema"};
 static const std::string KEYWORD_REF{"$ref"};
 static const std::string KEYWORD_RECURSIVE_REF{"$recursiveRef"};
 static const std::string KEYWORD_DYNAMIC_REF{"$dynamicRef"};
+
 // NOLINTEND(cert-err58-cpp,bugprone-throwing-static-initialization)
 
 namespace {
@@ -1845,6 +1846,7 @@ struct SchemaFrame::Cache {
   // is simply absent, so membership is the whole of what this holds
   using ReachabilityCache =
       std::unordered_set<const sourcemeta::core::WeakPointer *>;
+
   struct ReachabilityEdge {
     const Location *target;
     bool orphan_context_only;

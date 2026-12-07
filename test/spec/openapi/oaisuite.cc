@@ -85,6 +85,7 @@ const std::set<std::string> SCHEMA_OBJECT_INTERIOR{
 // up, yet the schemas within it are written in a dialect nobody can produce,
 // which is the one thing this runner cannot ask for
 const std::set<std::string> UNPUBLISHED_DIALECTS{"json_schema_dialect"};
+
 // NOLINTEND(cert-err58-cpp,bugprone-throwing-static-initialization)
 
 auto run_pass_case(const sourcemeta::core::JSON &document,

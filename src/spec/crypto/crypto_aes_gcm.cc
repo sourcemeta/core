@@ -20,6 +20,7 @@ constexpr std::size_t IV_BYTES{12};
 constexpr std::size_t TAG_BYTES{16};
 // A 256-bit key, the only size the self-contained seal accepts
 constexpr std::size_t SEAL_KEY_BYTES{32};
+
 auto is_valid_key_size(const std::size_t size) -> bool {
   return size == 16 || size == 24 || size == 32;
 }

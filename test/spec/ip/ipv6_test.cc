@@ -1,9 +1,13 @@
 #include <sourcemeta/core/ip.h>
 #include <sourcemeta/core/test.h>
 
-TEST(valid_unspecified) { EXPECT_TRUE(sourcemeta::core::is_ipv6("::")); }
+TEST(valid_unspecified) {
+  EXPECT_TRUE(sourcemeta::core::is_ipv6("::"));
+}
 
-TEST(valid_loopback) { EXPECT_TRUE(sourcemeta::core::is_ipv6("::1")); }
+TEST(valid_loopback) {
+  EXPECT_TRUE(sourcemeta::core::is_ipv6("::1"));
+}
 
 TEST(valid_documentation_prefix) {
   EXPECT_TRUE(sourcemeta::core::is_ipv6("2001:db8::1"));
@@ -18,9 +22,13 @@ TEST(valid_mixed_elision) {
   EXPECT_TRUE(sourcemeta::core::is_ipv6("2001:db8:85a3::8a2e:370:7334"));
 }
 
-TEST(valid_link_local) { EXPECT_TRUE(sourcemeta::core::is_ipv6("fe80::1")); }
+TEST(valid_link_local) {
+  EXPECT_TRUE(sourcemeta::core::is_ipv6("fe80::1"));
+}
 
-TEST(valid_multicast) { EXPECT_TRUE(sourcemeta::core::is_ipv6("ff02::1")); }
+TEST(valid_multicast) {
+  EXPECT_TRUE(sourcemeta::core::is_ipv6("ff02::1"));
+}
 
 TEST(valid_ipv4_mapped) {
   EXPECT_TRUE(sourcemeta::core::is_ipv6("::ffff:192.168.1.1"));
@@ -93,9 +101,13 @@ TEST(valid_elide_last_group) {
   EXPECT_TRUE(sourcemeta::core::is_ipv6("1:2:3:4:5:6:7::"));
 }
 
-TEST(valid_elide_last_seven) { EXPECT_TRUE(sourcemeta::core::is_ipv6("1::")); }
+TEST(valid_elide_last_seven) {
+  EXPECT_TRUE(sourcemeta::core::is_ipv6("1::"));
+}
 
-TEST(valid_elide_first_seven) { EXPECT_TRUE(sourcemeta::core::is_ipv6("::8")); }
+TEST(valid_elide_first_seven) {
+  EXPECT_TRUE(sourcemeta::core::is_ipv6("::8"));
+}
 
 TEST(valid_ipv4_suffix_no_compression) {
   EXPECT_TRUE(sourcemeta::core::is_ipv6("1:2:3:4:5:6:1.2.3.4"));
@@ -139,7 +151,9 @@ TEST(valid_elide_multiple_middle) {
   EXPECT_TRUE(sourcemeta::core::is_ipv6("1:2::7:8"));
 }
 
-TEST(valid_elide_six_groups) { EXPECT_TRUE(sourcemeta::core::is_ipv6("1::8")); }
+TEST(valid_elide_six_groups) {
+  EXPECT_TRUE(sourcemeta::core::is_ipv6("1::8"));
+}
 
 TEST(valid_rfc2732_full) {
   EXPECT_TRUE(
@@ -174,7 +188,9 @@ TEST(valid_ipv4_suffix_three_groups_compressed) {
   EXPECT_TRUE(sourcemeta::core::is_ipv6("1::4:5:6:1.2.3.4"));
 }
 
-TEST(invalid_empty) { EXPECT_FALSE(sourcemeta::core::is_ipv6("")); }
+TEST(invalid_empty) {
+  EXPECT_FALSE(sourcemeta::core::is_ipv6(""));
+}
 
 TEST(invalid_nine_groups) {
   EXPECT_FALSE(sourcemeta::core::is_ipv6("1:2:3:4:5:6:7:8:9"));
@@ -244,9 +260,13 @@ TEST(invalid_five_groups_before_ipv4) {
   EXPECT_FALSE(sourcemeta::core::is_ipv6("1:2:3:4:5:1.2.3.4"));
 }
 
-TEST(invalid_words) { EXPECT_FALSE(sourcemeta::core::is_ipv6("hello")); }
+TEST(invalid_words) {
+  EXPECT_FALSE(sourcemeta::core::is_ipv6("hello"));
+}
 
-TEST(invalid_single_colon) { EXPECT_FALSE(sourcemeta::core::is_ipv6(":")); }
+TEST(invalid_single_colon) {
+  EXPECT_FALSE(sourcemeta::core::is_ipv6(":"));
+}
 
 TEST(invalid_trailing_colon_not_double) {
   EXPECT_FALSE(sourcemeta::core::is_ipv6("1:2:3:4:5:6:7:"));
@@ -660,7 +680,9 @@ TEST(invalid_leading_newline) {
   EXPECT_FALSE(sourcemeta::core::is_ipv6("\n::1"));
 }
 
-TEST(invalid_trailing_tab) { EXPECT_FALSE(sourcemeta::core::is_ipv6("::1\t")); }
+TEST(invalid_trailing_tab) {
+  EXPECT_FALSE(sourcemeta::core::is_ipv6("::1\t"));
+}
 
 TEST(invalid_trailing_carriage_return) {
   EXPECT_FALSE(sourcemeta::core::is_ipv6("::1\r"));
@@ -670,7 +692,9 @@ TEST(invalid_embedded_space) {
   EXPECT_FALSE(sourcemeta::core::is_ipv6("::1 2"));
 }
 
-TEST(invalid_leading_space) { EXPECT_FALSE(sourcemeta::core::is_ipv6(" ::1")); }
+TEST(invalid_leading_space) {
+  EXPECT_FALSE(sourcemeta::core::is_ipv6(" ::1"));
+}
 
 TEST(invalid_fullwidth_hex_digit) {
   EXPECT_FALSE(sourcemeta::core::is_ipv6("1:2:3:4:5:6:7:Ａ"));

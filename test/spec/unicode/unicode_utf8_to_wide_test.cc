@@ -4,7 +4,9 @@
 #include <string>      // std::wstring
 #include <string_view> // std::string_view
 
-TEST(empty_string) { EXPECT_EQ(sourcemeta::core::utf8_to_wide(""), L""); }
+TEST(empty_string) {
+  EXPECT_EQ(sourcemeta::core::utf8_to_wide(""), L"");
+}
 
 TEST(single_ascii_character) {
   EXPECT_EQ(sourcemeta::core::utf8_to_wide("a"), L"a");

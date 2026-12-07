@@ -16,13 +16,17 @@ TEST(suite_invalid_perl_extension_alarm) {
   EXPECT_FALSE(sourcemeta::core::is_regex_ecma("\\a"));
 }
 
-TEST(valid_empty) { EXPECT_TRUE(sourcemeta::core::is_regex_ecma("")); }
+TEST(valid_empty) {
+  EXPECT_TRUE(sourcemeta::core::is_regex_ecma(""));
+}
 
 TEST(valid_anchor_start) {
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^foo"));
 }
 
-TEST(valid_anchor_end) { EXPECT_TRUE(sourcemeta::core::is_regex_ecma("foo$")); }
+TEST(valid_anchor_end) {
+  EXPECT_TRUE(sourcemeta::core::is_regex_ecma("foo$"));
+}
 
 TEST(valid_anchor_both) {
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^foo$"));
@@ -44,7 +48,9 @@ TEST(invalid_unclosed_class) {
   EXPECT_FALSE(sourcemeta::core::is_regex_ecma("[abc"));
 }
 
-TEST(valid_empty_class) { EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[]")); }
+TEST(valid_empty_class) {
+  EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[]"));
+}
 
 TEST(valid_empty_class_negated) {
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("[^]"));
@@ -54,7 +60,9 @@ TEST(valid_digit_escape) {
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\d"));
 }
 
-TEST(valid_word_escape) { EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\w")); }
+TEST(valid_word_escape) {
+  EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\w"));
+}
 
 TEST(valid_space_escape) {
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\s"));
@@ -68,7 +76,9 @@ TEST(valid_newline_escape) {
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\n"));
 }
 
-TEST(valid_tab_escape) { EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\t")); }
+TEST(valid_tab_escape) {
+  EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\t"));
+}
 
 TEST(valid_carriage_return_escape) {
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\r"));
@@ -82,7 +92,9 @@ TEST(valid_vertical_tab_escape) {
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\v"));
 }
 
-TEST(valid_null_escape) { EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\0")); }
+TEST(valid_null_escape) {
+  EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\0"));
+}
 
 TEST(valid_hex_escape) {
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\x41"));
@@ -115,13 +127,19 @@ TEST(invalid_alarm_escape) {
 }
 
 // Node reads this as literal text through Annex B of ECMA-262
-TEST(invalid_escape_e) { EXPECT_FALSE(sourcemeta::core::is_regex_ecma("\\e")); }
+TEST(invalid_escape_e) {
+  EXPECT_FALSE(sourcemeta::core::is_regex_ecma("\\e"));
+}
 
 // Node reads this as literal text through Annex B of ECMA-262
-TEST(invalid_escape_h) { EXPECT_FALSE(sourcemeta::core::is_regex_ecma("\\h")); }
+TEST(invalid_escape_h) {
+  EXPECT_FALSE(sourcemeta::core::is_regex_ecma("\\h"));
+}
 
 // Node reads this as literal text through Annex B of ECMA-262
-TEST(invalid_escape_q) { EXPECT_FALSE(sourcemeta::core::is_regex_ecma("\\q")); }
+TEST(invalid_escape_q) {
+  EXPECT_FALSE(sourcemeta::core::is_regex_ecma("\\q"));
+}
 
 TEST(valid_quantifier_star) {
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("a*"));
@@ -155,7 +173,9 @@ TEST(invalid_quantifier_no_target) {
   EXPECT_FALSE(sourcemeta::core::is_regex_ecma("+"));
 }
 
-TEST(valid_group) { EXPECT_TRUE(sourcemeta::core::is_regex_ecma("(foo)")); }
+TEST(valid_group) {
+  EXPECT_TRUE(sourcemeta::core::is_regex_ecma("(foo)"));
+}
 
 TEST(valid_non_capturing_group) {
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("(?:foo)"));
@@ -227,15 +247,21 @@ TEST(valid_nested_variable_width_lookbehind) {
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("(?<=(?<=a)b)c"));
 }
 
-TEST(valid_dot_star) { EXPECT_TRUE(sourcemeta::core::is_regex_ecma(".*")); }
+TEST(valid_dot_star) {
+  EXPECT_TRUE(sourcemeta::core::is_regex_ecma(".*"));
+}
 
 TEST(valid_anchored_dot_star) {
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^.*$"));
 }
 
-TEST(valid_dot_plus) { EXPECT_TRUE(sourcemeta::core::is_regex_ecma(".+")); }
+TEST(valid_dot_plus) {
+  EXPECT_TRUE(sourcemeta::core::is_regex_ecma(".+"));
+}
 
-TEST(valid_single_dot) { EXPECT_TRUE(sourcemeta::core::is_regex_ecma(".")); }
+TEST(valid_single_dot) {
+  EXPECT_TRUE(sourcemeta::core::is_regex_ecma("."));
+}
 
 TEST(valid_uuid_pattern) {
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma(
@@ -417,7 +443,9 @@ TEST(conditional_conditional_no_else) {
   EXPECT_FALSE(sourcemeta::core::is_regex_ecma("(?(1)a)"));
 }
 
-TEST(escape_uprop) { EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\p{L}")); }
+TEST(escape_uprop) {
+  EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\p{L}"));
+}
 
 TEST(escape_neg_uprop) {
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\P{L}"));
@@ -481,7 +509,9 @@ TEST(escape_cntrl_prop) {
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\p{cntrl}"));
 }
 
-TEST(escape_uxxxx) { EXPECT_TRUE(sourcemeta::core::is_regex_ecma("A")); }
+TEST(escape_uxxxx) {
+  EXPECT_TRUE(sourcemeta::core::is_regex_ecma("A"));
+}
 
 TEST(escape_escaped_slash) {
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("\\/"));
@@ -579,7 +609,9 @@ TEST(misc_unclosed_class) {
   EXPECT_FALSE(sourcemeta::core::is_regex_ecma("[a"));
 }
 
-TEST(misc_lone_open) { EXPECT_FALSE(sourcemeta::core::is_regex_ecma("(")); }
+TEST(misc_lone_open) {
+  EXPECT_FALSE(sourcemeta::core::is_regex_ecma("("));
+}
 
 TEST(named_group_ecma_named_group) {
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("(?<name>x)"));
@@ -984,7 +1016,9 @@ TEST(closing_bracket_between_literals) {
 }
 
 // Node reads a brace outside a quantifier as literal text through Annex B
-TEST(lone_closing_brace) { EXPECT_FALSE(sourcemeta::core::is_regex_ecma("}")); }
+TEST(lone_closing_brace) {
+  EXPECT_FALSE(sourcemeta::core::is_regex_ecma("}"));
+}
 
 // Node reads a brace outside a quantifier as literal text through Annex B
 TEST(lone_closing_brace_after_an_atom) {
@@ -992,7 +1026,9 @@ TEST(lone_closing_brace_after_an_atom) {
 }
 
 // Node reads a brace outside a quantifier as literal text through Annex B
-TEST(lone_opening_brace) { EXPECT_FALSE(sourcemeta::core::is_regex_ecma("{")); }
+TEST(lone_opening_brace) {
+  EXPECT_FALSE(sourcemeta::core::is_regex_ecma("{"));
+}
 
 // Node reads a brace outside a quantifier as literal text through Annex B
 TEST(lone_opening_brace_after_an_atom) {
@@ -1005,7 +1041,9 @@ TEST(braces_in_reverse_order) {
 }
 
 // Node reads a brace outside a quantifier as literal text through Annex B
-TEST(empty_braces) { EXPECT_FALSE(sourcemeta::core::is_regex_ecma("{}")); }
+TEST(empty_braces) {
+  EXPECT_FALSE(sourcemeta::core::is_regex_ecma("{}"));
+}
 
 // Node reads a brace outside a quantifier as literal text through Annex B
 TEST(empty_braces_after_an_atom) {
@@ -1041,7 +1079,9 @@ TEST(alternation_grouped_between_anchors) {
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^\\d+:([1-9]+|N)$"));
 }
 
-TEST(lone_closing_paren) { EXPECT_FALSE(sourcemeta::core::is_regex_ecma(")")); }
+TEST(lone_closing_paren) {
+  EXPECT_FALSE(sourcemeta::core::is_regex_ecma(")"));
+}
 
 TEST(lone_opening_bracket) {
   EXPECT_FALSE(sourcemeta::core::is_regex_ecma("["));
@@ -1133,10 +1173,14 @@ TEST(escaped_dash_outside_a_class) {
 }
 
 // Only the reading with neither Unicode flag allows escaping punctuation
-TEST(escaped_space) { EXPECT_FALSE(sourcemeta::core::is_regex_ecma("\\ ")); }
+TEST(escaped_space) {
+  EXPECT_FALSE(sourcemeta::core::is_regex_ecma("\\ "));
+}
 
 // Only the reading with neither Unicode flag allows escaping punctuation
-TEST(escaped_tilde) { EXPECT_FALSE(sourcemeta::core::is_regex_ecma("\\~")); }
+TEST(escaped_tilde) {
+  EXPECT_FALSE(sourcemeta::core::is_regex_ecma("\\~"));
+}
 
 // Only the reading with neither Unicode flag allows escaping punctuation
 TEST(escaped_percent_sign) {

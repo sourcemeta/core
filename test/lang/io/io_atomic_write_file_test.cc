@@ -342,11 +342,13 @@ TEST_F(IOAtomicWriteFileTest, concurrent_writers_publish_one_complete_value) {
 TEST_F(IOAtomicWriteFileTest, bare_filename_uses_current_directory) {
   struct CurrentDirectory {
     std::filesystem::path previous{std::filesystem::current_path()};
+
     ~CurrentDirectory() {
       std::error_code error;
       std::filesystem::current_path(previous, error);
     }
   } restore;
+
   std::filesystem::current_path(this->workspace_);
   sourcemeta::core::atomic_write_file("out.txt", "relative");
   EXPECT_EQ(sourcemeta::core::read_file_to_string("out.txt"), "relative");

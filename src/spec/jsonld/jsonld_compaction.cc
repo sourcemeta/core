@@ -544,6 +544,7 @@ auto compact_type_container(ExpansionState &state,
   }
   add_value(map_object, key, std::move(compacted), as_array);
 }
+
 // The loop that places each item a property holds into the compacted
 // result, one case per container the term declares (JSON-LD 1.1 API
 // Section 6.1.2)

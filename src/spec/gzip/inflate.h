@@ -1376,6 +1376,7 @@ private:
     bits_available |= 56;
     return true;
   }
+
   // Returns whether the block ended
   auto decode_huffman_fast(InflateBuffers &buffers) -> bool {
     const auto *literal_length_table{this->literal_length_table_.data()};

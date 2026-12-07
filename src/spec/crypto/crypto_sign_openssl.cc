@@ -44,7 +44,9 @@ auto to_message_digest(
 
 // Refuse encrypted documents by offering no password, rather than letting the
 // default callback prompt on the terminal
-auto no_password(char *, int, int, void *) -> int { return 0; }
+auto no_password(char *, int, int, void *) -> int {
+  return 0;
+}
 
 auto to_group_name(const sourcemeta::core::EllipticCurve curve) noexcept
     -> const char * {
@@ -241,7 +243,8 @@ auto encode_ecdsa_signature(const std::string_view der,
 
 namespace sourcemeta::core {
 
-PrivateKey::PrivateKey(Internal *internal) noexcept : internal_{internal} {}
+PrivateKey::PrivateKey(Internal *internal) noexcept : internal_{internal} {
+}
 
 PrivateKey::~PrivateKey() {
   if (internal_ != nullptr) {

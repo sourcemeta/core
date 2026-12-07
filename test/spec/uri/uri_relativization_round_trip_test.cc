@@ -98,7 +98,9 @@ TEST(absolute_absolute_base_false_userinfo_vs_none) {
                     "https://alice@example.com/foo/bar");
 }
 
-TEST(urn_1) { EXPECT_ROUND_TRIP("schema:", "schema:myschema"); }
+TEST(urn_1) {
+  EXPECT_ROUND_TRIP("schema:", "schema:myschema");
+}
 
 TEST(absolute_absolute_trailing_slash) {
   EXPECT_ROUND_TRIP("https://github.com/apis-json/api-json/blob/develop/spec",
@@ -398,7 +400,9 @@ TEST(foreign_authority) {
   EXPECT_ROUND_TRIP("https://example.com/a/b", "https://other.com/x");
 }
 
-TEST(slashless_base) { EXPECT_ROUND_TRIP("schema:foo", "schema:bar"); }
+TEST(slashless_base) {
+  EXPECT_ROUND_TRIP("schema:foo", "schema:bar");
+}
 
 TEST(deep_target_from_root_base) {
   EXPECT_ROUND_TRIP("https://example.com/", "https://example.com/a/b/c");
@@ -463,7 +467,9 @@ TEST(slashless_base_with_descendant_target) {
   EXPECT_ROUND_TRIP("schema:foo", "schema:foo/bar");
 }
 
-TEST(ipv6_host) { EXPECT_ROUND_TRIP("https://[::1]/a/b", "https://[::1]/a/c"); }
+TEST(ipv6_host) {
+  EXPECT_ROUND_TRIP("https://[::1]/a/b", "https://[::1]/a/c");
+}
 
 TEST(parent_of_nested_directory_base) {
   EXPECT_ROUND_TRIP("https://example.com/a/b/", "https://example.com/a/");
@@ -493,7 +499,9 @@ TEST(ancestor_three_levels_up) {
   EXPECT_ROUND_TRIP("https://example.com/a/b/c/d", "https://example.com/a");
 }
 
-TEST(mailto_slashless_base) { EXPECT_ROUND_TRIP("mailto:foo", "mailto:bar"); }
+TEST(mailto_slashless_base) {
+  EXPECT_ROUND_TRIP("mailto:foo", "mailto:bar");
+}
 
 TEST(target_with_empty_fragment) {
   EXPECT_ROUND_TRIP("https://example.com/a/b", "https://example.com/a/b#");
@@ -621,7 +629,9 @@ TEST(root_base_with_empty_first_segment_target) {
   EXPECT_ROUND_TRIP("https://example.com/", "https://example.com//x");
 }
 
-TEST(urn_siblings) { EXPECT_ROUND_TRIP("urn:example:a", "urn:example:b"); }
+TEST(urn_siblings) {
+  EXPECT_ROUND_TRIP("urn:example:a", "urn:example:b");
+}
 
 TEST(tag_uri_siblings) {
   EXPECT_ROUND_TRIP("tag:example.com,2024:a", "tag:example.com,2024:b");

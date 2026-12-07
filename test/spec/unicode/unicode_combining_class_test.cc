@@ -1,13 +1,21 @@
 #include <sourcemeta/core/test.h>
 #include <sourcemeta/core/unicode.h>
 
-TEST(ascii_letter) { EXPECT_EQ(sourcemeta::core::combining_class(U'A'), 0); }
+TEST(ascii_letter) {
+  EXPECT_EQ(sourcemeta::core::combining_class(U'A'), 0);
+}
 
-TEST(ascii_digit) { EXPECT_EQ(sourcemeta::core::combining_class(U'0'), 0); }
+TEST(ascii_digit) {
+  EXPECT_EQ(sourcemeta::core::combining_class(U'0'), 0);
+}
 
-TEST(space) { EXPECT_EQ(sourcemeta::core::combining_class(U' '), 0); }
+TEST(space) {
+  EXPECT_EQ(sourcemeta::core::combining_class(U' '), 0);
+}
 
-TEST(null) { EXPECT_EQ(sourcemeta::core::combining_class(0x0000), 0); }
+TEST(null) {
+  EXPECT_EQ(sourcemeta::core::combining_class(0x0000), 0);
+}
 
 TEST(combining_acute_accent) {
   EXPECT_EQ(sourcemeta::core::combining_class(U'\u0301'), 230);

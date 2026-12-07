@@ -656,6 +656,7 @@ TEST(signed_hs256_rejects_excessive_lifetime_after_valid_signature) {
   EXPECT_TRUE(error.has_value());
   EXPECT_EQ(error.value(), sourcemeta::core::JWTVerificationError::Lifetime);
 }
+
 TEST(jwt_rejects_an_unrecognized_algorithm_before_key_selection) {
   const auto compact{sourcemeta::core::base64url_encode(R"({"alg":"none"})") +
                      "." +

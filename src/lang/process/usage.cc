@@ -532,9 +532,13 @@ auto process_start_time() noexcept
 
 namespace sourcemeta::core {
 
-auto process_usage() noexcept -> ProcessUsage { return {}; }
+auto process_usage() noexcept -> ProcessUsage {
+  return {};
+}
 
-auto process_descriptors() noexcept -> ProcessDescriptors { return {}; }
+auto process_descriptors() noexcept -> ProcessDescriptors {
+  return {};
+}
 
 auto process_start_time() noexcept
     -> std::optional<std::chrono::system_clock::time_point> {

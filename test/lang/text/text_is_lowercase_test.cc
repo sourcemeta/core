@@ -4,25 +4,45 @@
 #include <filesystem>
 #include <string>
 
-TEST(lowercase_a) { EXPECT_TRUE(sourcemeta::core::is_lowercase('a')); }
+TEST(lowercase_a) {
+  EXPECT_TRUE(sourcemeta::core::is_lowercase('a'));
+}
 
-TEST(lowercase_z) { EXPECT_TRUE(sourcemeta::core::is_lowercase('z')); }
+TEST(lowercase_z) {
+  EXPECT_TRUE(sourcemeta::core::is_lowercase('z'));
+}
 
-TEST(lowercase_middle) { EXPECT_TRUE(sourcemeta::core::is_lowercase('m')); }
+TEST(lowercase_middle) {
+  EXPECT_TRUE(sourcemeta::core::is_lowercase('m'));
+}
 
-TEST(uppercase_a) { EXPECT_FALSE(sourcemeta::core::is_lowercase('A')); }
+TEST(uppercase_a) {
+  EXPECT_FALSE(sourcemeta::core::is_lowercase('A'));
+}
 
-TEST(uppercase_z) { EXPECT_FALSE(sourcemeta::core::is_lowercase('Z')); }
+TEST(uppercase_z) {
+  EXPECT_FALSE(sourcemeta::core::is_lowercase('Z'));
+}
 
-TEST(uppercase_middle) { EXPECT_FALSE(sourcemeta::core::is_lowercase('M')); }
+TEST(uppercase_middle) {
+  EXPECT_FALSE(sourcemeta::core::is_lowercase('M'));
+}
 
-TEST(digit) { EXPECT_TRUE(sourcemeta::core::is_lowercase('5')); }
+TEST(digit) {
+  EXPECT_TRUE(sourcemeta::core::is_lowercase('5'));
+}
 
-TEST(punctuation) { EXPECT_TRUE(sourcemeta::core::is_lowercase('!')); }
+TEST(punctuation) {
+  EXPECT_TRUE(sourcemeta::core::is_lowercase('!'));
+}
 
-TEST(space) { EXPECT_TRUE(sourcemeta::core::is_lowercase(' ')); }
+TEST(space) {
+  EXPECT_TRUE(sourcemeta::core::is_lowercase(' '));
+}
 
-TEST(null) { EXPECT_TRUE(sourcemeta::core::is_lowercase('\0')); }
+TEST(null) {
+  EXPECT_TRUE(sourcemeta::core::is_lowercase('\0'));
+}
 
 TEST(just_before_uppercase_range) {
   EXPECT_TRUE(sourcemeta::core::is_lowercase('@'));
@@ -90,27 +110,41 @@ TEST(unsigned_char_high_bit) {
   EXPECT_TRUE(sourcemeta::core::is_lowercase(character));
 }
 
-TEST(wide_lowercase_a) { EXPECT_TRUE(sourcemeta::core::is_lowercase(L'a')); }
+TEST(wide_lowercase_a) {
+  EXPECT_TRUE(sourcemeta::core::is_lowercase(L'a'));
+}
 
-TEST(wide_lowercase_z) { EXPECT_TRUE(sourcemeta::core::is_lowercase(L'z')); }
+TEST(wide_lowercase_z) {
+  EXPECT_TRUE(sourcemeta::core::is_lowercase(L'z'));
+}
 
 TEST(wide_lowercase_middle) {
   EXPECT_TRUE(sourcemeta::core::is_lowercase(L'm'));
 }
 
-TEST(wide_uppercase_a) { EXPECT_FALSE(sourcemeta::core::is_lowercase(L'A')); }
+TEST(wide_uppercase_a) {
+  EXPECT_FALSE(sourcemeta::core::is_lowercase(L'A'));
+}
 
-TEST(wide_uppercase_z) { EXPECT_FALSE(sourcemeta::core::is_lowercase(L'Z')); }
+TEST(wide_uppercase_z) {
+  EXPECT_FALSE(sourcemeta::core::is_lowercase(L'Z'));
+}
 
 TEST(wide_uppercase_middle) {
   EXPECT_FALSE(sourcemeta::core::is_lowercase(L'M'));
 }
 
-TEST(wide_digit) { EXPECT_TRUE(sourcemeta::core::is_lowercase(L'5')); }
+TEST(wide_digit) {
+  EXPECT_TRUE(sourcemeta::core::is_lowercase(L'5'));
+}
 
-TEST(wide_punctuation) { EXPECT_TRUE(sourcemeta::core::is_lowercase(L'!')); }
+TEST(wide_punctuation) {
+  EXPECT_TRUE(sourcemeta::core::is_lowercase(L'!'));
+}
 
-TEST(wide_null) { EXPECT_TRUE(sourcemeta::core::is_lowercase(L'\0')); }
+TEST(wide_null) {
+  EXPECT_TRUE(sourcemeta::core::is_lowercase(L'\0'));
+}
 
 TEST(wide_just_before_uppercase_range) {
   EXPECT_TRUE(sourcemeta::core::is_lowercase(L'@'));
@@ -136,7 +170,9 @@ TEST(wide_far_above_ascii) {
   EXPECT_TRUE(sourcemeta::core::is_lowercase(L'\u2603'));
 }
 
-TEST(empty) { EXPECT_TRUE(sourcemeta::core::is_lowercase(std::string{""})); }
+TEST(empty) {
+  EXPECT_TRUE(sourcemeta::core::is_lowercase(std::string{""}));
+}
 
 TEST(single_lowercase) {
   EXPECT_TRUE(sourcemeta::core::is_lowercase(std::string{"a"}));

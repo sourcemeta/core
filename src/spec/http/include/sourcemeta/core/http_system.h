@@ -80,7 +80,8 @@ public:
   HTTPSystemBackendError(const std::string &message, std::string variable,
                          std::vector<std::string> paths)
       : std::runtime_error{message}, variable_{std::move(variable)},
-        paths_{std::move(paths)} {}
+        paths_{std::move(paths)} {
+  }
 
   /// Get the name of the environment variable that overrides the backend path
   [[nodiscard]] auto variable() const noexcept -> const std::string & {
@@ -120,7 +121,8 @@ public:
   /// Construct a request for the given URL and method
   explicit HTTPSystemRequest(std::string url,
                              const HTTPMethod method = HTTPMethod::GET)
-      : url_{std::move(url)}, method_{method} {}
+      : url_{std::move(url)}, method_{method} {
+  }
 
   /// Set the request method
   auto method(const HTTPMethod method) -> HTTPSystemRequest & {

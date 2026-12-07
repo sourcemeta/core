@@ -1,9 +1,13 @@
 #include <sourcemeta/core/test.h>
 #include <sourcemeta/core/unicode.h>
 
-TEST(empty) { EXPECT_TRUE(sourcemeta::core::is_nfc(U"")); }
+TEST(empty) {
+  EXPECT_TRUE(sourcemeta::core::is_nfc(U""));
+}
 
-TEST(ascii_letter) { EXPECT_TRUE(sourcemeta::core::is_nfc(U"hello")); }
+TEST(ascii_letter) {
+  EXPECT_TRUE(sourcemeta::core::is_nfc(U"hello"));
+}
 
 TEST(ascii_digits_and_punctuation) {
   EXPECT_TRUE(sourcemeta::core::is_nfc(U"abc-123_xyz."));
@@ -37,10 +41,14 @@ TEST(decomposed_cafe_word) {
 }
 
 // U+2126 OHM SIGN has NFC_QC=No, so the quick check rejects immediately
-TEST(ohm_sign_is_not_nfc) { EXPECT_FALSE(sourcemeta::core::is_nfc(U"\u2126")); }
+TEST(ohm_sign_is_not_nfc) {
+  EXPECT_FALSE(sourcemeta::core::is_nfc(U"\u2126"));
+}
 
 // U+03A9 GREEK CAPITAL OMEGA (the NFC form of OHM SIGN) IS in NFC
-TEST(greek_omega_is_nfc) { EXPECT_TRUE(sourcemeta::core::is_nfc(U"\u03A9")); }
+TEST(greek_omega_is_nfc) {
+  EXPECT_TRUE(sourcemeta::core::is_nfc(U"\u03A9"));
+}
 
 // U+212B ANGSTROM SIGN has NFC_QC=No
 TEST(angstrom_sign_is_not_nfc) {

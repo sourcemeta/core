@@ -6,8 +6,14 @@ int live_instances{0};
 
 class ExampleFixture {
 protected:
-  ExampleFixture() { live_instances += 1; }
-  ~ExampleFixture() { live_instances -= 1; }
+  ExampleFixture() {
+    live_instances += 1;
+  }
+
+  ~ExampleFixture() {
+    live_instances -= 1;
+  }
+
   int value_{42};
 };
 

@@ -41,10 +41,14 @@ namespace sourcemeta::core {
 class CLITestError : public Error {
 public:
   CLITestError(const StaticString message, const std::size_t line)
-      : Error{message}, line_{line} {}
+      : Error{message}, line_{line} {
+  }
+
   CLITestError(const StaticString message, const std::size_t line,
                std::string context)
-      : Error{message}, line_{line}, context_{std::move(context)} {}
+      : Error{message}, line_{line}, context_{std::move(context)} {
+  }
+
   CLITestError(const StaticString message, const std::size_t line,
                std::string context, const std::error_code code)
       : Error{message}, line_{line}, context_{std::move(context)}, code_{code} {
@@ -77,7 +81,8 @@ public:
   CLITestExitError(const std::size_t line, const std::int64_t expected,
                    const std::optional<int> actual, std::string observation)
       : line_{line}, expected_{expected}, actual_{actual},
-        observation_{std::move(observation)} {}
+        observation_{std::move(observation)} {
+  }
 
   [[nodiscard]] auto what() const noexcept -> const char * override {
     return this->actual_.has_value() ? "unexpected exit code"

@@ -113,7 +113,8 @@ auto dpop_has_private_material(const JSON &key) -> bool {
 } // namespace
 
 OAuthDPoPProofer::OAuthDPoPProofer(JWKPrivate key, const JWSAlgorithm algorithm)
-    : key_{std::move(key)}, algorithm_{algorithm} {}
+    : key_{std::move(key)}, algorithm_{algorithm} {
+}
 
 auto OAuthDPoPProofer::proof(const std::string_view server,
                              const std::string_view method,

@@ -1,7 +1,9 @@
 #include <sourcemeta/core/test.h>
 #include <sourcemeta/core/unicode.h>
 
-TEST(ascii_null) { EXPECT_EQ(sourcemeta::core::utf8_lead_byte_size(0x00), 1u); }
+TEST(ascii_null) {
+  EXPECT_EQ(sourcemeta::core::utf8_lead_byte_size(0x00), 1u);
+}
 
 TEST(ascii_letter) {
   EXPECT_EQ(sourcemeta::core::utf8_lead_byte_size(0x41), 1u);

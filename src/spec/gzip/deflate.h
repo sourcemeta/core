@@ -78,7 +78,8 @@ inline auto deflate_distance_slot(const std::size_t distance) -> std::size_t {
 // word past the bytes written so far
 class DeflateBitWriter {
 public:
-  DeflateBitWriter(std::uint8_t *output) : next_{output} {}
+  DeflateBitWriter(std::uint8_t *output) : next_{output} {
+  }
 
   // The buffer holds 64 bits, and a flush leaves at most seven of them, so
   // callers flush before the bits added since the last flush exceed 57
@@ -122,7 +123,9 @@ public:
     return this->count_;
   }
 
-  [[nodiscard]] auto position() const -> std::uint8_t * { return this->next_; }
+  [[nodiscard]] auto position() const -> std::uint8_t * {
+    return this->next_;
+  }
 
 private:
   std::uint8_t *next_;
@@ -477,7 +480,8 @@ public:
                     4) +
                    2),
         head_(level == 0 ? 0 : HASH_SIZE),
-        previous_(level <= 1 ? 0 : DEFLATE_WINDOW_SIZE) {}
+        previous_(level <= 1 ? 0 : DEFLATE_WINDOW_SIZE) {
+  }
 
   // The largest possible stream for an input of the given size, including a
   // whole word of room for flushing bits

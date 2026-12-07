@@ -10,7 +10,6 @@
 #include <cstdint>     // std::uint64_t
 #include <filesystem>  // std::filesystem
 #include <istream>     // std::basic_istream
-#include <limits>      // std::numeric_limits
 #include <optional>    // std::optional, std::nullopt
 #include <ostream>     // std::basic_ostream
 #include <type_traits> // std::conditional_t

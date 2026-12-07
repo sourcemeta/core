@@ -619,6 +619,7 @@ inline SchemaIterator::SchemaIterator(
 inline auto SchemaIterator::begin() const -> const_iterator {
   return this->subschemas_.begin();
 }
+
 inline auto SchemaIterator::end() const -> const_iterator {
   return this->subschemas_.end();
 }

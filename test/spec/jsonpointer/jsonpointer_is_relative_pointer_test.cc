@@ -5,7 +5,9 @@
 
 using namespace std::literals::string_view_literals;
 
-TEST(valid_zero) { EXPECT_TRUE(sourcemeta::core::is_relative_pointer("0")); }
+TEST(valid_zero) {
+  EXPECT_TRUE(sourcemeta::core::is_relative_pointer("0"));
+}
 
 TEST(valid_single_digit) {
   EXPECT_TRUE(sourcemeta::core::is_relative_pointer("1"));

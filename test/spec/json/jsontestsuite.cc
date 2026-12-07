@@ -43,6 +43,7 @@ const std::set<std::string_view> IMPLEMENTATION_DEFINED_ACCEPTED{
     "i_string_overlong_sequence_6_bytes_null.json",
     "i_string_truncated-utf-8.json",
     "i_structure_500_nested_arrays.json"};
+
 // NOLINTEND(cert-err58-cpp,bugprone-throwing-static-initialization)
 
 // A name beginning with `y` must be accepted and one beginning with `n` must

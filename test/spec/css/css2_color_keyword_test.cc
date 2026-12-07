@@ -49,7 +49,9 @@ TEST(valid_purple) {
   EXPECT_TRUE(sourcemeta::core::is_css2_color_keyword("purple"));
 }
 
-TEST(valid_red) { EXPECT_TRUE(sourcemeta::core::is_css2_color_keyword("red")); }
+TEST(valid_red) {
+  EXPECT_TRUE(sourcemeta::core::is_css2_color_keyword("red"));
+}
 
 TEST(valid_silver) {
   EXPECT_TRUE(sourcemeta::core::is_css2_color_keyword("silver"));

@@ -28,7 +28,9 @@ TEST(string_with_punctuation) {
   EXPECT_FALSE(sourcemeta::core::is_alphanum("abc-123"));
 }
 
-TEST(empty_string) { EXPECT_FALSE(sourcemeta::core::is_alphanum("")); }
+TEST(empty_string) {
+  EXPECT_FALSE(sourcemeta::core::is_alphanum(""));
+}
 
 // The same questions asked of values the compiler cannot fold, so the answers
 // come from the code that ships rather than from constant evaluation

@@ -180,7 +180,9 @@ TEST(rfc3492_sample_s_ascii) {
 }
 
 // Edge cases using UTF-32 API
-TEST(empty_string) { EXPECT_EQ(sourcemeta::core::utf32_to_punycode(U""), ""); }
+TEST(empty_string) {
+  EXPECT_EQ(sourcemeta::core::utf32_to_punycode(U""), "");
+}
 
 TEST(pure_ascii_simple) {
   const std::u32string input{0x0068, 0x0065, 0x006C, 0x006C, 0x006F};

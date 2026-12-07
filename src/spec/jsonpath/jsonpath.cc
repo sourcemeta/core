@@ -56,7 +56,9 @@ struct LocationFrame {
 
 class LocationStack {
 public:
-  LocationStack() { this->storage_.resize(this->capacity_); }
+  LocationStack() {
+    this->storage_.resize(this->capacity_);
+  }
 
   auto push_property(const JSON::String &property,
                      const JSON::Object::hash_type &hash) -> void {
@@ -81,11 +83,17 @@ public:
     this->depth_ += 1;
   }
 
-  auto pop() -> void { this->depth_ -= 1; }
+  auto pop() -> void {
+    this->depth_ -= 1;
+  }
 
-  auto truncate(const std::size_t depth) -> void { this->depth_ = depth; }
+  auto truncate(const std::size_t depth) -> void {
+    this->depth_ = depth;
+  }
 
-  [[nodiscard]] auto depth() const -> std::size_t { return this->depth_; }
+  [[nodiscard]] auto depth() const -> std::size_t {
+    return this->depth_;
+  }
 
   auto materialize(WeakPointer &location) const -> void {
     location.pop_back(location.size());
@@ -130,9 +138,13 @@ class WorkStack {
 public:
   WorkStack() = default;
 
-  [[nodiscard]] auto empty() const -> bool { return this->depth_ == 0; }
+  [[nodiscard]] auto empty() const -> bool {
+    return this->depth_ == 0;
+  }
 
-  [[nodiscard]] auto mark() const -> std::size_t { return this->depth_; }
+  [[nodiscard]] auto mark() const -> std::size_t {
+    return this->depth_;
+  }
 
   auto reverse_from(const std::size_t from) -> void {
     std::reverse(this->storage_.data() + from,
@@ -526,6 +538,7 @@ auto visit_selector(const std::vector<JSONPath::Segment> &segments,
 
   return true;
 }
+
 auto filter_query_visit_iterative(
     const std::vector<JSONPath::Segment> &segments, const std::size_t cursor,
     const JSON &origin, const JSON &root, FilterCollector &collector) -> bool {
@@ -1114,6 +1127,7 @@ inline auto evaluate_selector(const JSON &current, const WorkItem &item,
     }
   }
 }
+
 // The main walk is iterative over an explicit stack, so document depth
 // cannot exhaust the machine stack, as RFC 9535 Section 4.1 warns about
 // naive recursive implementations of the descendant segment
@@ -1455,7 +1469,8 @@ inline auto evaluate_segments(const std::vector<JSONPath::Segment> &segments,
 } // namespace
 
 JSONPath::JSONPath(const JSON::StringView expression)
-    : expression_{expression}, query_{parse_jsonpath(expression)} {}
+    : expression_{expression}, query_{parse_jsonpath(expression)} {
+}
 
 auto JSONPath::evaluate(const JSON &document, const Callback &callback) const
     -> void {
@@ -1521,7 +1536,9 @@ auto JSONPath::normalize(const WeakPointer &location) -> JSON::String {
   return result;
 }
 
-auto JSONPath::to_json() const -> JSON { return JSON{this->expression_}; }
+auto JSONPath::to_json() const -> JSON {
+  return JSON{this->expression_};
+}
 
 auto JSONPath::from_json(const JSON &value) -> std::optional<JSONPath> {
   if (!value.is_string()) {

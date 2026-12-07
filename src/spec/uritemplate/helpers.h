@@ -18,15 +18,18 @@ namespace sourcemeta::core {
 
 // Type traits to detect optional static members
 template <typename T, typename = void> struct HasOp : std::false_type {};
+
 template <typename T>
 struct HasOp<T, std::void_t<decltype(T::OPERATOR)>> : std::true_type {};
 
 template <typename T, typename = void> struct HasPrefix : std::false_type {};
+
 template <typename T>
 struct HasPrefix<T, std::void_t<decltype(T::PREFIX)>> : std::true_type {};
 
 template <typename T, typename = void>
 struct HasEmptySuffix : std::false_type {};
+
 template <typename T>
 struct HasEmptySuffix<T, std::void_t<decltype(T::EMPTY_SUFFIX)>>
     : std::true_type {};

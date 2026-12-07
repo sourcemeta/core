@@ -347,6 +347,7 @@ auto mcp_make_notification(const MCPProtocolVersion version,
   }
   return jsonrpc_make_notification(method, std::move(parameters));
 }
+
 auto mcp_validate_continuation(const MCPProtocolVersion version,
                                const JSON &parameters,
                                const JSON &input_requests) -> bool {

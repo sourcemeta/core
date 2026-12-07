@@ -27,7 +27,9 @@ TEST(field_line) {
       sourcemeta::core::http_is_status_line("Content-Type: text/html"));
 }
 
-TEST(empty) { EXPECT_FALSE(sourcemeta::core::http_is_status_line("")); }
+TEST(empty) {
+  EXPECT_FALSE(sourcemeta::core::http_is_status_line(""));
+}
 
 TEST(lowercase_protocol_name) {
   EXPECT_FALSE(sourcemeta::core::http_is_status_line("http/1.1 200 OK"));

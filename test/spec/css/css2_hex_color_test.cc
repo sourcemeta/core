@@ -29,7 +29,9 @@ TEST(invalid_missing_hash) {
   EXPECT_FALSE(sourcemeta::core::is_css2_hex_color("cc8899"));
 }
 
-TEST(invalid_empty) { EXPECT_FALSE(sourcemeta::core::is_css2_hex_color("")); }
+TEST(invalid_empty) {
+  EXPECT_FALSE(sourcemeta::core::is_css2_hex_color(""));
+}
 
 TEST(invalid_only_hash) {
   EXPECT_FALSE(sourcemeta::core::is_css2_hex_color("#"));

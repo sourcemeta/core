@@ -51,6 +51,7 @@ const std::vector<std::string> KNOWN_ERROR_TYPES{"OpenAPIError",
 const std::vector<std::string> KNOWN_ERROR_KEYS{
     "type",       "message", "location", "fragment", "base",
     "identifier", "limit",   "other",    "keyword",  "dialect"};
+
 // NOLINTEND(cert-err58-cpp,bugprone-throwing-static-initialization)
 
 // Whether a position an operation names is one the frame holds, and holds as

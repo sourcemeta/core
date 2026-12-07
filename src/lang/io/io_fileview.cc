@@ -154,6 +154,8 @@ FileView::~FileView() {
 
 #endif
 
-auto FileView::size() const noexcept -> std::size_t { return this->size_; }
+auto FileView::size() const noexcept -> std::size_t {
+  return this->size_;
+}
 
 } // namespace sourcemeta::core

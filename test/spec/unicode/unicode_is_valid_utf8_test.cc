@@ -3,9 +3,13 @@
 
 #include <string_view> // std::string_view
 
-TEST(empty_input) { EXPECT_TRUE(sourcemeta::core::is_valid_utf8("")); }
+TEST(empty_input) {
+  EXPECT_TRUE(sourcemeta::core::is_valid_utf8(""));
+}
 
-TEST(ascii) { EXPECT_TRUE(sourcemeta::core::is_valid_utf8("hello world")); }
+TEST(ascii) {
+  EXPECT_TRUE(sourcemeta::core::is_valid_utf8("hello world"));
+}
 
 TEST(ascii_with_a_null_byte) {
   EXPECT_TRUE(sourcemeta::core::is_valid_utf8(std::string_view{"a\0b", 3}));

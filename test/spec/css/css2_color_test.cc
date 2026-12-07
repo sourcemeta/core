@@ -33,9 +33,13 @@ TEST(valid_rgb_percent) {
   EXPECT_TRUE(sourcemeta::core::is_css2_color("rgb(100%, 0%, 0%)"));
 }
 
-TEST(invalid_empty) { EXPECT_FALSE(sourcemeta::core::is_css2_color("")); }
+TEST(invalid_empty) {
+  EXPECT_FALSE(sourcemeta::core::is_css2_color(""));
+}
 
-TEST(invalid_random) { EXPECT_FALSE(sourcemeta::core::is_css2_color("hello")); }
+TEST(invalid_random) {
+  EXPECT_FALSE(sourcemeta::core::is_css2_color("hello"));
+}
 
 TEST(invalid_transparent_keyword) {
   EXPECT_FALSE(sourcemeta::core::is_css2_color("transparent"));

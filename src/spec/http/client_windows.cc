@@ -66,7 +66,9 @@ auto to_winhttp_timeout(const std::chrono::milliseconds value) -> int {
 
 class WinHTTPHandle {
 public:
-  WinHTTPHandle(const HINTERNET handle) : handle_{handle} {}
+  WinHTTPHandle(const HINTERNET handle) : handle_{handle} {
+  }
+
   ~WinHTTPHandle() {
     if (this->handle_) {
       WinHttpCloseHandle(this->handle_);
@@ -78,8 +80,13 @@ public:
   WinHTTPHandle(WinHTTPHandle &&) = delete;
   auto operator=(WinHTTPHandle &&) -> WinHTTPHandle & = delete;
 
-  auto get() const -> HINTERNET { return this->handle_; }
-  explicit operator bool() const { return this->handle_ != nullptr; }
+  auto get() const -> HINTERNET {
+    return this->handle_;
+  }
+
+  explicit operator bool() const {
+    return this->handle_ != nullptr;
+  }
 
 private:
   HINTERNET handle_;

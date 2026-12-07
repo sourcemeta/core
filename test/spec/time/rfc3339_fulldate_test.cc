@@ -164,7 +164,9 @@ TEST(invalid_leading_space) {
   EXPECT_FALSE(sourcemeta::core::is_rfc3339_fulldate(" 2024-01-15"));
 }
 
-TEST(invalid_empty) { EXPECT_FALSE(sourcemeta::core::is_rfc3339_fulldate("")); }
+TEST(invalid_empty) {
+  EXPECT_FALSE(sourcemeta::core::is_rfc3339_fulldate(""));
+}
 
 TEST(invalid_not_a_date) {
   EXPECT_FALSE(sourcemeta::core::is_rfc3339_fulldate("not-a-date"));

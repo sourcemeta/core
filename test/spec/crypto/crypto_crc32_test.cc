@@ -17,13 +17,19 @@ static auto repeat(const std::string_view pattern, const std::size_t count)
   return result;
 }
 
-TEST(empty_string) { EXPECT_EQ(sourcemeta::core::crc32(""), 0x00000000u); }
+TEST(empty_string) {
+  EXPECT_EQ(sourcemeta::core::crc32(""), 0x00000000u);
+}
 
 // Try $ printf '%s' "a" | gzip -c | tail -c 8 | head -c 4 | xxd
-TEST(single_byte_a) { EXPECT_EQ(sourcemeta::core::crc32("a"), 0xE8B7BE43u); }
+TEST(single_byte_a) {
+  EXPECT_EQ(sourcemeta::core::crc32("a"), 0xE8B7BE43u);
+}
 
 // Try $ printf '%s' "abc" | gzip -c | tail -c 8 | head -c 4 | xxd
-TEST(abc_string) { EXPECT_EQ(sourcemeta::core::crc32("abc"), 0x352441C2u); }
+TEST(abc_string) {
+  EXPECT_EQ(sourcemeta::core::crc32("abc"), 0x352441C2u);
+}
 
 // ITU-T V.42 canonical CRC-32 check value
 TEST(check_string_123456789) {

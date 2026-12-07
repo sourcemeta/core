@@ -5,11 +5,17 @@
 #include <cstdint> // std::int64_t, std::uint64_t, std::uint8_t
 #include <limits>  // std::numeric_limits
 
-TEST(is_digit_zero) { EXPECT_TRUE(sourcemeta::core::is_digit('0')); }
+TEST(is_digit_zero) {
+  EXPECT_TRUE(sourcemeta::core::is_digit('0'));
+}
 
-TEST(is_digit_nine) { EXPECT_TRUE(sourcemeta::core::is_digit('9')); }
+TEST(is_digit_nine) {
+  EXPECT_TRUE(sourcemeta::core::is_digit('9'));
+}
 
-TEST(is_digit_five) { EXPECT_TRUE(sourcemeta::core::is_digit('5')); }
+TEST(is_digit_five) {
+  EXPECT_TRUE(sourcemeta::core::is_digit('5'));
+}
 
 TEST(is_digit_lowercase_letter) {
   EXPECT_FALSE(sourcemeta::core::is_digit('a'));
@@ -19,15 +25,25 @@ TEST(is_digit_uppercase_letter) {
   EXPECT_FALSE(sourcemeta::core::is_digit('Z'));
 }
 
-TEST(is_digit_space) { EXPECT_FALSE(sourcemeta::core::is_digit(' ')); }
+TEST(is_digit_space) {
+  EXPECT_FALSE(sourcemeta::core::is_digit(' '));
+}
 
-TEST(is_digit_slash) { EXPECT_FALSE(sourcemeta::core::is_digit('/')); }
+TEST(is_digit_slash) {
+  EXPECT_FALSE(sourcemeta::core::is_digit('/'));
+}
 
-TEST(is_digit_colon) { EXPECT_FALSE(sourcemeta::core::is_digit(':')); }
+TEST(is_digit_colon) {
+  EXPECT_FALSE(sourcemeta::core::is_digit(':'));
+}
 
-TEST(is_digit_null) { EXPECT_FALSE(sourcemeta::core::is_digit('\0')); }
+TEST(is_digit_null) {
+  EXPECT_FALSE(sourcemeta::core::is_digit('\0'));
+}
 
-TEST(is_digit_minus) { EXPECT_FALSE(sourcemeta::core::is_digit('-')); }
+TEST(is_digit_minus) {
+  EXPECT_FALSE(sourcemeta::core::is_digit('-'));
+}
 
 TEST(is_positive_digit_zero) {
   EXPECT_FALSE(sourcemeta::core::is_positive_digit('0'));
@@ -69,13 +85,21 @@ TEST(is_positive_digit_null) {
   EXPECT_FALSE(sourcemeta::core::is_positive_digit('\0'));
 }
 
-TEST(is_byte_zero) { EXPECT_TRUE(sourcemeta::core::is_byte(0)); }
+TEST(is_byte_zero) {
+  EXPECT_TRUE(sourcemeta::core::is_byte(0));
+}
 
-TEST(is_byte_255) { EXPECT_TRUE(sourcemeta::core::is_byte(255)); }
+TEST(is_byte_255) {
+  EXPECT_TRUE(sourcemeta::core::is_byte(255));
+}
 
-TEST(is_byte_256) { EXPECT_FALSE(sourcemeta::core::is_byte(256)); }
+TEST(is_byte_256) {
+  EXPECT_FALSE(sourcemeta::core::is_byte(256));
+}
 
-TEST(is_byte_negative) { EXPECT_FALSE(sourcemeta::core::is_byte(-1)); }
+TEST(is_byte_negative) {
+  EXPECT_FALSE(sourcemeta::core::is_byte(-1));
+}
 
 TEST(is_byte_decimal_zero) {
   EXPECT_TRUE(sourcemeta::core::is_byte(sourcemeta::core::Decimal{0}));
@@ -94,11 +118,17 @@ TEST(is_byte_decimal_non_integral) {
       sourcemeta::core::is_byte(sourcemeta::core::Decimal{std::string{"1.5"}}));
 }
 
-TEST(uint_max_2) { EXPECT_EQ(sourcemeta::core::uint_max<2>, 3); }
+TEST(uint_max_2) {
+  EXPECT_EQ(sourcemeta::core::uint_max<2>, 3);
+}
 
-TEST(uint_max_3) { EXPECT_EQ(sourcemeta::core::uint_max<3>, 7); }
+TEST(uint_max_3) {
+  EXPECT_EQ(sourcemeta::core::uint_max<3>, 7);
+}
 
-TEST(uint_max_5) { EXPECT_EQ(sourcemeta::core::uint_max<5>, 31); }
+TEST(uint_max_5) {
+  EXPECT_EQ(sourcemeta::core::uint_max<5>, 31);
+}
 
 TEST(uint_max_8) {
   EXPECT_EQ(sourcemeta::core::uint_max<8>,

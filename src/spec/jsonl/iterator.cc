@@ -226,7 +226,8 @@ ConstJSONLIterator::ConstJSONLIterator(
     std::basic_istream<JSON::Char, JSON::CharTraits> *stream,
     const JSONLFraming framing)
     : framing_{framing}, data_{stream},
-      internal_{new Internal({this->parse_next()})} {}
+      internal_{new Internal({this->parse_next()})} {
+}
 
 ConstJSONLIterator::~ConstJSONLIterator() = default;
 
@@ -237,7 +238,7 @@ auto operator==(const ConstJSONLIterator &left, const ConstJSONLIterator &right)
   }
 
   return left.internal_->current == right.internal_->current;
-};
+}
 
 auto ConstJSONLIterator::operator*() const -> ConstJSONLIterator::reference {
   assert(this->data_);

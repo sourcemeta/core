@@ -508,7 +508,8 @@ auto oauth_well_known_url(const std::string_view identifier,
 
 OAuthServerMetadata::OAuthServerMetadata(JSON &&data,
                                          const std::string_view issuer)
-    : data_{validated_server_metadata(std::move(data), issuer)} {}
+    : data_{validated_server_metadata(std::move(data), issuer)} {
+}
 
 auto OAuthServerMetadata::from(JSON &&data, const std::string_view issuer)
     -> std::optional<OAuthServerMetadata> {
@@ -627,11 +628,14 @@ auto OAuthServerMetadata::supports_protected_resource(
                                            HASH_PROTECTED_RESOURCES, value);
 }
 
-auto OAuthServerMetadata::data() const -> const JSON & { return this->data_; }
+auto OAuthServerMetadata::data() const -> const JSON & {
+  return this->data_;
+}
 
 OAuthResourceMetadata::OAuthResourceMetadata(JSON &&data,
                                              const std::string_view resource)
-    : data_{validated_resource_metadata(std::move(data), resource)} {}
+    : data_{validated_resource_metadata(std::move(data), resource)} {
+}
 
 auto OAuthResourceMetadata::from(JSON &&data, const std::string_view resource)
     -> std::optional<OAuthResourceMetadata> {
@@ -738,7 +742,9 @@ auto OAuthResourceMetadata::supports_authorization_details_type(
       HASH_AUTHORIZATION_DETAILS_TYPES, value);
 }
 
-auto OAuthResourceMetadata::data() const -> const JSON & { return this->data_; }
+auto OAuthResourceMetadata::data() const -> const JSON & {
+  return this->data_;
+}
 
 namespace {
 

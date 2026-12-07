@@ -26,4 +26,6 @@ TEST(unexpected_equality) {
   EXPECT_NE(actual, expected);
 }
 
-TEST(c_string) { EXPECT_STREQ("alpha\nbeta\n", "alpha\ngamma\n"); }
+TEST(c_string) {
+  EXPECT_STREQ("alpha\nbeta\n", "alpha\ngamma\n");
+}

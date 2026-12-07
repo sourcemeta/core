@@ -2456,6 +2456,7 @@ auto expand_openapi_reference(
                           : JSON{openapi_location_uri(base, landed)});
   changed = true;
 }
+
 auto bundle_internal(JSON &document, const SchemaWalker &walker,
                      const SchemaResolver &schema_resolver,
                      const OpenAPIResolver &resolver,

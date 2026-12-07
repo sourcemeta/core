@@ -57,13 +57,21 @@ namespace {
 class Handle {
 public:
   Handle() = default;
-  explicit Handle(HANDLE value) : value_{value} {}
-  ~Handle() { this->close(); }
+
+  explicit Handle(HANDLE value) : value_{value} {
+  }
+
+  ~Handle() {
+    this->close();
+  }
+
   Handle(const Handle &) = delete;
   auto operator=(const Handle &) -> Handle & = delete;
+
   Handle(Handle &&other) noexcept : value_{other.value_} {
     other.value_ = nullptr;
   }
+
   auto operator=(Handle &&other) noexcept -> Handle & {
     if (this != &other) {
       this->close();
@@ -74,7 +82,9 @@ public:
     return *this;
   }
 
-  [[nodiscard]] auto get() const noexcept -> HANDLE { return this->value_; }
+  [[nodiscard]] auto get() const noexcept -> HANDLE {
+    return this->value_;
+  }
 
   [[nodiscard]] auto valid() const noexcept -> bool {
     return this->value_ != nullptr && this->value_ != INVALID_HANDLE_VALUE;
@@ -216,10 +226,17 @@ namespace {
 class Descriptor {
 public:
   Descriptor() = default;
-  explicit Descriptor(const int value) : value_{value} {}
-  ~Descriptor() { this->close(); }
+
+  explicit Descriptor(const int value) : value_{value} {
+  }
+
+  ~Descriptor() {
+    this->close();
+  }
+
   Descriptor(const Descriptor &) = delete;
   auto operator=(const Descriptor &) -> Descriptor & = delete;
+
   auto operator=(Descriptor &&other) noexcept -> Descriptor & {
     if (this != &other) {
       this->close();
@@ -230,7 +247,9 @@ public:
     return *this;
   }
 
-  [[nodiscard]] auto get() const noexcept -> int { return this->value_; }
+  [[nodiscard]] auto get() const noexcept -> int {
+    return this->value_;
+  }
 
   [[nodiscard]] auto valid() const noexcept -> bool {
     return this->value_ != -1;

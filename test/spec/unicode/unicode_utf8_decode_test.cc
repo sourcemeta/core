@@ -43,7 +43,9 @@ TEST(max_codepoint) {
   EXPECT_EQ(result.value().second, 4U);
 }
 
-TEST(empty) { EXPECT_FALSE(sourcemeta::core::utf8_decode("", 0).has_value()); }
+TEST(empty) {
+  EXPECT_FALSE(sourcemeta::core::utf8_decode("", 0).has_value());
+}
 
 TEST(position_out_of_range) {
   EXPECT_FALSE(sourcemeta::core::utf8_decode("A", 5).has_value());

@@ -48,36 +48,37 @@ static auto landed_in_this_allocator(void *pointer, const std::size_t size)
 // this suite can ask for them
 extern "C" {
 
-void vfree(void *pointer);
-void cfree(void *pointer);
-int reallocarr(void *pointer, std::size_t count, std::size_t size);
+auto vfree(void *pointer) -> void;
+auto cfree(void *pointer) -> void;
+auto reallocarr(void *pointer, std::size_t count, std::size_t size) -> int;
 
 #if defined(__APPLE__)
-void *pvalloc(std::size_t size);
-void *memalign(std::size_t alignment, std::size_t size);
-void *reallocarray(void *pointer, std::size_t count, std::size_t size);
-std::size_t malloc_usable_size(void *pointer);
+auto pvalloc(std::size_t size) -> void *;
+auto memalign(std::size_t alignment, std::size_t size) -> void *;
+auto reallocarray(void *pointer, std::size_t count, std::size_t size) -> void *;
+auto malloc_usable_size(void *pointer) -> std::size_t;
 #else
-void *reallocf(void *pointer, std::size_t size);
-std::size_t malloc_size(const void *pointer);
-std::size_t malloc_good_size(std::size_t size);
+auto reallocf(void *pointer, std::size_t size) -> void *;
+auto malloc_size(const void *pointer) -> std::size_t;
+auto malloc_good_size(std::size_t size) -> std::size_t;
 #endif
 
 // The ones below answer to a shape of name that a platform keeps for itself,
 // which is not a shape this project gets to choose for a name it did not pick
 // NOLINTBEGIN(bugprone-reserved-identifier,cert-dcl51-cpp,readability-identifier-naming)
-void *_aligned_malloc(std::size_t size, std::size_t alignment);
+auto _aligned_malloc(std::size_t size, std::size_t alignment) -> void *;
 
 #if defined(__linux__)
-void *__libc_malloc(std::size_t size);
-void *__libc_calloc(std::size_t count, std::size_t size);
-void *__libc_realloc(void *pointer, std::size_t size);
-void __libc_free(void *pointer);
-void __libc_cfree(void *pointer);
-void *__libc_valloc(std::size_t size);
-void *__libc_pvalloc(std::size_t size);
-void *__libc_memalign(std::size_t alignment, std::size_t size);
-int __posix_memalign(void **pointer, std::size_t alignment, std::size_t size);
+auto __libc_malloc(std::size_t size) -> void *;
+auto __libc_calloc(std::size_t count, std::size_t size) -> void *;
+auto __libc_realloc(void *pointer, std::size_t size) -> void *;
+auto __libc_free(void *pointer) -> void;
+auto __libc_cfree(void *pointer) -> void;
+auto __libc_valloc(std::size_t size) -> void *;
+auto __libc_pvalloc(std::size_t size) -> void *;
+auto __libc_memalign(std::size_t alignment, std::size_t size) -> void *;
+auto __posix_memalign(void **pointer, std::size_t alignment, std::size_t size)
+    -> int;
 #endif
 // NOLINTEND(bugprone-reserved-identifier,cert-dcl51-cpp,readability-identifier-naming)
 }

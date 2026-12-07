@@ -3,7 +3,9 @@
 
 #include <string_view> // std::string_view
 
-TEST(empty_input) { EXPECT_EQ(sourcemeta::core::utf8_sequence_size(""), 0); }
+TEST(empty_input) {
+  EXPECT_EQ(sourcemeta::core::utf8_sequence_size(""), 0);
+}
 
 TEST(ascii) {
   EXPECT_EQ(sourcemeta::core::utf8_sequence_size("A"), 1);

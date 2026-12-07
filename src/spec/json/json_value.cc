@@ -13,7 +13,6 @@
 #include <limits>           // std::numeric_limits
 #include <memory>           // std::construct_at
 #include <sstream>          // std::basic_istringstream
-#include <stdexcept>        // std::invalid_argument
 #include <string>           // std::to_string
 #include <string_view>      // std::basic_string_view
 #include <utility>          // std::exchange, std::move, std::unreachable
@@ -133,6 +132,7 @@ const auto SCAN_KERNEL{detect_scan_kernel()};
 // few scalar steps, so a run left with too few hashes to fill a whole block
 // ends on a half width step, which is cheaper than the steps it stands in for
 SOURCEMETA_CORE_JSON_SCAN_TARGET("sse4.1")
+
 auto scan_hashes_blocks_narrow(const std::uint64_t *const data,
                                const std::size_t size,
                                const std::uint64_t needle) noexcept
@@ -178,6 +178,7 @@ auto scan_hashes_blocks_narrow(const std::uint64_t *const data,
 }
 
 SOURCEMETA_CORE_JSON_SCAN_TARGET("avx2")
+
 auto scan_hashes_blocks_wide(const std::uint64_t *const data,
                              const std::size_t size,
                              const std::uint64_t needle) noexcept
@@ -415,13 +416,15 @@ JSON::JSON(const double value) : current_type_{Type::Real} {
   this->data_real = value;
 }
 
-JSON::JSON(const float value) : JSON(static_cast<Real>(value)) {}
+JSON::JSON(const float value) : JSON(static_cast<Real>(value)) {
+}
 
 JSON::JSON(const bool value) : current_type_{Type::Boolean} {
   this->data_boolean = value;
 }
 
-JSON::JSON(const std::nullptr_t) {}
+JSON::JSON(const std::nullptr_t) {
+}
 
 JSON::JSON(const String &value) : current_type_{Type::String} {
   std::construct_at(&this->data_string, value);
@@ -520,6 +523,7 @@ JSON::JSON(const JSON &other) {
     const JSON *source;
     JSON *destination;
   };
+
   std::vector<CopyTask> tasks;
   tasks.reserve(16);
   tasks.push_back({.source = &other, .destination = this});
@@ -786,7 +790,9 @@ JSON::~JSON() {
   this->maybe_destruct_union();
 }
 
-auto JSON::make_array() -> JSON { return JSON{Array{}}; }
+auto JSON::make_array() -> JSON {
+  return JSON{Array{}};
+}
 
 auto JSON::make_array(std::initializer_list<JSON> values) -> JSON {
   JSON result{nullptr};
@@ -795,7 +801,9 @@ auto JSON::make_array(std::initializer_list<JSON> values) -> JSON {
   return result;
 }
 
-auto JSON::make_object() -> JSON { return JSON{Object{}}; }
+auto JSON::make_object() -> JSON {
+  return JSON{Object{}};
+}
 
 auto JSON::size(const String &value) noexcept -> std::size_t {
   std::size_t result{0};
@@ -1490,15 +1498,21 @@ auto JSON::rename(const JSON::String &key, JSON::String &&target) -> void {
   object.rename(key, object.hash(key), std::move(target), object.hash(target));
 }
 
-auto JSON::into(const JSON &other) -> void { this->operator=(other); }
+auto JSON::into(const JSON &other) -> void {
+  this->operator=(other);
+}
 
 auto JSON::into(JSON &&other) noexcept -> void {
   this->operator=(std::move(other));
 }
 
-auto JSON::into_array() -> void { this->into(JSON::make_array()); }
+auto JSON::into_array() -> void {
+  this->into(JSON::make_array());
+}
 
-auto JSON::into_object() -> void { this->into(JSON::make_object()); }
+auto JSON::into_object() -> void {
+  this->into(JSON::make_object());
+}
 
 auto JSON::maybe_destruct_union() -> void {
   switch (this->current_type_) {

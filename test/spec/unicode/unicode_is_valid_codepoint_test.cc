@@ -1,7 +1,9 @@
 #include <sourcemeta/core/test.h>
 #include <sourcemeta/core/unicode.h>
 
-TEST(null) { EXPECT_TRUE(sourcemeta::core::is_valid_codepoint(0x0000)); }
+TEST(null) {
+  EXPECT_TRUE(sourcemeta::core::is_valid_codepoint(0x0000));
+}
 
 TEST(ascii_letter) {
   EXPECT_TRUE(sourcemeta::core::is_valid_codepoint(0x0041));
@@ -39,7 +41,9 @@ TEST(just_above_surrogate_range) {
   EXPECT_TRUE(sourcemeta::core::is_valid_codepoint(0xE000));
 }
 
-TEST(max_bmp) { EXPECT_TRUE(sourcemeta::core::is_valid_codepoint(0xFFFF)); }
+TEST(max_bmp) {
+  EXPECT_TRUE(sourcemeta::core::is_valid_codepoint(0xFFFF));
+}
 
 TEST(smp_low_boundary) {
   EXPECT_TRUE(sourcemeta::core::is_valid_codepoint(0x10000));

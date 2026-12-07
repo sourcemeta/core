@@ -8,10 +8,8 @@
 #include <cassert>     // assert
 #include <cstddef>     // std::size_t
 #include <optional>    // std::optional
-#include <string>      // std::string
 #include <string_view> // std::string_view
 #include <utility>     // std::pair, std::to_underlying
-#include <vector>      // std::vector
 
 // X-macro defining all known vocabulary mappings (enum, URI)
 // Ordered from most recent/common to oldest for faster short-circuiting

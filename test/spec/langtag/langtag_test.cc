@@ -102,7 +102,9 @@ TEST(rfc_invalid_extension_without_subtag) {
 }
 
 // RFC 5646 Section 2.2.1: primary language of two letters
-TEST(language_two_letters) { EXPECT_TRUE(sourcemeta::core::is_langtag("en")); }
+TEST(language_two_letters) {
+  EXPECT_TRUE(sourcemeta::core::is_langtag("en"));
+}
 
 // RFC 5646 Section 2.2.1: primary language of three letters
 TEST(language_three_letters) {
@@ -149,7 +151,9 @@ TEST(language_with_digit_rejected) {
 }
 
 // RFC 5646 Section 2.2.2: a single extended language subtag
-TEST(single_extlang) { EXPECT_TRUE(sourcemeta::core::is_langtag("zh-yue")); }
+TEST(single_extlang) {
+  EXPECT_TRUE(sourcemeta::core::is_langtag("zh-yue"));
+}
 
 // RFC 5646 Section 2.2.2: up to three extended language subtags
 TEST(three_extlangs) {
@@ -187,10 +191,14 @@ TEST(two_scripts_rejected) {
 }
 
 // RFC 5646 Section 2.2.4: an alphabetic region subtag
-TEST(region_alpha) { EXPECT_TRUE(sourcemeta::core::is_langtag("en-GB")); }
+TEST(region_alpha) {
+  EXPECT_TRUE(sourcemeta::core::is_langtag("en-GB"));
+}
 
 // RFC 5646 Section 2.2.4: a numeric region subtag
-TEST(region_numeric) { EXPECT_TRUE(sourcemeta::core::is_langtag("es-005")); }
+TEST(region_numeric) {
+  EXPECT_TRUE(sourcemeta::core::is_langtag("es-005"));
+}
 
 // RFC 5646 Section 2.2.4: a numeric region subtag has exactly three digits
 TEST(two_digit_region_rejected) {
@@ -448,19 +456,29 @@ TEST(well_formed_but_not_valid) {
 }
 
 // RFC 5646 Section 2.1: the empty string is not a language tag
-TEST(empty) { EXPECT_FALSE(sourcemeta::core::is_langtag("")); }
+TEST(empty) {
+  EXPECT_FALSE(sourcemeta::core::is_langtag(""));
+}
 
 // RFC 5646 Section 2.1: a lone separator is not a language tag
-TEST(only_hyphen) { EXPECT_FALSE(sourcemeta::core::is_langtag("-")); }
+TEST(only_hyphen) {
+  EXPECT_FALSE(sourcemeta::core::is_langtag("-"));
+}
 
 // RFC 5646 Section 2.1: a tag must not begin with a separator
-TEST(leading_hyphen) { EXPECT_FALSE(sourcemeta::core::is_langtag("-en")); }
+TEST(leading_hyphen) {
+  EXPECT_FALSE(sourcemeta::core::is_langtag("-en"));
+}
 
 // RFC 5646 Section 2.1: a tag must not end with a separator
-TEST(trailing_hyphen) { EXPECT_FALSE(sourcemeta::core::is_langtag("en-")); }
+TEST(trailing_hyphen) {
+  EXPECT_FALSE(sourcemeta::core::is_langtag("en-"));
+}
 
 // RFC 5646 Section 2.1: subtags must not be empty
-TEST(double_hyphen) { EXPECT_FALSE(sourcemeta::core::is_langtag("en--US")); }
+TEST(double_hyphen) {
+  EXPECT_FALSE(sourcemeta::core::is_langtag("en--US"));
+}
 
 // RFC 5646 Section 2.1: subtags are alphanumeric only
 TEST(non_alphanumeric_character) {

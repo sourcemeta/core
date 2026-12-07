@@ -1737,6 +1737,7 @@ auto expand_unresolved_reference(
                                  .origin = identifier,
                                  .origin_reference = reported});
 }
+
 // Read one document, settle the references it spells, and hand back the
 // remotes it reaches for the caller to embed
 auto expand_references(

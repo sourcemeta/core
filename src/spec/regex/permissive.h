@@ -730,6 +730,7 @@ inline auto check_group_opener(const std::string &pattern,
     }
   }
 }
+
 // A `\uXXXX` escape, which this dialect spells as `\x{XXXX}`. Answers
 // whether it consumed the escape (RFC 9485 Section 3)
 inline auto translate_unicode_escape(const std::string &pattern,
@@ -781,6 +782,7 @@ inline auto translate_property_escape(const std::string &pattern,
     result += current;
   }
 }
+
 inline auto translate_permissive(const std::string &pattern)
     -> PermissiveResult {
   if (exceeds_class_depth(pattern)) {

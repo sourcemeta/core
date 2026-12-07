@@ -18,19 +18,23 @@
 namespace {
 
 #pragma pack(push, 1)
+
 struct ExampleHeader {
   std::uint32_t magic;
   std::uint16_t version;
   std::uint8_t flags;
   std::uint64_t payload_size;
 };
+
 #pragma pack(pop)
 
 } // namespace
 
 class IOBinaryTest {
 protected:
-  IOBinaryTest() { std::filesystem::create_directories(this->workspace_); }
+  IOBinaryTest() {
+    std::filesystem::create_directories(this->workspace_);
+  }
 
   ~IOBinaryTest() {
     std::error_code error;

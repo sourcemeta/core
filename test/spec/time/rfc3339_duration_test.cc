@@ -93,7 +93,9 @@ TEST(valid_multi_digit_all) {
   EXPECT_TRUE(sourcemeta::core::is_rfc3339_duration("P10Y10M10DT10H10M10S"));
 }
 
-TEST(invalid_empty) { EXPECT_FALSE(sourcemeta::core::is_rfc3339_duration("")); }
+TEST(invalid_empty) {
+  EXPECT_FALSE(sourcemeta::core::is_rfc3339_duration(""));
+}
 
 TEST(invalid_only_p) {
   EXPECT_FALSE(sourcemeta::core::is_rfc3339_duration("P"));

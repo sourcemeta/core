@@ -34,15 +34,21 @@ TEST(ascii_boundaries) {
   EXPECT_FALSE(sourcemeta::core::is_alpha('{'));
 }
 
-TEST(string_all_letters) { EXPECT_TRUE(sourcemeta::core::is_alpha("abcXYZ")); }
+TEST(string_all_letters) {
+  EXPECT_TRUE(sourcemeta::core::is_alpha("abcXYZ"));
+}
 
-TEST(string_with_digit) { EXPECT_FALSE(sourcemeta::core::is_alpha("abc1")); }
+TEST(string_with_digit) {
+  EXPECT_FALSE(sourcemeta::core::is_alpha("abc1"));
+}
 
 TEST(string_with_punctuation) {
   EXPECT_FALSE(sourcemeta::core::is_alpha("ab-cd"));
 }
 
-TEST(empty_string) { EXPECT_FALSE(sourcemeta::core::is_alpha("")); }
+TEST(empty_string) {
+  EXPECT_FALSE(sourcemeta::core::is_alpha(""));
+}
 
 // The same questions asked of values the compiler cannot fold, so the answers
 // come from the code that ships rather than from constant evaluation

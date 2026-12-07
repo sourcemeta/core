@@ -143,7 +143,9 @@ TEST(invalid_shifted_dashes) {
       sourcemeta::core::is_uuid_like("2eb8aa0-8aa98-11e-ab4aa7-3b441d16380"));
 }
 
-TEST(invalid_empty) { EXPECT_FALSE(sourcemeta::core::is_uuid_like("")); }
+TEST(invalid_empty) {
+  EXPECT_FALSE(sourcemeta::core::is_uuid_like(""));
+}
 
 TEST(invalid_trailing_space) {
   EXPECT_FALSE(

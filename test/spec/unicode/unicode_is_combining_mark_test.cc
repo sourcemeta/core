@@ -1,11 +1,17 @@
 #include <sourcemeta/core/test.h>
 #include <sourcemeta/core/unicode.h>
 
-TEST(ascii_letter) { EXPECT_FALSE(sourcemeta::core::is_combining_mark(U'A')); }
+TEST(ascii_letter) {
+  EXPECT_FALSE(sourcemeta::core::is_combining_mark(U'A'));
+}
 
-TEST(ascii_digit) { EXPECT_FALSE(sourcemeta::core::is_combining_mark(U'0')); }
+TEST(ascii_digit) {
+  EXPECT_FALSE(sourcemeta::core::is_combining_mark(U'0'));
+}
 
-TEST(null) { EXPECT_FALSE(sourcemeta::core::is_combining_mark(0x0000)); }
+TEST(null) {
+  EXPECT_FALSE(sourcemeta::core::is_combining_mark(0x0000));
+}
 
 TEST(hebrew_letter_alef) {
   EXPECT_FALSE(sourcemeta::core::is_combining_mark(U'\u05D0'));

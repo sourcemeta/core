@@ -129,10 +129,14 @@ auto operator new[](std::size_t size, const std::nothrow_t &) noexcept
 }
 
 SOURCEMETA_CORE_ALLOCATOR_ENTRYPOINT
-auto operator delete(void *pointer) noexcept -> void { mi_free(pointer); }
+auto operator delete(void *pointer) noexcept -> void {
+  mi_free(pointer);
+}
 
 SOURCEMETA_CORE_ALLOCATOR_ENTRYPOINT
-auto operator delete[](void *pointer) noexcept -> void { mi_free(pointer); }
+auto operator delete[](void *pointer) noexcept -> void {
+  mi_free(pointer);
+}
 
 SOURCEMETA_CORE_ALLOCATOR_ENTRYPOINT
 auto operator delete(void *pointer, std::size_t size) noexcept -> void {

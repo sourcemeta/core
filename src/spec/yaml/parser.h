@@ -75,7 +75,8 @@ class Parser {
 public:
   Parser(Lexer *lexer, const JSON::ParseCallback *callback,
          YAMLRoundTrip *roundtrip = nullptr)
-      : lexer_{lexer}, callback_{callback}, roundtrip_{roundtrip} {}
+      : lexer_{lexer}, callback_{callback}, roundtrip_{roundtrip} {
+  }
 
   auto parse() -> JSON {
     bool empty_document{false};
@@ -369,10 +370,15 @@ private:
 
   struct DepthScope {
     std::size_t &counter;
+
     explicit DepthScope(std::size_t &value) : counter{value} {
       this->counter += 1;
     }
-    ~DepthScope() { this->counter -= 1; }
+
+    ~DepthScope() {
+      this->counter -= 1;
+    }
+
     DepthScope(const DepthScope &) = delete;
     auto operator=(const DepthScope &) -> DepthScope & = delete;
     DepthScope(DepthScope &&) = delete;
@@ -942,6 +948,7 @@ private:
                              current_token.column};
     }
   }
+
   auto parse_value(const Token &token, const JSON::ParseContext context,
                    const std::size_t index, const std::string &property,
                    const std::uint64_t key_line = 0,
@@ -2363,6 +2370,7 @@ private:
     }
     return true;
   }
+
   auto parse_block_mapping_from_first_key(
       const Token &key_token, const JSON::ParseContext context,
       const std::size_t index, const std::string &property,

@@ -18,13 +18,15 @@ OAuthMetadataProvider::OAuthMetadataProvider(std::string issuer,
                                              const OAuthWellKnownKind kind,
                                              Fetcher fetcher)
     : OAuthMetadataProvider{std::move(issuer), kind, std::move(fetcher),
-                            Options{}} {}
+                            Options{}} {
+}
 
 OAuthMetadataProvider::OAuthMetadataProvider(std::string issuer,
                                              const OAuthWellKnownKind kind,
                                              Fetcher fetcher, Options options)
     : OAuthMetadataProvider{std::move(issuer), kind, std::move(fetcher),
-                            options, Clock{&std::chrono::system_clock::now}} {}
+                            options, Clock{&std::chrono::system_clock::now}} {
+}
 
 OAuthMetadataProvider::OAuthMetadataProvider(std::string issuer,
                                              const OAuthWellKnownKind kind,
@@ -124,18 +126,21 @@ auto OAuthMetadataProvider::refresh()
 OAuthResourceMetadataProvider::OAuthResourceMetadataProvider(
     std::string resource, Fetcher fetcher)
     : OAuthResourceMetadataProvider{std::move(resource), std::move(fetcher),
-                                    Options{}} {}
+                                    Options{}} {
+}
 
 OAuthResourceMetadataProvider::OAuthResourceMetadataProvider(
     std::string resource, Fetcher fetcher, Options options)
     : OAuthResourceMetadataProvider{std::move(resource), std::move(fetcher),
                                     options,
-                                    Clock{&std::chrono::system_clock::now}} {}
+                                    Clock{&std::chrono::system_clock::now}} {
+}
 
 OAuthResourceMetadataProvider::OAuthResourceMetadataProvider(
     std::string resource, Fetcher fetcher, Options options, Clock clock)
     : resource_{std::move(resource)}, fetcher_{std::move(fetcher)},
-      options_{options}, clock_{std::move(clock)} {}
+      options_{options}, clock_{std::move(clock)} {
+}
 
 auto OAuthResourceMetadataProvider::fetch_and_install_locked(
     const std::chrono::system_clock::time_point now) -> bool {

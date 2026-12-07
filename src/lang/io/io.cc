@@ -60,7 +60,9 @@ public:
   auto operator=(const FileWriter &) -> FileWriter & = delete;
   auto operator=(FileWriter &&) -> FileWriter & = delete;
 
-  [[nodiscard]] auto stream() -> std::ostream & { return this->stream_; }
+  [[nodiscard]] auto stream() -> std::ostream & {
+    return this->stream_;
+  }
 
   auto commit() -> void {
     assert(!this->committed_);

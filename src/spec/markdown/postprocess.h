@@ -62,7 +62,8 @@ inline auto is_email_local_character(const char character) noexcept -> bool {
 // The passes that run on the block structure once it is complete
 class PostProcessor {
 public:
-  explicit PostProcessor(Document &document) : document_{document} {}
+  explicit PostProcessor(Document &document) : document_{document} {
+  }
 
   // Parse the inlines of every leaf block in document order, which is the
   // order in which references count towards their expansion limit. Blocks
@@ -412,6 +413,7 @@ private:
     std::unreachable();
 #endif
   }
+
 #undef SOURCEMETA_CORE_MARKDOWN_NO_AUTOLINK_AFTER
 
   // Turn the email addresses of GFM section 6.9 in a text node into links,

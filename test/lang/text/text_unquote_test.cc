@@ -7,7 +7,9 @@ TEST(wrapped_in_quotes) {
   EXPECT_EQ(sourcemeta::core::unquote("\"abc\"", '"'), "abc");
 }
 
-TEST(not_wrapped) { EXPECT_EQ(sourcemeta::core::unquote("abc", '"'), "abc"); }
+TEST(not_wrapped) {
+  EXPECT_EQ(sourcemeta::core::unquote("abc", '"'), "abc");
+}
 
 TEST(lone_quote_is_unchanged) {
   EXPECT_EQ(sourcemeta::core::unquote("\"", '"'), "\"");

@@ -29,9 +29,13 @@ TEST(string_all_digits) {
   EXPECT_TRUE(sourcemeta::core::is_digit("0123456789"));
 }
 
-TEST(string_with_letter) { EXPECT_FALSE(sourcemeta::core::is_digit("12a")); }
+TEST(string_with_letter) {
+  EXPECT_FALSE(sourcemeta::core::is_digit("12a"));
+}
 
-TEST(empty_string) { EXPECT_FALSE(sourcemeta::core::is_digit("")); }
+TEST(empty_string) {
+  EXPECT_FALSE(sourcemeta::core::is_digit(""));
+}
 
 // The same questions asked of values the compiler cannot fold, so the answers
 // come from the code that ships rather than from constant evaluation
