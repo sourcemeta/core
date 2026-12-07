@@ -818,12 +818,19 @@ auto resolve_dynamic_ref(
     // as the dynamic reference may point to a schema resource that
     // is not part of or bundled within the schema we are analyzing here.
 
-    const auto has_fragment{ref.fragment().has_value()};
+    // Deferring resolution to evaluation time is for a fragment that the
+    // keyword declaring a dynamic anchor could have created, and a JSON
+    // Pointer is never one of those, so the rest reads as a plain reference.
+    // See
+    // https://json-schema.org/draft/2020-12/draft-bhutton-json-schema-01#rfc.section.8.2.3.2
+    const auto fragment{ref.fragment()};
+    const auto names_an_anchor{fragment.has_value() &&
+                               !fragment.value().starts_with('/')};
     const auto maybe_static_frame{
         locations.find({SchemaReferenceType::Static, ref_string})};
     const auto maybe_dynamic_frame{
         locations.find({SchemaReferenceType::Dynamic, ref_string})};
-    const auto behaves_as_static{!has_fragment ||
+    const auto behaves_as_static{!names_an_anchor ||
                                  (maybe_static_frame != locations.end() &&
                                   maybe_dynamic_frame == locations.end())};
     auto dynamic_ref_pointer{common_pointer_weak};
@@ -1163,6 +1170,9 @@ auto resolve_dynamic_anchors(Locations &locations, References &references)
       continue;
     }
 
+    // Standing alone is what gets this far, and that takes every destination
+    // to a place the frame holds. One that is still dynamic names an anchor
+    // rather than a place, so the name is one of the ones collected above
     const auto match{dynamic_anchors.find(
         sourcemeta::core::JSON::String{reference.second.fragment.value()})};
     assert(match != dynamic_anchors.cend());

@@ -837,6 +837,33 @@ TEST(materialised_reference_target_with_percent_encoded_token) {
             "/properties/a b/type");
 }
 
+// JSON Schema 2020-12 section 8.2.3.2 defers resolution to evaluation time
+// only where the fragment is one that declaring a dynamic anchor could have
+// created, and a JSON Pointer is never one of those
+TEST(materialised_dynamic_reference_target_under_an_unknown_keyword) {
+  const sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
+    "$id": "https://example.com/schema",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$dynamicRef": "#/example",
+    "example": { "type": "string" }
+  })JSON");
+
+  const sourcemeta::core::SchemaFrame frame{
+      sourcemeta::core::SchemaFrame::Mode::References, document,
+      sourcemeta::core::schema_walker, sourcemeta::core::schema_resolver};
+
+  EXPECT_FALSE(frame.has_dynamic_references());
+  EXPECT_STATIC_REFERENCE(
+      frame, "/$dynamicRef", "https://example.com/schema#/example",
+      "https://example.com/schema", "/example", "#/example");
+  const auto target{
+      frame.location(sourcemeta::core::SchemaReferenceType::Static,
+                     "https://example.com/schema#/example")};
+  EXPECT_TRUE(target.has_value());
+  EXPECT_EQ(sourcemeta::core::to_string(target.value().get().pointer),
+            "/example");
+}
+
 TEST(accessors_has_dynamic_references) {
   const sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
     "$id": "https://example.com/schema",
