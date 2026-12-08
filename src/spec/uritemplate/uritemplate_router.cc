@@ -3,7 +3,8 @@
 
 #include "helpers.h"
 
-#include <algorithm> // std::ranges::lower_bound, std::ranges::find_if, std::ranges::count, std::ranges::none_of
+#include <algorithm> // std::ranges::lower_bound, std::ranges::find_if,
+                     // std::ranges::count, std::ranges::none_of
 #include <cassert>   // assert
 #include <cstdint>   // std::uint8_t
 #include <limits>    // std::numeric_limits

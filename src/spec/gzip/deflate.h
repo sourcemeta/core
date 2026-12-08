@@ -7,9 +7,10 @@
 #include <array>     // std::array
 #include <bit>       // std::endian, std::byteswap, std::countr_zero
 #include <cstddef>   // std::size_t
-#include <cstdint> // std::uint8_t, std::uint16_t, std::uint32_t, std::uint64_t
-#include <cstring> // std::memcpy
-#include <vector>  // std::vector
+#include <cstdint>   // std::uint8_t, std::uint16_t, std::uint32_t,
+                     // std::uint64_t
+#include <cstring>   // std::memcpy
+#include <vector>    // std::vector
 
 namespace sourcemeta::core {
 

@@ -26,10 +26,11 @@
 #include <set>              // std::set
 #include <span>             // std::span
 #include <sstream>          // std::basic_istringstream
-#include <string>      // std::basic_string, std::char_traits, std::to_string
-#include <string_view> // std::basic_string_view
-#include <type_traits> // std::is_same_v, std::remove_cvref_t
-#include <utility>     // std::pair, std::move
+#include <string>           // std::basic_string, std::char_traits,
+                            // std::to_string
+#include <string_view>      // std::basic_string_view
+#include <type_traits>      // std::is_same_v, std::remove_cvref_t
+#include <utility>          // std::pair, std::move
 
 namespace sourcemeta::core {
 

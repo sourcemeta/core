@@ -1,16 +1,18 @@
 #include <sourcemeta/core/io.h>
 
-#include <cassert>    // assert
-#include <cerrno>     // EACCES, errno
-#include <cstddef>    // std::byte
-#include <filesystem> // std::filesystem
-#include <fstream>    // std::ofstream
-#include <functional> // std::function
-#include <ios> // std::ios::binary, std::ios::trunc, std::ios::goodbit, std::streamsize
-#include <ostream>     // std::ostream
-#include <span>        // std::span
-#include <string_view> // std::string_view
-#include <system_error> // std::error_code, std::system_category, std::generic_category, std::errc
+#include <cassert>      // assert
+#include <cerrno>       // EACCES, errno
+#include <cstddef>      // std::byte
+#include <filesystem>   // std::filesystem
+#include <fstream>      // std::ofstream
+#include <functional>   // std::function
+#include <ios>          // std::ios::binary, std::ios::trunc, std::ios::goodbit,
+                        // std::streamsize
+#include <ostream>      // std::ostream
+#include <span>         // std::span
+#include <string_view>  // std::string_view
+#include <system_error> // std::error_code, std::system_category,
+                        // std::generic_category, std::errc
 
 #if defined(_WIN32)
 #include <windows.h> // HANDLE, CreateFileW, FlushFileBuffers, CloseHandle

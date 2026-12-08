@@ -13,8 +13,9 @@
 #include <optional>   // std::optional, std::nullopt
 #include <string>     // std::to_string
 #include <utility>    // std::unreachable, std::pair
-#include <variant> // std::get, std::get_if, std::holds_alternative, std::monostate, std::variant
-#include <vector> // std::vector
+#include <variant>    // std::get, std::get_if, std::holds_alternative,
+                      // std::monostate, std::variant
+#include <vector>     // std::vector
 
 namespace sourcemeta::core {
 

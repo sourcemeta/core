@@ -11,9 +11,10 @@
 #include <sourcemeta/core/json_value.h>
 #include <sourcemeta/core/preprocessor.h>
 
-#include <cstdint>    // std::uint64_t, std::uint32_t
-#include <filesystem> // std::filesystem
-#include <format> // std::formatter, std::format_context, std::format_parse_context, std::format_to
+#include <cstdint>          // std::uint64_t, std::uint32_t
+#include <filesystem>       // std::filesystem
+#include <format>           // std::formatter, std::format_context,
+                            // std::format_parse_context, std::format_to
 #include <fstream>          // std::basic_ifstream
 #include <initializer_list> // std::initializer_list
 #include <istream>          // std::basic_istream

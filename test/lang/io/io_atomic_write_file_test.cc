@@ -1,18 +1,20 @@
 #include <sourcemeta/core/io.h>
 #include <sourcemeta/core/test.h>
 
-#include <array>     // std::array
-#include <barrier>   // std::barrier
-#include <cstddef>   // std::byte, std::size_t
-#include <exception> // std::exception_ptr, std::current_exception, std::exception, std::rethrow_exception
-#include <filesystem>  // std::filesystem
-#include <fstream>     // std::ifstream, std::istreambuf_iterator, std::ofstream
-#include <ios>         // std::ios::binary
-#include <ostream>     // std::ostream
-#include <span>        // std::span
-#include <stdexcept>   // std::runtime_error
-#include <string>      // std::string
-#include <string_view> // std::string_view
+#include <array>        // std::array
+#include <barrier>      // std::barrier
+#include <cstddef>      // std::byte, std::size_t
+#include <exception>    // std::exception_ptr, std::current_exception,
+                        // std::exception, std::rethrow_exception
+#include <filesystem>   // std::filesystem
+#include <fstream>      // std::ifstream, std::istreambuf_iterator,
+                        // std::ofstream
+#include <ios>          // std::ios::binary
+#include <ostream>      // std::ostream
+#include <span>         // std::span
+#include <stdexcept>    // std::runtime_error
+#include <string>       // std::string
+#include <string_view>  // std::string_view
 #include <system_error> // std::error_code, std::errc, std::system_category
 #include <thread>       // std::jthread
 
@@ -191,6 +193,11 @@ TEST_F(IOAtomicWriteFileTest, read_only_parent_throws_permission_error) {
     std::filesystem::permissions(read_only_dir,
                                  std::filesystem::perms::owner_all,
                                  std::filesystem::perm_options::add);
+    // Privileges that bypass the mode bits leave no refusal to provoke, so the
+    // write goes through and what landed is what is left to state
+    sourcemeta::core::atomic_write_file(path, "should fail");
+    EXPECT_EQ(sourcemeta::core::read_file_to_string(path), "should fail");
+    this->expect_no_staging(path);
     return;
   }
 

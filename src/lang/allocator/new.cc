@@ -3,7 +3,8 @@
 #include <mimalloc.h> // mi_malloc*, mi_free*
 
 #include <cstddef> // std::size_t
-#include <new> // std::align_val_t, std::nothrow_t, std::bad_alloc, std::get_new_handler
+#include <new>     // std::align_val_t, std::nothrow_t, std::bad_alloc,
+                   // std::get_new_handler
 
 namespace {
 

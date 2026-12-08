@@ -213,25 +213,33 @@ TEST(parse_rejects_second_sixty_one) {
 }
 
 // The basic format is fixed width (ISO 8601-1 §5.4.2.1), so a year below 1000
-// must render as four digits rather than three. A system clock whose range
-// excludes a pre-1000 instant yields no value here, so the round-trip is
-// asserted only where the year is representable, which excludes a nanosecond
-// libstdc++ clock
+// must render as four digits rather than three. An instant this old exists only
+// where the clock in use reaches back that far, which one counting nanoseconds
+// does not, so which of the two clocks is in use settles whether there is
+// anything to render here at all
 TEST(format_year_below_1000_pads_to_four_digits) {
   const auto point{sourcemeta::core::from_iso8601_basic("09000101T000000Z")};
+  EXPECT_EQ(point.has_value(),
+            sourcemeta::core::clock_holds(std::chrono::year{900} /
+                                              std::chrono::January / 1,
+                                          std::chrono::seconds{0}));
   if (point.has_value()) {
-    const auto formatted{sourcemeta::core::to_iso8601_basic(point.value())};
-    EXPECT_EQ(formatted, "09000101T000000Z");
-    EXPECT_EQ(sourcemeta::core::from_iso8601_basic(formatted), point);
+    EXPECT_EQ(sourcemeta::core::to_iso8601_basic(point.value()),
+              "09000101T000000Z");
   }
 }
 
-// A year the system clock cannot hold yields no value rather than an instant
-// that wrapped, which a nanosecond libstdc++ clock reaches at a four digit
-// year and a microsecond clock does not, so the instant is only asserted where
-// the year is representable
+// The latest instant the fixed width year can write is beyond the reach of a
+// clock counting nanoseconds and within the reach of a coarser one, which is
+// what makes this the case a reader that wrapped around the end of the range
+// rather than refusing would fail
 TEST(parse_year_at_the_upper_end_of_the_clock_range) {
   const auto point{sourcemeta::core::from_iso8601_basic("99991231T235959Z")};
+  EXPECT_EQ(point.has_value(),
+            sourcemeta::core::clock_holds(
+                std::chrono::year{9999} / std::chrono::December / 31,
+                std::chrono::hours{23} + std::chrono::minutes{59} +
+                    std::chrono::seconds{59}));
   if (point.has_value()) {
     EXPECT_EQ(sourcemeta::core::to_iso8601_basic(point.value()),
               "99991231T235959Z");

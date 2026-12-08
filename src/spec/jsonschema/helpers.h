@@ -5,11 +5,12 @@
 #include <sourcemeta/core/text.h>
 #include <sourcemeta/core/uri.h>
 
-#include <algorithm> // std::equal
-#include <array>     // std::array, std::to_array
-#include <cassert>   // assert
-#include <deque>     // std::deque
-#include <exception> // std::exception, std::exception_ptr, std::current_exception
+#include <algorithm>     // std::equal
+#include <array>         // std::array, std::to_array
+#include <cassert>       // assert
+#include <deque>         // std::deque
+#include <exception>     // std::exception, std::exception_ptr,
+                         // std::current_exception
 #include <functional>    // std::equal_to, std::hash
 #include <optional>      // std::optional, std::nullopt
 #include <string_view>   // std::string_view, std::string_view_literals

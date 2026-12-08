@@ -3,18 +3,26 @@
 
 #include <sourcemeta/core/json_value.h>
 
-#include <algorithm> // std::sort
-#include <bitset>    // std::bitset
-#include <cassert>   // assert
-#include <chrono>    // std::chrono
-#include <concepts> // std::same_as, std::constructible_from, std::invocable, std::invocable
-#include <filesystem> // std::filesystem
-#include <functional> // std::function
-#include <optional>   // std::optional, std::nullopt, std::bad_optional_access
-#include <tuple> // std::tuple, std::apply, std::tuple_element_t, std::tuple_size, std::tuple_size_v
-#include <type_traits> // std::false_type, std::true_type, std::is_enum_v, std::underlying_type_t, std::is_same_v, std::is_base_of_v, std::remove_cvref_t, std::is_integral_v, std::is_convertible_v
-#include <utility> // std::pair, std::make_index_sequence, std::index_sequence, std::in_range, std::move, std::make_pair
-#include <variant> // std::variant, std::variant_size_v, std::variant_alternative_t, std::visit
+#include <algorithm>   // std::sort
+#include <bitset>      // std::bitset
+#include <cassert>     // assert
+#include <chrono>      // std::chrono
+#include <concepts>    // std::same_as, std::constructible_from, std::invocable,
+                       // std::invocable
+#include <filesystem>  // std::filesystem
+#include <functional>  // std::function
+#include <optional>    // std::optional, std::nullopt, std::bad_optional_access
+#include <tuple>       // std::tuple, std::apply, std::tuple_element_t,
+                       // std::tuple_size, std::tuple_size_v
+#include <type_traits> // std::false_type, std::true_type, std::is_enum_v,
+                       // std::underlying_type_t, std::is_same_v,
+                       // std::is_base_of_v, std::remove_cvref_t,
+                       // std::is_integral_v, std::is_convertible_v
+#include <utility>     // std::pair, std::make_index_sequence,
+                       // std::index_sequence, std::in_range, std::move,
+                       // std::make_pair
+#include <variant>     // std::variant, std::variant_size_v,
+                       // std::variant_alternative_t, std::visit
 
 namespace sourcemeta::core {
 

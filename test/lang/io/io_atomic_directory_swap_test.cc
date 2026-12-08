@@ -230,6 +230,13 @@ TEST(permission_denied_when_original_absent_preserves_replacement) {
   {
     const ReadOnlyAtomicParent locked{parent};
     if (locked.allows_modification()) {
+      // Privileges that bypass the mode bits leave no refusal to provoke, so
+      // the swap goes through and the move it makes is what is left to state
+      sourcemeta::core::atomic_directory_swap(original, replacement);
+      EXPECT_TRUE(std::filesystem::is_directory(original));
+      EXPECT_FALSE(std::filesystem::exists(replacement));
+      EXPECT_EQ(sourcemeta::core::read_file_to_string(original / "keep"),
+                "replacement");
       return;
     }
     try {
@@ -256,6 +263,14 @@ TEST(permission_denied_exchange_preserves_both_directories) {
   {
     const ReadOnlyAtomicParent locked{workspace.path()};
     if (locked.allows_modification()) {
+      // Privileges that bypass the mode bits leave no refusal to provoke, so
+      // the exchange goes through and what each directory holds afterwards is
+      // what is left to state
+      sourcemeta::core::atomic_directory_swap(original, replacement);
+      EXPECT_EQ(sourcemeta::core::read_file_to_string(original / "keep"),
+                "replacement");
+      EXPECT_EQ(sourcemeta::core::read_file_to_string(replacement / "keep"),
+                "original");
       return;
     }
     try {

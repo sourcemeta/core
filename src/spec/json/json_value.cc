@@ -15,8 +15,9 @@
 #include <sstream>          // std::basic_istringstream
 #include <string>           // std::to_string
 #include <string_view>      // std::basic_string_view
-#include <utility> // std::exchange, std::move, std::unreachable, std::pair
-#include <vector>  // std::vector, std::erase_if
+#include <utility>          // std::exchange, std::move, std::unreachable,
+                            // std::pair
+#include <vector>           // std::vector, std::erase_if
 
 // Searching a run of hashes for one value tests many lanes at once on any
 // vector unit. Neither x86 extension that does so belongs to a baseline, and

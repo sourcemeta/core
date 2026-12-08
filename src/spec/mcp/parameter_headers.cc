@@ -6,7 +6,8 @@
 
 #include "validation.h"
 
-#include <algorithm> // std::ranges::lexicographical_compare, std::ranges::lower_bound, std::ranges::sort
+#include <algorithm> // std::ranges::lexicographical_compare,
+                     // std::ranges::lower_bound, std::ranges::sort
 #include <iterator>  // std::next
 #include <set>       // std::set
 #include <string>    // std::string, std::to_string

@@ -12,18 +12,20 @@
 #include <sourcemeta/core/io_fileview.h>
 #include <sourcemeta/core/io_temporary.h>
 
-#include <cstddef>    // std::byte, std::size_t
-#include <filesystem> // std::filesystem
-#include <fstream>    // std::basic_ifstream
-#include <functional> // std::function
-#include <ios>      // std::ios, std::streamoff, std::streampos, std::streamsize
-#include <iostream> // std::cin
-#include <istream>  // std::basic_istream
-#include <limits>   // std::numeric_limits
-#include <ostream>  // std::ostream
-#include <span>     // std::span
-#include <sstream>  // std::basic_ostringstream
-#include <string> // std::basic_string, std::char_traits, std::string, std::getline
+#include <cstddef>      // std::byte, std::size_t
+#include <filesystem>   // std::filesystem
+#include <fstream>      // std::basic_ifstream
+#include <functional>   // std::function
+#include <ios>          // std::ios, std::streamoff, std::streampos,
+                        // std::streamsize
+#include <iostream>     // std::cin
+#include <istream>      // std::basic_istream
+#include <limits>       // std::numeric_limits
+#include <ostream>      // std::ostream
+#include <span>         // std::span
+#include <sstream>      // std::basic_ostringstream
+#include <string>       // std::basic_string, std::char_traits, std::string,
+                        // std::getline
 #include <string_view>  // std::string_view
 #include <system_error> // std::error_code
 

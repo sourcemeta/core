@@ -1,6 +1,8 @@
 #include <sourcemeta/core/io.h>
 #include <sourcemeta/core/test.h>
 
+#include <system_error> // std::errc
+
 TEST(test_txt) {
   const auto path{sourcemeta::core::canonical(
       std::filesystem::path{STUBS_DIRECTORY} / "test.txt")};
@@ -50,10 +52,10 @@ TEST(file_as_intermediate_directory_throws) {
   try {
     sourcemeta::core::canonical(path);
     FAIL();
-  } catch (const std::filesystem::filesystem_error &) {
-    // Refusing the missing path is expected
-  } catch (...) {
-    FAIL();
+  } catch (const std::filesystem::filesystem_error &error) {
+    // The standard library words this one, so what it reported is named
+    // through its code instead
+    EXPECT_EQ(error.code(), std::errc::not_a_directory);
   }
 }
 #endif

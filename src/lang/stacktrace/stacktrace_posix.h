@@ -8,9 +8,10 @@
 #include <unistd.h>       // write, getpid, STDERR_FILENO
 #include <unwind.h>       // _Unwind_*, _URC_*
 
-#include <array>  // std::array
-#include <atomic> // std::atomic
-#include <csignal> // sigaction, struct sigaction, SIG*, raise, sigaltstack, stack_t, SA_ONSTACK
+#include <array>            // std::array
+#include <atomic>           // std::atomic
+#include <csignal>          // sigaction, struct sigaction, SIG*, raise,
+                            // sigaltstack, stack_t, SA_ONSTACK
 #include <cstddef>          // std::size_t
 #include <cstdint>          // std::uintptr_t
 #include <cstring>          // std::strlen

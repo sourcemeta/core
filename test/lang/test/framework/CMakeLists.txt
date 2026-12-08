@@ -48,6 +48,16 @@ sourcemeta_executable(NAMESPACE sourcemeta PROJECT core NAME test
 target_link_libraries(sourcemeta_core_test_unknown
   PRIVATE sourcemeta::core::test sourcemeta::core::test_main)
 
+sourcemeta_executable(NAMESPACE sourcemeta PROJECT core NAME test
+  VARIANT exceptions SOURCES test_exceptions.cc)
+target_link_libraries(sourcemeta_core_test_exceptions
+  PRIVATE sourcemeta::core::test sourcemeta::core::test_main)
+
+sourcemeta_executable(NAMESPACE sourcemeta PROJECT core NAME test
+  VARIANT unchecked SOURCES test_unchecked.cc)
+target_link_libraries(sourcemeta_core_test_unchecked
+  PRIVATE sourcemeta::core::test sourcemeta::core::test_main)
+
 # The framework's own command line is exercised through the script runner that
 # this module ships, so the language is proven against the framework hosting it
 macro(add_framework_test name binary)
@@ -70,4 +80,6 @@ add_framework_test(dynamic sourcemeta_core_test_dynamic)
 add_framework_test(empty sourcemeta_core_test_empty)
 add_framework_test(assertions sourcemeta_core_test_assertions)
 add_framework_test(unknown sourcemeta_core_test_unknown)
+add_framework_test(exceptions sourcemeta_core_test_exceptions)
+add_framework_test(unchecked sourcemeta_core_test_unchecked)
 add_framework_test(option sourcemeta_core_test_success)

@@ -3,18 +3,20 @@
 
 #include <sourcemeta/core/parallel_error.h>
 
-#include <algorithm> // std::max
-#include <climits>   // UINT_MAX
-#include <concepts>  // std::copyable, std::invocable
-#include <exception> // std::exception_ptr, std::current_exception, std::rethrow_exception
+#include <algorithm>  // std::max
+#include <climits>    // UINT_MAX
+#include <concepts>   // std::copyable, std::invocable
+#include <exception>  // std::exception_ptr, std::current_exception,
+                      // std::rethrow_exception
 #include <functional> // std::function
-#include <iterator> // std::input_iterator, std::forward_iterator, std::iter_reference_t, std::ranges::next
-#include <mutex>    // std::mutex, std::scoped_lock, std::unique_lock
-#include <optional> // std::optional, std::nullopt
-#include <queue>    // std::queue
-#include <thread>   // std::thread
-#include <utility>  // std::forward
-#include <vector>   // std::vector
+#include <iterator>   // std::input_iterator, std::forward_iterator,
+                      // std::iter_reference_t, std::ranges::next
+#include <mutex>      // std::mutex, std::scoped_lock, std::unique_lock
+#include <optional>   // std::optional, std::nullopt
+#include <queue>      // std::queue
+#include <thread>     // std::thread
+#include <utility>    // std::forward
+#include <vector>     // std::vector
 
 #if defined(_WIN32)
 #include <process.h> // _beginthreadex

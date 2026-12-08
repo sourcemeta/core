@@ -10,8 +10,9 @@
 
 #define WIN32_LEAN_AND_MEAN
 // CreateFileW, CreateFileMappingW, MapViewOfFile, UnmapViewOfFile,
-// GetFileSizeEx, CloseHandle, LARGE_INTEGER, INVALID_HANDLE_VALUE,
-// GENERIC_READ, FILE_SHARE_READ, OPEN_EXISTING, PAGE_READONLY, FILE_MAP_READ
+// GetFileSizeEx, GetFileType, CloseHandle, LARGE_INTEGER, INVALID_HANDLE_VALUE,
+// GENERIC_READ, FILE_SHARE_READ, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL,
+// FILE_TYPE_DISK, PAGE_READONLY, FILE_MAP_READ
 #include <windows.h>
 #else
 #include <fcntl.h>    // open, O_RDONLY

@@ -3,7 +3,8 @@
 
 #include "helpers.h"
 
-#include <algorithm> // std::ranges::any_of, std::ranges::none_of, std::ranges::reverse
+#include <algorithm>     // std::ranges::any_of, std::ranges::none_of,
+                         // std::ranges::reverse
 #include <cassert>       // assert
 #include <cstddef>       // std::size_t
 #include <cstdint>       // std::uint64_t

@@ -4,14 +4,15 @@
 #include <sourcemeta/core/crypto.h>
 #include <sourcemeta/core/gzip_error.h>
 
-#include <algorithm> // std::min
-#include <array>     // std::array
-#include <bit>       // std::endian, std::byteswap, std::countl_zero
-#include <cassert>   // assert
-#include <cstddef>   // std::size_t
-#include <cstdint>  // std::uint8_t, std::uint16_t, std::uint32_t, std::uint64_t
-#include <cstring>  // std::memcpy, std::memset, std::memchr
-#include <optional> // std::optional, std::nullopt
+#include <algorithm>   // std::min
+#include <array>       // std::array
+#include <bit>         // std::endian, std::byteswap, std::countl_zero
+#include <cassert>     // assert
+#include <cstddef>     // std::size_t
+#include <cstdint>     // std::uint8_t, std::uint16_t, std::uint32_t,
+                       // std::uint64_t
+#include <cstring>     // std::memcpy, std::memset, std::memchr
+#include <optional>    // std::optional, std::nullopt
 #include <string_view> // std::string_view
 #include <utility>     // std::cmp_greater
 

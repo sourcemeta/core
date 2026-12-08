@@ -3,12 +3,13 @@
 
 #include <sourcemeta/core/numeric_decimal.h>
 
-#include <bit>      // std::bit_cast, std::bit_width, std::countr_zero
-#include <cassert>  // assert
-#include <cmath>    // std::modf, std::floor, std::isfinite
-#include <concepts> // std::floating_point, std::integral, std::same_as
-#include <cstdint>  // std::uint8_t, std::int64_t, std::uint64_t, std::uint32_t
-#include <limits>   // std::numeric_limits
+#include <bit>         // std::bit_cast, std::bit_width, std::countr_zero
+#include <cassert>     // assert
+#include <cmath>       // std::modf, std::floor, std::isfinite
+#include <concepts>    // std::floating_point, std::integral, std::same_as
+#include <cstdint>     // std::uint8_t, std::int64_t, std::uint64_t,
+                       // std::uint32_t
+#include <limits>      // std::numeric_limits
 #include <type_traits> // std::conditional_t
 #include <utility>     // std::cmp_greater_equal, std::cmp_less_equal
 

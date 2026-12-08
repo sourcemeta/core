@@ -193,15 +193,22 @@ TEST(parse_wrong_case_day_name) {
 }
 
 // RFC 9110 §5.6.7: "year = 4DIGIT", so a year below 1000 must render with a
-// leading zero rather than three digits. A system clock whose range excludes a
-// pre-1000 instant yields no value here, so the round-trip is asserted only
-// where the year is representable, which excludes a nanosecond libstdc++ clock
+// leading zero rather than three digits. An instant this old exists only where
+// the clock in use reaches back that far, which one counting nanoseconds does
+// not, so which of the two clocks is in use settles whether there is anything
+// to render here at all
 TEST(format_year_below_1000_pads_to_four_digits) {
   const auto point{sourcemeta::core::from_asctime("Mon Jan  1 00:00:00 0900")};
+  EXPECT_EQ(point.has_value(),
+            sourcemeta::core::clock_holds(std::chrono::year{900} /
+                                              std::chrono::January / 1,
+                                          std::chrono::seconds{0}));
   if (point.has_value()) {
-    const auto formatted{sourcemeta::core::to_asctime(point.value())};
-    EXPECT_EQ(formatted, "Fri Jan  1 00:00:00 0900");
-    EXPECT_EQ(sourcemeta::core::from_asctime(formatted), point);
+    EXPECT_EQ(sourcemeta::core::to_asctime(point.value()),
+              "Fri Jan  1 00:00:00 0900");
+    EXPECT_EQ(sourcemeta::core::from_asctime(
+                  sourcemeta::core::to_asctime(point.value())),
+              point);
   }
 }
 

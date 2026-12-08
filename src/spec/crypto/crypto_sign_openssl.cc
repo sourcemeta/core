@@ -11,7 +11,8 @@
 #include <openssl/evp.h>         // EVP_*
 #include <openssl/param_build.h> // OSSL_PARAM_*
 #include <openssl/pem.h>         // PEM_read_bio_PrivateKey, BIO_*
-#include <openssl/rsa.h> // RSA_PKCS1_PSS_PADDING, RSA_PSS_SALTLEN_DIGEST
+#include <openssl/rsa.h>         // RSA_PKCS1_PSS_PADDING,
+                                 // RSA_PSS_SALTLEN_DIGEST
 
 #include <array>       // std::array
 #include <cassert>     // assert

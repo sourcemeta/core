@@ -9,12 +9,13 @@
 #include "references.h"
 #include "scanners.h"
 
-#include <algorithm> // std::max, std::min
-#include <cassert>   // assert
-#include <cstddef>   // std::size_t, std::ptrdiff_t
-#include <cstdint>   // std::int32_t, std::int64_t, std::uint8_t, std::uint32_t
-#include <cstring>   // std::memchr
-#include <string>    // std::string
+#include <algorithm>   // std::max, std::min
+#include <cassert>     // assert
+#include <cstddef>     // std::size_t, std::ptrdiff_t
+#include <cstdint>     // std::int32_t, std::int64_t, std::uint8_t,
+                       // std::uint32_t
+#include <cstring>     // std::memchr
+#include <string>      // std::string
 #include <string_view> // std::string_view
 #include <utility>     // std::unreachable
 #include <vector>      // std::vector

@@ -105,13 +105,11 @@ auto run_uritemplate_test_case(
     EXPECT_TRUE(expected_results.contains(result));
 
   } catch (const sourcemeta::core::URITemplateParseError &) {
-    if (!expected_results.empty()) {
-      throw;
-    }
+    // The suite marks a case it expects to be refused by naming no result for
+    // it, so the error arriving is only right for one of those
+    EXPECT_TRUE(expected_results.empty());
   } catch (const sourcemeta::core::URITemplateExpansionError &) {
-    if (!expected_results.empty()) {
-      throw;
-    }
+    EXPECT_TRUE(expected_results.empty());
   }
 }
 

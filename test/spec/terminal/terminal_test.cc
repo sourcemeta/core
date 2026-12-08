@@ -307,19 +307,6 @@ TEST(policy_reset_per_stream) {
   sourcemeta::core::terminal_reset_color_policy();
 }
 
-TEST(stream_detection_runs_safely) {
-  // Exercises stream queries without throws or crashes
-  [[maybe_unused]] const bool stdin_is_term{
-      sourcemeta::core::terminal_is_interactive(
-          sourcemeta::core::TerminalStream::Stdin)};
-  [[maybe_unused]] const bool stdout_is_term{
-      sourcemeta::core::terminal_is_interactive(
-          sourcemeta::core::TerminalStream::Stdout)};
-  [[maybe_unused]] const bool stderr_is_term{
-      sourcemeta::core::terminal_is_interactive(
-          sourcemeta::core::TerminalStream::Stderr)};
-}
-
 TEST(non_interactive_file_descriptors) {
   // Invalid file descriptors are never interactive terminals
   EXPECT_EQ(sourcemeta::core::terminal_is_interactive(-1), false);

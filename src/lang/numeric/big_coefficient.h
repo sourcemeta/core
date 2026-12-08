@@ -4,14 +4,15 @@
 #include <sourcemeta/core/numeric_error.h>
 #include <sourcemeta/core/numeric_uint128.h>
 
-#include <algorithm> // std::max, std::copy, std::fill, std::min
-#include <array>     // std::array
-#include <bit>       // std::endian
-#include <cassert>   // assert
-#include <cstdint> // std::int32_t, std::int64_t, std::uint32_t, std::uint64_t, std::uintptr_t, std::uint8_t
-#include <cstring> // std::memcpy
-#include <limits>  // std::numeric_limits
-#include <string>  // std::string, std::to_string
+#include <algorithm>   // std::max, std::copy, std::fill, std::min
+#include <array>       // std::array
+#include <bit>         // std::endian
+#include <cassert>     // assert
+#include <cstdint>     // std::int32_t, std::int64_t, std::uint32_t,
+                       // std::uint64_t, std::uintptr_t, std::uint8_t
+#include <cstring>     // std::memcpy
+#include <limits>      // std::numeric_limits
+#include <string>      // std::string, std::to_string
 #include <string_view> // std::string_view
 #include <utility>     // std::cmp_less, std::pair, std::move
 

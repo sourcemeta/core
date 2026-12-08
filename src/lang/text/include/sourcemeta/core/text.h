@@ -21,7 +21,8 @@
 #include <span>        // std::span
 #include <string>      // std::string, std::basic_string
 #include <string_view> // std::string_view
-#include <type_traits> // std::is_nothrow_copy_constructible_v, std::is_nothrow_invocable_r_v, std::remove_cv_t
+#include <type_traits> // std::is_nothrow_copy_constructible_v,
+                       // std::is_nothrow_invocable_r_v, std::remove_cv_t
 #include <utility>     // std::pair
 #include <vector>      // std::vector
 

@@ -3,7 +3,8 @@
 
 #include <filesystem> // std::filesystem::path
 #include <memory>     // std::allocator
-#include <string> // std::string, std::basic_string, std::char_traits, std::wstring
+#include <string>     // std::string, std::basic_string, std::char_traits,
+                      // std::wstring
 
 TEST(uppercase_a) {
   EXPECT_EQ(sourcemeta::core::to_lowercase('A'), 'a');
