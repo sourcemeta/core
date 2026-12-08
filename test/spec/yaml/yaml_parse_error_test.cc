@@ -554,15 +554,9 @@ TEST(yaml_directive_multiple_dot_version_is_rejected) {
 // tab, is under-indented and rejected.
 TEST(tab_after_spaces_flow_scalar_continuation_is_rejected) {
   const std::string input{"a:\n b: \"x\n \ty\"\n"};
-  try {
-    sourcemeta::core::parse_yaml(input);
-    FAIL();
-  } catch (const sourcemeta::core::YAMLParseError &) {
-    // The continuation reaching only the block indentation with spaces is
-    // expected
-  } catch (...) {
-    FAIL();
-  }
+  EXPECT_THROW(sourcemeta::core::parse_yaml(input),
+               sourcemeta::core::YAMLParseError,
+               "Insufficient indentation in flow scalar");
 }
 
 // YAML 1.2.2 Section 6.1: a tab at the start of a line is invalid indentation

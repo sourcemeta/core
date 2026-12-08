@@ -21,6 +21,11 @@ TEST(secure_zero_of_an_empty_string_is_a_no_op) {
 
 TEST(secure_zero_clears_a_raw_buffer) {
   std::string buffer{"abcd"};
+  // A null pointer returns before any dereference, which nothing observes
+  // short of a sanitizer run, so the call sits with one that has a claim of
+  // its own rather than in a test that could only assert the absence of a
+  // crash
+  sourcemeta::core::secure_zero(nullptr, 4);
   sourcemeta::core::secure_zero(buffer.data(), buffer.size());
   EXPECT_EQ(buffer, std::string(4, '\x00'));
 }
@@ -134,10 +139,6 @@ TEST(secure_string_appends_an_empty_view) {
   EXPECT_EQ(secret, "data");
 }
 
-TEST(secure_zero_of_a_null_buffer_is_a_no_op) {
-  sourcemeta::core::secure_zero(nullptr, 4);
-}
-
 TEST(secure_string_from_a_pointer_and_a_length) {
   const std::string_view content{"hunter2"};
   const sourcemeta::core::SecureString secret{content.data(), content.size()};
@@ -172,11 +173,15 @@ TEST(secure_allocator_instances_are_interchangeable) {
 
 TEST(secure_allocator_rejects_an_overflowing_allocation) {
   sourcemeta::core::SecureAllocator<std::uint64_t> allocator;
+  // The standard library words this one, so there is no message of ours to
+  // name, which leaves the refusal itself as the whole claim
+  bool refused{false};
   try {
     [[maybe_unused]] const auto *result{
         allocator.allocate(std::numeric_limits<std::size_t>::max())};
-    FAIL();
   } catch (const std::bad_array_new_length &) {
-    // Refusing the allocation is expected
+    refused = true;
   }
+
+  EXPECT_TRUE(refused);
 }

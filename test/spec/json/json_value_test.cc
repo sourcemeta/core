@@ -947,12 +947,8 @@ TEST(null_less_than_null_is_false) {
 
 TEST(real_below_int64_range_throws_on_as_integer) {
   const sourcemeta::core::JSON value{-1e300};
-  try {
-    static_cast<void>(value.as_integer());
-    FAIL();
-  } catch (const sourcemeta::core::JSONIntegerRangeError &) {
-    // Refusing the out of range value is expected
-  }
+  EXPECT_THROW(value.as_integer(), sourcemeta::core::JSONIntegerRangeError,
+               "The real number does not fit in a 64-bit integer");
 }
 
 TEST(empty_on_string_returns_false) {

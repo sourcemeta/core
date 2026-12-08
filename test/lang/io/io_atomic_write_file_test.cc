@@ -184,6 +184,11 @@ TEST_F(IOAtomicWriteFileTest, read_only_parent_throws_permission_error) {
     std::filesystem::permissions(read_only_dir,
                                  std::filesystem::perms::owner_all,
                                  std::filesystem::perm_options::add);
+    // Privileges that bypass the mode bits leave no refusal to provoke, so the
+    // write goes through and what landed is what is left to state
+    sourcemeta::core::atomic_write_file(path, "should fail");
+    EXPECT_EQ(sourcemeta::core::read_file_to_string(path), "should fail");
+    this->expect_no_staging(path);
     return;
   }
 

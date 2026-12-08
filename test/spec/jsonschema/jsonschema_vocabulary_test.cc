@@ -138,6 +138,28 @@ struct VocabularyCollector {
   }
 };
 
+namespace {
+
+// The call reports an unsupported vocabulary by raising, so a case where every
+// required vocabulary is supported has the absence of that error as its whole
+// claim. Carrying the offending URI out of the handler is what lets a failure
+// name the vocabulary instead of only reporting that one was refused
+auto expect_all_supported(
+    const sourcemeta::core::SchemaVocabularies &vocabularies,
+    const std::unordered_set<sourcemeta::core::SchemaVocabularies::URI>
+        &supported) -> void {
+  std::string unsupported;
+  try {
+    vocabularies.throw_if_any_unsupported(supported, "Unsupported vocabulary");
+  } catch (const sourcemeta::core::SchemaVocabularyError &error) {
+    unsupported = error.uri();
+  }
+
+  EXPECT_EQ(unsupported, "");
+}
+
+} // namespace
+
 TEST(core_vocabularies_boolean_without_default) {
   const sourcemeta::core::JSON document{true};
   try {
@@ -283,7 +305,7 @@ TEST(throw_if_any_unsupported_all_supported_by_enum) {
   const std::unordered_set<sourcemeta::core::SchemaVocabularies::URI> supported{
       Known::JSON_SCHEMA_2020_12_CORE, Known::JSON_SCHEMA_2020_12_APPLICATOR};
 
-  vocabularies.throw_if_any_unsupported(supported, "Unsupported vocabulary");
+  expect_all_supported(vocabularies, supported);
 }
 
 TEST(throw_if_any_unsupported_all_supported_custom_by_string) {
@@ -299,7 +321,7 @@ TEST(throw_if_any_unsupported_all_supported_custom_by_string) {
       sourcemeta::core::JSON::String{"https://example.com/custom-vocab-1"},
       sourcemeta::core::JSON::String{"https://example.com/custom-vocab-2"}};
 
-  vocabularies.throw_if_any_unsupported(supported, "Unsupported vocabulary");
+  expect_all_supported(vocabularies, supported);
 }
 
 TEST(throw_if_any_unsupported_mixed_known_enum_and_custom_string) {
@@ -314,7 +336,7 @@ TEST(throw_if_any_unsupported_mixed_known_enum_and_custom_string) {
       Known::JSON_SCHEMA_2020_12_CORE, Known::JSON_SCHEMA_2020_12_APPLICATOR,
       sourcemeta::core::JSON::String{"https://example.com/custom-vocab"}};
 
-  vocabularies.throw_if_any_unsupported(supported, "Unsupported vocabulary");
+  expect_all_supported(vocabularies, supported);
 }
 
 TEST(throw_if_any_unsupported_missing_required_known) {
@@ -367,7 +389,7 @@ TEST(throw_if_any_unsupported_optional_not_checked) {
   const std::unordered_set<sourcemeta::core::SchemaVocabularies::URI> supported{
       Known::JSON_SCHEMA_2020_12_CORE};
 
-  vocabularies.throw_if_any_unsupported(supported, "Unsupported vocabulary");
+  expect_all_supported(vocabularies, supported);
 }
 
 TEST(throw_if_any_unsupported_empty_vocabularies) {
@@ -378,7 +400,7 @@ TEST(throw_if_any_unsupported_empty_vocabularies) {
   const std::unordered_set<sourcemeta::core::SchemaVocabularies::URI> supported{
       Known::JSON_SCHEMA_2020_12_CORE};
 
-  vocabularies.throw_if_any_unsupported(supported, "Unsupported vocabulary");
+  expect_all_supported(vocabularies, supported);
 }
 
 TEST(throw_if_any_unsupported_known_vocab_as_string_in_vocabularies) {
@@ -390,7 +412,7 @@ TEST(throw_if_any_unsupported_known_vocab_as_string_in_vocabularies) {
   const std::unordered_set<sourcemeta::core::SchemaVocabularies::URI> supported{
       Known::JSON_SCHEMA_2020_12_CORE};
 
-  vocabularies.throw_if_any_unsupported(supported, "Unsupported vocabulary");
+  expect_all_supported(vocabularies, supported);
 }
 
 TEST(throw_if_any_unsupported_custom_supported_by_string) {
@@ -404,7 +426,7 @@ TEST(throw_if_any_unsupported_custom_supported_by_string) {
       Known::JSON_SCHEMA_2020_12_CORE,
       sourcemeta::core::JSON::String{"https://example.com/custom-vocab"}};
 
-  vocabularies.throw_if_any_unsupported(supported, "Unsupported vocabulary");
+  expect_all_supported(vocabularies, supported);
 }
 
 TEST(contains_any_empty_vocabularies) {
@@ -673,7 +695,7 @@ TEST(throw_if_any_unsupported_openapi_optional_not_checked) {
   const std::unordered_set<sourcemeta::core::SchemaVocabularies::URI> supported{
       Known::JSON_SCHEMA_2020_12_CORE};
 
-  vocabularies.throw_if_any_unsupported(supported, "Unsupported vocabulary");
+  expect_all_supported(vocabularies, supported);
 }
 
 TEST(throw_if_any_unsupported_openapi_in_supported) {
@@ -685,7 +707,7 @@ TEST(throw_if_any_unsupported_openapi_in_supported) {
   const std::unordered_set<sourcemeta::core::SchemaVocabularies::URI> supported{
       Known::JSON_SCHEMA_2020_12_CORE, Known::OPENAPI_3_1_BASE};
 
-  vocabularies.throw_if_any_unsupported(supported, "Unsupported vocabulary");
+  expect_all_supported(vocabularies, supported);
 }
 
 TEST(has_unknown_with_openapi_vocabularies) {
@@ -990,7 +1012,7 @@ TEST(throw_if_any_unsupported_known_required_supported_as_string) {
       sourcemeta::core::JSON::String{
           "https://json-schema.org/draft/2020-12/vocab/applicator"}};
 
-  vocabularies.throw_if_any_unsupported(supported, "Unsupported vocabulary");
+  expect_all_supported(vocabularies, supported);
 }
 
 TEST(throw_if_any_unsupported_known_required_partially_supported_as_string) {
@@ -1466,7 +1488,7 @@ TEST(throw_if_any_unsupported_optional_custom_not_checked) {
   const std::unordered_set<sourcemeta::core::SchemaVocabularies::URI> supported{
       Known::JSON_SCHEMA_2020_12_CORE};
 
-  vocabularies.throw_if_any_unsupported(supported, "Unsupported vocabulary");
+  expect_all_supported(vocabularies, supported);
 }
 
 // A document may embed the meta-schema it names, and the chain that walks to

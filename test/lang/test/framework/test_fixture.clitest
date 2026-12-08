@@ -1,9 +1,11 @@
 RUN STDIN /dev/null IN . INTO result.txt EXPECTING 0
 WRITE expected.txt UNTIL EXPECTED
 1> TAP version 14
-1> 1..2
+1> 1..4
 1> ok 1 - test_fixture.sees_constructed_member
 1> ok 2 - test_fixture.teardown_runs_between_tests
-1> # 2 passed, 0 failed
+1> ok 3 - test_fixture.checks_through_a_fixture_method
+1> ok 4 - test_fixture.checks_while_being_built
+1> # 4 passed, 0 failed
 EXPECTED
 COMPARE result.txt AGAINST expected.txt

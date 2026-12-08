@@ -105,12 +105,17 @@ auto run_yaml_test_case(const std::filesystem::path &test_directory,
       EXPECT_EQ(yaml_documents[index], json_documents[index]);
     }
   } else {
+    // The suite marks a case with an empty file, so it states that the
+    // document must be refused and nothing about how. The reason our parser
+    // gives is its own, which leaves the refusal itself as the whole claim
+    bool refused{false};
     try {
       sourcemeta::core::read_yaml(yaml_path);
-      FAIL();
     } catch (const sourcemeta::core::YAMLParseError &) {
-      // A malformed document is expected to be rejected
+      refused = true;
     }
+
+    EXPECT_TRUE(refused);
   }
 }
 

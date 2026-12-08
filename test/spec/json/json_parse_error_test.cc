@@ -696,21 +696,13 @@ TEST(read_json_invalid_2) {
   }
 }
 
-TEST(read_json_invalid_bigint) {
-  try {
-    sourcemeta::core::read_json(std::filesystem::path{TEST_DIRECTORY} /
-                                "stub_bigint.json");
-  } catch (const sourcemeta::core::JSONFileParseError &error) {
-    EXPECT_EQ(error.path(),
-              std::filesystem::path{TEST_DIRECTORY} / "stub_bigint.json");
-    EXPECT_EQ(error.line(), 1);
-    EXPECT_EQ(error.column(), 1);
-    EXPECT_STREQ(error.what(),
-                 "The JSON value is not representable by the IETF RFC 8259 "
-                 "interoperable signed integer range");
-  } catch (...) {
-    FAIL();
-  }
+// An integer beyond the IETF RFC 8259 interoperable range is held as a decimal
+// rather than refused, so reading one from a file is not an error
+TEST(read_json_bigint) {
+  const auto document{sourcemeta::core::read_json(
+      std::filesystem::path{TEST_DIRECTORY} / "stub_bigint.json")};
+  EXPECT_TRUE(document.is_decimal());
+  EXPECT_EQ(document.to_decimal().to_string(), "9223372036854776000");
 }
 
 TEST(read_json_directory) {

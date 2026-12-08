@@ -1,0 +1,17 @@
+RUN STDIN /dev/null IN . INTO result.txt EXPECTING 1
+WRITE expected.txt UNTIL EXPECTED
+1> TAP version 14
+1> 1..4
+1> not ok 1 - test_exceptions.throw_absent
+1> # test_exceptions.cc:36: expected std::runtime_error from: throws_nothing()
+1> not ok 2 - test_exceptions.throw_wrong_type
+1> # test_exceptions.cc:39: threw an unexpected unknown exception
+1> not ok 3 - test_exceptions.throw_wrong_message
+1> # test_exceptions.cc:48: expected the message of std::runtime_error from: throws_standard_exception()
+1> #   actual:   something went wrong
+1> #   expected: something
+1> not ok 4 - test_exceptions.throw_nested_assertion
+1> # test_exceptions.cc:30: expected true: 1 == 2
+1> # 0 passed, 4 failed
+EXPECTED
+COMPARE result.txt AGAINST expected.txt
