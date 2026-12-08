@@ -2,7 +2,7 @@
 #include <sourcemeta/core/test.h>
 
 #include <sstream> // std::istringstream, std::ostringstream
-#include <string>  // std::string
+#include <string>  // std::string, std::u32string
 
 // (A) Arabic (Egyptian)
 TEST(rfc3492_sample_a_arabic) {

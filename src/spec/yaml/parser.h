@@ -9,10 +9,11 @@
 
 #include "lexer.h"
 
-#include <algorithm>     // std::max, std::find_if
+#include <algorithm>     // std::ranges::find_if, std::max
 #include <cassert>       // assert
 #include <cstdint>       // std::uint64_t, std::int64_t
-#include <optional>      // std::optional
+#include <optional>      // std::optional, std::nullopt
+#include <ranges>        // std::views::reverse
 #include <sstream>       // std::ostringstream
 #include <string>        // std::string
 #include <string_view>   // std::string_view
@@ -428,18 +429,18 @@ private:
     auto &comments{this->roundtrip_->explicit_document_start
                        ? this->roundtrip_->post_start_comments
                        : this->roundtrip_->leading_comments};
-    const auto blank{
-        std::find_if(comments.crbegin(), comments.crend(),
-                     [](const auto &comment) { return comment.empty(); })};
-    if (blank == comments.crbegin()) {
+    const auto blank{std::ranges::find_if(
+        std::views::reverse(comments),
+        [](const auto &comment) { return comment.empty(); })};
+    if (blank == comments.rbegin()) {
       return;
     }
 
     const auto first{blank.base()};
     Pointer pointer{result.as_object().cbegin()->first};
     auto &attached{this->roundtrip_->styles[pointer].comments_before};
-    attached.insert(attached.cbegin(), first, comments.cend());
-    comments.erase(first, comments.cend());
+    attached.insert(attached.cbegin(), first, comments.end());
+    comments.erase(first, comments.end());
   }
 
   // A flow collection may be written with a space just inside its delimiters,
@@ -2893,8 +2894,7 @@ private:
     // it would put a line break inside a key that nothing marks as explicit,
     // which is not a document that can be read again, where writing the key
     // out afresh keeps it to one line
-    if (!quoted_original.empty() &&
-        quoted_original.find('\n') == std::string_view::npos) {
+    if (!quoted_original.empty() && !quoted_original.contains('\n')) {
       this->roundtrip_->key_quoted_contents[this->pointer_stack_] =
           std::string{quoted_original};
     }

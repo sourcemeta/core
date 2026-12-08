@@ -3,7 +3,7 @@
 #include <sourcemeta/core/test.h>
 
 #include <array>       // std::array
-#include <chrono>      // std::chrono::system_clock
+#include <chrono>      // std::chrono::system_clock, std::chrono::seconds
 #include <optional>    // std::nullopt
 #include <string>      // std::string
 #include <string_view> // std::string_view

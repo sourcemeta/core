@@ -11,7 +11,7 @@
 #include <sourcemeta/core/oauth_error.h>
 
 #include <array>       // std::array
-#include <chrono>      // std::chrono::seconds, std::chrono::system_clock
+#include <chrono>      // std::chrono
 #include <cstdint>     // std::uint8_t
 #include <optional>    // std::optional
 #include <span>        // std::span

@@ -7,7 +7,7 @@
 #include <climits>     // INT64_MIN, INT64_MAX
 #include <cstdint>     // std::int64_t
 #include <span>        // std::span
-#include <string>      // std::string
+#include <string>      // std::string, std::to_string
 #include <string_view> // std::string_view
 #include <utility>     // std::pair
 #include <variant>     // std::holds_alternative, std::get
@@ -15,7 +15,7 @@
 
 #define EXPECT_ROUTER_SEGMENT_ERROR(router, input, identifier, expected)       \
   try {                                                                        \
-    router.add(input, "op", identifier);                                       \
+    (router).add(input, "op", identifier);                                     \
     FAIL();                                                                    \
   } catch (                                                                    \
       const sourcemeta::core::URITemplateRouterInvalidSegmentError &error) {   \

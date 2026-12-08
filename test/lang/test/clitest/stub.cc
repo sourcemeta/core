@@ -7,14 +7,14 @@
 #include <sourcemeta/core/numeric.h>
 #include <sourcemeta/core/options.h>
 
-#include <algorithm>   // std::replace
+#include <algorithm>   // std::ranges::replace
 #include <cstddef>     // std::size_t
 #include <cstdint>     // std::uint8_t
 #include <cstdio>      // stdout
 #include <cstdlib>     // EXIT_SUCCESS, EXIT_FAILURE, std::getenv, std::free
-#include <filesystem>  // std::filesystem::current_path
+#include <filesystem>  // std::filesystem
 #include <iostream>    // std::cin, std::cout, std::cerr
-#include <string>      // std::string
+#include <string>      // std::string, std::stoi
 #include <string_view> // std::string_view
 
 #if defined(_WIN32)
@@ -86,7 +86,7 @@ auto main(int argc, char *argv[]) -> int {
 
   if (application.contains("pwd")) {
     auto directory{std::filesystem::current_path().string()};
-    std::replace(directory.begin(), directory.end(), '\\', '/');
+    std::ranges::replace(directory, '\\', '/');
     std::cout << directory << "\n";
   }
 

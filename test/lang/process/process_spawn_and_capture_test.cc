@@ -2,7 +2,7 @@
 #include <sourcemeta/core/test.h>
 
 #include <cstddef>     // std::size_t
-#include <filesystem>  // std::filesystem::path
+#include <filesystem>  // std::filesystem
 #include <map>         // std::map
 #include <string>      // std::string
 #include <string_view> // std::string_view

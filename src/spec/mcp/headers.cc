@@ -8,7 +8,7 @@
 #include "helpers.h"
 #include "validation.h"
 
-#include <algorithm> // std::find
+#include <algorithm> // std::ranges::find
 #include <cassert>   // assert
 #include <optional>  // std::optional, std::nullopt
 #include <span>      // std::span
@@ -403,8 +403,8 @@ auto mcp_validate_request_headers(
       return transport_error(version, identifier, JSONRPC_CODE_INVALID_REQUEST,
                              "Invalid protocol version header");
     }
-    if (std::find(supported_versions.begin(), supported_versions.end(),
-                  *protocol_version_header) == supported_versions.end()) {
+    if (std::ranges::find(supported_versions, *protocol_version_header) ==
+        supported_versions.end()) {
       return transport_error(version, identifier, JSONRPC_CODE_INVALID_REQUEST,
                              "Unsupported protocol version");
     }
@@ -468,8 +468,8 @@ auto mcp_validate_request_headers(
         version, identifier, MCP_HEADER_PROTOCOL_VERSION,
         *protocol_version_header, *body_version);
   }
-  if (std::find(supported_versions.begin(), supported_versions.end(),
-                *protocol_version_header) == supported_versions.end()) {
+  if (std::ranges::find(supported_versions, *protocol_version_header) ==
+      supported_versions.end()) {
     return mcp_make_error_unsupported_protocol_version(
         version, identifier, *protocol_version_header, supported_versions);
   }

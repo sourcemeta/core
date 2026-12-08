@@ -6,7 +6,7 @@
 
 #include <cassert>  // assert
 #include <memory>   // std::make_shared
-#include <optional> // std::optional
+#include <optional> // std::optional, std::nullopt
 #include <utility>  // std::move, std::pair
 #include <vector>   // std::vector
 

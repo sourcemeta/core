@@ -1,9 +1,8 @@
 #include <sourcemeta/core/test.h>
 #include <sourcemeta/core/time.h>
 
-#include <chrono>
-#include <ctime>
-#include <limits>
+#include <chrono> // std::chrono
+#include <limits> // std::numeric_limits
 
 TEST(from_epoch) {
   const auto point{

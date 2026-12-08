@@ -1,7 +1,7 @@
 #include <sourcemeta/core/semver.h>
 #include <sourcemeta/core/test.h>
 
-#include <exception>
+#include <exception> // std::exception
 
 #define EXPECT_SEMVER_ERROR(input, expected_column)                            \
   try {                                                                        \

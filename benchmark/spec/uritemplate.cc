@@ -1,7 +1,7 @@
 #include <sourcemeta/core/benchmark.h>
 #include <sourcemeta/core/uritemplate.h>
 
-#include <array>       // std::array
+#include <array>       // std::array, std::to_array
 #include <cassert>     // assert
 #include <cstddef>     // std::size_t
 #include <cstdint>     // std::uint16_t, std::int64_t

@@ -10,7 +10,7 @@
 
 #include <algorithm>   // std::ranges::find_if
 #include <cassert>     // assert
-#include <chrono>      // std::chrono::seconds, std::chrono::duration_cast
+#include <chrono>      // std::chrono
 #include <cstdint>     // std::int64_t
 #include <optional>    // std::optional, std::nullopt
 #include <string>      // std::string

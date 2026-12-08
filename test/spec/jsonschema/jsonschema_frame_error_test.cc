@@ -3,8 +3,7 @@
 #include <sourcemeta/core/jsonschema.h>
 #include <sourcemeta/core/test.h>
 
-#include <optional>
-#include <string_view>
+#include <string_view> // std::string_view
 
 TEST(default_base_with_fragment) {
   const sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
@@ -2540,6 +2539,9 @@ TEST(self_referencing_metaschema) {
   const auto resolver = [&document](std::string_view identifier)
       -> sourcemeta::core::SchemaResolverResult {
     if (identifier == "https://example.com/self") {
+      // The value outlives this call and goes back by reference, so there is
+      // no move to be had
+      // NOLINTNEXTLINE(performance-no-automatic-move)
       return document;
     }
 
@@ -2571,9 +2573,15 @@ TEST(indirect_metaschema_cycle) {
   const auto resolver = [&document, &other](std::string_view identifier)
       -> sourcemeta::core::SchemaResolverResult {
     if (identifier == "https://example.com/a") {
+      // The value outlives this call and goes back by reference, so there is
+      // no move to be had
+      // NOLINTNEXTLINE(performance-no-automatic-move)
       return document;
     }
     if (identifier == "https://example.com/b") {
+      // The value outlives this call and goes back by reference, so there is
+      // no move to be had
+      // NOLINTNEXTLINE(performance-no-automatic-move)
       return other;
     }
 
@@ -3684,6 +3692,9 @@ TEST(dialect_that_resolves_without_reading_as_a_uri) {
   const auto resolver = [&metaschema](std::string_view identifier)
       -> sourcemeta::core::SchemaResolverResult {
     if (identifier == "http://[") {
+      // The value outlives this call and goes back by reference, so there is
+      // no move to be had
+      // NOLINTNEXTLINE(performance-no-automatic-move)
       return metaschema;
     }
 

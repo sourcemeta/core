@@ -3,10 +3,11 @@
 #include <sourcemeta/core/jsonschema.h>
 #include <sourcemeta/core/test.h>
 
-#include <algorithm> // std::ranges::find, std::ranges::any_of, std::ranges::sort
-#include <array>     // std::array
-#include <cstddef>   // std::size_t
-#include <cstdint>   // std::uint64_t
+#include <algorithm>   // std::ranges::find, std::ranges::any_of,
+                       // std::ranges::sort
+#include <array>       // std::array
+#include <cstddef>     // std::size_t
+#include <cstdint>     // std::uint64_t
 #include <filesystem>  // std::filesystem
 #include <iostream>    // std::cerr
 #include <limits>      // std::numeric_limits
@@ -14,7 +15,7 @@
 #include <sstream>     // std::ostringstream
 #include <string>      // std::string
 #include <string_view> // std::string_view
-#include <utility>     // std::pair
+#include <utility>     // std::pair, std::move
 #include <vector>      // std::erase_if, std::vector
 
 namespace {

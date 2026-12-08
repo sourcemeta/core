@@ -5,16 +5,14 @@
 #include <sourcemeta/core/jose_export.h>
 #endif
 
-// NOLINTBEGIN(misc-include-cleaner)
 #include <sourcemeta/core/jose_algorithm.h>
 #include <sourcemeta/core/jose_jwk.h>
 #include <sourcemeta/core/jose_jwks.h>
 #include <sourcemeta/core/jose_jwt.h>
-// NOLINTEND(misc-include-cleaner)
 
 #include <chrono>      // std::chrono::seconds, std::chrono::system_clock
 #include <cstdint>     // std::uint8_t
-#include <optional>    // std::optional
+#include <optional>    // std::optional, std::nullopt
 #include <span>        // std::span
 #include <string_view> // std::string_view
 

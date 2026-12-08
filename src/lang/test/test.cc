@@ -13,7 +13,7 @@
 #include <iostream>        // std::cout
 #include <source_location> // std::source_location
 #include <sstream>         // std::ostringstream
-#include <string>          // std::string
+#include <string>          // std::string, std::to_string
 #include <string_view>     // std::string_view
 #include <utility>         // std::move
 #include <vector>          // std::vector
@@ -63,6 +63,7 @@ auto print_diagnostic(std::string_view message) -> void {
 
 namespace sourcemeta::core {
 
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
 std::atomic<std::size_t> test_assertions{0};
 
 auto test_register(std::string_view suite, std::string_view name,

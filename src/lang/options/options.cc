@@ -2,7 +2,7 @@
 
 #include <cassert> // assert
 #include <cstddef> // std::size_t
-#include <utility> // std::forward
+#include <utility> // std::forward, std::move
 
 namespace {
 
@@ -32,7 +32,8 @@ const std::vector<std::string_view> Options::EMPTY = {};
 auto Options::option(std::string &&name,
                      std::initializer_list<std::string> aliases) -> void {
   assert(!name.empty());
-  const std::string_view view{emplace_back_unique(this->storage_, name)};
+  const std::string_view view{
+      emplace_back_unique(this->storage_, std::move(name))};
   this->aliases_.try_emplace(view, view);
   for (const auto &alias : aliases) {
     assert(!alias.empty());
@@ -45,7 +46,8 @@ auto Options::option(std::string &&name,
 auto Options::flag(std::string &&name,
                    std::initializer_list<std::string> aliases) -> void {
   assert(!name.empty());
-  const std::string_view view{emplace_back_unique(this->storage_, name)};
+  const std::string_view view{
+      emplace_back_unique(this->storage_, std::move(name))};
   this->aliases_.try_emplace(view, view);
   for (const auto &alias : aliases) {
     assert(!alias.empty());

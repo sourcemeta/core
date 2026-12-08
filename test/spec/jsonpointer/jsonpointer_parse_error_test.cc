@@ -2,9 +2,8 @@
 #include <sourcemeta/core/jsonpointer.h>
 #include <sourcemeta/core/test.h>
 
-#include <exception>
-#include <string>
-#include <string_view>
+#include <exception> // std::exception
+#include <string>    // std::string
 
 #define EXPECT_POINTER_PARSE_ERROR(input, expected_column)                     \
   try {                                                                        \

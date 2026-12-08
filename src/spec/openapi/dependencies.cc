@@ -4,14 +4,15 @@
 #include "discriminator.h"
 #include "document.h"
 
-#include <cassert>   // assert
-#include <cstddef>   // std::size_t
-#include <cstdint>   // std::uint64_t
-#include <deque>     // std::deque
-#include <exception> // std::exception, std::current_exception, std::exception_ptr, std::rethrow_exception
-#include <functional>    // std::equal_to, std::hash
+#include <cassert>       // assert
+#include <cstddef>       // std::size_t
+#include <cstdint>       // std::uint64_t, std::uint8_t
+#include <deque>         // std::deque
+#include <exception>     // std::exception, std::current_exception,
+                         // std::exception_ptr, std::rethrow_exception
+#include <functional>    // std::equal_to, std::hash, std::reference_wrapper
 #include <memory>        // std::make_unique, std::unique_ptr
-#include <optional>      // std::optional
+#include <optional>      // std::optional, std::nullopt
 #include <string_view>   // std::string_view
 #include <unordered_map> // std::unordered_map
 #include <utility>       // std::move

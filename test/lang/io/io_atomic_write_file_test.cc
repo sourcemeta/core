@@ -3,17 +3,19 @@
 
 #include <array>        // std::array
 #include <barrier>      // std::barrier
-#include <cstddef>      // std::byte
-#include <exception>    // std::exception_ptr, std::current_exception
+#include <cstddef>      // std::byte, std::size_t
+#include <exception>    // std::exception_ptr, std::current_exception,
+                        // std::exception, std::rethrow_exception
 #include <filesystem>   // std::filesystem
-#include <fstream>      // std::ifstream, std::istreambuf_iterator
+#include <fstream>      // std::ifstream, std::istreambuf_iterator,
+                        // std::ofstream
 #include <ios>          // std::ios::binary
 #include <ostream>      // std::ostream
 #include <span>         // std::span
 #include <stdexcept>    // std::runtime_error
 #include <string>       // std::string
 #include <string_view>  // std::string_view
-#include <system_error> // std::error_code
+#include <system_error> // std::error_code, std::errc, std::system_category
 #include <thread>       // std::jthread
 
 #if defined(_WIN32)
@@ -23,6 +25,13 @@
 #endif
 
 class IOAtomicWriteFileTest {
+public:
+  IOAtomicWriteFileTest(const IOAtomicWriteFileTest &) = delete;
+  IOAtomicWriteFileTest(IOAtomicWriteFileTest &&) = delete;
+  auto operator=(const IOAtomicWriteFileTest &)
+      -> IOAtomicWriteFileTest & = delete;
+  auto operator=(IOAtomicWriteFileTest &&) -> IOAtomicWriteFileTest & = delete;
+
 protected:
   IOAtomicWriteFileTest() {
     std::filesystem::create_directories(this->workspace_);
@@ -346,6 +355,12 @@ TEST_F(IOAtomicWriteFileTest, concurrent_writers_publish_one_complete_value) {
 
 TEST_F(IOAtomicWriteFileTest, bare_filename_uses_current_directory) {
   struct CurrentDirectory {
+    CurrentDirectory() = default;
+    CurrentDirectory(const CurrentDirectory &) = delete;
+    CurrentDirectory(CurrentDirectory &&) = delete;
+    auto operator=(const CurrentDirectory &) -> CurrentDirectory & = delete;
+    auto operator=(CurrentDirectory &&) -> CurrentDirectory & = delete;
+
     std::filesystem::path previous{std::filesystem::current_path()};
 
     ~CurrentDirectory() {

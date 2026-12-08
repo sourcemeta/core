@@ -10,7 +10,7 @@
 
 #include "helpers.h"
 
-#include <algorithm>        // std::all_of
+#include <algorithm>        // std::ranges::all_of, std::all_of
 #include <cassert>          // assert
 #include <initializer_list> // std::initializer_list
 #include <set>              // std::set
@@ -121,7 +121,7 @@ optional_fields(const JSON &value,
                     std::pair<JSON::StringView, JSON::Object::hash_type>>
                     names,
                 const JSON::Type type) -> bool {
-  return std::all_of(names.begin(), names.end(), [&](const auto name) {
+  return std::ranges::all_of(names, [&](const auto name) {
     const auto *item{field(value, name.first, name.second)};
     return item == nullptr || item->type() == type;
   });
@@ -213,7 +213,7 @@ inline auto icon_size(const JSON::StringView value) -> bool {
 
   // A pair, so exactly one separator with a run of decimal digits either side
   return value.find('x', separator + 1) == JSON::StringView::npos &&
-         std::all_of(value.begin(), value.end(), [](const char character) {
+         std::ranges::all_of(value, [](const char character) {
            return sourcemeta::core::is_digit(character) || character == 'x';
          });
 }
@@ -402,13 +402,13 @@ inline auto metadata_key(const JSON::StringView key, const bool prefix_required)
     }
     name = key.substr(slash + 1);
   }
-  return name.empty() ||
-         (sourcemeta::core::is_alphanum(name.front()) &&
-          sourcemeta::core::is_alphanum(name.back()) &&
-          std::all_of(name.begin(), name.end(), [](const char character) {
-            return sourcemeta::core::is_alphanum(character) ||
-                   character == '_' || character == '-' || character == '.';
-          }));
+  return name.empty() || (sourcemeta::core::is_alphanum(name.front()) &&
+                          sourcemeta::core::is_alphanum(name.back()) &&
+                          std::ranges::all_of(name, [](const char character) {
+                            return sourcemeta::core::is_alphanum(character) ||
+                                   character == '_' || character == '-' ||
+                                   character == '.';
+                          }));
 }
 
 inline auto sampling_block(const JSON &value, const bool received = false)

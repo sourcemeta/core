@@ -1,7 +1,7 @@
 #include <sourcemeta/core/uri.h>
 
 #include <cstddef>     // std::size_t, std::string_view::npos
-#include <optional>    // std::optional
+#include <optional>    // std::optional, std::nullopt
 #include <string_view> // std::string_view
 #include <utility>     // std::pair
 

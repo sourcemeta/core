@@ -1,13 +1,12 @@
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/test.h>
 
-#include <algorithm>
-#include <ranges>
-#include <set>
-#include <string>
-#include <type_traits>
-#include <utility>
-#include <vector>
+#include <algorithm>   // std::sort, std::for_each
+#include <ranges>      // std::views::reverse
+#include <string>      // std::string
+#include <type_traits> // std::is_*_v
+#include <utility>     // std::move
+#include <vector>      // std::vector
 
 TEST(general_traits) {
   EXPECT_TRUE(std::is_default_constructible_v<sourcemeta::core::JSON::Array>);

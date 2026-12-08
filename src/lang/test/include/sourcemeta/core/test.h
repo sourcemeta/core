@@ -15,8 +15,12 @@
 #include <sstream>         // std::ostringstream
 #include <string>          // std::string
 #include <string_view>     // std::string_view
-#include <type_traits> // std::is_integral_v, std::is_same_v, std::remove_cv_t, std::is_convertible_v, std::is_pointer_v, std::remove_cvref_t
-#include <utility> // std::cmp_equal, std::cmp_not_equal, std::cmp_less, std::cmp_greater, std::cmp_less_equal, std::cmp_greater_equal
+#include <type_traits>     // std::is_integral_v, std::is_same_v,
+                           // std::remove_cv_t, std::is_convertible_v,
+                           // std::is_pointer_v, std::remove_cvref_t
+#include <utility>         // std::cmp_equal, std::cmp_not_equal, std::cmp_less,
+                           // std::cmp_greater, std::cmp_less_equal,
+                           // std::cmp_greater_equal
 
 /// @defgroup test Test
 /// @brief A minimal unit testing framework
@@ -224,12 +228,10 @@ inline auto test_c_string_label(const char *const value) -> std::string_view {
 // reference members do not apply here.
 /// A pair of operands captured by reference for one comparison.
 template <typename Left, typename Right> struct TestOperands {
-  // NOLINTBEGIN(cppcoreguidelines-avoid-const-or-ref-data-members)
   /// The left-hand operand.
   const Left &left;
   /// The right-hand operand.
   const Right &right;
-  // NOLINTEND(cppcoreguidelines-avoid-const-or-ref-data-members)
 };
 
 // A tally rather than a flag, as every assertion pays for this and an
@@ -243,6 +245,7 @@ template <typename Left, typename Right> struct TestOperands {
 // their counts visible to the read that follows the body. Only the counting is
 // safe there, as a failure throws, and an exception that escapes a spawned
 // thread ends the process rather than the test
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
 SOURCEMETA_CORE_TEST_EXPORT extern std::atomic<std::size_t> test_assertions;
 
 // Collecting both operands through a single braced initializer keeps their

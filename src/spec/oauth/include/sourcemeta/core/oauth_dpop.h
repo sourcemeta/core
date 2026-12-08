@@ -15,7 +15,7 @@
 #include <cstdint>     // std::uint8_t
 #include <map>         // std::map
 #include <mutex>       // std::mutex
-#include <optional>    // std::optional
+#include <optional>    // std::optional, std::nullopt
 #include <span>        // std::span
 #include <string>      // std::string
 #include <string_view> // std::string_view

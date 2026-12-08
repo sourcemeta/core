@@ -1,7 +1,7 @@
 #include <sourcemeta/core/dns.h>
 #include <sourcemeta/core/test.h>
 
-#include <string>
+#include <string> // std::string
 
 // example.test rendered in Hangul (RFC 5890 §2.3.2.3)
 // Bytes: 실=EC8BA4 례=EBA180 .=2E 테=ED858C 스=EC8AA4 트=ED8AB8

@@ -3,12 +3,12 @@
 #include <sourcemeta/core/jsonschema.h>
 #include <sourcemeta/core/test.h>
 
-#include <algorithm>
-#include <optional>
-#include <string>
-#include <string_view>
-#include <unordered_set>
-#include <vector>
+#include <algorithm>     // std::ranges::count, std::ranges::contains
+#include <optional>      // std::optional
+#include <string>        // std::string
+#include <string_view>   // std::string_view
+#include <unordered_set> // std::unordered_set
+#include <vector>        // std::vector
 
 // The fixture suite answers for a fixed list of URIs, so what it cannot
 // express is a caller whose answer changes while the walk runs, which is what

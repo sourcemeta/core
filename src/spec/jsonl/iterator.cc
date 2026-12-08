@@ -9,9 +9,9 @@
 #include <cstddef>     // std::size_t
 #include <cstdint>     // std::uint64_t
 #include <istream>     // std::basic_istream
-#include <string>      // std::basic_string
+#include <string>      // std::basic_string, std::getline
 #include <string_view> // std::basic_string_view
-#include <utility>     // std::unreachable
+#include <utility>     // std::move, std::unreachable
 
 namespace sourcemeta::core {
 
@@ -231,6 +231,31 @@ ConstJSONLIterator::ConstJSONLIterator(
 }
 
 ConstJSONLIterator::~ConstJSONLIterator() = default;
+
+// Handing the state over leaves the stream pointer behind, and the comparison
+// below reads the state whenever that pointer is set, so the one left behind
+// has to be cleared for it to compare as the end
+ConstJSONLIterator::ConstJSONLIterator(ConstJSONLIterator &&other) noexcept
+    : line_{other.line_}, column_{other.column_}, framing_{other.framing_},
+      at_sequence_start_{other.at_sequence_start_}, data_{other.data_},
+      internal_{std::move(other.internal_)} {
+  other.data_ = nullptr;
+}
+
+auto ConstJSONLIterator::operator=(ConstJSONLIterator &&other) noexcept
+    -> ConstJSONLIterator & {
+  if (this != &other) {
+    this->line_ = other.line_;
+    this->column_ = other.column_;
+    this->framing_ = other.framing_;
+    this->at_sequence_start_ = other.at_sequence_start_;
+    this->data_ = other.data_;
+    this->internal_ = std::move(other.internal_);
+    other.data_ = nullptr;
+  }
+
+  return *this;
+}
 
 auto operator==(const ConstJSONLIterator &left, const ConstJSONLIterator &right)
     -> bool {

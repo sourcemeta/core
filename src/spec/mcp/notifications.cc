@@ -3,7 +3,7 @@
 #include "helpers.h"
 #include "validation.h"
 
-#include <algorithm> // std::find
+#include <algorithm> // std::ranges::find, std::find
 #include <cassert>   // assert
 #include <utility>   // std::move, std::pair
 
@@ -168,9 +168,9 @@ auto mcp_resolve_result_type(
   if (*type == "input_required") {
     return type;
   }
-  return std::find(supported_extension_types.begin(),
-                   supported_extension_types.end(),
-                   *type) != supported_extension_types.end()
+  return std::ranges::find(supported_extension_types,
+
+                           *type) != supported_extension_types.end()
              ? type
              : std::nullopt;
 }

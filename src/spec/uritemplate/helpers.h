@@ -12,7 +12,8 @@
 #include <cstdint>     // std::uint16_t
 #include <string>      // std::string
 #include <string_view> // std::string_view
-#include <type_traits> // std::void_t
+#include <type_traits> // std::void_t, std::conditional_t, std::true_type,
+                       // std::false_type
 
 namespace sourcemeta::core {
 

@@ -1,9 +1,8 @@
 #include <sourcemeta/core/error.h>
 #include <sourcemeta/core/test.h>
 
-#include <filesystem>
-#include <stdexcept>
-#include <string>
+#include <filesystem> // std::filesystem
+#include <stdexcept>  // std::runtime_error, std::logic_error
 
 TEST(stores_path) {
   const std::filesystem::path path{std::filesystem::temp_directory_path()};

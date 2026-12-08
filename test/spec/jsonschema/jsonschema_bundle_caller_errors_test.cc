@@ -3,7 +3,7 @@
 #include <sourcemeta/core/jsonschema.h>
 #include <sourcemeta/core/test.h>
 
-#include <string_view>
+#include <string_view> // std::string_view
 
 // The fixture suite cannot express a resolver of the caller's that throws, and
 // what these pin is that such an error arrives as it was thrown. This operation

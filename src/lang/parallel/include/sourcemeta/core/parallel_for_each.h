@@ -3,12 +3,14 @@
 
 #include <sourcemeta/core/parallel_error.h>
 
-#include <algorithm> // std::max
-#include <climits>   // UINT_MAX
-#include <concepts>  // std::copyable, std::invocable
-#include <exception> // std::exception_ptr, std::current_exception, std::rethrow_exception
+#include <algorithm>  // std::max
+#include <climits>    // UINT_MAX
+#include <concepts>   // std::copyable, std::invocable
+#include <exception>  // std::exception_ptr, std::current_exception,
+                      // std::rethrow_exception
 #include <functional> // std::function
-#include <iterator>   // std::input_iterator, std::iter_reference_t
+#include <iterator>   // std::input_iterator, std::forward_iterator,
+                      // std::iter_reference_t, std::ranges::next
 #include <mutex>      // std::mutex, std::scoped_lock, std::unique_lock
 #include <optional>   // std::optional, std::nullopt
 #include <queue>      // std::queue
@@ -21,9 +23,9 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
-#include <windows.h>
+#include <windows.h> // HANDLE, WaitForSingleObject, CloseHandle, INFINITE
 #else
-#include <pthread.h>
+#include <pthread.h> // pthread_*
 #endif
 
 namespace sourcemeta::core {

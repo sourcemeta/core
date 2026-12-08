@@ -2,8 +2,8 @@
 #include <sourcemeta/core/jsonpointer.h>
 #include <sourcemeta/core/test.h>
 
-#include <functional>
-#include <type_traits>
+#include <functional>  // std::cref
+#include <type_traits> // std::is_*_v
 
 TEST(general_traits) {
   EXPECT_FALSE(

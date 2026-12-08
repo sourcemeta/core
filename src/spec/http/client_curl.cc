@@ -6,7 +6,7 @@
 
 #include <cstddef>     // std::size_t
 #include <cstdint>     // std::uint16_t
-#include <cstring>     // std::strlen
+#include <cstring>     // std::strlen, std::memcpy
 #include <optional>    // std::optional
 #include <string>      // std::string
 #include <string_view> // std::string_view
@@ -16,7 +16,7 @@
 
 #include <array>   // std::array
 #include <cstdlib> // std::getenv
-#include <cstring> // std::memcpy
+#include <cstring> // std::memcpy, std::strlen
 #include <vector>  // std::vector
 
 // When cURL is not linked at build time, we load it at runtime via dlopen

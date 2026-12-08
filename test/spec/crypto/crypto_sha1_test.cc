@@ -1,8 +1,8 @@
 #include <sourcemeta/core/crypto.h>
 #include <sourcemeta/core/test.h>
 
-#include <sstream>
-#include <string>
+#include <sstream> // std::ostringstream
+#include <string>  // std::string
 
 // Try $ echo -n "" | sha1sum
 TEST(empty_string) {

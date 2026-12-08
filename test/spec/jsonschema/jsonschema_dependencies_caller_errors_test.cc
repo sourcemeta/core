@@ -4,8 +4,8 @@
 #include <sourcemeta/core/test.h>
 #include <sourcemeta/core/uri.h>
 
-#include <stdexcept>
-#include <string_view>
+#include <stdexcept>   // std::runtime_error
+#include <string_view> // std::string_view
 
 // The fixture suite cannot express a resolver or a callback of the caller's
 // that throws, and what these pin is that such an error arrives as it was

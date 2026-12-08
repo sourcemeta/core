@@ -1,7 +1,7 @@
 #include <sourcemeta/core/process.h>
 #include <sourcemeta/core/test.h>
 
-#include <filesystem> // std::filesystem::path
+#include <filesystem> // std::filesystem
 
 TEST(cmd_exit_zero_returns_zero) {
   const int exit_code{sourcemeta::core::spawn("cmd.exe", {"/c", "exit 0"})};

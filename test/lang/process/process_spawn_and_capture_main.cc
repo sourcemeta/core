@@ -5,7 +5,7 @@
 #include <cstddef>     // std::size_t
 #include <cstdio>      // std::fread, std::fwrite, std::fflush, std::FILE
 #include <cstdlib>     // std::strtol, std::strtoll
-#include <filesystem>  // std::filesystem::current_path
+#include <filesystem>  // std::filesystem
 #include <string>      // std::string, std::to_string
 #include <string_view> // std::string_view
 
@@ -15,6 +15,7 @@
 #include <stdlib.h> // _environ
 #else
 #include <csignal> // std::raise, SIGKILL
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
 extern char **environ;
 #endif
 
@@ -57,9 +58,11 @@ auto find_environment(const std::string_view name) -> const char * {
 
 auto write_all(std::FILE *stream, const std::string_view payload) -> void {
   if (!payload.empty()) {
+    // NOLINTNEXTLINE(cert-err33-c)
     std::fwrite(payload.data(), 1, payload.size(), stream);
   }
 
+  // NOLINTNEXTLINE(cert-err33-c)
   std::fflush(stream);
 }
 
@@ -255,6 +258,7 @@ auto main(int argc, char *argv[]) -> int {
   // that never gets to exit
   if (command == "terminate") {
     write_all(stdout, "partial");
+    // NOLINTNEXTLINE(cert-err33-c)
     std::raise(SIGKILL);
   }
 #endif

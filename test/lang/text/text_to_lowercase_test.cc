@@ -1,9 +1,10 @@
 #include <sourcemeta/core/test.h>
 #include <sourcemeta/core/text.h>
 
-#include <filesystem>
-#include <memory>
-#include <string>
+#include <filesystem> // std::filesystem::path
+#include <memory>     // std::allocator
+#include <string>     // std::string, std::basic_string, std::char_traits,
+                      // std::wstring
 
 TEST(uppercase_a) {
   EXPECT_EQ(sourcemeta::core::to_lowercase('A'), 'a');
@@ -336,7 +337,7 @@ TEST(size_unchanged) {
 }
 
 TEST(wstring_empty) {
-  std::wstring value{L""};
+  std::wstring value;
   sourcemeta::core::to_lowercase(value);
   EXPECT_EQ(value, L"");
   EXPECT_TRUE(sourcemeta::core::is_lowercase(value));

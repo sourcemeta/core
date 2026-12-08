@@ -1030,7 +1030,7 @@ private:
       // A definition writes its label on a line of its own, so a label that
       // runs over a line ending names none of them, and one that holds nothing
       // names nothing at all
-      if (!label.empty() && label.find('\n') == std::string_view::npos) {
+      if (!label.empty() && !label.contains('\n')) {
         this->position_ = initial_position;
         const auto reference{
             this->document_.create(NodeType::FootnoteReference)};

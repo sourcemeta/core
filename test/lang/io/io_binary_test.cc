@@ -2,9 +2,9 @@
 #include <sourcemeta/core/numeric.h>
 #include <sourcemeta/core/test.h>
 
-#include <array>   // std::array
-#include <cstddef> // std::byte
-#include <cstdint> // std::uint8_t, std::uint16_t, std::uint32_t, std::uint64_t
+#include <array>        // std::array
+#include <cstddef>      // std::byte, std::size_t
+#include <cstdint>      // std::uint*_t, std::int*_t
 #include <filesystem>   // std::filesystem
 #include <fstream>      // std::ifstream, std::ofstream
 #include <ios>          // std::ios::binary
@@ -31,6 +31,12 @@ struct ExampleHeader {
 } // namespace
 
 class IOBinaryTest {
+public:
+  IOBinaryTest(const IOBinaryTest &) = delete;
+  IOBinaryTest(IOBinaryTest &&) = delete;
+  auto operator=(const IOBinaryTest &) -> IOBinaryTest & = delete;
+  auto operator=(IOBinaryTest &&) -> IOBinaryTest & = delete;
+
 protected:
   IOBinaryTest() {
     std::filesystem::create_directories(this->workspace_);

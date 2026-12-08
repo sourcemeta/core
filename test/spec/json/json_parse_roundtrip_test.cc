@@ -1,7 +1,7 @@
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/test.h>
 
-#include <sstream>
+#include <sstream> // std::ostringstream
 
 TEST(decimal_large_integer) {
   const sourcemeta::core::JSON original{

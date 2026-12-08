@@ -5,18 +5,18 @@
 #include <sourcemeta/core/text.h>
 #include <sourcemeta/core/uri.h>
 
-#include <algorithm> // std::equal
-#include <array>     // std::array
-#include <cassert>   // assert
-#include <deque>     // std::deque
-#include <exception> // std::exception, std::exception_ptr, std::current_exception
+#include <algorithm>     // std::equal
+#include <array>         // std::array, std::to_array
+#include <cassert>       // assert
+#include <deque>         // std::deque
+#include <exception>     // std::exception, std::exception_ptr,
+                         // std::current_exception
 #include <functional>    // std::equal_to, std::hash
-#include <optional>      // std::optional
-#include <string_view>   // std::string_view
+#include <optional>      // std::optional, std::nullopt
+#include <string_view>   // std::string_view, std::string_view_literals
 #include <unordered_map> // std::unordered_map
 #include <unordered_set> // std::unordered_set
-#include <utility>       // std::pair, std::move, std::forward,
-                         // std::unreachable
+#include <utility>       // std::pair, std::move, std::forward, std::unreachable
 #include <vector>        // std::vector
 
 namespace sourcemeta::core {
@@ -517,11 +517,11 @@ struct ForeignError : public std::exception {
 
 // ClangTidy 23 reports the pack this forwards as never forwarded, as it does
 // not see through a generic lambda that spells out its template parameters
-// NOLINTBEGIN(cppcoreguidelines-missing-std-forward)
 // The result borrows the function, so it must not outlive it
 template <typename Function>
 inline auto guard_foreign(const Function &function) {
   return [&function]<typename... Arguments>(
+             // NOLINTNEXTLINE(cppcoreguidelines-missing-std-forward)
              Arguments &&...arguments) -> decltype(auto) {
     try {
       return function(std::forward<Arguments>(arguments)...);
@@ -530,8 +530,6 @@ inline auto guard_foreign(const Function &function) {
     }
   };
 }
-
-// NOLINTEND(cppcoreguidelines-missing-std-forward)
 
 #undef SOURCEMETA_CORE_JSONSCHEMA_LEGACY_IDENTIFIER_DIALECTS
 #undef SOURCEMETA_CORE_JSONSCHEMA_NO_DEFINITIONS_DIALECTS

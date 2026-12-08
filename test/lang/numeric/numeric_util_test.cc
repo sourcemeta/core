@@ -2,7 +2,7 @@
 #include <sourcemeta/core/test.h>
 
 #include <cmath>   // std::nextafter
-#include <cstdint> // std::int64_t, std::uint64_t, std::uint8_t
+#include <cstdint> // std::uint*_t, std::int*_t
 #include <limits>  // std::numeric_limits
 
 TEST(is_digit_zero) {

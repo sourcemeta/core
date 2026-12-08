@@ -1,7 +1,7 @@
 #include <sourcemeta/core/jsonpointer.h>
 #include <sourcemeta/core/test.h>
 
-#include <sstream>
+#include <sstream> // std::ostringstream
 
 TEST(empty_pointer) {
   const sourcemeta::core::Pointer pointer;
@@ -376,7 +376,7 @@ TEST(no_uri_escape) {
 }
 
 TEST(weak_empty_string) {
-  const std::string empty_string = "";
+  const std::string empty_string;
   const sourcemeta::core::WeakPointer pointer{std::cref(empty_string)};
   std::ostringstream stream;
   sourcemeta::core::stringify(pointer, stream);

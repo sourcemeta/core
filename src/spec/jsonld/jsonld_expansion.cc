@@ -7,7 +7,7 @@
 #include <cassert>   // assert
 #include <cstddef>   // std::size_t, std::ptrdiff_t
 #include <iterator>  // std::distance
-#include <optional>  // std::optional
+#include <optional>  // std::optional, std::nullopt
 #include <utility>   // std::move, std::pair
 #include <vector>    // std::vector
 

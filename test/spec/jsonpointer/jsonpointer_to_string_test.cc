@@ -27,7 +27,7 @@ TEST(weak_empty) {
 }
 
 TEST(weak_empty_property) {
-  const std::string empty = "";
+  const std::string empty;
   const sourcemeta::core::WeakPointer pointer{std::cref(empty)};
   EXPECT_EQ(sourcemeta::core::to_string(pointer), "/");
 }

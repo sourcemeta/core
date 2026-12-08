@@ -1,8 +1,8 @@
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/test.h>
 
-#include <cmath>
-#include <limits>
+#include <cmath>  // NAN
+#include <limits> // std::numeric_limits
 
 TEST(positive) {
   const sourcemeta::core::JSON document{10.2};

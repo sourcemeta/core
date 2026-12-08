@@ -3,10 +3,11 @@
 #include <array>       // std::array
 #include <cassert>     // assert
 #include <cstddef>     // std::size_t
-#include <cstdint>     // std::uint8_t
+#include <cstdint>     // std::uint8_t, std::uint16_t
 #include <optional>    // std::optional, std::nullopt
 #include <string>      // std::string, std::u32string, std::wstring
-#include <string_view> // std::string_view, std::u32string_view, std::wstring_view
+#include <string_view> // std::string_view, std::u32string_view,
+                       // std::wstring_view
 
 #if defined(_WIN32) || defined(__CYGWIN__)
 #define WIN32_LEAN_AND_MEAN

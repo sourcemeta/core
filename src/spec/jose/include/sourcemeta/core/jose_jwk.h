@@ -5,12 +5,9 @@
 #include <sourcemeta/core/jose_export.h>
 #endif
 
-// NOLINTBEGIN(misc-include-cleaner)
+#include <sourcemeta/core/crypto.h>
 #include <sourcemeta/core/jose_algorithm.h>
 #include <sourcemeta/core/jose_error.h>
-// NOLINTEND(misc-include-cleaner)
-
-#include <sourcemeta/core/crypto.h>
 #include <sourcemeta/core/json.h>
 
 #include <cstdint>     // std::uint8_t
@@ -62,6 +59,7 @@ public:
   auto operator=(JWK &&other) noexcept -> JWK & = default;
   JWK(const JWK &) = delete;
   auto operator=(const JWK &) -> JWK & = delete;
+  ~JWK() = default;
 
   /// Parse a JSON Web Key from a JSON value, returning no value on invalid
   /// input.

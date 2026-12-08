@@ -4,9 +4,9 @@
 #include <sourcemeta/core/openapi.h>
 #include <sourcemeta/core/test.h>
 
-#include <string_view>
+#include <string_view> // std::string_view
 
-// NOLINTBEGIN(cert-err58-cpp,bugprone-throwing-static-initialization)
+// NOLINTNEXTLINE(cert-err58-cpp,bugprone-throwing-static-initialization)
 static const sourcemeta::core::JSON DESCRIPTION =
     sourcemeta::core::parse_json(R"JSON({
   "openapi": "3.1.1",
@@ -21,8 +21,6 @@ static const sourcemeta::core::JSON DESCRIPTION =
     }
   }
 })JSON");
-
-// NOLINTEND(cert-err58-cpp,bugprone-throwing-static-initialization)
 
 static auto throwing_resolver(std::string_view)
     -> sourcemeta::core::OpenAPIResolverResult {

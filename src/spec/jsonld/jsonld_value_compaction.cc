@@ -4,7 +4,7 @@
 #include "jsonld_algorithms.h"
 #include "jsonld_keywords.h"
 
-#include <algorithm> // std::find
+#include <algorithm> // std::ranges::find
 #include <cassert>   // assert
 #include <optional>  // std::optional
 

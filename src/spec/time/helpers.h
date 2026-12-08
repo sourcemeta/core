@@ -7,7 +7,7 @@
 #include <algorithm>   // std::ranges::find
 #include <array>       // std::array
 #include <cassert>     // assert
-#include <chrono>      // std::chrono::system_clock, std::chrono::sys_days
+#include <chrono>      // std::chrono
 #include <cstddef>     // std::size_t
 #include <cstdint>     // std::int32_t, std::uint8_t, std::uint16_t
 #include <iterator>    // std::ranges::distance

@@ -1,13 +1,13 @@
 #include <sourcemeta/core/memory.h>
 #include <sourcemeta/core/test.h>
 
-#include <memory>
-#include <optional>
-#include <string>
+#include <memory>      // std::addressof
+#include <optional>    // std::optional, std::nullopt
+#include <string>      // std::string
 #include <string_view> // std::string_view
-#include <type_traits>
-#include <utility>
-#include <vector>
+#include <type_traits> // std::is_*_v
+#include <utility>     // std::move
+#include <vector>      // std::vector
 
 // The reference case asserts on the address of this object, so it needs
 // the storage that a view cannot provide

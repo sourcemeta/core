@@ -2,8 +2,8 @@
 #include <sourcemeta/core/jsonschema.h>
 #include <sourcemeta/core/test.h>
 
-#include <optional>
-#include <string_view>
+#include <optional>    // std::nullopt
+#include <string_view> // std::string_view
 
 // A dialect names the keyword that introduces an identifier, and a walker is
 // what says whether the dialect in force gives that keyword a meaning, so one

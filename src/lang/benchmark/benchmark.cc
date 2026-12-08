@@ -5,21 +5,21 @@
 #include <sourcemeta/core/options.h>
 #include <sourcemeta/core/process.h>
 
-#include <algorithm>   // std::max, std::min
+#include <algorithm>   // std::max, std::min, std::ranges::any_of
 #include <array>       // std::array
 #include <cmath>       // std::llround
 #include <cstddef>     // std::size_t
-#include <cstdint>     // std::uint64_t
+#include <cstdint>     // std::uint64_t, std::int64_t
 #include <cstdlib>     // EXIT_SUCCESS, EXIT_FAILURE
 #include <exception>   // std::exception
 #include <filesystem>  // std::filesystem::path
-#include <functional>  // std::less
+#include <functional>  // std::less, std::function
 #include <iomanip>     // std::setprecision, std::fixed
 #include <iostream>    // std::cout, std::cerr
 #include <ostream>     // std::ostream
 #include <sstream>     // std::ostringstream
 #include <string>      // std::string
-#include <string_view> // std::string_view
+#include <string_view> // std::string_view, std::string_view_literals
 #include <thread>      // std::thread::hardware_concurrency
 #include <utility>     // std::move
 #include <vector>      // std::vector

@@ -1,7 +1,7 @@
 #include <sourcemeta/core/test.h>
 #include <sourcemeta/core/uri.h>
 
-#include <map>
+#include <map>         // std::map
 #include <string>      // std::string
 #include <string_view> // std::string_view
 

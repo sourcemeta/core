@@ -1,19 +1,26 @@
 #include <sourcemeta/core/io.h>
 #include <sourcemeta/core/test.h>
 
-#include <array>       // std::array
-#include <cstddef>     // std::byte
-#include <filesystem>  // std::filesystem
-#include <fstream>     // std::ifstream, std::istreambuf_iterator, std::ofstream
-#include <ios>         // std::ios::binary
-#include <ostream>     // std::ostream
-#include <span>        // std::span
-#include <stdexcept>   // std::runtime_error
-#include <string>      // std::string
-#include <string_view> // std::string_view
+#include <array>        // std::array
+#include <cstddef>      // std::byte
+#include <filesystem>   // std::filesystem
+#include <fstream>      // std::ifstream, std::istreambuf_iterator,
+                        // std::ofstream
+#include <ios>          // std::ios::binary
+#include <ostream>      // std::ostream
+#include <span>         // std::span
+#include <stdexcept>    // std::runtime_error
+#include <string>       // std::string
+#include <string_view>  // std::string_view
 #include <system_error> // std::error_code
 
 class IOWriteFileTest {
+public:
+  IOWriteFileTest(const IOWriteFileTest &) = delete;
+  IOWriteFileTest(IOWriteFileTest &&) = delete;
+  auto operator=(const IOWriteFileTest &) -> IOWriteFileTest & = delete;
+  auto operator=(IOWriteFileTest &&) -> IOWriteFileTest & = delete;
+
 protected:
   IOWriteFileTest() {
     std::filesystem::create_directories(this->workspace_);

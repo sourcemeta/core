@@ -13,25 +13,25 @@
 #include <sourcemeta/core/unicode.h>
 #include <sourcemeta/core/uri.h>
 
-#include <algorithm>    // std::sort
+#include <algorithm>    // std::ranges::sort, std::max, std::sort
 #include <cassert>      // assert
 #include <compare>      // std::strong_ordering
 #include <cstddef>      // std::size_t
-#include <cstdint>      // std::uint8_t
-#include <cstdlib>      // std::getenv
-#include <filesystem>   // std::filesystem::path
+#include <cstdint>      // std::uint8_t, std::int64_t
+#include <cstdlib>      // std::getenv, std::free
+#include <filesystem>   // std::filesystem
 #include <functional>   // std::less
 #include <iterator>     // std::make_move_iterator
 #include <map>          // std::map
 #include <optional>     // std::optional, std::nullopt
 #include <set>          // std::set
 #include <sstream>      // std::ostringstream
-#include <string>       // std::string
+#include <string>       // std::string, std::to_string
 #include <string_view>  // std::string_view
 #include <system_error> // std::error_code
 #include <thread>       // std::thread::hardware_concurrency
 #include <utility>      // std::move
-#include <vector>       // std::vector
+#include <vector>       // std::vector, std::erase_if
 
 namespace sourcemeta::core {
 
@@ -834,6 +834,9 @@ inline auto clitest_check(const std::vector<CLITestStatement> &statements,
     }
   }
 
+  // The ordering below is a weak order rather than a total one, which the
+  // range form of this call demands
+  // NOLINTNEXTLINE(modernize-use-ranges)
   std::sort(problems.begin(), problems.end());
   return problems;
 }
@@ -883,14 +886,14 @@ inline auto clitest_expand(const CLITestEnvironment &environment,
 inline auto clitest_resolve(const CLITestEnvironment &environment,
                             const std::string_view token,
                             const std::size_t line) -> std::filesystem::path {
-  const auto expanded{clitest_expand(environment, token, line)};
+  auto expanded{clitest_expand(environment, token, line)};
   // A leading separator names an absolute path here on every platform, where a
   // filesystem path would call it relative on Windows for want of a drive
   if (expanded.starts_with('/')) {
     return {expanded};
   }
 
-  const std::filesystem::path path{expanded};
+  std::filesystem::path path{expanded};
   if (path.is_absolute()) {
     return path;
   }

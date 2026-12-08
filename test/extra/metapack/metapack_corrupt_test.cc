@@ -4,7 +4,8 @@
 #include <sourcemeta/core/test.h>
 
 #include <cstddef>    // offsetof, std::size_t
-#include <cstdint>    // std::uint16_t, std::uint64_t
+#include <cstdint>    // std::uint16_t, std::uint64_t, std::uint8_t,
+                      // std::uint32_t
 #include <filesystem> // std::filesystem
 #include <fstream>    // std::fstream, std::ofstream
 #include <ios>        // std::ios, std::streamoff

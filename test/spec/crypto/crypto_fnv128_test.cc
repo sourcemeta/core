@@ -1,10 +1,10 @@
 #include <sourcemeta/core/crypto.h>
 #include <sourcemeta/core/test.h>
 
-#include <array>
-#include <cstdint>
-#include <sstream>
-#include <string>
+#include <array>   // std::array
+#include <cstdint> // std::uint8_t
+#include <sstream> // std::ostringstream
+#include <string>  // std::string
 
 // The digest of the empty string is the FNV offset basis
 // (draft-eastlake-fnv Section 5)

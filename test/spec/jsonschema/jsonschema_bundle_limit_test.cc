@@ -3,7 +3,7 @@
 #include <sourcemeta/core/jsonschema.h>
 #include <sourcemeta/core/test.h>
 
-#include <string_view>
+#include <string_view> // std::string_view
 
 static auto throwing_resolver(std::string_view identifier)
     -> sourcemeta::core::SchemaResolverResult {

@@ -1,7 +1,7 @@
 #include <sourcemeta/core/email.h>
 #include <sourcemeta/core/test.h>
 
-#include <string>
+#include <string> // std::string
 
 // RFC 6068 §6.1: a URI for an ordinary individual mailing address
 TEST(mailto_iri_rfc_ordinary_address) {

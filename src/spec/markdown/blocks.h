@@ -9,12 +9,13 @@
 #include "references.h"
 #include "scanners.h"
 
-#include <algorithm> // std::min, std::max
-#include <cassert>   // assert
-#include <cstddef>   // std::size_t, std::ptrdiff_t
-#include <cstdint>   // std::int32_t, std::int64_t, std::uint8_t, std::uint32_t
-#include <cstring>   // std::memchr
-#include <string>    // std::string
+#include <algorithm>   // std::max, std::min
+#include <cassert>     // assert
+#include <cstddef>     // std::size_t, std::ptrdiff_t
+#include <cstdint>     // std::int32_t, std::int64_t, std::uint8_t,
+                       // std::uint32_t
+#include <cstring>     // std::memchr
+#include <string>      // std::string
 #include <string_view> // std::string_view
 #include <utility>     // std::unreachable
 #include <vector>      // std::vector
@@ -126,7 +127,7 @@ public:
     this->open_footnote_definitions_ = 0;
     this->last_blank_container_ = NO_NODE;
     const auto size{input.size()};
-    const auto has_carriage_return{input.find('\r') != std::string_view::npos};
+    const auto has_carriage_return{input.contains('\r')};
     std::size_t position{0};
     while (position < size) {
       auto end{size};
@@ -186,7 +187,7 @@ private:
 
   auto process_line(const std::string_view line) -> void {
     assert(line.ends_with('\n'));
-    assert(line.find('\r') == std::string_view::npos);
+    assert(!line.contains('\r'));
     this->line_ = line;
     this->line_end_ = this->line_size();
     this->offset_ = 0;

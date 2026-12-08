@@ -3,8 +3,8 @@
 #include <sourcemeta/core/jsonschema.h>
 #include <sourcemeta/core/test.h>
 
-#include <optional>
-#include <string_view>
+#include <optional>    // std::optional
+#include <string_view> // std::string_view
 
 // The fixture suite pins what the walk's own allowance reports. What it cannot
 // express is a resolver, a walker, or a callback of the caller's that throws,

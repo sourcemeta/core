@@ -2,8 +2,8 @@
 #include <sourcemeta/core/jsonpointer.h>
 #include <sourcemeta/core/test.h>
 
-#include <string>
-#include <string_view>
+#include <string>      // std::string
+#include <string_view> // std::string_view
 
 TEST(empty_string) {
   EXPECT_TRUE(sourcemeta::core::is_pointer(""));

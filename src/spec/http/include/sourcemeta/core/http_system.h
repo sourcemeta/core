@@ -12,9 +12,9 @@
 #include <sourcemeta/core/http_syntax.h>
 #include <sourcemeta/core/text.h>
 
-#include <chrono>      // std::chrono::milliseconds, std::chrono::seconds
+#include <chrono>      // std::chrono
 #include <cstddef>     // std::size_t
-#include <optional>    // std::optional
+#include <optional>    // std::optional, std::nullopt
 #include <stdexcept>   // std::runtime_error
 #include <string>      // std::string
 #include <string_view> // std::string_view

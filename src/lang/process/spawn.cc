@@ -1,8 +1,6 @@
 #include <sourcemeta/core/process.h>
 
-// NOLINTBEGIN(misc-include-cleaner)
 #include "command_line.h"
-// NOLINTEND(misc-include-cleaner)
 
 #include <array>            // std::array
 #include <cassert>          // assert
@@ -11,9 +9,9 @@
 #include <filesystem>       // std::filesystem
 #include <initializer_list> // std::initializer_list
 #include <span>             // std::span
-#include <string>           // std::string
+#include <string>           // std::string, std::wstring
 #include <string_view>      // std::string_view
-#include <utility>          // std::move
+#include <utility>          // std::move, std::pair
 #include <vector>           // std::vector
 
 #if defined(_WIN32) && !defined(__MSYS__) && !defined(__CYGWIN__)
@@ -30,15 +28,23 @@
 #include <map>        // std::map
 #include <thread>     // std::thread
 #else
-#include <fcntl.h> // fcntl, FD_CLOEXEC, F_GETFD, F_SETFD, F_GETFL, F_SETFL, O_NONBLOCK
-#include <poll.h> // poll, pollfd, POLLIN, POLLOUT, POLLERR, POLLHUP, POLLNVAL
-#include <pthread.h> // pthread_sigmask
-#include <spawn.h> // posix_spawnp, posix_spawnattr_t, posix_spawnattr_init, posix_spawnattr_destroy, posix_spawn_file_actions_t, posix_spawn_file_actions_init, posix_spawn_file_actions_destroy, posix_spawn_file_actions_adddup2, pid_t
+#include <fcntl.h>    // fcntl, FD_CLOEXEC, F_GETFD, F_SETFD, F_GETFL, F_SETFL,
+                      // O_NONBLOCK
+#include <poll.h>     // poll, pollfd, POLLIN, POLLOUT, POLLERR, POLLHUP,
+                      // POLLNVAL
+#include <pthread.h>  // pthread_sigmask
+#include <spawn.h>    // posix_spawnp, posix_spawnattr_t, posix_spawnattr_init,
+                      // posix_spawnattr_destroy, posix_spawn_file_actions_t,
+                      // posix_spawn_file_actions_init,
+                      // posix_spawn_file_actions_destroy,
+                      // posix_spawn_file_actions_adddup2, pid_t
 #include <sys/wait.h> // waitpid, WIFEXITED, WEXITSTATUS
-#include <unistd.h> // pipe, read, write, close, chdir, STDIN_FILENO, STDOUT_FILENO, STDERR_FILENO
+#include <unistd.h>   // pipe, read, write, close, chdir, STDIN_FILENO,
+                      // STDOUT_FILENO, STDERR_FILENO
 
 #include <csignal> // sigset_t, sigemptyset, sigaddset, sigismember, sigpending, sigwait, SIGPIPE, SIG_BLOCK, SIG_SETMASK
 
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
 extern char **environ;
 #endif
 
@@ -236,6 +242,8 @@ public:
 
   Descriptor(const Descriptor &) = delete;
   auto operator=(const Descriptor &) -> Descriptor & = delete;
+
+  Descriptor(Descriptor &&) = delete;
 
   auto operator=(Descriptor &&other) noexcept -> Descriptor & {
     if (this != &other) {
@@ -748,6 +756,7 @@ auto execute(const std::string &program,
   pid_t process_id;
   const int spawn_result{
       posix_spawnp(&process_id, program.c_str(), &file_actions, &attributes,
+                   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-const-cast)
                    const_cast<char *const *>(argv.data()),
                    input.environment.has_value() ? envp.data() : environ)};
 

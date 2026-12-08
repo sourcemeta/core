@@ -3,10 +3,10 @@
 #include <sourcemeta/core/test.h>
 #include <sourcemeta/core/yaml.h>
 
-#include <filesystem>
-#include <sstream>
-#include <tuple>
-#include <vector>
+#include <filesystem> // std::filesystem::path
+#include <sstream>    // std::istringstream
+#include <tuple>      // std::tuple, std::get
+#include <vector>     // std::vector
 
 #define PARSE_YAML_WITH_TRACES(result, input, expected_size)                   \
   std::vector<std::tuple<sourcemeta::core::JSON::ParsePhase,                   \

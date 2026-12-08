@@ -5,10 +5,7 @@
 #include <sourcemeta/core/jose_export.h>
 #endif
 
-// NOLINTBEGIN(misc-include-cleaner)
 #include <sourcemeta/core/jose_error.h>
-// NOLINTEND(misc-include-cleaner)
-
 #include <sourcemeta/core/jose_jwk.h>
 #include <sourcemeta/core/json.h>
 
@@ -51,6 +48,7 @@ public:
   auto operator=(JWKS &&other) noexcept -> JWKS & = default;
   JWKS(const JWKS &) = delete;
   auto operator=(const JWKS &) -> JWKS & = delete;
+  ~JWKS() = default;
 
   /// Parse a JSON Web Key Set from a JSON value, returning no value on invalid
   /// input.

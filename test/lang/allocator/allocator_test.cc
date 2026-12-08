@@ -2,11 +2,12 @@
 #include <sourcemeta/core/test.h>
 
 #ifdef SOURCEMETA_CORE_TEST_ALLOCATOR_MIMALLOC
-#include <mimalloc.h>
+#include <mimalloc.h> // mi_is_in_heap_region
 
-#include <cstddef> // std::size_t
+#include <cstddef> // std::size_t, std::ptrdiff_t
 #include <cstdio>  // asprintf
-#include <cstdlib> // std::malloc, std::calloc, std::realloc, std::free, posix_memalign, aligned_alloc, valloc
+#include <cstdlib> // std::malloc, std::calloc, std::realloc, std::free,
+                   // posix_memalign, aligned_alloc, valloc
 #include <cstring> // std::memset, strdup, strndup
 #include <limits>  // std::numeric_limits
 #include <new>     // std::align_val_t, std::nothrow, std::bad_alloc

@@ -1,8 +1,6 @@
 #include <sourcemeta/core/test.h>
 #include <sourcemeta/core/uri.h>
 
-#include <sstream>
-
 TEST(absolute_single_component_path_without_period) {
   sourcemeta::core::URI uri{"https://www.sourcemeta.com/foo"};
   uri.extension("json");

@@ -3,7 +3,8 @@
 
 #include "helpers.h"
 
-#include <algorithm> // std::ranges::any_of, std::ranges::none_of, std::ranges::reverse
+#include <algorithm>     // std::ranges::any_of, std::ranges::none_of,
+                         // std::ranges::reverse
 #include <cassert>       // assert
 #include <cstddef>       // std::size_t
 #include <cstdint>       // std::uint64_t
@@ -11,7 +12,7 @@
 #include <functional>    // std::cref
 #include <iterator>      // std::make_move_iterator
 #include <map>           // std::map
-#include <optional>      // std::optional
+#include <optional>      // std::optional, std::nullopt
 #include <string>        // std::string
 #include <string_view>   // std::string_view
 #include <unordered_map> // std::unordered_map

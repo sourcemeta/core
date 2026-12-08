@@ -1,7 +1,7 @@
 #include <sourcemeta/core/http.h>
 #include <sourcemeta/core/test.h>
 
-#include <string>
+#include <string> // std::string
 
 TEST(single_match) {
   EXPECT_TRUE(sourcemeta::core::http_field_list_contains_any("a", {"a"}));

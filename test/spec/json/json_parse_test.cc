@@ -3,8 +3,8 @@
 #include <sourcemeta/core/test.h>
 
 #include <cstdint> // std::uint64_t
-#include <sstream>
-#include <string>
+#include <sstream> // std::istringstream
+#include <string>  // std::string, std::string_literals
 
 TEST(true) {
   std::istringstream input{"true"};

@@ -10,12 +10,14 @@
 
 namespace sourcemeta_core_stacktrace_test {
 
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
 volatile int sink{0};
 
 auto crash_deepest() -> void;
 auto crash_middle() -> void;
 
 STACKTRACE_TEST_NOINLINE auto crash_deepest() -> void {
+  // NOLINTNEXTLINE(cert-err33-c)
   ::raise(STACKTRACE_TEST_SIGNAL);
   sink = sink + 1;
 }

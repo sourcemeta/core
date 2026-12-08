@@ -2,7 +2,7 @@
 #include <sourcemeta/core/jsonpath.h>
 #include <sourcemeta/core/test.h>
 
-#include <algorithm>  // std::sort
+#include <algorithm>  // std::ranges::sort
 #include <cstddef>    // std::size_t
 #include <filesystem> // std::filesystem
 #include <string>     // std::string
@@ -119,7 +119,7 @@ auto main(int argc, char **argv) -> int {
     }
   }
 
-  std::sort(files.begin(), files.end());
+  std::ranges::sort(files);
   for (const auto &file : files) {
     const auto document{sourcemeta::core::read_json(file)};
     auto prefix{std::filesystem::relative(file, base)};

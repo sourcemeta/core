@@ -4,7 +4,7 @@
 
 #include <cstdint> // std::uint8_t
 #include <sstream> // std::istringstream
-#include <string>  // std::string
+#include <string>  // std::string, std::to_string
 #include <vector>  // std::vector
 
 TEST(empty) {

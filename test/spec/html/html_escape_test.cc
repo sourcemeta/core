@@ -2,7 +2,7 @@
 #include <sourcemeta/core/test.h>
 
 TEST(empty_string) {
-  std::string text = "";
+  std::string text;
   sourcemeta::core::html_escape(text);
   EXPECT_EQ(text, "");
 }

@@ -1,8 +1,8 @@
 #include <sourcemeta/core/regex.h>
 #include <sourcemeta/core/test.h>
 
-#include <string>
-#include <variant>
+#include <string>  // std::string
+#include <variant> // std::holds_alternative
 
 TEST(rfc9485_matches_empty_pattern) {
   const auto regex{

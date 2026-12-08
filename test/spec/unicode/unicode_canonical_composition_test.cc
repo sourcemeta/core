@@ -1,7 +1,7 @@
 #include <sourcemeta/core/test.h>
 #include <sourcemeta/core/unicode.h>
 
-#include <optional>
+#include <optional> // std::nullopt
 
 // U+0041 + U+0300 compose to U+00C0 LATIN CAPITAL LETTER A WITH GRAVE
 TEST(latin_a_grave) {

@@ -7,7 +7,7 @@
 #include "signature.h"
 
 #include <chrono>      // std::chrono
-#include <cstdint>     // std::uint16_t, std::uint32_t
+#include <cstdint>     // std::uint16_t, std::uint32_t, std::uint8_t
 #include <filesystem>  // std::filesystem::path
 #include <ios>         // std::streamsize
 #include <ostream>     // std::ostream

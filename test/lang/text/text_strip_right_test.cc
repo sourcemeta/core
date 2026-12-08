@@ -8,6 +8,9 @@ namespace {
 // A predicate that never throws when called but may throw when copied. Its
 // copy constructor is only declared, as the noexcept operator does not call
 // it, and GCC treats a defaulted one as not throwing whatever it declares
+// Any further handover operation declared here would let a move stand in
+// for the copy, and what the expectation below asks about is the copy
+// NOLINTNEXTLINE(cppcoreguidelines-special-member-functions)
 struct CopyMayThrow {
   CopyMayThrow() = default;
   CopyMayThrow(const CopyMayThrow &);

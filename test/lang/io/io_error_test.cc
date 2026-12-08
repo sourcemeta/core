@@ -2,8 +2,7 @@
 #include <sourcemeta/core/test.h>
 
 #include <filesystem>   // std::filesystem::path
-#include <system_error> // std::error_code, std::errc,
-                        // std::generic_category
+#include <system_error> // std::error_code, std::errc, std::generic_category
 
 TEST(fileview_error_message) {
   const sourcemeta::core::FileViewError error{"Failed to memory-map the file",

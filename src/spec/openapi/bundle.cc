@@ -5,16 +5,17 @@
 #include "document.h"
 #include "helpers.h"
 
-#include <algorithm> // std::min
-#include <cassert>   // assert
-#include <charconv>  // std::from_chars
-#include <cstddef>   // std::size_t
-#include <cstdint>   // std::uint64_t
-#include <exception> // std::exception, std::exception_ptr, std::current_exception, std::rethrow_exception
-#include <map>       // std::map
-#include <optional>  // std::optional
-#include <set>       // std::set
-#include <string>    // std::to_string
+#include <algorithm>     // std::min
+#include <cassert>       // assert
+#include <charconv>      // std::from_chars
+#include <cstddef>       // std::size_t
+#include <cstdint>       // std::uint64_t
+#include <exception>     // std::exception, std::exception_ptr,
+                         // std::current_exception, std::rethrow_exception
+#include <map>           // std::map
+#include <optional>      // std::optional, std::nullopt
+#include <set>           // std::set
+#include <string>        // std::to_string
 #include <system_error>  // std::errc
 #include <unordered_set> // std::unordered_set
 #include <utility>       // std::move, std::make_pair, std::pair

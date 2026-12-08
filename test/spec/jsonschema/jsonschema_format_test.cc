@@ -2,7 +2,7 @@
 #include <sourcemeta/core/jsonschema.h>
 #include <sourcemeta/core/test.h>
 
-#include <sstream>
+#include <sstream> // std::ostringstream
 
 TEST(format_example_1) {
   sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({

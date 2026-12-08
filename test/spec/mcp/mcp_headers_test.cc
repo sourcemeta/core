@@ -6,8 +6,8 @@
 
 #include <array>    // std::array
 #include <optional> // std::optional, std::nullopt
-#include <string>   // std::string
-#include <utility>  // std::pair
+#include <string>   // std::string, std::to_string
+#include <utility>  // std::pair, std::move
 #include <vector>   // std::vector
 
 TEST(request_meta_validation_valid_minimum) {

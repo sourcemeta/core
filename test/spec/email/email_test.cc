@@ -1,8 +1,8 @@
 #include <sourcemeta/core/email.h>
 #include <sourcemeta/core/test.h>
 
-#include <string>
-#include <string_view> // std::string_view
+#include <string>      // std::string
+#include <string_view> // std::string_view, std::string_view_literals
 
 using namespace std::literals::string_view_literals;
 

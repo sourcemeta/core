@@ -4,20 +4,24 @@
 #include "helpers.h"
 #include "iterator.h"
 
-#include <algorithm> // std::ranges::all_of, std::ranges::any_of, std::ranges::contains, std::ranges::sort
-#include <cassert>   // assert
-#include <cstdint>   // std::uint64_t
-#include <deque>     // std::deque
-#include <functional>    // std::hash, std::less, std::reference_wrapper
+#include <algorithm>     // std::ranges::all_of, std::ranges::any_of,
+                         // std::ranges::contains, std::ranges::find,
+                         // std::ranges::sort
+#include <cassert>       // assert
+#include <cstdint>       // std::uint64_t, std::uint8_t
+#include <deque>         // std::deque
+#include <functional>    // std::hash, std::less, std::reference_wrapper,
+                         // std::cref
 #include <map>           // std::map
 #include <memory>        // std::make_unique, std::unique_ptr
-#include <optional>      // std::optional
+#include <optional>      // std::optional, std::nullopt, std::make_optional
 #include <set>           // std::set
 #include <sstream>       // std::ostringstream
 #include <tuple>         // std::tuple
 #include <unordered_map> // std::unordered_map
 #include <unordered_set> // std::unordered_set
-#include <utility>       // std::pair, std::move, std::unreachable
+#include <utility>       // std::pair, std::move, std::unreachable,
+                         // std::make_pair
 #include <vector>        // std::vector
 
 enum class AnchorType : std::uint8_t { Static, Dynamic, All };
@@ -411,8 +415,7 @@ auto requires_plain_name_anchors(
 // locations are framed under
 auto canonicalize_pointer_fragment(sourcemeta::core::URI &uri) -> void {
   const auto fragment{uri.fragment()};
-  if (!fragment.has_value() ||
-      fragment.value().find('%') == std::string_view::npos) {
+  if (!fragment.has_value() || !fragment.value().contains('%')) {
     return;
   }
 
@@ -472,7 +475,7 @@ auto canonicalize_reference(const sourcemeta::core::JSON::String &uri)
 // not tried yet
 auto other_spelling(const sourcemeta::core::JSON::String &uri)
     -> std::optional<sourcemeta::core::JSON::String> {
-  const auto canonical{canonicalize_reference(uri)};
+  auto canonical{canonicalize_reference(uri)};
   if (!canonical.has_value() || canonical.value() == uri) {
     return std::nullopt;
   }

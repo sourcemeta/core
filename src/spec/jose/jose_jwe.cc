@@ -3,7 +3,7 @@
 #include <sourcemeta/core/jose_jwe.h>
 
 #include <optional>    // std::optional, std::nullopt
-#include <string_view> // std::string_view
+#include <string_view> // std::string_view, std::string_view_literals
 #include <utility>     // std::move
 
 namespace {

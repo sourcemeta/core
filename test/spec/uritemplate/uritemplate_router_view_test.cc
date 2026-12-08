@@ -3,15 +3,15 @@
 
 #include "uritemplate_helpers.h"
 
-#include <array>      // std::array
-#include <climits>    // INT64_MIN, INT64_MAX
-#include <cstdint>    // std::uint8_t, std::int64_t
-#include <cstring>    // std::memset, std::memcpy
-#include <filesystem> // std::filesystem::path, std::filesystem::remove, std::filesystem::temp_directory_path
-#include <fstream>    // std::ifstream
-#include <iterator>   // std::istreambuf_iterator
-#include <span>       // std::span
-#include <string>     // std::string
+#include <array>        // std::array
+#include <climits>      // INT64_MIN, INT64_MAX
+#include <cstdint>      // std::uint*_t, std::int*_t
+#include <cstring>      // std::memset, std::memcpy
+#include <filesystem>   // std::filesystem
+#include <fstream>      // std::ifstream
+#include <iterator>     // std::istreambuf_iterator
+#include <span>         // std::span
+#include <string>       // std::string
 #include <string_view>  // std::string_view
 #include <system_error> // std::error_code
 #include <utility>      // std::pair
@@ -19,7 +19,17 @@
 #include <vector>       // std::vector
 
 class URITemplateRouterViewTest {
+public:
+  URITemplateRouterViewTest(const URITemplateRouterViewTest &) = delete;
+  URITemplateRouterViewTest(URITemplateRouterViewTest &&) = delete;
+  auto operator=(const URITemplateRouterViewTest &)
+      -> URITemplateRouterViewTest & = delete;
+  auto operator=(URITemplateRouterViewTest &&)
+      -> URITemplateRouterViewTest & = delete;
+
 protected:
+  URITemplateRouterViewTest() = default;
+
   ~URITemplateRouterViewTest() {
     std::error_code error;
     std::filesystem::remove(this->path_, error);
@@ -62,7 +72,7 @@ auto corrupt_node(const std::uint32_t string_offset,
     -> std::array<std::uint32_t, 8> {
   return {{string_offset, string_length, first_literal_child,
            literal_child_count, variable_child,
-           static_cast<std::uint32_t>(static_cast<std::uint32_t>(type)) |
+           static_cast<std::uint32_t>(type) |
                (static_cast<std::uint32_t>(identifier) << 16),
            0, 0}};
 }

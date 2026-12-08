@@ -3,8 +3,8 @@
 
 #include <filesystem>   // std::filesystem
 #include <fstream>      // std::ofstream, std::ifstream
-#include <string>       // std::string
-#include <system_error> // std::error_code
+#include <string>       // std::string, std::getline
+#include <system_error> // std::error_code, std::errc
 
 namespace {
 class ReadOnlyAtomicParent {
@@ -25,6 +25,12 @@ public:
     std::filesystem::remove(path_ / "permission-renamed", error);
     std::filesystem::remove(path_ / "permission-created", error);
   }
+
+  ReadOnlyAtomicParent(const ReadOnlyAtomicParent &) = delete;
+  ReadOnlyAtomicParent(ReadOnlyAtomicParent &&) = delete;
+  auto operator=(const ReadOnlyAtomicParent &)
+      -> ReadOnlyAtomicParent & = delete;
+  auto operator=(ReadOnlyAtomicParent &&) -> ReadOnlyAtomicParent & = delete;
 
   // Privileged processes and some filesystems can bypass the requested bits.
   [[nodiscard]] auto allows_modification() const -> bool {

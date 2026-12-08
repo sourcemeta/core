@@ -2,11 +2,11 @@
 #include <sourcemeta/core/test.h>
 #include <sourcemeta/core/text.h>
 
-#include <array>   // std::array
-#include <cstdint> // std::uint8_t
-#include <span>    // std::span
-#include <sstream>
-#include <string>
+#include <array>       // std::array
+#include <cstdint>     // std::uint8_t
+#include <span>        // std::span
+#include <sstream>     // std::ostringstream
+#include <string>      // std::string
 #include <string_view> // std::string_view
 #include <vector>      // std::vector
 

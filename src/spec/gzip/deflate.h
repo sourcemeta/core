@@ -3,13 +3,14 @@
 
 #include "inflate.h"
 
-#include <algorithm> // std::sort, std::fill, std::min
+#include <algorithm> // std::ranges::fill, std::fill, std::min, std::sort
 #include <array>     // std::array
 #include <bit>       // std::endian, std::byteswap, std::countr_zero
 #include <cstddef>   // std::size_t
-#include <cstdint> // std::uint8_t, std::uint16_t, std::uint32_t, std::uint64_t
-#include <cstring> // std::memcpy
-#include <vector>  // std::vector
+#include <cstdint>   // std::uint8_t, std::uint16_t, std::uint32_t,
+                     // std::uint64_t
+#include <cstring>   // std::memcpy
+#include <vector>    // std::vector
 
 namespace sourcemeta::core {
 
@@ -355,8 +356,7 @@ struct DeflateFixedCodes {
     deflate_canonical_codes(this->literal_length_lengths.data(),
                             this->literal_length_lengths.size(),
                             this->literal_length_codes.data());
-    std::fill(this->distance_lengths.begin(), this->distance_lengths.end(),
-              std::uint8_t{5});
+    std::ranges::fill(this->distance_lengths, std::uint8_t{5});
     deflate_canonical_codes(this->distance_lengths.data(),
                             this->distance_lengths.size(),
                             this->distance_codes.data());
@@ -728,9 +728,8 @@ private:
     std::size_t candidate{this->head_[hash(word)]};
     std::size_t previous_distance{0};
     for (unsigned int depth = 0; depth < settings.search_depth; ++depth) {
-      const std::size_t distance{
-          static_cast<std::uint32_t>(static_cast<std::uint32_t>(position) -
-                                     static_cast<std::uint32_t>(candidate))};
+      const std::size_t distance{(static_cast<std::uint32_t>(position) -
+                                  static_cast<std::uint32_t>(candidate))};
       // A candidate always names a position already passed, so the distance to
       // it never reaches behind the input. One that somehow did would wrap the
       // subtraction above into a distance of nearly the whole address space,

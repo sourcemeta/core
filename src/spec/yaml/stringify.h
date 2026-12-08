@@ -370,7 +370,7 @@ inline auto block_chomping(const YAMLRoundTrip::NodeStyle &style,
 // value that has no line break of its own to lose
 inline auto folding_preserves(const std::string &value) -> bool {
   const auto body{value.find_last_not_of('\n')};
-  return body == std::string::npos || value.find('\n') == std::string::npos ||
+  return body == std::string::npos || !value.contains('\n') ||
          value.find('\n') > body;
 }
 
@@ -653,7 +653,7 @@ inline auto write_inline_value(OutputStream &stream, const JSON &value,
       const auto &decimal{value.to_decimal()};
       if (!decimal.is_double()) {
         const auto plain{decimal.to_string()};
-        if (plain.find('e') == std::string::npos) {
+        if (!plain.contains('e')) {
           stream << plain;
           break;
         }

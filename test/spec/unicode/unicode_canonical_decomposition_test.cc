@@ -1,7 +1,7 @@
 #include <sourcemeta/core/test.h>
 #include <sourcemeta/core/unicode.h>
 
-#include <string_view>
+#include <string_view> // std::u32string_view
 
 TEST(ascii_letter_has_no_decomposition) {
   EXPECT_TRUE(sourcemeta::core::canonical_decomposition(U'A').empty());

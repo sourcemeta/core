@@ -4,7 +4,7 @@
 #include <sourcemeta/core/test.h>
 #include <sourcemeta/core/uri.h>
 
-#include <algorithm>   // std::ranges::find
+#include <algorithm>   // std::ranges::*
 #include <cstddef>     // std::size_t
 #include <cstdint>     // std::uint64_t
 #include <filesystem>  // std::filesystem

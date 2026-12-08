@@ -3,13 +3,11 @@
 #include <sourcemeta/core/jsonschema.h>
 #include <sourcemeta/core/test.h>
 
-#include <cstddef>
-#include <optional>
-#include <set>
-#include <sstream>
-#include <string>
-#include <string_view>
-#include <vector>
+#include <cstddef>     // std::size_t
+#include <optional>    // std::optional, std::nullopt
+#include <string>      // std::string
+#include <string_view> // std::string_view
+#include <vector>      // std::vector
 
 #define EXPECT_VOCABULARY_REQUIRED(vocabularies, expected_known)               \
   EXPECT_TRUE(                                                                 \
@@ -3359,6 +3357,9 @@ TEST(a_dialect_named_through_a_percent_encoded_pointer_fragment) {
   const auto resolver{[&metaschema](const std::string_view identifier)
                           -> sourcemeta::core::SchemaResolverResult {
     if (identifier == "https://example.com/schema#/$defs/a%3Ab") {
+      // The value outlives this call and goes back by reference, so there is
+      // no move to be had
+      // NOLINTNEXTLINE(performance-no-automatic-move)
       return metaschema;
     }
 

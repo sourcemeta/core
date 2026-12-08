@@ -1,18 +1,17 @@
 #include <sourcemeta/core/parallel.h>
 #include <sourcemeta/core/test.h>
 
-#include <algorithm>
-#include <array>
-#include <atomic>
-#include <climits>
-#include <cstdint>
-#include <iterator>
-#include <mutex>
-#include <set>
-#include <sstream>
-#include <stdexcept>
-#include <thread>
-#include <vector>
+#include <algorithm> // std::ranges::sort, std::max
+#include <array>     // std::array
+#include <atomic>    // std::atomic, std::memory_order_relaxed
+#include <climits>   // UINT_MAX
+#include <iterator>  // std::istream_iterator
+#include <mutex>     // std::mutex, std::scoped_lock
+#include <set>       // std::set
+#include <sstream>   // std::istringstream
+#include <stdexcept> // std::runtime_error
+#include <thread>    // std::thread, std::this_thread
+#include <vector>    // std::vector
 
 TEST(processes_all_elements_once) {
   std::vector<std::size_t> items;
@@ -32,7 +31,7 @@ TEST(processes_all_elements_once) {
       });
 
   EXPECT_EQ(processed.size(), items.size());
-  std::sort(processed.begin(), processed.end());
+  std::ranges::sort(processed);
   EXPECT_EQ(processed, items);
 }
 
@@ -171,7 +170,7 @@ TEST(forward_iterator_retains_parallel_workers) {
       },
       2);
 
-  std::sort(processed.begin(), processed.end());
+  std::ranges::sort(processed);
   EXPECT_EQ(processed.size(), items.size());
   EXPECT_EQ(processed[0], (std::array<std::size_t, 3>{{1, 1, 2}}));
   EXPECT_EQ(processed[1], (std::array<std::size_t, 3>{{2, 2, 2}}));
@@ -216,7 +215,7 @@ TEST(custom_stack_size) {
       4, 1048576);
 
   EXPECT_EQ(processed.size(), items.size());
-  std::sort(processed.begin(), processed.end());
+  std::ranges::sort(processed);
   EXPECT_EQ(processed, items);
 }
 

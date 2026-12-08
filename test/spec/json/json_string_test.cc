@@ -1,10 +1,9 @@
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/test.h>
 
-#include <string>
-#include <string_view>
-#include <unordered_set>
-#include <utility>
+#include <string>      // std::string
+#include <string_view> // std::string_view
+#include <utility>     // std::move
 
 TEST(foo_value_string) {
   const std::string value{"foo"};

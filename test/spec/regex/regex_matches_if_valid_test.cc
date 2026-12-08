@@ -1,7 +1,7 @@
 #include <sourcemeta/core/regex.h>
 #include <sourcemeta/core/test.h>
 
-#include <string>
+#include <string> // std::string
 
 TEST(match_pattern_true) {
   EXPECT_EQ(sourcemeta::core::matches_if_valid("^foo", "foobar"),

@@ -1,9 +1,8 @@
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/test.h>
 
-#include <sstream>
-#include <tuple>
-#include <vector>
+#include <tuple>  // std::tuple, std::get
+#include <vector> // std::vector
 
 #define PARSE_WITH_TRACES(result, input, expected_size)                        \
   std::vector<std::tuple<sourcemeta::core::JSON::ParsePhase,                   \

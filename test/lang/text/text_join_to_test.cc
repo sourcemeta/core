@@ -2,7 +2,7 @@
 #include <sourcemeta/core/text.h>
 
 #include <array>       // std::array
-#include <cstdint>     // std::uint64_t
+#include <cstdint>     // std::uint64_t, std::uint8_t
 #include <ranges>      // std::views::transform
 #include <sstream>     // std::ostringstream
 #include <string_view> // std::string_view

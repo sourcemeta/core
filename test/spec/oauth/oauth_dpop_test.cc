@@ -5,7 +5,7 @@
 #include <sourcemeta/core/test.h>
 
 #include <array>       // std::array
-#include <chrono>      // std::chrono::system_clock, std::chrono::seconds
+#include <chrono>      // std::chrono
 #include <optional>    // std::optional
 #include <sstream>     // std::ostringstream
 #include <string>      // std::string

@@ -1,8 +1,8 @@
 #include <sourcemeta/core/error.h>
 #include <sourcemeta/core/test.h>
 
-#include <concepts>
-#include <exception>
+#include <concepts>  // std::derived_from, std::constructible_from
+#include <exception> // std::exception
 
 namespace {
 

@@ -4,7 +4,7 @@
 #include "jsonld_keywords.h"
 
 #include <cassert>  // assert
-#include <optional> // std::optional
+#include <optional> // std::optional, std::nullopt
 
 namespace sourcemeta::core {
 

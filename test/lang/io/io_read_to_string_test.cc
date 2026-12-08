@@ -1,12 +1,12 @@
 #include <sourcemeta/core/io.h>
 #include <sourcemeta/core/test.h>
 
-#include <algorithm>    // std::remove
+#include <algorithm>    // std::ranges::remove
 #include <filesystem>   // std::filesystem
 #include <fstream>      // std::ofstream
 #include <iostream>     // std::cin
 #include <sstream>      // std::istringstream
-#include <string>       // std::string
+#include <string>       // std::string, std::char_traits
 #include <system_error> // std::error_code
 
 #if !defined(_WIN32)
@@ -16,6 +16,14 @@
 #endif
 
 class IOReadFileToStringTest {
+public:
+  IOReadFileToStringTest(const IOReadFileToStringTest &) = delete;
+  IOReadFileToStringTest(IOReadFileToStringTest &&) = delete;
+  auto operator=(const IOReadFileToStringTest &)
+      -> IOReadFileToStringTest & = delete;
+  auto operator=(IOReadFileToStringTest &&)
+      -> IOReadFileToStringTest & = delete;
+
 protected:
   IOReadFileToStringTest() {
     std::filesystem::create_directories(this->workspace_);
@@ -63,8 +71,7 @@ TEST(leaves_stream_at_eof) {
 TEST(stub_text_file) {
   const auto path{std::filesystem::path{STUBS_DIRECTORY} / "test.txt"};
   auto contents{sourcemeta::core::read_file_to_string(path)};
-  contents.erase(std::remove(contents.begin(), contents.end(), '\r'),
-                 contents.end());
+  contents.erase(std::ranges::remove(contents, '\r').begin(), contents.end());
   EXPECT_EQ(contents, "Hello World\n");
 }
 
@@ -99,8 +106,7 @@ TEST_F(IOReadFileToStringTest, freshly_written_file) {
     stream << "first line\nsecond line\n";
   }
   auto contents{sourcemeta::core::read_file_to_string(path)};
-  contents.erase(std::remove(contents.begin(), contents.end(), '\r'),
-                 contents.end());
+  contents.erase(std::ranges::remove(contents, '\r').begin(), contents.end());
   EXPECT_EQ(contents, "first line\nsecond line\n");
 }
 
@@ -112,6 +118,10 @@ TEST_F(IOReadFileToStringTest, empty_file) {
 
 #if !defined(_WIN32)
 TEST_F(IOReadFileToStringTest, fifo) {
+  // The release below is what this type exists for, and every use builds one
+  // by naming its fields, which declaring any handover operation would
+  // take away
+  // NOLINTNEXTLINE(cppcoreguidelines-special-member-functions)
   struct ThreadJoiner {
     std::thread &thread;
 
@@ -131,8 +141,7 @@ TEST_F(IOReadFileToStringTest, fifo) {
   }};
   ThreadJoiner joiner{writer};
   auto contents{sourcemeta::core::read_file_to_string(path)};
-  contents.erase(std::remove(contents.begin(), contents.end(), '\r'),
-                 contents.end());
+  contents.erase(std::ranges::remove(contents, '\r').begin(), contents.end());
   EXPECT_EQ(contents, "piped payload\nsecond line\n");
 }
 #endif
