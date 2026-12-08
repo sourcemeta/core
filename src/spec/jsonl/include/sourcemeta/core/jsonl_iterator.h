@@ -38,6 +38,7 @@ public:
 
   ConstJSONLIterator(const ConstJSONLIterator &) = delete;
   auto operator=(const ConstJSONLIterator &) -> ConstJSONLIterator & = delete;
+  /// Move constructor
   ConstJSONLIterator(ConstJSONLIterator &&) noexcept;
   auto operator=(ConstJSONLIterator &&) noexcept -> ConstJSONLIterator &;
   using iterator_category = std::forward_iterator_tag;
