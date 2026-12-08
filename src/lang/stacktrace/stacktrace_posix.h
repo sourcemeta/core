@@ -273,8 +273,7 @@ __attribute__((visibility("default"))) auto stacktrace_on_crash() -> void {
   // NOLINTNEXTLINE(readability-redundant-casting)
   int flags{static_cast<int>(SA_SIGINFO | SA_RESETHAND | SA_NODEFER)};
   if (alternate_stack_ready) {
-    // NOLINTNEXTLINE(readability-redundant-casting)
-    flags |= static_cast<int>(SA_ONSTACK);
+    flags |= SA_ONSTACK;
   }
   action.sa_flags = flags;
   sigemptyset(&action.sa_mask);

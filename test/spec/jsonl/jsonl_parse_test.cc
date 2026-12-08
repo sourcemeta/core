@@ -2,6 +2,7 @@
 #include <sourcemeta/core/test.h>
 
 #include <sstream>
+#include <utility> // std::move
 #include <vector>
 
 TEST(empty) {
@@ -358,4 +359,50 @@ TEST(iterator_comparison_of_two_iterators_over_one_stream) {
   EXPECT_FALSE(first == second);
   EXPECT_EQ((*first).at("a").to_integer(), 1);
   EXPECT_EQ((*second).at("b").to_integer(), 2);
+}
+
+TEST(move_construct_an_iterator_mid_stream) {
+  std::istringstream stream{"1\n2\n3"};
+  sourcemeta::core::JSONL documents{stream};
+  auto iterator{documents.begin()};
+  ++iterator;
+  auto moved{std::move(iterator)};
+  EXPECT_EQ((*moved).to_integer(), 2);
+  ++moved;
+  EXPECT_EQ((*moved).to_integer(), 3);
+}
+
+TEST(a_move_constructed_from_iterator_is_the_end) {
+  std::istringstream stream{"1\n2\n3"};
+  sourcemeta::core::JSONL documents{stream};
+  auto iterator{documents.begin()};
+  ++iterator;
+  auto moved{std::move(iterator)};
+  // Reading the one that was handed over is the point of this expectation
+  // NOLINTNEXTLINE(bugprone-use-after-move)
+  EXPECT_TRUE(iterator == documents.end());
+}
+
+TEST(move_assign_an_iterator_mid_stream) {
+  std::istringstream stream{"1\n2\n3"};
+  sourcemeta::core::JSONL documents{stream};
+  auto iterator{documents.begin()};
+  ++iterator;
+  auto destination{documents.end()};
+  destination = std::move(iterator);
+  EXPECT_EQ((*destination).to_integer(), 2);
+  ++destination;
+  EXPECT_EQ((*destination).to_integer(), 3);
+}
+
+TEST(a_move_assigned_from_iterator_is_the_end) {
+  std::istringstream stream{"1\n2\n3"};
+  sourcemeta::core::JSONL documents{stream};
+  auto iterator{documents.begin()};
+  ++iterator;
+  auto destination{documents.end()};
+  destination = std::move(iterator);
+  // Reading the one that was handed over is the point of this expectation
+  // NOLINTNEXTLINE(bugprone-use-after-move)
+  EXPECT_TRUE(iterator == documents.end());
 }
