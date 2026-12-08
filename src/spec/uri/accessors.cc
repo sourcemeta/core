@@ -3,7 +3,7 @@
 #include <sourcemeta/core/uri.h>
 
 #include <cstdint>     // std::uint32_t
-#include <optional>    // std::optional
+#include <optional>    // std::optional, std::nullopt
 #include <string_view> // std::string_view
 
 namespace sourcemeta::core {

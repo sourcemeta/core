@@ -10,14 +10,14 @@
 #include <sourcemeta/core/jsonschema_error.h>
 #include <sourcemeta/core/jsonschema_types.h>
 
-#include <concepts>   // std::invocable
-#include <cstdint>    // std::uint8_t
+#include <concepts>   // std::invocable, std::predicate
+#include <cstdint>    // std::uint8_t, std::uint64_t
 #include <deque>      // std::deque
 #include <functional> // std::reference_wrapper
 #include <limits>     // std::numeric_limits
 #include <map>        // std::map
 #include <memory>     // std::unique_ptr
-#include <optional>   // std::optional
+#include <optional>   // std::optional, std::nullopt
 #include <utility>    // std::pair
 #include <vector>     // std::vector
 

@@ -2,7 +2,7 @@
 #include <sourcemeta/core/test.h>
 
 #include <cmath>   // std::isnan, std::isinf
-#include <cstdint> // std::int32_t, std::int64_t, std::uint32_t, std::uint64_t
+#include <cstdint> // std::int32_t, std::int64_t, std::uint32_t, std::uint64_t, std::uint8_t, std::uint16_t, std::int8_t, std::int16_t
 #include <limits>  // std::numeric_limits
 #include <string>  // std::string
 #include <string_view> // std::string_view

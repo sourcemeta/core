@@ -3,9 +3,9 @@
 
 #include "uritemplate_helpers.h"
 
-#include <array>      // std::array
-#include <climits>    // INT64_MIN, INT64_MAX
-#include <cstdint>    // std::uint8_t, std::int64_t
+#include <array>   // std::array
+#include <climits> // INT64_MIN, INT64_MAX
+#include <cstdint> // std::uint8_t, std::int64_t, std::uint16_t, std::uint32_t, std::uint64_t
 #include <cstring>    // std::memset, std::memcpy
 #include <filesystem> // std::filesystem::path, std::filesystem::remove, std::filesystem::temp_directory_path
 #include <fstream>    // std::ifstream

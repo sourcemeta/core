@@ -2,10 +2,9 @@
 #include <sourcemeta/core/jsonpointer.h>
 #include <sourcemeta/core/test.h>
 
-#include <cstddef>
-#include <set>
-#include <string>
-#include <vector>
+#include <set>    // std::set
+#include <string> // std::string
+#include <vector> // std::vector
 
 TEST(null) {
   const sourcemeta::core::JSON document{nullptr};

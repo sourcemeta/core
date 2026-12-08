@@ -1,8 +1,8 @@
 #include <sourcemeta/core/idna.h>
 #include <sourcemeta/core/test.h>
 
-#include <optional>
-#include <string>
+#include <optional> // std::nullopt
+#include <string>   // std::u32string
 
 TEST(empty_label_returns_nullopt) {
   std::u32string decoded;

@@ -1,7 +1,7 @@
 #include <sourcemeta/core/test.h>
 #include <sourcemeta/core/unicode.h>
 
-#include <string>
+#include <string> // std::u32string
 
 TEST(empty_input) {
   EXPECT_EQ(sourcemeta::core::nfc(U""), U"");

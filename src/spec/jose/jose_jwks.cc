@@ -1,7 +1,7 @@
 #include <sourcemeta/core/jose_jwks.h>
 
 #include <optional>    // std::optional, std::nullopt
-#include <string_view> // std::string_view
+#include <string_view> // std::string_view, std::string_view_literals
 #include <utility>     // std::move
 
 namespace {

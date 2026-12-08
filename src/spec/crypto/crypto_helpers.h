@@ -10,7 +10,7 @@
 
 #include <array>       // std::array
 #include <cstddef>     // std::size_t
-#include <cstdint>     // std::uint8_t
+#include <cstdint>     // std::uint8_t, std::uint32_t
 #include <string>      // std::string
 #include <string_view> // std::string_view
 

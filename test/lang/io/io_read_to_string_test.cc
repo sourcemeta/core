@@ -6,7 +6,7 @@
 #include <fstream>      // std::ofstream
 #include <iostream>     // std::cin
 #include <sstream>      // std::istringstream
-#include <string>       // std::string
+#include <string>       // std::string, std::char_traits
 #include <system_error> // std::error_code
 
 #if !defined(_WIN32)

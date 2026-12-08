@@ -2,7 +2,7 @@
 
 #include <chrono> // std::chrono::duration, std::chrono::duration_cast, std::chrono::microseconds, std::chrono::nanoseconds, std::chrono::seconds, std::chrono::system_clock
 #include <cstdint>  // std::int64_t, std::uint64_t
-#include <optional> // std::optional
+#include <optional> // std::optional, std::nullopt
 
 #if defined(_WIN32) && !defined(__MSYS__) && !defined(__CYGWIN__)
 #ifndef WIN32_LEAN_AND_MEAN

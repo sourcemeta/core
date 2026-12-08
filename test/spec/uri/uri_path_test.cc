@@ -1,8 +1,7 @@
 #include <sourcemeta/core/test.h>
 #include <sourcemeta/core/uri.h>
 
-#include <string>
-#include <string_view>
+#include <string> // std::string
 
 TEST(https_example_url_no_path) {
   const sourcemeta::core::URI uri{"https://example.com"};

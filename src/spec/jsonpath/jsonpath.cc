@@ -4,15 +4,15 @@
 
 #include "parser.h"
 
-#include <algorithm>  // std::max, std::min
+#include <algorithm>  // std::max, std::min, std::reverse
 #include <cassert>    // assert
-#include <cstddef>    // std::size_t
-#include <cstdint>    // std::int64_t
+#include <cstddef>    // std::size_t, std::ptrdiff_t
+#include <cstdint>    // std::int64_t, std::uint8_t
 #include <functional> // std::cref
 #include <limits>     // std::numeric_limits
-#include <optional>   // std::optional
+#include <optional>   // std::optional, std::nullopt
 #include <string>     // std::to_string
-#include <utility>    // std::unreachable
+#include <utility>    // std::unreachable, std::pair
 #include <variant> // std::get, std::get_if, std::holds_alternative, std::monostate, std::variant
 #include <vector> // std::vector
 

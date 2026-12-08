@@ -5,10 +5,13 @@
 // Ahead of the platform header, so that the macros it brings in cannot reach
 // the standard ones
 #include <cassert>      // assert
-#include <filesystem>   // std::filesystem::is_directory
+#include <filesystem>   // std::filesystem::path, std::filesystem::is_directory
 #include <system_error> // std::error_code
 
 #define WIN32_LEAN_AND_MEAN
+// CreateFileW, CreateFileMappingW, MapViewOfFile, UnmapViewOfFile,
+// GetFileSizeEx, CloseHandle, LARGE_INTEGER, INVALID_HANDLE_VALUE,
+// GENERIC_READ, FILE_SHARE_READ, OPEN_EXISTING, PAGE_READONLY, FILE_MAP_READ
 #include <windows.h>
 #else
 #include <fcntl.h>    // open, O_RDONLY

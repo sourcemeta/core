@@ -8,11 +8,11 @@
 #include <sourcemeta/core/preprocessor.h>
 
 #include <cassert>  // assert
-#include <concepts> // std::integral
-#include <cstdint>  // std::int32_t, std::int64_t, std::uint32_t, std::uint64_t
-#include <string>   // std::string
+#include <concepts> // std::integral, std::same_as
+#include <cstdint> // std::int32_t, std::int64_t, std::uint32_t, std::uint64_t, std::uint8_t
+#include <string>      // std::string
 #include <string_view> // std::string_view
-#include <type_traits> // std::is_signed_v
+#include <type_traits> // std::is_signed_v, std::is_unsigned_v
 
 namespace sourcemeta::core {
 

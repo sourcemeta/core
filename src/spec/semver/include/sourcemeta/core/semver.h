@@ -8,7 +8,7 @@
 #include <sourcemeta/core/preprocessor.h>
 #include <sourcemeta/core/semver_error.h>
 
-#include <cstdint>     // std::uint64_t
+#include <cstdint>     // std::uint64_t, std::uint8_t
 #include <optional>    // std::optional
 #include <string>      // std::string
 #include <string_view> // std::string_view

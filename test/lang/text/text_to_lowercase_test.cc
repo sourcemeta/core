@@ -1,9 +1,9 @@
 #include <sourcemeta/core/test.h>
 #include <sourcemeta/core/text.h>
 
-#include <filesystem>
-#include <memory>
-#include <string>
+#include <filesystem> // std::filesystem::path
+#include <memory>     // std::allocator
+#include <string> // std::string, std::basic_string, std::char_traits, std::wstring
 
 TEST(uppercase_a) {
   EXPECT_EQ(sourcemeta::core::to_lowercase('A'), 'a');

@@ -10,15 +10,15 @@
 #include "parser.h"
 #include "stringify.h"
 
-#include <cassert>     // assert
-#include <iterator>    // std::cbegin, std::cend, std::prev, std::advance
-#include <memory>      // std::allocator
-#include <optional>    // std::optional, std::nullopt
-#include <ostream>     // std::basic_ostream
-#include <sstream>     // std::basic_ostringstream, std::basic_stringstream
-#include <string>      // std::basic_string
-#include <string_view> // std::string_view
-#include <type_traits> // std::is_same_v
+#include <cassert>  // assert
+#include <iterator> // std::cbegin, std::cend, std::prev, std::advance
+#include <memory>   // std::allocator
+#include <optional> // std::optional, std::nullopt
+#include <ostream>  // std::basic_ostream
+#include <sstream> // std::basic_ostringstream, std::basic_stringstream, std::basic_istringstream
+#include <string>      // std::basic_string, std::string
+#include <string_view> // std::string_view, std::basic_string_view
+#include <type_traits> // std::is_same_v, std::remove_const_t
 #include <utility>     // std::move
 
 namespace {

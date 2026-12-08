@@ -1,10 +1,10 @@
 #include <sourcemeta/core/test.h>
 #include <sourcemeta/core/time.h>
 
-#include <chrono>
-#include <ctime>
-#include <string>
-#include <string_view>
+#include <chrono>      // std::chrono::system_clock
+#include <ctime>       // std::tm
+#include <string>      // std::string
+#include <string_view> // std::string_view
 
 namespace {
 auto make_point(const int year, const int month, const int day, const int hour,

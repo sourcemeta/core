@@ -5,9 +5,9 @@
 #include <sourcemeta/core/time_export.h>
 #endif
 
-#include <array>       // std::array
-#include <cassert>     // assert
-#include <chrono>      // std::chrono::system_clock::time_point
+#include <array>   // std::array
+#include <cassert> // assert
+#include <chrono> // std::chrono::system_clock::time_point, std::chrono::seconds, std::chrono::duration
 #include <cstdint>     // std::uint8_t, std::uint16_t
 #include <optional>    // std::optional
 #include <string>      // std::string

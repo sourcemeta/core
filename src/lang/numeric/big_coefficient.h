@@ -4,7 +4,7 @@
 #include <sourcemeta/core/numeric_error.h>
 #include <sourcemeta/core/numeric_uint128.h>
 
-#include <algorithm> // std::max, std::copy, std::fill
+#include <algorithm> // std::max, std::copy, std::fill, std::min
 #include <array>     // std::array
 #include <bit>       // std::endian
 #include <cassert>   // assert

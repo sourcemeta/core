@@ -10,14 +10,14 @@
 #include <cctype>       // std::isalpha, std::isdigit
 #include <charconv>     // std::from_chars
 #include <cstddef>      // std::size_t
-#include <cstdint>      // std::uint64_t
+#include <cstdint>      // std::uint64_t, std::uint8_t, std::uint32_t
 #include <limits>       // std::numeric_limits
-#include <optional>     // std::optional
+#include <optional>     // std::optional, std::nullopt
 #include <string>       // std::string
 #include <string_view>  // std::string_view
 #include <system_error> // std::errc
 #include <type_traits>  // std::conditional_t
-#include <utility>      // std::pair
+#include <utility>      // std::pair, std::move
 
 namespace {
 

@@ -4,9 +4,9 @@
 #include <algorithm> // std::max
 #include <cassert>   // assert
 #include <cstddef>   // std::size_t
-#include <cstdint>   // std::int32_t, std::uint8_t, std::uint16_t, std::uint32_t
-#include <cstring>   // std::memcpy
-#include <string>    // std::string
+#include <cstdint> // std::int32_t, std::uint8_t, std::uint16_t, std::uint32_t, std::int64_t
+#include <cstring>       // std::memcpy
+#include <string>        // std::string
 #include <string_view>   // std::string_view
 #include <unordered_map> // std::unordered_map
 #include <vector>        // std::vector

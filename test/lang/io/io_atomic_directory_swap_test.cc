@@ -3,8 +3,8 @@
 
 #include <filesystem>   // std::filesystem
 #include <fstream>      // std::ofstream, std::ifstream
-#include <string>       // std::string
-#include <system_error> // std::error_code
+#include <string>       // std::string, std::getline
+#include <system_error> // std::error_code, std::errc
 
 namespace {
 class ReadOnlyAtomicParent {

@@ -1,8 +1,8 @@
 #include <sourcemeta/core/test.h>
 #include <sourcemeta/core/text.h>
 
-#include <filesystem>
-#include <string>
+#include <filesystem> // std::filesystem::path
+#include <string>     // std::string, std::wstring
 
 TEST(lowercase_a) {
   EXPECT_TRUE(sourcemeta::core::is_lowercase('a'));

@@ -2,7 +2,7 @@
 #include <sourcemeta/core/test.h>
 
 #include <filesystem>   // std::filesystem::path
-#include <system_error> // std::error_code, std::errc,
+#include <system_error> // std::error_code, std::errc, , std::generic_category
                         // std::generic_category
 
 TEST(fileview_error_message) {

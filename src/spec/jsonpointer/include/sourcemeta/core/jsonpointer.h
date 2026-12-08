@@ -18,8 +18,8 @@
 #include <memory>      // std::allocator
 #include <optional>    // std::optional
 #include <ostream>     // std::basic_ostream
-#include <string>      // std::basic_string
-#include <string_view> // std::string_view
+#include <string>      // std::basic_string, std::string
+#include <string_view> // std::string_view, std::basic_string_view
 #include <type_traits> // std::remove_const_t
 
 /// @defgroup jsonpointer JSON Pointer

@@ -3,12 +3,12 @@
 #include <sourcemeta/core/test.h>
 #include <sourcemeta/core/uri.h>
 
-#include <functional>
-#include <string>
-#include <string_view>
-#include <type_traits>
-#include <unordered_map>
-#include <unordered_set>
+#include <functional>    // std::reference_wrapper, std::cref
+#include <string>        // std::string
+#include <string_view>   // std::string_view
+#include <type_traits>   // std::is_*_v
+#include <unordered_map> // std::unordered_map
+#include <unordered_set> // std::unordered_set
 
 // A weak pointer refers to these by address, so they need real storage
 // NOLINTBEGIN(cert-err58-cpp,bugprone-throwing-static-initialization)

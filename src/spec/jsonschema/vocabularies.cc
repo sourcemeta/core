@@ -7,7 +7,7 @@
 #include <array>       // std::array
 #include <cassert>     // assert
 #include <cstddef>     // std::size_t
-#include <optional>    // std::optional
+#include <optional>    // std::optional, std::nullopt
 #include <string_view> // std::string_view
 #include <utility>     // std::pair, std::to_underlying
 

@@ -5,16 +5,16 @@
 #include <sourcemeta/core/jsonpointer_token.h>
 #include <sourcemeta/core/preprocessor.h>
 
-#include <algorithm>        // std::move, std::equal
+#include <algorithm>        // std::move, std::equal, std::copy
 #include <cassert>          // assert
 #include <cstddef>          // std::size_t
 #include <functional>       // std::reference_wrapper
 #include <initializer_list> // std::initializer_list
 #include <iterator>         // std::advance, std::back_inserter, std::next
-#include <optional>         // std::optional
+#include <optional>         // std::optional, std::nullopt
 #include <ranges>           // std::ranges::subrange
 #include <type_traits>      // std::is_same_v, std::decay_t
-#include <utility>          // std::move
+#include <utility>          // std::move, std::forward
 #include <vector>           // std::vector
 
 namespace sourcemeta::core {

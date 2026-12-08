@@ -6,7 +6,7 @@
 #include <algorithm>   // std::ranges
 #include <cassert>     // assert
 #include <cstddef>     // std::size_t
-#include <cstdint>     // std::uint64_t
+#include <cstdint>     // std::uint64_t, std::int64_t
 #include <filesystem>  // std::filesystem
 #include <sstream>     // std::ostringstream
 #include <string_view> // std::string_view

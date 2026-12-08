@@ -1,22 +1,22 @@
 #include <sourcemeta/core/json_array.h>
 #include <sourcemeta/core/json_value.h>
 
-#include <algorithm>        // std::ranges::contains, std::ranges::fold_left
+#include <algorithm> // std::ranges::contains, std::ranges::fold_left, std::ranges::find
 #include <cassert>          // assert
 #include <cmath>            // std::isinf, std::isnan, std::modf, std::floor
 #include <compare>          // std::strong_ordering, std::is_eq, std::is_lt
-#include <cstddef>          // std::size_t
-#include <cstdint>          // std::int64_t
+#include <cstddef>          // std::size_t, std::nullptr_t
+#include <cstdint>          // std::int64_t, std::uint8_t, std::uint64_t
 #include <exception>        // std::terminate
-#include <functional>       // std::reference_wrapper
+#include <functional>       // std::reference_wrapper, std::function
 #include <initializer_list> // std::initializer_list
 #include <limits>           // std::numeric_limits
 #include <memory>           // std::construct_at
 #include <sstream>          // std::basic_istringstream
 #include <string>           // std::to_string
 #include <string_view>      // std::basic_string_view
-#include <utility>          // std::exchange, std::move, std::unreachable
-#include <vector>           // std::vector
+#include <utility> // std::exchange, std::move, std::unreachable, std::pair
+#include <vector>  // std::vector, std::erase_if
 
 // Searching a run of hashes for one value tests many lanes at once on any
 // vector unit. Neither x86 extension that does so belongs to a baseline, and

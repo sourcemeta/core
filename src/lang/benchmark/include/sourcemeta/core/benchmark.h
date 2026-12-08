@@ -10,7 +10,7 @@
 #include <chrono>      // std::chrono::nanoseconds, std::chrono::steady_clock
 #include <cstdint>     // std::uint64_t
 #include <functional>  // std::function
-#include <optional>    // std::optional
+#include <optional>    // std::optional, std::nullopt
 #include <string_view> // std::string_view
 #include <type_traits> // std::is_trivially_copyable_v
 

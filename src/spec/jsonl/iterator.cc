@@ -9,7 +9,7 @@
 #include <cstddef>     // std::size_t
 #include <cstdint>     // std::uint64_t
 #include <istream>     // std::basic_istream
-#include <string>      // std::basic_string
+#include <string>      // std::basic_string, std::getline
 #include <string_view> // std::basic_string_view
 #include <utility>     // std::move, std::unreachable
 

@@ -4,10 +4,10 @@
 #include <sourcemeta/core/text.h>
 #include <sourcemeta/core/time.h>
 
-#include <algorithm>   // std::ranges::find
-#include <array>       // std::array
-#include <cassert>     // assert
-#include <chrono>      // std::chrono::system_clock, std::chrono::sys_days
+#include <algorithm> // std::ranges::find
+#include <array>     // std::array
+#include <cassert>   // assert
+#include <chrono> // std::chrono::system_clock, std::chrono::sys_days, std::chrono::seconds, std::chrono::minutes, std::chrono::hours, std::chrono::days, std::chrono::duration_cast, std::chrono::year_month_day
 #include <cstddef>     // std::size_t
 #include <cstdint>     // std::int32_t, std::uint8_t, std::uint16_t
 #include <iterator>    // std::ranges::distance

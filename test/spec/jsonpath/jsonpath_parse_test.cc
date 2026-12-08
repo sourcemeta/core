@@ -1,8 +1,8 @@
 #include <sourcemeta/core/jsonpath.h>
 #include <sourcemeta/core/test.h>
 
-#include <cstddef>
-#include <string>
+#include <cstddef> // std::size_t
+#include <string>  // std::string
 
 #define EXPECT_JSONPATH_PARSE_ERROR(input, expected_column)                    \
   try {                                                                        \

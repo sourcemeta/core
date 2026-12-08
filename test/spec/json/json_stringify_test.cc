@@ -1,7 +1,7 @@
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/test.h>
 
-#include <sstream>
+#include <sstream> // std::ostringstream
 
 TEST(boolean_false) {
   const sourcemeta::core::JSON document{false};

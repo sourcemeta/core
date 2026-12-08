@@ -17,7 +17,7 @@
 #include <sourcemeta/core/http_system.h>
 #include <sourcemeta/core/http_tracecontext.h>
 
-#include <chrono>           // std::chrono::system_clock
+#include <chrono>           // std::chrono::system_clock, std::chrono::seconds
 #include <cstddef>          // std::size_t
 #include <cstdint>          // std::uint8_t
 #include <initializer_list> // std::initializer_list

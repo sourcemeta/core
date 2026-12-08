@@ -3,7 +3,7 @@
 
 #include <filesystem> // std::filesystem
 #include <fstream>    // std::ofstream, std::ifstream
-#include <string>     // std::string
+#include <string>     // std::string, std::getline
 
 TEST(mirrors_structure) {
   const sourcemeta::core::TemporaryDirectory workspace{

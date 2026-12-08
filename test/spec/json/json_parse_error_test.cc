@@ -2,12 +2,12 @@
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/test.h>
 
-#include <cstdint>
-#include <exception>
-#include <limits>
-#include <sstream>
-#include <string>
-#include <string_view> // std::string_view
+#include <cstdint>     // std::uint32_t
+#include <exception>   // std::exception
+#include <limits>      // std::numeric_limits
+#include <sstream>     // std::istringstream
+#include <string>      // std::string
+#include <string_view> // std::string_view, std::string_view_literals
 
 using namespace std::literals::string_view_literals;
 

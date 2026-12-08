@@ -5,12 +5,12 @@
 
 #include "big_coefficient.h"
 
-#include <array>       // std::array
-#include <bit>         // std::bit_width, std::countr_zero
-#include <cassert>     // assert
-#include <charconv>    // std::to_chars
-#include <cmath>       // std::isfinite, std::isnan, std::isinf, std::abs,
-                       // std::frexp, std::ldexp, std::signbit
+#include <array>    // std::array
+#include <bit>      // std::bit_width, std::countr_zero
+#include <cassert>  // assert
+#include <charconv> // std::to_chars
+#include <cmath> // std::isfinite, std::isnan, std::isinf, std::abs, , std::signbit
+                 // std::frexp, std::ldexp, std::signbit
 #include <cstddef>     // std::size_t
 #include <cstring>     // std::strlen
 #include <iomanip>     // std::setprecision
@@ -18,9 +18,9 @@
 #include <optional>    // std::optional, std::nullopt
 #include <sstream>     // std::ostringstream
 #include <stdexcept>   // std::out_of_range
-#include <string>      // std::string, std::stof, std::stod
+#include <string>      // std::string, std::stof, std::stod, std::to_string
 #include <string_view> // std::string_view
-#include <utility>     // std::cmp_greater, std::cmp_less_equal
+#include <utility>     // std::cmp_greater, std::cmp_less_equal, std::move
 #include <vector>      // std::vector
 
 namespace {

@@ -6,18 +6,18 @@
 #include <sourcemeta/core/uri.h>
 
 #include <algorithm> // std::equal
-#include <array>     // std::array
+#include <array>     // std::array, std::to_array
 #include <cassert>   // assert
 #include <deque>     // std::deque
 #include <exception> // std::exception, std::exception_ptr, std::current_exception
 #include <functional>    // std::equal_to, std::hash
-#include <optional>      // std::optional
-#include <string_view>   // std::string_view
+#include <optional>      // std::optional, std::nullopt
+#include <string_view>   // std::string_view, std::string_view_literals
 #include <unordered_map> // std::unordered_map
 #include <unordered_set> // std::unordered_set
-#include <utility>       // std::pair, std::move, std::forward,
-                         // std::unreachable
-#include <vector>        // std::vector
+#include <utility> // std::pair, std::move, std::forward, , std::unreachable
+                   // std::unreachable
+#include <vector>  // std::vector
 
 namespace sourcemeta::core {
 

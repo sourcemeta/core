@@ -1,8 +1,8 @@
 #include <sourcemeta/core/jsonpointer.h>
 #include <sourcemeta/core/test.h>
 
-#include <functional>
-#include <string>
+#include <functional> // std::cref
+#include <string>     // std::string
 
 TEST(mismatch_base_shorter) {
   const sourcemeta::core::Pointer pointer{"foo", "bar"};

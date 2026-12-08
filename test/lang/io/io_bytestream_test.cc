@@ -3,7 +3,7 @@
 
 #include <cstddef> // std::byte
 #include <cstdint> // std::uint8_t
-#include <string>  // std::string
+#include <string>  // std::string, std::char_traits
 #include <vector>  // std::vector
 
 TEST(input_empty_list) {

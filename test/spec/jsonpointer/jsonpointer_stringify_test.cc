@@ -1,7 +1,7 @@
 #include <sourcemeta/core/jsonpointer.h>
 #include <sourcemeta/core/test.h>
 
-#include <sstream>
+#include <sstream> // std::ostringstream
 
 TEST(empty_pointer) {
   const sourcemeta::core::Pointer pointer;

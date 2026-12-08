@@ -8,10 +8,10 @@
 #include <sourcemeta/core/io_fileview.h>
 
 #include <cstddef> // std::byte, std::size_t
-#include <cstdint> // std::uint8_t, std::uint16_t, std::uint32_t, std::uint64_t
-#include <istream> // std::istream
-#include <ostream> // std::ostream
-#include <string>  // std::string
+#include <cstdint> // std::uint8_t, std::uint16_t, std::uint32_t, std::uint64_t, std::int64_t
+#include <istream>     // std::istream
+#include <ostream>     // std::ostream
+#include <string>      // std::string
 #include <string_view> // std::string_view
 #include <type_traits> // std::is_trivially_copyable_v
 

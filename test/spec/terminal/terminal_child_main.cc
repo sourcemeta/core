@@ -1,10 +1,9 @@
 #include <sourcemeta/core/options.h>
 #include <sourcemeta/core/terminal.h>
 
-#include <cassert>
-#include <cstdlib>
-#include <iostream>
-#include <string_view>
+#include <cassert>  // assert
+#include <cstdlib>  // EXIT_SUCCESS, EXIT_FAILURE
+#include <iostream> // std::cout, std::cerr, std::flush
 
 #if defined(_WIN32)
 #include <fcntl.h> // _O_BINARY

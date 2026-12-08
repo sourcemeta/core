@@ -6,15 +6,15 @@
 #include "iregexp.h"
 #include "permissive.h"
 
-#include <pcre2.h>
+#include <pcre2.h> // pcre2_*, PCRE2_*
 
-#include <cassert>      // assert
-#include <charconv>     // std::from_chars
-#include <cstddef>      // std::size_t
-#include <cstdint>      // std::uint32_t
-#include <regex>        // std::regex, std::smatch, std::regex_match
-#include <string>       // std::string
-#include <string_view>  // std::string_view
+#include <cassert>     // assert
+#include <charconv>    // std::from_chars
+#include <cstddef>     // std::size_t
+#include <cstdint>     // std::uint32_t
+#include <regex>       // std::regex, std::smatch, std::cmatch, std::regex_match
+#include <string>      // std::string
+#include <string_view> // std::string_view
 #include <system_error> // std::errc
 #include <utility>      // std::unreachable
 #include <variant>      // std::holds_alternative, std::get_if

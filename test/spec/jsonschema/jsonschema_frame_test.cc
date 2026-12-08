@@ -3,13 +3,11 @@
 #include <sourcemeta/core/jsonschema.h>
 #include <sourcemeta/core/test.h>
 
-#include <cstddef>
-#include <optional>
-#include <set>
-#include <sstream>
-#include <string>
-#include <string_view>
-#include <vector>
+#include <cstddef>     // std::size_t
+#include <optional>    // std::optional, std::nullopt
+#include <string>      // std::string
+#include <string_view> // std::string_view
+#include <vector>      // std::vector
 
 #define EXPECT_VOCABULARY_REQUIRED(vocabularies, expected_known)               \
   EXPECT_TRUE(                                                                 \

@@ -4,13 +4,13 @@
 #include <sourcemeta/core/test.h>
 #include <sourcemeta/core/uri.h>
 
-#include <cassert>
-#include <filesystem>
-#include <map>
-#include <optional>
-#include <sstream>
-#include <string>
-#include <utility>
+#include <cassert>    // assert
+#include <filesystem> // std::filesystem::path, std::filesystem::directory_iterator, std::filesystem::directory_entry
+#include <map>        // std::map
+#include <optional>   // std::optional, std::nullopt
+#include <sstream>    // std::ostringstream
+#include <string>     // std::string
+#include <utility>    // std::move, std::pair
 
 static auto dereference(
     const std::string_view uri,

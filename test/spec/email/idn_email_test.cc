@@ -1,7 +1,7 @@
 #include <sourcemeta/core/email.h>
 #include <sourcemeta/core/test.h>
 
-#include <string>
+#include <string> // std::string
 
 // example@example.test rendered in Hangul (RFC 6531 §3.3)
 // Bytes: 실=EC8BA4 례=EBA180 @=40 실=EC8BA4 례=EBA180 .=2E 테=ED858C 스=EC8AA4

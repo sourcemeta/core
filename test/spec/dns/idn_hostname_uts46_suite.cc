@@ -9,7 +9,7 @@
 #include <filesystem>  // std::filesystem
 #include <sstream>     // std::ostringstream
 #include <string>      // std::string, std::u32string
-#include <string_view> // std::string_view
+#include <string_view> // std::string_view, std::u32string_view
 #include <vector>      // std::vector
 
 namespace {

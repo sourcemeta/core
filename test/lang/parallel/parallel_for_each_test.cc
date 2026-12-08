@@ -1,18 +1,17 @@
 #include <sourcemeta/core/parallel.h>
 #include <sourcemeta/core/test.h>
 
-#include <algorithm> // std::ranges::sort
-#include <array>
-#include <atomic>
-#include <climits>
-#include <cstdint>
-#include <iterator>
-#include <mutex>
-#include <set>
-#include <sstream>
-#include <stdexcept>
-#include <thread>
-#include <vector>
+#include <algorithm> // std::ranges::sort, std::max
+#include <array>     // std::array
+#include <atomic>    // std::atomic, std::memory_order_relaxed
+#include <climits>   // UINT_MAX
+#include <iterator>  // std::istream_iterator
+#include <mutex>     // std::mutex, std::scoped_lock
+#include <set>       // std::set
+#include <sstream>   // std::istringstream
+#include <stdexcept> // std::runtime_error
+#include <thread>    // std::thread, std::this_thread
+#include <vector>    // std::vector
 
 TEST(processes_all_elements_once) {
   std::vector<std::size_t> items;

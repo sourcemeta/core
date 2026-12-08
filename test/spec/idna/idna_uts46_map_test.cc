@@ -1,7 +1,7 @@
 #include <sourcemeta/core/idna.h>
 #include <sourcemeta/core/test.h>
 
-#include <string>
+#include <string> // std::u32string
 
 TEST(empty_input_maps_to_empty) {
   EXPECT_EQ(sourcemeta::core::idna_uts46_map(U""), std::u32string{U""});

@@ -3,8 +3,7 @@
 #include <sourcemeta/core/jsonschema.h>
 #include <sourcemeta/core/test.h>
 
-#include <optional>
-#include <string_view>
+#include <string_view> // std::string_view
 
 TEST(default_base_with_fragment) {
   const sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({

@@ -1,9 +1,9 @@
 #include <sourcemeta/core/jsonl.h>
 #include <sourcemeta/core/test.h>
 
-#include <sstream>
+#include <sstream> // std::istringstream
 #include <utility> // std::move
-#include <vector>
+#include <vector>  // std::vector
 
 TEST(empty) {
   std::istringstream stream{""};

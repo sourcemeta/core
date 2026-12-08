@@ -45,7 +45,7 @@
 #include <sourcemeta/core/yaml.h>
 
 #include <cstdlib>  // EXIT_SUCCESS
-#include <iostream> // std::cout
+#include <iostream> // std::cout, std::endl
 
 auto main() -> int {
   const sourcemeta::core::JSON document{"Hello World"};

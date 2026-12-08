@@ -1,7 +1,7 @@
 #include <sourcemeta/core/openapi.h>
 
 #include <optional>    // std::optional, std::nullopt
-#include <string_view> // std::string_view
+#include <string_view> // std::string_view, std::string_view_literals
 #include <utility>     // std::unreachable
 
 namespace {

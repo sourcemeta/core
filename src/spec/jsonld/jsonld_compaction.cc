@@ -4,13 +4,13 @@
 #include "jsonld_algorithms.h"
 #include "jsonld_keywords.h"
 
-#include <algorithm> // std::find, std::sort
+#include <algorithm> // std::find, std::sort, std::ranges::find, std::ranges::sort
 #include <cassert>   // assert
 #include <cstddef>   // std::size_t
 #include <map>       // std::map
-#include <optional>  // std::optional, std::nullopt
-#include <utility>   // std::move, std::pair
-#include <vector>    // std::vector
+#include <optional> // std::optional, std::nullopt
+#include <utility>  // std::move, std::pair
+#include <vector>   // std::vector
 
 namespace sourcemeta::core {
 

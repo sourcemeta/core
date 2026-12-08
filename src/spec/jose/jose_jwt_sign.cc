@@ -5,7 +5,7 @@
 #include <optional>    // std::optional, std::nullopt
 #include <sstream>     // std::ostringstream
 #include <string>      // std::string
-#include <string_view> // std::string_view
+#include <string_view> // std::string_view, std::string_view_literals
 
 namespace {
 using namespace std::string_view_literals;

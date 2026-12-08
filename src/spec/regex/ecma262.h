@@ -7,7 +7,7 @@
 
 #include <cassert>       // assert
 #include <cstddef>       // std::size_t
-#include <optional>      // std::optional
+#include <optional>      // std::optional, std::nullopt
 #include <string>        // std::string, std::u32string
 #include <string_view>   // std::string_view, std::u32string_view
 #include <unordered_set> // std::unordered_set

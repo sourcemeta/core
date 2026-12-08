@@ -7,7 +7,7 @@
 #include <bitset>      // std::bitset
 #include <cassert>     // assert
 #include <cstddef>     // std::size_t
-#include <optional>    // std::optional
+#include <optional>    // std::optional, std::nullopt
 #include <string>      // std::string
 #include <string_view> // std::string_view
 #include <utility>     // std::move, std::pair

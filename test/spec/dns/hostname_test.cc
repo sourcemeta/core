@@ -1,7 +1,7 @@
 #include <sourcemeta/core/dns.h>
 #include <sourcemeta/core/test.h>
 
-#include <string>
+#include <string> // std::string
 
 // RFC 952 §B: <hname> ::= <name>*["."<name>]  (three labels, TS d7+ #7)
 TEST(valid_simple_dotted) {

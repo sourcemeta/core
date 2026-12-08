@@ -1,16 +1,15 @@
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/test.h>
 
-#include <algorithm>
-#include <array>
-#include <iterator>
-#include <map>
-#include <set>
-#include <span>
-#include <string>
-#include <string_view>
-#include <type_traits>
-#include <utility>
+#include <algorithm>   // std::all_of
+#include <array>       // std::array
+#include <iterator>    // std::next, std::distance, std::advance
+#include <map>         // std::map
+#include <span>        // std::span
+#include <string>      // std::string
+#include <string_view> // std::string_view
+#include <type_traits> // std::is_*_v
+#include <utility>     // std::move
 
 // A key of at most 31 bytes is hashed perfectly, so a collision takes two
 // longer keys that agree on their first 31 bytes and on the sum that settles

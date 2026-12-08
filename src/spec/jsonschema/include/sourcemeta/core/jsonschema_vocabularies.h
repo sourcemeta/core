@@ -10,9 +10,9 @@
 
 #include <bitset>  // std::bitset
 #include <cassert> // assert
-#include <cstdint> // std::uint32_t, std::size_t
+#include <cstdint> // std::uint32_t, std::size_t, std::uint8_t
 #include <format> // std::formatter, std::format_context, std::format_parse_context, std::format_to
-#include <optional>      // std::optional
+#include <optional>      // std::optional, std::nullopt
 #include <ostream>       // std::ostream
 #include <sstream>       // std::ostringstream
 #include <stdexcept>     // std::out_of_range

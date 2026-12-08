@@ -1,16 +1,16 @@
 #include <sourcemeta/core/numeric_parse.h>
 #include <sourcemeta/core/numeric_util.h>
 
-#include <array>        // std::array
-#include <cfenv>        // std::fegetround, std::fesetround, FE_TONEAREST
-#include <charconv>     // std::from_chars
-#include <cmath>        // std::ldexp, HUGE_VAL
-#include <cstdint>      // std::uint64_t, std::int32_t
+#include <array>    // std::array
+#include <cfenv>    // std::fegetround, std::fesetround, FE_TONEAREST
+#include <charconv> // std::from_chars
+#include <cmath>    // std::ldexp, HUGE_VAL
+#include <cstdint> // std::uint64_t, std::uint32_t, std::uint16_t, std::int64_t, std::int32_t
 #include <limits>       // std::numeric_limits
 #include <system_error> // std::errc
 
 #if defined(__APPLE__)
-#include <xlocale.h>
+#include <xlocale.h> // locale_t, newlocale, LC_ALL_MASK, strtod_l
 
 #include <cerrno>  // errno, ERANGE
 #include <cstring> // std::memcpy

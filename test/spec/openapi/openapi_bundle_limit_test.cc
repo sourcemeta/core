@@ -4,7 +4,7 @@
 #include <sourcemeta/core/openapi.h>
 #include <sourcemeta/core/test.h>
 
-#include <string_view>
+#include <string_view> // std::string_view
 
 // NOLINTNEXTLINE(cert-err58-cpp,bugprone-throwing-static-initialization)
 static const sourcemeta::core::JSON DESCRIPTION =

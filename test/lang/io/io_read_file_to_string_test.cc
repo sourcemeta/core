@@ -1,7 +1,7 @@
 #include <sourcemeta/core/io.h>
 #include <sourcemeta/core/test.h>
 
-#include <filesystem> // std::filesystem::path
+#include <filesystem> // std::filesystem::path, std::filesystem::temp_directory_path, std::filesystem::file_size, std::filesystem::permissions, std::filesystem::perms, std::filesystem::perm_options
 #include <fstream>    // std::ifstream
 #include <string>     // std::string
 

@@ -1,10 +1,10 @@
 #include <sourcemeta/core/test.h>
 #include <sourcemeta/core/text.h>
 
-#include <concepts>
-#include <cstring>
-#include <string>
-#include <string_view>
+#include <concepts>    // std::constructible_from
+#include <cstring>     // std::strlen
+#include <string>      // std::string
+#include <string_view> // std::string_view
 
 static_assert(
     !std::constructible_from<sourcemeta::core::StaticString, const char *>);

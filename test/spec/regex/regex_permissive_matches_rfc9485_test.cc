@@ -1,7 +1,7 @@
 #include <sourcemeta/core/regex.h>
 #include <sourcemeta/core/test.h>
 
-#include <string>
+#include <string> // std::string
 
 TEST(rfc9485_edge_dollar_literal) {
   // NOTE: This test deviates from RFC 9485, which allows $ as literal in

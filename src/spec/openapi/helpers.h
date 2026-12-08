@@ -17,7 +17,7 @@
 #include <optional>         // std::optional, std::nullopt
 #include <set>              // std::set
 #include <span>             // std::span
-#include <string_view>      // std::string_view
+#include <string_view>      // std::string_view, std::string_view_literals
 #include <utility>          // std::pair, std::move, std::unreachable
 #include <vector>           // std::vector
 

@@ -12,7 +12,7 @@
 #include <algorithm>     // std::ranges::find_if, std::max
 #include <cassert>       // assert
 #include <cstdint>       // std::uint64_t, std::int64_t
-#include <optional>      // std::optional
+#include <optional>      // std::optional, std::nullopt
 #include <ranges>        // std::views::reverse
 #include <sstream>       // std::ostringstream
 #include <string>        // std::string

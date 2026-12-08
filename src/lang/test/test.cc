@@ -12,7 +12,7 @@
 #include <iostream>        // std::cout
 #include <source_location> // std::source_location
 #include <sstream>         // std::ostringstream
-#include <string>          // std::string
+#include <string>          // std::string, std::to_string
 #include <string_view>     // std::string_view
 #include <utility>         // std::move
 #include <vector>          // std::vector

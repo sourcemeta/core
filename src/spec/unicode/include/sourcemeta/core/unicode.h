@@ -11,7 +11,7 @@
 #include <cstdint>     // std::uint8_t, std::uint64_t
 #include <cstring>     // std::memcpy
 #include <istream>     // std::istream
-#include <optional>    // std::optional
+#include <optional>    // std::optional, std::nullopt
 #include <ostream>     // std::ostream
 #include <string>      // std::string, std::u32string, std::wstring
 #include <string_view> // std::string_view, std::u32string_view, std::wstring_view

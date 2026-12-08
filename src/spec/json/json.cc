@@ -7,7 +7,7 @@
 #include "parser.h"
 #include "stringify.h"
 
-#include <cstdint>     // std::uint64_t
+#include <cstdint>     // std::uint64_t, std::uint32_t
 #include <filesystem>  // std::filesystem
 #include <istream>     // std::basic_istream
 #include <optional>    // std::optional, std::nullopt

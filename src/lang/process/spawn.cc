@@ -9,9 +9,9 @@
 #include <filesystem>       // std::filesystem
 #include <initializer_list> // std::initializer_list
 #include <span>             // std::span
-#include <string>           // std::string
+#include <string>           // std::string, std::wstring
 #include <string_view>      // std::string_view
-#include <utility>          // std::move
+#include <utility>          // std::move, std::pair
 #include <vector>           // std::vector
 
 #if defined(_WIN32) && !defined(__MSYS__) && !defined(__CYGWIN__)

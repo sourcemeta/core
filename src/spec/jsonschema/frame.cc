@@ -6,19 +6,19 @@
 
 #include <algorithm> // std::ranges::all_of, std::ranges::any_of, std::ranges::contains, std::ranges::find, std::ranges::sort
 #include <cassert>   // assert
-#include <cstdint>   // std::uint64_t
+#include <cstdint>   // std::uint64_t, std::uint8_t
 #include <deque>     // std::deque
-#include <functional>    // std::hash, std::less, std::reference_wrapper
-#include <map>           // std::map
-#include <memory>        // std::make_unique, std::unique_ptr
-#include <optional>      // std::optional
-#include <set>           // std::set
-#include <sstream>       // std::ostringstream
-#include <tuple>         // std::tuple
+#include <functional> // std::hash, std::less, std::reference_wrapper, std::cref
+#include <map>        // std::map
+#include <memory>     // std::make_unique, std::unique_ptr
+#include <optional>   // std::optional, std::nullopt, std::make_optional
+#include <set>        // std::set
+#include <sstream>    // std::ostringstream
+#include <tuple>      // std::tuple
 #include <unordered_map> // std::unordered_map
 #include <unordered_set> // std::unordered_set
-#include <utility>       // std::pair, std::move, std::unreachable
-#include <vector>        // std::vector
+#include <utility> // std::pair, std::move, std::unreachable, std::make_pair
+#include <vector>  // std::vector
 
 enum class AnchorType : std::uint8_t { Static, Dynamic, All };
 

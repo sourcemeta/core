@@ -10,7 +10,7 @@
 #include <ostream>     // std::ostream
 #include <span>        // std::span
 #include <string_view> // std::string_view
-#include <system_error> // std::error_code, std::system_category, std::generic_category
+#include <system_error> // std::error_code, std::system_category, std::generic_category, std::errc
 
 #if defined(_WIN32)
 #include <windows.h> // HANDLE, CreateFileW, FlushFileBuffers, CloseHandle

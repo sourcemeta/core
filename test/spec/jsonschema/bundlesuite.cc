@@ -14,7 +14,7 @@
 #include <sstream>     // std::ostringstream
 #include <string>      // std::string
 #include <string_view> // std::string_view
-#include <utility>     // std::pair
+#include <utility>     // std::pair, std::move
 #include <vector>      // std::erase_if, std::vector
 
 namespace {

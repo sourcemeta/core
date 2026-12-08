@@ -5,7 +5,7 @@
 #include <sourcemeta/core/unicode_ucd.h>
 
 #include <algorithm> // std::ranges::sort, std::ranges::find
-#include <array>     // std::array
+#include <array>     // std::array, std::to_array
 #include <cstddef>   // std::size_t, std::ptrdiff_t
 #include <cstdint> // std::uint8_t, std::uint16_t, std::uint32_t, std::uint64_t
 #include <cstdlib> // EXIT_FAILURE, EXIT_SUCCESS
@@ -24,7 +24,7 @@
 #include <string_view> // std::string_view
 #include <unordered_map> // std::unordered_map
 #include <unordered_set> // std::unordered_set
-#include <utility>       // std::move
+#include <utility>       // std::move, std::pair
 #include <vector>        // std::vector
 
 namespace {

@@ -12,7 +12,7 @@
 
 #include <chrono>      // std::chrono::seconds, std::chrono::system_clock
 #include <cstdint>     // std::uint8_t
-#include <optional>    // std::optional
+#include <optional>    // std::optional, std::nullopt
 #include <span>        // std::span
 #include <string_view> // std::string_view
 

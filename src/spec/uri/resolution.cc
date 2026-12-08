@@ -3,7 +3,7 @@
 #include "normalize.h"
 
 #include <cassert>  // assert
-#include <optional> // std::optional
+#include <optional> // std::optional, std::nullopt
 #include <string>   // std::string
 
 namespace {

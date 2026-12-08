@@ -1,11 +1,11 @@
 #include <sourcemeta/core/io.h>
 #include <sourcemeta/core/test.h>
 
-#include <algorithm> // std::ranges::remove
-#include <filesystem>
-#include <fstream>
-#include <sstream>
-#include <system_error>
+#include <algorithm>    // std::ranges::remove
+#include <filesystem>   // std::filesystem
+#include <fstream>      // std::ofstream
+#include <sstream>      // std::ostringstream
+#include <system_error> // std::error_code
 
 class IOReadFileTest {
 public:

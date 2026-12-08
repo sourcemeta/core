@@ -3,13 +3,13 @@
 #include <sourcemeta/core/jsonschema.h>
 #include <sourcemeta/core/test.h>
 
-#include <charconv>
-#include <cstddef>
-#include <optional>
-#include <string>
-#include <string_view>
-#include <system_error>
-#include <utility>
+#include <charconv>     // std::from_chars
+#include <cstddef>      // std::size_t
+#include <optional>     // std::nullopt
+#include <string>       // std::to_string
+#include <string_view>  // std::string_view
+#include <system_error> // std::errc
+#include <utility>      // std::move
 
 // The dependency suite can express this as a fixture, and deliberately does
 // not. A chain long enough to overflow the call stack carries every one of its

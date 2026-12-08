@@ -7,7 +7,7 @@
 
 #include <sourcemeta/core/oauth_metadata.h>
 
-#include <chrono>      // std::chrono::seconds, std::chrono::system_clock
+#include <chrono> // std::chrono::seconds, std::chrono::system_clock, std::chrono::minutes, std::chrono::hours
 #include <functional>  // std::function
 #include <memory>      // std::shared_ptr
 #include <mutex>       // std::mutex

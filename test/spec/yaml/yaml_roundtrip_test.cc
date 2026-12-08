@@ -4,8 +4,8 @@
 
 #include <cstdint>    // std::uint64_t
 #include <filesystem> // std::filesystem
-#include <sstream>    // std::ostringstream
-#include <string>     // std::string
+#include <sstream>    // std::ostringstream, std::istringstream
+#include <string>     // std::string, std::char_traits
 
 static auto stringify(const sourcemeta::core::JSON &document,
                       const sourcemeta::core::YAMLRoundTrip &metadata)

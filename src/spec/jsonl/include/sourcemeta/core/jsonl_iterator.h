@@ -8,7 +8,7 @@
 #include <sourcemeta/core/json_value.h>
 
 #include <cstddef>  // std::ptrdiff_t
-#include <cstdint>  // std::uint64_t
+#include <cstdint>  // std::uint64_t, std::uint8_t
 #include <istream>  // std::basic_istream
 #include <iterator> // std::forward_iterator_tag
 #include <memory>   // std::unique_ptr

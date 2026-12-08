@@ -1,9 +1,9 @@
 #include <sourcemeta/core/jsonl.h>
 #include <sourcemeta/core/test.h>
 
-#include <exception>
-#include <sstream>
-#include <vector>
+#include <exception> // std::exception
+#include <sstream>   // std::istringstream
+#include <vector>    // std::vector
 
 #define EXPECT_PARSE_ERROR(stream, expected_line, expected_column)             \
   try {                                                                        \

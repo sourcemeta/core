@@ -5,7 +5,7 @@
 #include <cstddef>     // std::size_t
 #include <cstdio>      // std::fread, std::fwrite, std::fflush, std::FILE
 #include <cstdlib>     // std::strtol, std::strtoll
-#include <filesystem>  // std::filesystem::current_path
+#include <filesystem>  // std::filesystem::current_path, std::filesystem::path
 #include <string>      // std::string, std::to_string
 #include <string_view> // std::string_view
 

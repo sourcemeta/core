@@ -12,7 +12,7 @@
 #include <sourcemeta/core/io_fileview.h>
 #include <sourcemeta/core/io_temporary.h>
 
-#include <cstddef>    // std::byte
+#include <cstddef>    // std::byte, std::size_t
 #include <filesystem> // std::filesystem
 #include <fstream>    // std::basic_ifstream
 #include <functional> // std::function
@@ -23,7 +23,7 @@
 #include <ostream>  // std::ostream
 #include <span>     // std::span
 #include <sstream>  // std::basic_ostringstream
-#include <string>   // std::basic_string, std::char_traits, std::string
+#include <string> // std::basic_string, std::char_traits, std::string, std::getline
 #include <string_view>  // std::string_view
 #include <system_error> // std::error_code
 

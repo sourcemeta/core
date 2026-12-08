@@ -1,9 +1,9 @@
 #include <sourcemeta/core/numeric.h>
 #include <sourcemeta/core/test.h>
 
-#include <cmath>   // std::nextafter
-#include <cstdint> // std::int64_t, std::uint64_t, std::uint8_t
-#include <limits>  // std::numeric_limits
+#include <cmath> // std::nextafter
+#include <cstdint> // std::int64_t, std::uint64_t, std::uint8_t, std::uint16_t, std::uint32_t
+#include <limits> // std::numeric_limits
 
 TEST(is_digit_zero) {
   EXPECT_TRUE(sourcemeta::core::is_digit('0'));

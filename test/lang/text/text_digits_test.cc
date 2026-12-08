@@ -2,7 +2,7 @@
 #include <sourcemeta/core/text.h>
 
 #include <array>   // std::array
-#include <cstdint> // std::int64_t, std::uint64_t
+#include <cstdint> // std::int64_t, std::uint64_t, std::uint8_t, std::uint32_t, std::int8_t, std::int32_t
 #include <sstream> // std::ostringstream
 #include <string>  // std::string
 #include <tuple>   // std::tuple_size_v

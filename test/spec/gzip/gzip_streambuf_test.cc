@@ -8,7 +8,7 @@
 #include <istream>  // std::istream
 #include <iterator> // std::istreambuf_iterator
 #include <sstream>  // std::istringstream
-#include <string>   // std::string, std::char_traits
+#include <string>   // std::string, std::char_traits, std::getline
 
 // RFC 1951 section 3.1.1 packs everything but a Huffman code starting at the
 // least significant bit, and a Huffman code starting at the most significant

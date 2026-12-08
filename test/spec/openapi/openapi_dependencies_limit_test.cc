@@ -3,7 +3,7 @@
 #include <sourcemeta/core/openapi.h>
 #include <sourcemeta/core/test.h>
 
-#include <string_view>
+#include <string_view> // std::string_view
 
 // The fixture suite answers from a table and reports through a callback of its
 // own, so what it cannot express is a resolver or a callback of the caller's

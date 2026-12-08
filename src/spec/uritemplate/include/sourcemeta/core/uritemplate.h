@@ -10,12 +10,12 @@
 #include <sourcemeta/core/uritemplate_token.h>
 
 #include <cstddef>     // std::size_t
-#include <cstdint>     // std::uint64_t
+#include <cstdint>     // std::uint64_t, std::uint8_t
 #include <functional>  // std::function
-#include <optional>    // std::optional
+#include <optional>    // std::optional, std::nullopt
 #include <string>      // std::string
 #include <string_view> // std::string_view
-#include <tuple>       // std::tuple
+#include <tuple>       // std::tuple, std::make_tuple
 #include <type_traits> // std::void_t
 #include <vector>      // std::vector
 

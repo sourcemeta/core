@@ -1,9 +1,9 @@
 #include <sourcemeta/core/jsonpointer.h>
 #include <sourcemeta/core/test.h>
 
-#include <type_traits>
-#include <unordered_map>
-#include <unordered_set>
+#include <type_traits>   // std::is_*_v
+#include <unordered_map> // std::unordered_map
+#include <unordered_set> // std::unordered_set
 
 TEST(general_traits) {
   EXPECT_TRUE(std::is_default_constructible_v<sourcemeta::core::Pointer>);

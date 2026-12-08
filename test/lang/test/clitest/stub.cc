@@ -12,9 +12,9 @@
 #include <cstdint>     // std::uint8_t
 #include <cstdio>      // stdout
 #include <cstdlib>     // EXIT_SUCCESS, EXIT_FAILURE, std::getenv, std::free
-#include <filesystem>  // std::filesystem::current_path
+#include <filesystem>  // std::filesystem::current_path, std::filesystem::path
 #include <iostream>    // std::cin, std::cout, std::cerr
-#include <string>      // std::string
+#include <string>      // std::string, std::stoi
 #include <string_view> // std::string_view
 
 #if defined(_WIN32)
