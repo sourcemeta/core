@@ -9,10 +9,11 @@
 
 #include "lexer.h"
 
-#include <algorithm>     // std::ranges::find_if, std::find_if, std::max
+#include <algorithm>     // std::ranges::find_if, std::max
 #include <cassert>       // assert
 #include <cstdint>       // std::uint64_t, std::int64_t
 #include <optional>      // std::optional
+#include <ranges>        // std::views::reverse
 #include <sstream>       // std::ostringstream
 #include <string>        // std::string
 #include <string_view>   // std::string_view
@@ -428,21 +429,18 @@ private:
     auto &comments{this->roundtrip_->explicit_document_start
                        ? this->roundtrip_->post_start_comments
                        : this->roundtrip_->leading_comments};
-    // The position found here is walked back to one of the container's own
-    // iterators below, which a reversed view of it cannot give
-    const auto blank{
-        // NOLINTNEXTLINE(modernize-use-ranges)
-        std::find_if(comments.crbegin(), comments.crend(),
-                     [](const auto &comment) { return comment.empty(); })};
-    if (blank == comments.crbegin()) {
+    const auto blank{std::ranges::find_if(
+        std::views::reverse(comments),
+        [](const auto &comment) { return comment.empty(); })};
+    if (blank == comments.rbegin()) {
       return;
     }
 
     const auto first{blank.base()};
     Pointer pointer{result.as_object().cbegin()->first};
     auto &attached{this->roundtrip_->styles[pointer].comments_before};
-    attached.insert(attached.cbegin(), first, comments.cend());
-    comments.erase(first, comments.cend());
+    attached.insert(attached.cbegin(), first, comments.end());
+    comments.erase(first, comments.end());
   }
 
   // A flow collection may be written with a space just inside its delimiters,

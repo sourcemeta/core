@@ -3359,8 +3359,8 @@ TEST(a_dialect_named_through_a_percent_encoded_pointer_fragment) {
   const auto resolver{[&metaschema](const std::string_view identifier)
                           -> sourcemeta::core::SchemaResolverResult {
     if (identifier == "https://example.com/schema#/$defs/a%3Ab") {
-      // The value belongs to the scope around this call and is handed out on
-      // every one of them, so it has to be copied
+      // The value outlives this call and goes back by reference, so there is
+      // no move to be had
       // NOLINTNEXTLINE(performance-no-automatic-move)
       return metaschema;
     }

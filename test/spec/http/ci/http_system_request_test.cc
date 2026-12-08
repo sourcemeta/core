@@ -53,6 +53,9 @@ public:
     this->initialised_ = true;
 #endif
 
+    // This has to follow the start-up call above it on the platforms that need
+    // one, which a member initializer would run before
+    // NOLINTNEXTLINE(cppcoreguidelines-prefer-member-initializer)
     this->descriptor_ = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
     if (this->descriptor_ == LISTENER_INVALID) {
       return;

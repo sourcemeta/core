@@ -19,10 +19,13 @@ Checks:
   # This rule and the one further down that prefers an unnamed namespace over
   # static ask for opposite things, so at most one of the two can ever be on
   - "-llvm-prefer-static-over-anonymous-namespace"
-  # These four want every index and every pointer walk to go through a checked
-  # view type that this project does not have, and introducing one would cost
-  # a check on each access
+  # Wants every index to go through the checked accessor, which costs a bounds
+  # test on each one where the surrounding code has already established the
+  # index is in range
   - "-cppcoreguidelines-pro-bounds-avoid-unchecked-container-access"
+  # These three want every pointer walk to go through a checked view type that
+  # this project does not have, and introducing one would cost a check on each
+  # access
   - "-cppcoreguidelines-pro-bounds-pointer-arithmetic"
   - "-cppcoreguidelines-pro-bounds-constant-array-index"
   - "-cppcoreguidelines-pro-bounds-array-to-pointer-decay"

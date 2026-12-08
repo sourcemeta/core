@@ -777,7 +777,7 @@ public:
   ///
   /// ```cpp
   /// #include <sourcemeta/core/json.h>
-  /// #include <algorithm> // std::any_of, std::for_each, std::sort
+  /// #include <algorithm>
   /// #include <iostream>
   ///
   /// const sourcemeta::core::JSON document =
@@ -804,7 +804,7 @@ public:
   ///
   /// ```cpp
   /// #include <sourcemeta/core/json.h>
-  /// #include <algorithm> // std::any_of, std::for_each, std::sort
+  /// #include <algorithm>
   /// #include <iostream>
   ///
   /// const sourcemeta::core::JSON document =
@@ -821,7 +821,7 @@ public:
   ///
   /// ```cpp
   /// #include <sourcemeta/core/json.h>
-  /// #include <algorithm> // std::any_of, std::for_each, std::sort
+  /// #include <algorithm>
   /// #include <iostream>
   ///
   /// sourcemeta::core::JSON document =
@@ -848,7 +848,7 @@ public:
   ///
   /// ```cpp
   /// #include <sourcemeta/core/json.h>
-  /// #include <algorithm> // std::any_of, std::for_each, std::sort
+  /// #include <algorithm>
   /// #include <iostream>
   ///
   /// sourcemeta::core::JSON document =

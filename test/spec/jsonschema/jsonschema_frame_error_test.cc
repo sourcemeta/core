@@ -2540,7 +2540,8 @@ TEST(self_referencing_metaschema) {
   const auto resolver = [&document](std::string_view identifier)
       -> sourcemeta::core::SchemaResolverResult {
     if (identifier == "https://example.com/self") {
-      // The value belongs to the scope around this call, so it has to be copied
+      // The value outlives this call and goes back by reference, so there is
+      // no move to be had
       // NOLINTNEXTLINE(performance-no-automatic-move)
       return document;
     }
@@ -2573,12 +2574,14 @@ TEST(indirect_metaschema_cycle) {
   const auto resolver = [&document, &other](std::string_view identifier)
       -> sourcemeta::core::SchemaResolverResult {
     if (identifier == "https://example.com/a") {
-      // The value belongs to the scope around this call, so it has to be copied
+      // The value outlives this call and goes back by reference, so there is
+      // no move to be had
       // NOLINTNEXTLINE(performance-no-automatic-move)
       return document;
     }
     if (identifier == "https://example.com/b") {
-      // The value belongs to the scope around this call, so it has to be copied
+      // The value outlives this call and goes back by reference, so there is
+      // no move to be had
       // NOLINTNEXTLINE(performance-no-automatic-move)
       return other;
     }
@@ -3690,7 +3693,8 @@ TEST(dialect_that_resolves_without_reading_as_a_uri) {
   const auto resolver = [&metaschema](std::string_view identifier)
       -> sourcemeta::core::SchemaResolverResult {
     if (identifier == "http://[") {
-      // The value belongs to the scope around this call, so it has to be copied
+      // The value outlives this call and goes back by reference, so there is
+      // no move to be had
       // NOLINTNEXTLINE(performance-no-automatic-move)
       return metaschema;
     }

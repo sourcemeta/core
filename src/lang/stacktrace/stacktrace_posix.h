@@ -268,9 +268,13 @@ __attribute__((visibility("default"))) auto stacktrace_on_crash() -> void {
 
   struct sigaction action{};
   action.sa_sigaction = &sourcemeta_core_stacktrace_crash_handler;
-  int flags{SA_SIGINFO | SA_RESETHAND | SA_NODEFER};
+  // These are unsigned on other platforms, and together they set the top bit,
+  // so the conversion has to be spelled out even where it looks redundant
+  // NOLINTNEXTLINE(readability-redundant-casting)
+  int flags{static_cast<int>(SA_SIGINFO | SA_RESETHAND | SA_NODEFER)};
   if (alternate_stack_ready) {
-    flags |= SA_ONSTACK;
+    // NOLINTNEXTLINE(readability-redundant-casting)
+    flags |= static_cast<int>(SA_ONSTACK);
   }
   action.sa_flags = flags;
   sigemptyset(&action.sa_mask);

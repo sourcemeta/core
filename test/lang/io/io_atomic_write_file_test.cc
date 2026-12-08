@@ -347,11 +347,13 @@ TEST_F(IOAtomicWriteFileTest, concurrent_writers_publish_one_complete_value) {
 }
 
 TEST_F(IOAtomicWriteFileTest, bare_filename_uses_current_directory) {
-  // The release below is what this type exists for, and every use builds one
-  // by naming its fields, which declaring any handover operation would
-  // take away
-  // NOLINTNEXTLINE(cppcoreguidelines-special-member-functions)
   struct CurrentDirectory {
+    CurrentDirectory() = default;
+    CurrentDirectory(const CurrentDirectory &) = delete;
+    CurrentDirectory(CurrentDirectory &&) = delete;
+    auto operator=(const CurrentDirectory &) -> CurrentDirectory & = delete;
+    auto operator=(CurrentDirectory &&) -> CurrentDirectory & = delete;
+
     std::filesystem::path previous{std::filesystem::current_path()};
 
     ~CurrentDirectory() {
