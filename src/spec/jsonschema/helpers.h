@@ -15,9 +15,8 @@
 #include <string_view>   // std::string_view, std::string_view_literals
 #include <unordered_map> // std::unordered_map
 #include <unordered_set> // std::unordered_set
-#include <utility> // std::pair, std::move, std::forward, , std::unreachable
-                   // std::unreachable
-#include <vector>  // std::vector
+#include <utility>       // std::pair, std::move, std::forward, std::unreachable
+#include <vector>        // std::vector
 
 namespace sourcemeta::core {
 

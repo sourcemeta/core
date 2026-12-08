@@ -7,9 +7,9 @@
 
 #include <sourcemeta/core/preprocessor.h>
 
-#include <cassert>  // assert
-#include <concepts> // std::integral, std::same_as
-#include <cstdint> // std::int32_t, std::int64_t, std::uint32_t, std::uint64_t, std::uint8_t
+#include <cassert>     // assert
+#include <concepts>    // std::integral, std::same_as
+#include <cstdint>     // std::uint*_t, std::int*_t
 #include <string>      // std::string
 #include <string_view> // std::string_view
 #include <type_traits> // std::is_signed_v, std::is_unsigned_v

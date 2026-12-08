@@ -1,6 +1,6 @@
 #include "entrypoint.h"
 
-#include <mimalloc.h> // mi_malloc, mi_malloc_aligned, mi_free, mi_free_size, mi_free_aligned, mi_free_size_aligned
+#include <mimalloc.h> // mi_malloc*, mi_free*
 
 #include <cstddef> // std::size_t
 #include <new> // std::align_val_t, std::nothrow_t, std::bad_alloc, std::get_new_handler

@@ -5,7 +5,7 @@
 #include <sourcemeta/core/uri.h>
 
 #include <cassert>    // assert
-#include <filesystem> // std::filesystem::path, std::filesystem::directory_iterator, std::filesystem::directory_entry
+#include <filesystem> // std::filesystem
 #include <map>        // std::map
 #include <optional>   // std::optional, std::nullopt
 #include <sstream>    // std::ostringstream

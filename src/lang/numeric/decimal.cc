@@ -9,8 +9,7 @@
 #include <bit>      // std::bit_width, std::countr_zero
 #include <cassert>  // assert
 #include <charconv> // std::to_chars
-#include <cmath> // std::isfinite, std::isnan, std::isinf, std::abs, , std::signbit
-                 // std::frexp, std::ldexp, std::signbit
+#include <cmath> // std::isfinite, std::isnan, std::isinf, std::abs, std::frexp, std::ldexp, std::signbit
 #include <cstddef>     // std::size_t
 #include <cstring>     // std::strlen
 #include <iomanip>     // std::setprecision

@@ -1,7 +1,7 @@
 #include <sourcemeta/core/test.h>
 #include <sourcemeta/core/time.h>
 
-#include <chrono> // std::chrono::system_clock, std::chrono::seconds, std::chrono::duration
+#include <chrono> // std::chrono
 #include <limits> // std::numeric_limits
 
 TEST(from_epoch) {

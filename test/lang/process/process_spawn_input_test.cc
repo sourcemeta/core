@@ -1,8 +1,8 @@
 #include <sourcemeta/core/process.h>
 #include <sourcemeta/core/test.h>
 
-#include <cstddef> // std::size_t
-#include <filesystem> // std::filesystem::canonical, std::filesystem::temp_directory_path
+#include <cstddef>     // std::size_t
+#include <filesystem>  // std::filesystem
 #include <map>         // std::map
 #include <string>      // std::string
 #include <string_view> // std::string_view

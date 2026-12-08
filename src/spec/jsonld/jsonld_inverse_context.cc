@@ -4,7 +4,7 @@
 #include "jsonld_algorithms.h"
 #include "jsonld_keywords.h"
 
-#include <algorithm> // std::sort, std::ranges::sort
+#include <algorithm> // std::ranges::sort
 #include <vector>    // std::vector
 
 namespace sourcemeta::core {

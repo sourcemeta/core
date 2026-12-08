@@ -5,7 +5,7 @@
 #include <optional>    // std::optional, std::nullopt
 #include <string>      // std::string
 #include <string_view> // std::string_view
-#include <type_traits> // std::is_copy_constructible_v, std::is_copy_assignable_v, std::is_move_constructible_v, std::is_move_assignable_v, std::is_constructible_v
+#include <type_traits> // std::is_*_v
 #include <utility>     // std::move
 #include <vector>      // std::vector
 

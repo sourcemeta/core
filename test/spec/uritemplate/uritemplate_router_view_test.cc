@@ -3,15 +3,15 @@
 
 #include "uritemplate_helpers.h"
 
-#include <array>   // std::array
-#include <climits> // INT64_MIN, INT64_MAX
-#include <cstdint> // std::uint8_t, std::int64_t, std::uint16_t, std::uint32_t, std::uint64_t
-#include <cstring>    // std::memset, std::memcpy
-#include <filesystem> // std::filesystem::path, std::filesystem::remove, std::filesystem::temp_directory_path
-#include <fstream>    // std::ifstream
-#include <iterator>   // std::istreambuf_iterator
-#include <span>       // std::span
-#include <string>     // std::string
+#include <array>        // std::array
+#include <climits>      // INT64_MIN, INT64_MAX
+#include <cstdint>      // std::uint*_t, std::int*_t
+#include <cstring>      // std::memset, std::memcpy
+#include <filesystem>   // std::filesystem
+#include <fstream>      // std::ifstream
+#include <iterator>     // std::istreambuf_iterator
+#include <span>         // std::span
+#include <string>       // std::string
 #include <string_view>  // std::string_view
 #include <system_error> // std::error_code
 #include <utility>      // std::pair

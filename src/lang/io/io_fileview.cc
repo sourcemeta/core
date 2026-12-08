@@ -5,7 +5,7 @@
 // Ahead of the platform header, so that the macros it brings in cannot reach
 // the standard ones
 #include <cassert>      // assert
-#include <filesystem>   // std::filesystem::path, std::filesystem::is_directory
+#include <filesystem>   // std::filesystem
 #include <system_error> // std::error_code
 
 #define WIN32_LEAN_AND_MEAN

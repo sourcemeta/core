@@ -7,7 +7,7 @@
 #include "helpers.h"
 #include "info.h"
 
-#include <algorithm> // std::ranges::all_of, std::ranges::find, std::ranges::none_of
+#include <algorithm>   // std::ranges::*
 #include <cassert>     // assert
 #include <cstddef>     // std::size_t
 #include <map>         // std::map

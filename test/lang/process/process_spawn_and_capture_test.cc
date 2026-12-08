@@ -1,10 +1,10 @@
 #include <sourcemeta/core/process.h>
 #include <sourcemeta/core/test.h>
 
-#include <cstddef>    // std::size_t
-#include <filesystem> // std::filesystem::path, std::filesystem::temp_directory_path, std::filesystem::canonical
-#include <map>        // std::map
-#include <string>     // std::string
+#include <cstddef>     // std::size_t
+#include <filesystem>  // std::filesystem
+#include <map>         // std::map
+#include <string>      // std::string
 #include <string_view> // std::string_view
 #include <thread>      // std::thread
 #include <vector>      // std::vector

@@ -13,20 +13,20 @@
 #include <sourcemeta/core/unicode.h>
 #include <sourcemeta/core/uri.h>
 
-#include <algorithm>  // std::ranges::sort, std::max, std::sort
-#include <cassert>    // assert
-#include <compare>    // std::strong_ordering
-#include <cstddef>    // std::size_t
-#include <cstdint>    // std::uint8_t, std::int64_t
-#include <cstdlib>    // std::getenv, std::free
-#include <filesystem> // std::filesystem::path, std::filesystem::create_directories, std::filesystem::remove_all, std::filesystem::recursive_directory_iterator, std::filesystem::last_write_time, std::filesystem::copy_options, std::filesystem::relative
-#include <functional> // std::less
-#include <iterator>   // std::make_move_iterator
-#include <map>        // std::map
-#include <optional>   // std::optional, std::nullopt
-#include <set>        // std::set
-#include <sstream>    // std::ostringstream
-#include <string>     // std::string, std::to_string
+#include <algorithm>    // std::ranges::sort, std::max, std::sort
+#include <cassert>      // assert
+#include <compare>      // std::strong_ordering
+#include <cstddef>      // std::size_t
+#include <cstdint>      // std::uint8_t, std::int64_t
+#include <cstdlib>      // std::getenv, std::free
+#include <filesystem>   // std::filesystem
+#include <functional>   // std::less
+#include <iterator>     // std::make_move_iterator
+#include <map>          // std::map
+#include <optional>     // std::optional, std::nullopt
+#include <set>          // std::set
+#include <sstream>      // std::ostringstream
+#include <string>       // std::string, std::to_string
 #include <string_view>  // std::string_view
 #include <system_error> // std::error_code
 #include <thread>       // std::thread::hardware_concurrency

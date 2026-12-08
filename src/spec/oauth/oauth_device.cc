@@ -6,9 +6,9 @@
 
 #include "oauth_json.h"
 
-#include <array>   // std::array
-#include <cassert> // assert
-#include <chrono> // std::chrono::seconds, std::chrono::steady_clock, std::chrono::duration_cast
+#include <array>       // std::array
+#include <cassert>     // assert
+#include <chrono>      // std::chrono
 #include <cstddef>     // std::size_t
 #include <cstdint>     // std::int64_t, std::uint8_t
 #include <limits>      // std::numeric_limits

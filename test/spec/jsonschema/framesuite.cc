@@ -4,12 +4,12 @@
 #include <sourcemeta/core/test.h>
 #include <sourcemeta/core/uri.h>
 
-#include <algorithm>  // std::ranges::find
-#include <filesystem> // std::filesystem::path, std::filesystem::recursive_directory_iterator, std::filesystem::directory_entry
-#include <iostream>   // std::cerr
-#include <set>        // std::set
-#include <sstream>    // std::ostringstream
-#include <string>     // std::string
+#include <algorithm>   // std::ranges::find
+#include <filesystem>  // std::filesystem
+#include <iostream>    // std::cerr
+#include <set>         // std::set
+#include <sstream>     // std::ostringstream
+#include <string>      // std::string
 #include <string_view> // std::string_view
 #include <vector>      // std::vector
 

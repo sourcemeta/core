@@ -1,15 +1,15 @@
 #include <sourcemeta/core/io.h>
 #include <sourcemeta/core/uritemplate.h>
 
-#include <algorithm> // std::ranges::sort
-#include <array>     // std::array
-#include <cassert>   // assert
-#include <cstdint> // std::uint32_t, std::uint8_t, std::uintptr_t, std::uint16_t, std::uint64_t, std::int64_t
-#include <cstring> // std::memcmp, std::memcpy
-#include <fstream> // std::ofstream
-#include <limits>  // std::numeric_limits
-#include <queue>   // std::queue
-#include <string>  // std::string
+#include <algorithm>     // std::ranges::sort
+#include <array>         // std::array
+#include <cassert>       // assert
+#include <cstdint>       // std::uint*_t, std::int*_t
+#include <cstring>       // std::memcmp, std::memcpy
+#include <fstream>       // std::ofstream
+#include <limits>        // std::numeric_limits
+#include <queue>         // std::queue
+#include <string>        // std::string
 #include <string_view>   // std::string_view
 #include <unordered_map> // std::unordered_map
 #include <utility>       // std::pair

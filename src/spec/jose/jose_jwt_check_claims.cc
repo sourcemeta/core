@@ -1,7 +1,7 @@
 #include <sourcemeta/core/jose_verify.h>
 #include <sourcemeta/core/time.h>
 
-#include <chrono> // std::chrono::seconds, std::chrono::system_clock, std::chrono::duration_cast
+#include <chrono>      // std::chrono
 #include <optional>    // std::optional, std::nullopt
 #include <string_view> // std::string_view, std::string_view_literals
 

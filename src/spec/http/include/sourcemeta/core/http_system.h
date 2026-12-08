@@ -12,7 +12,7 @@
 #include <sourcemeta/core/http_syntax.h>
 #include <sourcemeta/core/text.h>
 
-#include <chrono> // std::chrono::milliseconds, std::chrono::seconds, std::chrono::system_clock
+#include <chrono>      // std::chrono
 #include <cstddef>     // std::size_t
 #include <optional>    // std::optional, std::nullopt
 #include <stdexcept>   // std::runtime_error

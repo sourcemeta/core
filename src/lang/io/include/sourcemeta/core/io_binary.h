@@ -7,8 +7,8 @@
 
 #include <sourcemeta/core/io_fileview.h>
 
-#include <cstddef> // std::byte, std::size_t
-#include <cstdint> // std::uint8_t, std::uint16_t, std::uint32_t, std::uint64_t, std::int64_t
+#include <cstddef>     // std::byte, std::size_t
+#include <cstdint>     // std::uint*_t, std::int*_t
 #include <istream>     // std::istream
 #include <ostream>     // std::ostream
 #include <string>      // std::string

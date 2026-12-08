@@ -1,7 +1,7 @@
 #include <sourcemeta/core/json_array.h>
 #include <sourcemeta/core/json_value.h>
 
-#include <algorithm> // std::ranges::contains, std::ranges::fold_left, std::ranges::find
+#include <algorithm>        // std::ranges::*
 #include <cassert>          // assert
 #include <cmath>            // std::isinf, std::isnan, std::modf, std::floor
 #include <compare>          // std::strong_ordering, std::is_eq, std::is_lt

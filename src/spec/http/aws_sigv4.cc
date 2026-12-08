@@ -8,7 +8,7 @@
 
 #include "helpers.h"
 
-#include <algorithm> // std::sort, std::stable_sort, std::ranges::sort, std::ranges::stable_sort
+#include <algorithm>   // std::ranges::sort, std::ranges::stable_sort
 #include <array>       // std::array
 #include <chrono>      // std::chrono::system_clock
 #include <cstddef>     // std::size_t

@@ -16,8 +16,8 @@
 #include <io.h>      // _write
 #include <process.h> // _getpid
 
-#include <atomic> // std::atomic, std::memory_order_relaxed, std::memory_order_acquire, std::memory_order_release
-#include <cstdio> // std::snprintf
+#include <atomic>  // std::atomic, std::memory_order_*
+#include <cstdio>  // std::snprintf
 #include <cstring> // std::strlen
 #include <mutex>   // std::mutex, std::lock_guard
 

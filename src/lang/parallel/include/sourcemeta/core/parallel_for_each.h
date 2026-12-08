@@ -23,7 +23,7 @@
 #endif
 #include <windows.h> // HANDLE, WaitForSingleObject, CloseHandle, INFINITE
 #else
-#include <pthread.h> // pthread_t, pthread_attr_t, pthread_attr_init, pthread_attr_setstacksize, pthread_attr_destroy, pthread_create, pthread_join
+#include <pthread.h> // pthread_*
 #endif
 
 namespace sourcemeta::core {
