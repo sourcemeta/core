@@ -221,31 +221,51 @@ TEST_TABLE(NewBaseUserinfo,
 // internationalized flag of either the rebased reference or the new base
 // carries into the result, while the flag of the base being replaced does not
 TEST(an_internationalized_new_base_makes_the_result_an_iri) {
-  sourcemeta::core::URI uri{"https://example.com/foo/bar"};
   const sourcemeta::core::URI base{"https://example.com/foo"};
+
+  sourcemeta::core::URI borrowing{"https://example.com/foo/bar"};
   const auto new_base{
       sourcemeta::core::URI::from_iri("https://example.com/caf\xC3\xA9")};
-  uri.rebase(base, new_base);
-  EXPECT_EQ(uri.recompose(), "https://example.com/caf\xC3\xA9/bar");
-  EXPECT_TRUE(uri.is_internationalized());
+  borrowing.rebase(base, new_base);
+  EXPECT_EQ(borrowing.recompose(), "https://example.com/caf\xC3\xA9/bar");
+  EXPECT_TRUE(borrowing.is_internationalized());
+
+  sourcemeta::core::URI owning{"https://example.com/foo/bar"};
+  owning.rebase(
+      base, sourcemeta::core::URI::from_iri("https://example.com/caf\xC3\xA9"));
+  EXPECT_EQ(owning.recompose(), "https://example.com/caf\xC3\xA9/bar");
+  EXPECT_TRUE(owning.is_internationalized());
 }
 
 TEST(an_internationalized_reference_stays_an_iri) {
-  auto uri{sourcemeta::core::URI::from_iri("https://example.com/foo/bar")};
   const sourcemeta::core::URI base{"https://example.com/foo"};
   const sourcemeta::core::URI new_base{"https://other.com/base"};
-  uri.rebase(base, new_base);
-  EXPECT_EQ(uri.recompose(), "https://other.com/base/bar");
-  EXPECT_TRUE(uri.is_internationalized());
+
+  auto borrowing{
+      sourcemeta::core::URI::from_iri("https://example.com/foo/bar")};
+  borrowing.rebase(base, new_base);
+  EXPECT_EQ(borrowing.recompose(), "https://other.com/base/bar");
+  EXPECT_TRUE(borrowing.is_internationalized());
+
+  auto owning{sourcemeta::core::URI::from_iri("https://example.com/foo/bar")};
+  owning.rebase(base, sourcemeta::core::URI{"https://other.com/base"});
+  EXPECT_EQ(owning.recompose(), "https://other.com/base/bar");
+  EXPECT_TRUE(owning.is_internationalized());
 }
 
 TEST(an_internationalized_base_alone_does_not_reach_the_result) {
-  sourcemeta::core::URI uri{"https://example.com/foo/bar"};
   const auto base{sourcemeta::core::URI::from_iri("https://example.com/foo")};
   const sourcemeta::core::URI new_base{"https://other.com/base"};
-  uri.rebase(base, new_base);
-  EXPECT_EQ(uri.recompose(), "https://other.com/base/bar");
-  EXPECT_FALSE(uri.is_internationalized());
+
+  sourcemeta::core::URI borrowing{"https://example.com/foo/bar"};
+  borrowing.rebase(base, new_base);
+  EXPECT_EQ(borrowing.recompose(), "https://other.com/base/bar");
+  EXPECT_FALSE(borrowing.is_internationalized());
+
+  sourcemeta::core::URI owning{"https://example.com/foo/bar"};
+  owning.rebase(base, sourcemeta::core::URI{"https://other.com/base"});
+  EXPECT_EQ(owning.recompose(), "https://other.com/base/bar");
+  EXPECT_FALSE(owning.is_internationalized());
 }
 
 // The owning overload is reached by a named value that is handed over, as well
