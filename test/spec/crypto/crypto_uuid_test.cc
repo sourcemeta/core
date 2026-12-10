@@ -19,13 +19,13 @@ auto saturated_source(const std::span<std::uint8_t> buffer) -> bool {
 }
 } // namespace
 
-struct UuidLike {
+struct UUIDLike {
   std::string_view name;
   std::string_view value;
   bool expected;
 };
 
-TEST_TABLE(UuidLike,
+TEST_TABLE(UUIDLike,
            {.name = "valid_all_upper_case",
             .value = "2EB8AA08-AA98-11EA-B4AA-73B441D16380",
             .expected = true},

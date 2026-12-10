@@ -1,17 +1,18 @@
 #include <sourcemeta/core/regex.h>
 #include <sourcemeta/core/test.h>
 
+#include <cstddef>     // std::size_t
 #include <string>      // std::string
 #include <string_view> // std::string_view
 
-struct RegexEcma {
+struct RegexECMA {
   std::string_view name;
   std::string_view value;
   bool expected;
 };
 
 TEST_TABLE(
-    RegexEcma,
+    RegexECMA,
     {.name = "suite_valid_basic", .value = "([abc])+\\s+$", .expected = true},
     {.name = "suite_invalid_unclosed_paren",
      .value = "^(abc]",
@@ -1140,29 +1141,46 @@ TEST_TABLE(
             test_case.expected);
 }
 
-TEST(deeply_nested_groups_within_the_depth_bound) {
-  EXPECT_TRUE(sourcemeta::core::is_regex_ecma(std::string(200, '(') + "a" +
-                                              std::string(200, ')')));
-}
+// A nesting case is a depth rather than a pattern anyone would write out, so
+// these state the bracket and how deep to go and leave the recipe to build it
+struct RegexECMANesting {
+  std::string_view name;
+  char open;
+  char close;
+  std::size_t depth;
+  bool expected;
+};
 
-TEST(deeply_nested_groups_past_the_depth_bound) {
-  EXPECT_FALSE(sourcemeta::core::is_regex_ecma(std::string(100000, '(') + "a" +
-                                               std::string(100000, ')')));
-}
-
-TEST(deeply_nested_classes_past_the_depth_bound) {
-  EXPECT_FALSE(sourcemeta::core::is_regex_ecma(std::string(100000, '[') + "a" +
-                                               std::string(100000, ']')));
-}
-
-TEST(deeply_nested_groups_at_the_depth_bound) {
-  EXPECT_TRUE(sourcemeta::core::is_regex_ecma(std::string(255, '(') + "a" +
-                                              std::string(255, ')')));
-}
-
-TEST(deeply_nested_groups_one_past_the_depth_bound) {
-  EXPECT_FALSE(sourcemeta::core::is_regex_ecma(std::string(256, '(') + "a" +
-                                               std::string(256, ')')));
+TEST_TABLE(RegexECMANesting,
+           {.name = "deeply_nested_groups_within_the_depth_bound",
+            .open = '(',
+            .close = ')',
+            .depth = 200,
+            .expected = true},
+           {.name = "deeply_nested_groups_past_the_depth_bound",
+            .open = '(',
+            .close = ')',
+            .depth = 100000,
+            .expected = false},
+           {.name = "deeply_nested_classes_past_the_depth_bound",
+            .open = '[',
+            .close = ']',
+            .depth = 100000,
+            .expected = false},
+           {.name = "deeply_nested_groups_at_the_depth_bound",
+            .open = '(',
+            .close = ')',
+            .depth = 255,
+            .expected = true},
+           {.name = "deeply_nested_groups_one_past_the_depth_bound",
+            .open = '(',
+            .close = ')',
+            .depth = 256,
+            .expected = false}) {
+  EXPECT_EQ(sourcemeta::core::is_regex_ecma(
+                std::string(test_case.depth, test_case.open) + "a" +
+                std::string(test_case.depth, test_case.close)),
+            test_case.expected);
 }
 
 // ECMA-262 ClassStringDisjunction closes with a brace, so one that runs to

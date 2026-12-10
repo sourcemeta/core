@@ -1,17 +1,18 @@
 #include <sourcemeta/core/email.h>
 #include <sourcemeta/core/test.h>
 
+#include <cstddef>     // std::size_t
 #include <string>      // std::string
 #include <string_view> // std::string_view
 
-struct HtmlEmail {
+struct HTMLEmail {
   std::string_view name;
   std::string_view value;
   bool expected;
 };
 
 TEST_TABLE(
-    HtmlEmail,
+    HTMLEmail,
     {.name = "valid_simple_address",
      .value = "user@example.com",
      .expected = true},
@@ -68,12 +69,22 @@ TEST_TABLE(
             test_case.expected);
 }
 
-TEST(valid_label_of_63_characters) {
-  EXPECT_TRUE(
-      sourcemeta::core::is_html_email("a@" + std::string(63, 'b') + ".com"));
-}
+// The limit on a label counts octets rather than naming them, so these cases
+// state the count and leave the recipe to build the label
+struct HTMLEmailLabelLength {
+  std::string_view name;
+  std::size_t length;
+  bool expected;
+};
 
-TEST(invalid_label_of_64_characters) {
-  EXPECT_FALSE(
-      sourcemeta::core::is_html_email("a@" + std::string(64, 'b') + ".com"));
+TEST_TABLE(HTMLEmailLabelLength,
+           {.name = "valid_label_of_63_characters",
+            .length = 63,
+            .expected = true},
+           {.name = "invalid_label_of_64_characters",
+            .length = 64,
+            .expected = false}) {
+  EXPECT_EQ(sourcemeta::core::is_html_email(
+                "a@" + std::string(test_case.length, 'b') + ".com"),
+            test_case.expected);
 }

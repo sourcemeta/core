@@ -3,14 +3,14 @@
 
 #include <string_view> // std::string_view
 
-struct Rfc3339PartialtimeNoSecfrac {
+struct RFC3339PartialtimeNoSecfrac {
   std::string_view name;
   std::string_view value;
   bool expected;
 };
 
 TEST_TABLE(
-    Rfc3339PartialtimeNoSecfrac,
+    RFC3339PartialtimeNoSecfrac,
     {.name = "valid_basic", .value = "08:30:06", .expected = true},
     {.name = "valid_min_time", .value = "00:00:00", .expected = true},
     {.name = "valid_max_normal_time", .value = "23:59:59", .expected = true},

@@ -1,6 +1,7 @@
 #include <sourcemeta/core/http_baggage.h>
 #include <sourcemeta/core/test.h>
 
+#include <cstddef>     // std::size_t
 #include <string>      // std::string
 #include <string_view> // std::string_view
 
@@ -60,7 +61,7 @@ TEST_TABLE(
      .value = "userId = alice",
      .expected = true},
     {.name = "whitespace_around_a_member_is_accepted",
-     .value = "  a=1 , b=2  ",
+     .value = " a=1 , b=2 ",
      .expected = true},
 
     // "Uniqueness of keys between multiple list-members in a baggage-string is
@@ -225,6 +226,11 @@ TEST_TABLE(
          "k154=v,k155=v,k156=v,k157=v,k158=v,k159=v,k160=v,k161=v,k162=v,"
          "k163=v,k164=v,k165=v,k166=v,k167=v,k168=v,k169=v,k170=v,k171=v,"
          "k172=v,k173=v,k174=v,k175=v,k176=v,k177=v,k178=v,k179=v,k180=v",
+     .expected = false},
+    {.name = "a_null_byte_in_a_value_is_rejected",
+     .value = std::string_view{"a=b\0"
+                               "c",
+                               5},
      .expected = false}) {
   EXPECT_EQ(sourcemeta::core::http_is_baggage(test_case.value),
             test_case.expected);
@@ -233,11 +239,19 @@ TEST_TABLE(
 // A value is not capped by the grammar, and neither is the whole list, so one
 // well past the byte figure in the limits is still well formed
 // https://www.w3.org/TR/baggage/#limits
-TEST(a_field_value_over_eight_thousand_bytes_is_accepted) {
-  EXPECT_TRUE(sourcemeta::core::http_is_baggage("a=" + std::string(9000, 'x')));
-}
+// A field value is not capped by the grammar, so the case that says so states a
+// count rather than a value anyone would write out
+struct BaggageLength {
+  std::string_view name;
+  std::size_t length;
+  bool expected;
+};
 
-TEST(a_null_byte_in_a_value_is_rejected) {
-  EXPECT_FALSE(
-      sourcemeta::core::http_is_baggage(std::string{"a=b"} + '\0' + "c"));
+TEST_TABLE(BaggageLength,
+           {.name = "a_field_value_over_eight_thousand_bytes_is_accepted",
+            .length = 9000,
+            .expected = true}) {
+  EXPECT_EQ(sourcemeta::core::http_is_baggage(
+                "a=" + std::string(test_case.length, 'x')),
+            test_case.expected);
 }

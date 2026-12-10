@@ -3,14 +3,14 @@
 
 #include <string_view> // std::string_view
 
-struct Rfc3339Fulltime {
+struct RFC3339Fulltime {
   std::string_view name;
   std::string_view value;
   bool expected;
 };
 
 TEST_TABLE(
-    Rfc3339Fulltime,
+    RFC3339Fulltime,
     {.name = "valid_basic_zulu", .value = "14:30:00Z", .expected = true},
     {.name = "valid_min_time", .value = "00:00:00Z", .expected = true},
     {.name = "valid_max_normal_time", .value = "23:59:59Z", .expected = true},
@@ -185,6 +185,14 @@ TEST_TABLE(
      .expected = false},
     {.name = "hour_first_digit_plus", .value = "+8:30:06Z", .expected = false},
     {.name = "hour_second_digit_plus", .value = "0+:30:06Z", .expected = false},
+    {.name = "hour_first_digit_nul",
+     .value = std::string_view{"\x00"
+                               "8:30:06Z",
+                               9},
+     .expected = false},
+    {.name = "hour_second_digit_nul",
+     .value = std::string_view{"0\x00:30:06Z", 9},
+     .expected = false},
     {.name = "hour_first_digit_colon", .value = ":8:30:06Z", .expected = false},
     {.name = "hour_second_digit_colon",
      .value = "0::30:06Z",
@@ -217,6 +225,16 @@ TEST_TABLE(
     {.name = "second_separator_missing",
      .value = "08:3006Z",
      .expected = false},
+    {.name = "first_separator_nul",
+     .value = std::string_view{"08\x00"
+                               "30:06Z",
+                               9},
+     .expected = false},
+    {.name = "second_separator_nul",
+     .value = std::string_view{"08:30\x00"
+                               "06Z",
+                               9},
+     .expected = false},
     {.name = "first_separator_digit", .value = "08030:06Z", .expected = false},
     {.name = "second_separator_digit", .value = "08:30006Z", .expected = false},
     {.name = "first_separator_tab",
@@ -246,6 +264,14 @@ TEST_TABLE(
     {.name = "minute_second_digit_space",
      .value = "08:3 :06Z",
      .expected = false},
+    {.name = "minute_first_digit_nul",
+     .value = std::string_view{"08:\x00"
+                               "0:06Z",
+                               9},
+     .expected = false},
+    {.name = "minute_second_digit_nul",
+     .value = std::string_view{"08:3\x00:06Z", 9},
+     .expected = false},
     {.name = "minute_second_digit_colon_lands_in_range",
      .value = "08:3::06Z",
      .expected = false},
@@ -269,6 +295,14 @@ TEST_TABLE(
      .expected = false},
     {.name = "second_second_digit_space",
      .value = "08:30:0 Z",
+     .expected = false},
+    {.name = "second_first_digit_nul",
+     .value = std::string_view{"08:30:\x00"
+                               "6Z",
+                               9},
+     .expected = false},
+    {.name = "second_second_digit_nul",
+     .value = std::string_view{"08:30:0\x00Z", 9},
      .expected = false},
     {.name = "second_second_digit_colon_lands_in_range",
      .value = "08:30:0:Z",
@@ -319,6 +353,9 @@ TEST_TABLE(
     {.name = "offset_char_letter_u", .value = "08:30:06U", .expected = false},
     {.name = "offset_char_space", .value = "08:30:06 ", .expected = false},
     {.name = "offset_char_asterisk", .value = "08:30:06*", .expected = false},
+    {.name = "offset_char_nul",
+     .value = std::string_view{"08:30:06\x00", 9},
+     .expected = false},
     {.name = "offset_char_newline", .value = "08:30:06\x0a", .expected = false},
     {.name = "offset_z_then_trailing",
      .value = "08:30:06Zx",
@@ -392,6 +429,14 @@ TEST_TABLE(
               "08:30:06Z",
      .expected = false},
     {.name = "leading_space", .value = " 08:30:06Z", .expected = false},
+    {.name = "trailing_nul",
+     .value = std::string_view{"08:30:06Z\x00", 10},
+     .expected = false},
+    {.name = "leading_nul",
+     .value = std::string_view{"\x00"
+                               "08:30:06Z",
+                               10},
+     .expected = false},
     {.name = "trailing_nbsp", .value = "08:30:06Z\xc2\xa0", .expected = false},
     {.name = "leading_nbsp",
      .value = "\xc2\xa0"
@@ -457,69 +502,4 @@ TEST_TABLE(
      .expected = false}) {
   EXPECT_EQ(sourcemeta::core::is_rfc3339_fulltime(test_case.value),
             test_case.expected);
-}
-
-TEST(hour_first_digit_nul) {
-  EXPECT_FALSE(
-      sourcemeta::core::is_rfc3339_fulltime(std::string_view("\x00"
-                                                             "8:30:06Z",
-                                                             9)));
-}
-
-TEST(hour_second_digit_nul) {
-  EXPECT_FALSE(sourcemeta::core::is_rfc3339_fulltime(
-      std::string_view("0\x00:30:06Z", 9)));
-}
-
-TEST(first_separator_nul) {
-  EXPECT_FALSE(sourcemeta::core::is_rfc3339_fulltime(std::string_view("08\x00"
-                                                                      "30:06Z",
-                                                                      9)));
-}
-
-TEST(second_separator_nul) {
-  EXPECT_FALSE(
-      sourcemeta::core::is_rfc3339_fulltime(std::string_view("08:30\x00"
-                                                             "06Z",
-                                                             9)));
-}
-
-TEST(minute_first_digit_nul) {
-  EXPECT_FALSE(sourcemeta::core::is_rfc3339_fulltime(std::string_view("08:\x00"
-                                                                      "0:06Z",
-                                                                      9)));
-}
-
-TEST(minute_second_digit_nul) {
-  EXPECT_FALSE(sourcemeta::core::is_rfc3339_fulltime(
-      std::string_view("08:3\x00:06Z", 9)));
-}
-
-TEST(second_first_digit_nul) {
-  EXPECT_FALSE(
-      sourcemeta::core::is_rfc3339_fulltime(std::string_view("08:30:\x00"
-                                                             "6Z",
-                                                             9)));
-}
-
-TEST(second_second_digit_nul) {
-  EXPECT_FALSE(sourcemeta::core::is_rfc3339_fulltime(
-      std::string_view("08:30:0\x00Z", 9)));
-}
-
-TEST(offset_char_nul) {
-  EXPECT_FALSE(sourcemeta::core::is_rfc3339_fulltime(
-      std::string_view("08:30:06\x00", 9)));
-}
-
-TEST(trailing_nul) {
-  EXPECT_FALSE(sourcemeta::core::is_rfc3339_fulltime(
-      std::string_view("08:30:06Z\x00", 10)));
-}
-
-TEST(leading_nul) {
-  EXPECT_FALSE(
-      sourcemeta::core::is_rfc3339_fulltime(std::string_view("\x00"
-                                                             "08:30:06Z",
-                                                             10)));
 }

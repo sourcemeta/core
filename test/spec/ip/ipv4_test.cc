@@ -3,14 +3,14 @@
 
 #include <string_view> // std::string_view
 
-struct Ipv4 {
+struct IPv4 {
   std::string_view name;
   std::string_view value;
   bool expected;
 };
 
 TEST_TABLE(
-    Ipv4, {.name = "valid_all_zeros", .value = "0.0.0.0", .expected = true},
+    IPv4, {.name = "valid_all_zeros", .value = "0.0.0.0", .expected = true},
     {.name = "valid_all_max", .value = "255.255.255.255", .expected = true},
     {.name = "valid_private_class_c", .value = "192.168.1.1", .expected = true},
     {.name = "valid_private_class_a", .value = "10.0.0.1", .expected = true},
@@ -189,6 +189,16 @@ TEST_TABLE(
     // circled digit one (U+2460, not a decimal digit)
     {.name = "invalid_circled_digit", .value = "①.2.3.4", .expected = false},
 
+    // valid address then NUL then trailing junk
+    {.name = "invalid_embedded_nul_trailing",
+     .value = std::string_view{"192.168.0.1\0.evil.com", 21},
+     .expected = false},
+
+    // valid address then a single trailing NUL
+    {.name = "invalid_trailing_nul",
+     .value = std::string_view{"192.168.0.1\0", 12},
+     .expected = false},
+
     // inet_aton 2-part shorthand
     {.name = "invalid_two_part_shorthand", .value = "127.1", .expected = false},
 
@@ -251,10 +261,10 @@ TEST_TABLE(
      .expected = false},
 
     // trailing non-breaking space (U+00A0)
-    {.name = "invalid_trailing_nbsp", .value = "1.2.3.4 ", .expected = false},
+    {.name = "invalid_trailing_nbsp", .value = "1.2.3.4 ", .expected = false},
 
     // non-breaking space before an octet
-    {.name = "invalid_internal_nbsp", .value = "1.2. 3.4", .expected = false},
+    {.name = "invalid_internal_nbsp", .value = "1.2. 3.4", .expected = false},
 
     // exponent notation in first octet
     {.name = "invalid_exponent_octet", .value = "1e2.0.0.1", .expected = false},
@@ -319,16 +329,4 @@ TEST_TABLE(
      .value = "1.2.3.",
      .expected = false}) {
   EXPECT_EQ(sourcemeta::core::is_ipv4(test_case.value), test_case.expected);
-}
-
-TEST(invalid_embedded_nul_trailing) {
-  // valid address then NUL then trailing junk
-  EXPECT_FALSE(sourcemeta::core::is_ipv4(
-      std::string_view("192.168.0.1\0.evil.com", 21)));
-}
-
-TEST(invalid_trailing_nul) {
-  // valid address then a single trailing NUL
-  EXPECT_FALSE(
-      sourcemeta::core::is_ipv4(std::string_view("192.168.0.1\0", 12)));
 }

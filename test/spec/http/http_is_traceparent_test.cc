@@ -1,17 +1,16 @@
 #include <sourcemeta/core/http_tracecontext.h>
 #include <sourcemeta/core/test.h>
 
-#include <string>      // std::string
 #include <string_view> // std::string_view
 
-struct Traceparent {
+struct TraceParent {
   std::string_view name;
   std::string_view value;
   bool expected;
 };
 
 TEST_TABLE(
-    Traceparent,
+    TraceParent,
     {.name = "the_example_from_the_specification",
      .value = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01",
      .expected = true},
@@ -186,14 +185,14 @@ TEST_TABLE(
     // https://www.w3.org/TR/trace-context/#versioning-of-traceparent
     {.name = "a_value_one_character_short_is_rejected",
      .value = "01-12345678901234567890123456789012-1234567890123456-0",
+     .expected = false},
+    {.name = "an_appended_null_byte_is_rejected",
+     .value =
+         std::string_view{
+             "01-12345678901234567890123456789012-1234567890123456-00-\0"
+             "x",
+             58},
      .expected = false}) {
   EXPECT_EQ(sourcemeta::core::http_is_traceparent(test_case.value),
             test_case.expected);
-}
-
-TEST(an_appended_null_byte_is_rejected) {
-  const std::string value{
-      std::string{"01-12345678901234567890123456789012-1234567890123456-00-"} +
-      '\0' + "x"};
-  EXPECT_FALSE(sourcemeta::core::http_is_traceparent(value));
 }

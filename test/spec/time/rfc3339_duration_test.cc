@@ -5,14 +5,14 @@
 
 using namespace std::literals::string_view_literals;
 
-struct Rfc3339Duration {
+struct RFC3339Duration {
   std::string_view name;
   std::string_view value;
   bool expected;
 };
 
 TEST_TABLE(
-    Rfc3339Duration,
+    RFC3339Duration,
     {.name = "valid_year_only", .value = "P1Y", .expected = true},
     {.name = "valid_month_only", .value = "P1M", .expected = true},
     {.name = "valid_day_only", .value = "P1D", .expected = true},
@@ -436,6 +436,17 @@ TEST_TABLE(
     {.name = "ext_invalid_encoding",
      .value = "\xef\xbb\xbf"
               "P1D",
+     .expected = false},
+    {.name = "ext_invalid_encoding_2",
+     .value = std::string_view{"P1D"
+                               "\x00",
+                               4},
+     .expected = false},
+    {.name = "ext_invalid_encoding_3",
+     .value = std::string_view{"P"
+                               "\x00"
+                               "1D",
+                               4},
      .expected = false},
     {.name = "ext_invalid_unicode_digit",
      .value = "P"
@@ -1491,19 +1502,6 @@ TEST_TABLE(
      .expected = false}) {
   EXPECT_EQ(sourcemeta::core::is_rfc3339_duration(test_case.value),
             test_case.expected);
-}
-
-TEST(ext_invalid_encoding_2) {
-  EXPECT_FALSE(sourcemeta::core::is_rfc3339_duration(std::string_view("P1D"
-                                                                      "\x00",
-                                                                      4)));
-}
-
-TEST(ext_invalid_encoding_3) {
-  EXPECT_FALSE(sourcemeta::core::is_rfc3339_duration(std::string_view("P"
-                                                                      "\x00"
-                                                                      "1D",
-                                                                      4)));
 }
 
 TEST(delta_u0000_u0050_day_0) {

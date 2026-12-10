@@ -3,14 +3,14 @@
 
 #include <string_view> // std::string_view
 
-struct Rfc3339Datetime {
+struct RFC3339Datetime {
   std::string_view name;
   std::string_view value;
   bool expected;
 };
 
 TEST_TABLE(
-    Rfc3339Datetime,
+    RFC3339Datetime,
     {.name = "valid_rfc_example_1",
      .value = "1985-04-12T23:20:50.52Z",
      .expected = true},
@@ -252,6 +252,11 @@ TEST_TABLE(
     {.name = "separator_letter_z",
      .value = "2020-01-01Z00:00:00Z",
      .expected = false},
+    {.name = "separator_nul",
+     .value = std::string_view{"2020-01-01\x00"
+                               "00:00:00Z",
+                               20},
+     .expected = false},
     {.name = "separator_pipe",
      .value = "2020-01-01|00:00:00Z",
      .expected = false},
@@ -433,6 +438,14 @@ TEST_TABLE(
     {.name = "leading_space",
      .value = " 2020-01-01T00:00:00Z",
      .expected = false},
+    {.name = "trailing_nul",
+     .value = std::string_view{"2020-01-01T00:00:00Z\x00", 21},
+     .expected = false},
+    {.name = "leading_nul",
+     .value = std::string_view{"\x00"
+                               "2020-01-01T00:00:00Z",
+                               21},
+     .expected = false},
     {.name = "trailing_letter",
      .value = "2020-01-01T00:00:00Zx",
      .expected = false},
@@ -471,23 +484,4 @@ TEST_TABLE(
      .expected = false}) {
   EXPECT_EQ(sourcemeta::core::is_rfc3339_datetime(test_case.value),
             test_case.expected);
-}
-
-TEST(separator_nul) {
-  EXPECT_FALSE(
-      sourcemeta::core::is_rfc3339_datetime(std::string_view("2020-01-01\x00"
-                                                             "00:00:00Z",
-                                                             20)));
-}
-
-TEST(trailing_nul) {
-  EXPECT_FALSE(sourcemeta::core::is_rfc3339_datetime(
-      std::string_view("2020-01-01T00:00:00Z\x00", 21)));
-}
-
-TEST(leading_nul) {
-  EXPECT_FALSE(sourcemeta::core::is_rfc3339_datetime(
-      std::string_view("\x00"
-                       "2020-01-01T00:00:00Z",
-                       21)));
 }

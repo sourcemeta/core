@@ -3,14 +3,14 @@
 
 #include <string_view> // std::string_view
 
-struct Ipv6 {
+struct IPv6 {
   std::string_view name;
   std::string_view value;
   bool expected;
 };
 
 TEST_TABLE(
-    Ipv6, {.name = "valid_unspecified", .value = "::", .expected = true},
+    IPv6, {.name = "valid_unspecified", .value = "::", .expected = true},
     {.name = "valid_loopback", .value = "::1", .expected = true},
     {.name = "valid_documentation_prefix",
      .value = "2001:db8::1",

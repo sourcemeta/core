@@ -1,16 +1,17 @@
 #include <sourcemeta/core/test.h>
 #include <sourcemeta/core/uri.h>
 
+#include <string>      // std::string
 #include <string_view> // std::string_view
 
-struct Uri {
+struct URI {
   std::string_view name;
   std::string_view value;
   bool expected;
 };
 
 TEST_TABLE(
-    Uri, {.name = "scheme_minimal", .value = "a:", .expected = true},
+    URI, {.name = "scheme_minimal", .value = "a:", .expected = true},
     {.name = "scheme_uppercase",
      .value = "HTTP://example.com",
      .expected = true},
@@ -492,83 +493,57 @@ TEST_TABLE(
      .expected = true},
     {.name = "rfc_example_urn",
      .value = "urn:oasis:names:specification:docbook:dtd:xml:4.1.2",
-     .expected = true}) {
+     .expected = true},
+    {.name = "host_with_non_ascii",
+     .value = "http://\xE4\xBE\x8B.example/",
+     .expected = false},
+    {.name = "path_with_non_ascii",
+     .value = "http://example.com/caf\xC3\xA9",
+     .expected = false},
+    {.name = "query_with_non_ascii",
+     .value = "http://example.com/?q=\xC3\xA9",
+     .expected = false},
+    {.name = "fragment_with_non_ascii",
+     .value = "http://example.com/#\xC3\xA9",
+     .expected = false},
+    {.name = "userinfo_with_non_ascii",
+     .value = "http://us\xC3\xA9r@example.com/",
+     .expected = false},
+    {.name = "path_with_zero_width_space",
+     .value = "http://example.com/a\xE2\x80\x8B"
+              "b",
+     .expected = false},
+    {.name = "path_with_null_byte",
+     .value = std::string_view{"http://example.com/a\x00"
+                               "b",
+                               22},
+     .expected = false},
+    {.name = "path_with_delete_character",
+     .value = "http://example.com/a\x7F"
+              "b",
+     .expected = false},
+    {.name = "path_with_line_feed",
+     .value = "http://example.com/a\x0A"
+              "b",
+     .expected = false},
+    {.name = "trailing_line_feed",
+     .value = "http://example.com/p\x0A",
+     .expected = false},
+    {.name = "trailing_carriage_return",
+     .value = "http://example.com/p\x0D",
+     .expected = false},
+    {.name = "trailing_tab",
+     .value = "http://example.com/p\x09",
+     .expected = false},
+    {.name = "leading_space",
+     .value = " http://example.com/p",
+     .expected = false}) {
   EXPECT_EQ(sourcemeta::core::URI::is_uri(test_case.value), test_case.expected);
-}
-
-TEST(host_with_non_ascii) {
-  const std::string input{"http://\xE4\xBE\x8B.example/"};
-  EXPECT_FALSE(sourcemeta::core::URI::is_uri(input));
-}
-
-TEST(path_with_non_ascii) {
-  const std::string input{"http://example.com/caf\xC3\xA9"};
-  EXPECT_FALSE(sourcemeta::core::URI::is_uri(input));
-}
-
-TEST(query_with_non_ascii) {
-  const std::string input{"http://example.com/?q=\xC3\xA9"};
-  EXPECT_FALSE(sourcemeta::core::URI::is_uri(input));
-}
-
-TEST(fragment_with_non_ascii) {
-  const std::string input{"http://example.com/#\xC3\xA9"};
-  EXPECT_FALSE(sourcemeta::core::URI::is_uri(input));
-}
-
-TEST(userinfo_with_non_ascii) {
-  const std::string input{"http://us\xC3\xA9r@example.com/"};
-  EXPECT_FALSE(sourcemeta::core::URI::is_uri(input));
 }
 
 TEST(path_with_right_to_left_override) {
   // NOLINTNEXTLINE(misc-misleading-bidirectional)
   const std::string input{"http://example.com/a\xE2\x80\xAE"
                           "b"};
-  EXPECT_FALSE(sourcemeta::core::URI::is_uri(input));
-}
-
-TEST(path_with_zero_width_space) {
-  const std::string input{"http://example.com/a\xE2\x80\x8B"
-                          "b"};
-  EXPECT_FALSE(sourcemeta::core::URI::is_uri(input));
-}
-
-TEST(path_with_null_byte) {
-  const std::string input{"http://example.com/a\x00"
-                          "b",
-                          22};
-  EXPECT_FALSE(sourcemeta::core::URI::is_uri(input));
-}
-
-TEST(path_with_delete_character) {
-  const std::string input{"http://example.com/a\x7F"
-                          "b"};
-  EXPECT_FALSE(sourcemeta::core::URI::is_uri(input));
-}
-
-TEST(path_with_line_feed) {
-  const std::string input{"http://example.com/a\x0A"
-                          "b"};
-  EXPECT_FALSE(sourcemeta::core::URI::is_uri(input));
-}
-
-TEST(trailing_line_feed) {
-  const std::string input{"http://example.com/p\x0A"};
-  EXPECT_FALSE(sourcemeta::core::URI::is_uri(input));
-}
-
-TEST(trailing_carriage_return) {
-  const std::string input{"http://example.com/p\x0D"};
-  EXPECT_FALSE(sourcemeta::core::URI::is_uri(input));
-}
-
-TEST(trailing_tab) {
-  const std::string input{"http://example.com/p\x09"};
-  EXPECT_FALSE(sourcemeta::core::URI::is_uri(input));
-}
-
-TEST(leading_space) {
-  const std::string input{" http://example.com/p"};
   EXPECT_FALSE(sourcemeta::core::URI::is_uri(input));
 }

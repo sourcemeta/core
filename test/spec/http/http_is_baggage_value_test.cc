@@ -1,6 +1,7 @@
 #include <sourcemeta/core/http_baggage.h>
 #include <sourcemeta/core/test.h>
 
+#include <cstddef>     // std::size_t
 #include <string>      // std::string
 #include <string_view> // std::string_view
 
@@ -47,6 +48,9 @@ TEST_TABLE(
     {.name = "several_encoded_commas_are_accepted",
      .value = "a%2Cb%2Cc%2C",
      .expected = true},
+    {.name = "a_null_byte_is_rejected",
+     .value = std::string_view{"a\0b", 3},
+     .expected = false},
     {.name = "an_encoded_non_ascii_character_is_accepted",
      .value = "Am%C3%A9lie",
      .expected = true},
@@ -95,14 +99,23 @@ TEST_TABLE(
             test_case.expected);
 }
 
-TEST(a_null_byte_is_rejected) {
-  EXPECT_FALSE(
-      sourcemeta::core::http_is_baggage_value(std::string_view{"a\0b", 3}));
-}
-
 // A value is not capped by the grammar, and the byte figure in the limits is
 // about what a platform must propagate rather than what is well formed
 // https://www.w3.org/TR/baggage/#limits
-TEST(a_very_long_value_is_accepted) {
-  EXPECT_TRUE(sourcemeta::core::http_is_baggage_value(std::string(9000, 'x')));
+// A value is not capped by the grammar, and the byte figure in the limits is
+// about what a platform must propagate rather than what is well formed, so the
+// case that says so states a count rather than a value anyone would write out
+// https://www.w3.org/TR/baggage/#limits
+struct BaggageValueLength {
+  std::string_view name;
+  std::size_t length;
+  bool expected;
+};
+
+TEST_TABLE(BaggageValueLength, {.name = "a_very_long_value_is_accepted",
+                                .length = 9000,
+                                .expected = true}) {
+  EXPECT_EQ(sourcemeta::core::http_is_baggage_value(
+                std::string(test_case.length, 'x')),
+            test_case.expected);
 }

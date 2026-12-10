@@ -5,14 +5,14 @@
 
 using namespace std::literals::string_view_literals;
 
-struct Rfc3339Fulldate {
+struct RFC3339Fulldate {
   std::string_view name;
   std::string_view value;
   bool expected;
 };
 
 TEST_TABLE(
-    Rfc3339Fulldate,
+    RFC3339Fulldate,
     {.name = "valid_basic", .value = "2024-01-15", .expected = true},
     {.name = "valid_year_zero", .value = "0000-01-01", .expected = true},
     {.name = "valid_year_zero_leap_day",
@@ -385,6 +385,19 @@ TEST_TABLE(
               "01\x0a"
               "01",
      .expected = false},
+    {.name = "first_separator_nul",
+     .value = "2020\x00"
+              "01-01"sv,
+     .expected = false},
+    {.name = "second_separator_nul",
+     .value = "2020-01\x00"
+              "01"sv,
+     .expected = false},
+    {.name = "both_separators_nul",
+     .value = "2020\x00"
+              "01\x00"
+              "01"sv,
+     .expected = false},
     {.name = "digit_slot_year_d1_alpha",
      .value = "a020-01-01",
      .expected = false},
@@ -399,6 +412,10 @@ TEST_TABLE(
      .expected = false},
     {.name = "digit_slot_year_d1_slash",
      .value = "/020-01-01",
+     .expected = false},
+    {.name = "digit_slot_year_d1_nul",
+     .value = "\x00"
+              "020-01-01"sv,
      .expected = false},
     {.name = "digit_slot_year_d2_alpha",
      .value = "2a20-01-01",
@@ -415,6 +432,10 @@ TEST_TABLE(
     {.name = "digit_slot_year_d2_slash",
      .value = "2/20-01-01",
      .expected = false},
+    {.name = "digit_slot_year_d2_nul",
+     .value = "2\x00"
+              "20-01-01"sv,
+     .expected = false},
     {.name = "digit_slot_year_d3_alpha",
      .value = "20a0-01-01",
      .expected = false},
@@ -429,6 +450,10 @@ TEST_TABLE(
      .expected = false},
     {.name = "digit_slot_year_d3_slash",
      .value = "20/0-01-01",
+     .expected = false},
+    {.name = "digit_slot_year_d3_nul",
+     .value = "20\x00"
+              "0-01-01"sv,
      .expected = false},
     {.name = "digit_slot_year_d4_alpha",
      .value = "202a-01-01",
@@ -445,6 +470,10 @@ TEST_TABLE(
     {.name = "digit_slot_year_d4_slash",
      .value = "202/-01-01",
      .expected = false},
+    {.name = "digit_slot_year_d4_nul",
+     .value = "202\x00"
+              "-01-01"sv,
+     .expected = false},
     {.name = "digit_slot_month_d1_alpha",
      .value = "2020-a1-01",
      .expected = false},
@@ -459,6 +488,10 @@ TEST_TABLE(
      .expected = false},
     {.name = "digit_slot_month_d1_slash",
      .value = "2020-/1-01",
+     .expected = false},
+    {.name = "digit_slot_month_d1_nul",
+     .value = "2020-\x00"
+              "1-01"sv,
      .expected = false},
     {.name = "digit_slot_month_d2_alpha",
      .value = "2020-0a-01",
@@ -475,6 +508,10 @@ TEST_TABLE(
     {.name = "digit_slot_month_d2_slash",
      .value = "2020-0/-01",
      .expected = false},
+    {.name = "digit_slot_month_d2_nul",
+     .value = "2020-0\x00"
+              "-01"sv,
+     .expected = false},
     {.name = "digit_slot_day_d1_alpha",
      .value = "2020-01-a1",
      .expected = false},
@@ -489,6 +526,10 @@ TEST_TABLE(
      .expected = false},
     {.name = "digit_slot_day_d1_slash",
      .value = "2020-01-/1",
+     .expected = false},
+    {.name = "digit_slot_day_d1_nul",
+     .value = "2020-01-\x00"
+              "1"sv,
      .expected = false},
     {.name = "digit_slot_day_d2_alpha",
      .value = "2020-01-0a",
@@ -695,55 +736,4 @@ TEST_TABLE(
     {.name = "boundary_5000_06_15", .value = "5000-06-15", .expected = true}) {
   EXPECT_EQ(sourcemeta::core::is_rfc3339_fulldate(test_case.value),
             test_case.expected);
-}
-
-TEST(first_separator_nul) {
-  EXPECT_FALSE(sourcemeta::core::is_rfc3339_fulldate("2020\x00"
-                                                     "01-01"sv));
-}
-
-TEST(second_separator_nul) {
-  EXPECT_FALSE(sourcemeta::core::is_rfc3339_fulldate("2020-01\x00"
-                                                     "01"sv));
-}
-
-TEST(both_separators_nul) {
-  EXPECT_FALSE(sourcemeta::core::is_rfc3339_fulldate("2020\x00"
-                                                     "01\x00"
-                                                     "01"sv));
-}
-
-TEST(digit_slot_year_d1_nul) {
-  EXPECT_FALSE(sourcemeta::core::is_rfc3339_fulldate("\x00"
-                                                     "020-01-01"sv));
-}
-
-TEST(digit_slot_year_d2_nul) {
-  EXPECT_FALSE(sourcemeta::core::is_rfc3339_fulldate("2\x00"
-                                                     "20-01-01"sv));
-}
-
-TEST(digit_slot_year_d3_nul) {
-  EXPECT_FALSE(sourcemeta::core::is_rfc3339_fulldate("20\x00"
-                                                     "0-01-01"sv));
-}
-
-TEST(digit_slot_year_d4_nul) {
-  EXPECT_FALSE(sourcemeta::core::is_rfc3339_fulldate("202\x00"
-                                                     "-01-01"sv));
-}
-
-TEST(digit_slot_month_d1_nul) {
-  EXPECT_FALSE(sourcemeta::core::is_rfc3339_fulldate("2020-\x00"
-                                                     "1-01"sv));
-}
-
-TEST(digit_slot_month_d2_nul) {
-  EXPECT_FALSE(sourcemeta::core::is_rfc3339_fulldate("2020-0\x00"
-                                                     "-01"sv));
-}
-
-TEST(digit_slot_day_d1_nul) {
-  EXPECT_FALSE(sourcemeta::core::is_rfc3339_fulldate("2020-01-\x00"
-                                                     "1"sv));
 }

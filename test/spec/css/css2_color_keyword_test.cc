@@ -3,14 +3,14 @@
 
 #include <string_view> // std::string_view
 
-struct Css2ColorKeyword {
+struct CSS2ColorKeyword {
   std::string_view name;
   std::string_view value;
   bool expected;
 };
 
 TEST_TABLE(
-    Css2ColorKeyword, {.name = "valid_aqua", .value = "aqua", .expected = true},
+    CSS2ColorKeyword, {.name = "valid_aqua", .value = "aqua", .expected = true},
     {.name = "valid_black", .value = "black", .expected = true},
     {.name = "valid_blue", .value = "blue", .expected = true},
     {.name = "valid_fuchsia", .value = "fuchsia", .expected = true},

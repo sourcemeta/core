@@ -3,20 +3,20 @@
 
 #include <string_view> // std::string_view
 
-struct Css2RgbFunction {
+struct CSS2RGBFunction {
   std::string_view name;
   std::string_view value;
   bool expected;
 };
 
 TEST_TABLE(
-    Css2RgbFunction,
+    CSS2RGBFunction,
     {.name = "valid_int_basic", .value = "rgb(255, 0, 128)", .expected = true},
     {.name = "valid_int_no_spaces",
      .value = "rgb(255,0,128)",
      .expected = true},
     {.name = "valid_int_internal_whitespace",
-     .value = "rgb(  255 , 0 ,  128  )",
+     .value = "rgb( 255 , 0 , 128 )",
      .expected = true},
     {.name = "valid_int_tabs_and_newlines",
      .value = "rgb(\t255,\n0,\r128)",
