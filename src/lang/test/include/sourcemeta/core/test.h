@@ -7,7 +7,9 @@
 
 #include <sourcemeta/core/numeric_util.h>
 
+#include <array>           // std::to_array
 #include <atomic>          // std::atomic, std::memory_order_relaxed
+#include <concepts>        // std::convertible_to
 #include <cstddef>         // std::size_t
 #include <functional>      // std::function
 #include <ostream>         // std::ostream
@@ -89,6 +91,42 @@ auto test_suite_from_path(std::string_view path) -> std::string;
 /// code.
 SOURCEMETA_CORE_TEST_EXPORT
 auto test_run(int argc, char **argv) -> int;
+
+/// @ingroup test
+///
+/// The requirements a type must meet to stand as one case of a table, where
+/// the name is what the case is reported and filtered by.
+template <typename Type>
+concept test_table_case = requires(const Type &instance) {
+  { instance.name } -> std::convertible_to<std::string_view>;
+};
+
+/// @ingroup test
+///
+/// Register every case of a table against a single recipe, so that a suite
+/// whose cases differ only in their data states the cases as data and the
+/// steps that exercise them once. Every case is reported under the given
+/// group, so that the tables of one suite name their cases independently.
+/// Returns a dummy value so it can be used to initialise a namespace-scope
+/// variable.
+///
+/// @see TEST_TABLE
+template <typename Cases, test_table_case Case>
+auto test_register_table(std::string_view suite, std::string_view group,
+                         std::string_view file, int line, const Cases &cases,
+                         void (*recipe)(const Case &)) -> int {
+  // Each case is copied into its closure rather than referred to, so that the
+  // table itself need not outlive registration
+  for (const auto &test_case : cases) {
+    std::string name{group};
+    name += '.';
+    name += std::string_view{test_case.name};
+    test_register(suite, name, file, line,
+                  [test_case, recipe] -> void { recipe(test_case); });
+  }
+
+  return 0;
+}
 
 template <typename Type>
 concept test_comparable_integer =
@@ -309,6 +347,31 @@ auto test_expect_comparison(std::string_view file, int line,
 
 #define TEST_F(fixture, name)                                                  \
   SOURCEMETA_CORE_TEST_REGISTER_FIXTURE(fixture, name)
+
+// The cases are taken as the trailing arguments and built here, so that a
+// table is written at the one place that consumes it and cannot be assembled
+// out of line. The case type names the table: it keys the generated symbols,
+// so a file may hold as many tables as it has case types but states each of
+// them once, and it prefixes the cases, so the tables of a file name their
+// cases independently of each other. Individual tests may still stand
+// alongside a table, for the cases that a uniform recipe cannot express
+// NOLINTBEGIN(bugprone-macro-parentheses)
+#define SOURCEMETA_CORE_TEST_REGISTER_TABLE(type, ...)                         \
+  static auto sourcemeta_test_table_recipe_##type(const type &test_case)       \
+      -> void;                                                                 \
+  static constexpr auto sourcemeta_test_table_cases_##type{                    \
+      ::std::to_array<type>({__VA_ARGS__})};                                   \
+  [[maybe_unused]] static const int                                            \
+      sourcemeta_test_table_registration_##type =                              \
+          ::sourcemeta::core::test_register_table(                             \
+              ::sourcemeta::core::test_suite_from_path(__FILE__), #type,       \
+              __FILE__, __LINE__, sourcemeta_test_table_cases_##type,          \
+              &sourcemeta_test_table_recipe_##type);                           \
+  static auto sourcemeta_test_table_recipe_##type(const type &test_case) -> void
+// NOLINTEND(bugprone-macro-parentheses)
+
+#define TEST_TABLE(type, ...)                                                  \
+  SOURCEMETA_CORE_TEST_REGISTER_TABLE(type, __VA_ARGS__)
 // NOLINTEND(cert-err58-cpp,bugprone-throwing-static-initialization)
 
 #define SOURCEMETA_CORE_TEST_COMPARE(actual, expected, comparator, operation)  \

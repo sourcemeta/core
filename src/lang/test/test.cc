@@ -11,6 +11,7 @@
 #include <filesystem>      // std::filesystem::path
 #include <functional>      // std::function
 #include <iostream>        // std::cout
+#include <set>             // std::set
 #include <source_location> // std::source_location
 #include <sstream>         // std::ostringstream
 #include <string>          // std::string, std::to_string
@@ -153,8 +154,14 @@ auto test_run(int argc, char **argv) -> int {
   }
 
   std::vector<const RegisteredTest *> selected;
+  std::set<std::string> identifiers;
+  std::vector<std::string> duplicates;
   for (const auto &entry : registry()) {
     const std::string identifier{entry.suite + "." + entry.name};
+    if (!identifiers.insert(identifier).second) {
+      duplicates.push_back(identifier);
+    }
+
     if (needle.empty() || identifier.starts_with(needle)) {
       selected.push_back(&entry);
     }
@@ -171,6 +178,18 @@ auto test_run(int argc, char **argv) -> int {
       print_diagnostic("no tests were registered");
     } else {
       print_diagnostic("no tests matched the filter: " + std::string{needle});
+    }
+
+    return EXIT_FAILURE;
+  }
+
+  // A name is both how a case is reported and how a filter selects it, so two
+  // tests that share one cannot be told apart. This only arises where names
+  // are computed, as a name written twice as a macro fails to compile
+  if (!duplicates.empty()) {
+    for (const auto &identifier : duplicates) {
+      print_diagnostic("the test name is registered more than once: " +
+                       identifier);
     }
 
     return EXIT_FAILURE;

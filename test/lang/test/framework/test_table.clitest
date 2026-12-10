@@ -1,0 +1,12 @@
+RUN STDIN /dev/null IN . INTO result.txt EXPECTING 0
+WRITE expected.txt UNTIL EXPECTED
+1> TAP version 14
+1> 1..5
+1> ok 1 - test_table.LengthCase.one
+1> ok 2 - test_table.LengthCase.two
+1> ok 3 - test_table.EmptinessCase.one
+1> ok 4 - test_table.EmptinessCase.two
+1> ok 5 - test_table.an_individual_test_stands_alongside_a_table
+1> # 5 passed, 0 failed
+EXPECTED
+COMPARE result.txt AGAINST expected.txt
