@@ -3,14 +3,14 @@
 
 #include <string_view> // std::string_view
 
-struct Ucschar {
+struct UCSChar {
   std::string_view name;
   char32_t codepoint;
   bool expected;
 };
 
 TEST_TABLE(
-    Ucschar,
+    UCSChar,
 
     // ASCII range is excluded from ucschar (those are in the URI ASCII set)
     {.name = "ascii_letter_excluded", .codepoint = U'A', .expected = false},

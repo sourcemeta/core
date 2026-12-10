@@ -4,14 +4,14 @@
 #include <string_view> // std::string_view
 #include <vector>      // std::vector
 
-struct Iprivate {
+struct IPrivate {
   std::string_view name;
   char32_t codepoint;
   bool expected;
 };
 
 TEST_TABLE(
-    Iprivate,
+    IPrivate,
     {.name = "ascii_letter_excluded", .codepoint = U'A', .expected = false},
     {.name = "before_bmp_private_use_excluded",
      .codepoint = 0xDFFF,

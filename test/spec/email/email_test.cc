@@ -1,10 +1,55 @@
 #include <sourcemeta/core/email.h>
 #include <sourcemeta/core/test.h>
 
-#include <string>      // std::string
 #include <string_view> // std::string_view, std::string_view_literals
 
 using namespace std::literals::string_view_literals;
+
+struct EmailASCII {
+  std::string_view name;
+  std::string_view value;
+  bool expected;
+};
+
+TEST_TABLE(
+    EmailASCII,
+
+    // RFC 5234 §2.3: the literal string is case-insensitive, so each letter of
+    // the tag answers to either case on its own
+    {.name = "valid_ipv6_literal_tag_leading_capital",
+     .value = "a@[Ipv6:::1]",
+     .expected = true},
+    {.name = "valid_ipv6_literal_tag_trailing_capitals",
+     .value = "a@[iPV6:::1]",
+     .expected = true},
+    {.name = "invalid_ipv6_literal_tag_with_a_wrong_letter",
+     .value = "a@[Iqv6:::1]",
+     .expected = false},
+
+    // RFC 5891 §5.3: an A-label domain is lowercased before validation, so the
+    // uppercase form of a valid A-label is equally acceptable here
+    {.name = "valid_uppercase_a_label_domain_lowercase_prefix",
+     .value = "user@xn--NXASMQ6B.com",
+     .expected = true},
+    {.name = "valid_uppercase_a_label_domain_uppercase_prefix",
+     .value = "user@XN--NXASMQ6B.COM",
+     .expected = true},
+    {.name = "invalid_uppercase_a_label_domain",
+     .value = "user@XN--HELLO-TXK",
+     .expected = false},
+
+    // RFC 5321 Section 4.1.2 pairs the backslash with the character after it,
+    // so one at the very end pairs with nothing
+    {.name = "invalid_quoted_local_part_ending_in_a_backslash",
+     .value = "\"a\\",
+     .expected = false},
+
+    // Atoms are joined by single dots, so one dot may not follow another
+    {.name = "invalid_local_part_with_two_consecutive_dots",
+     .value = "a..b@example.com",
+     .expected = false}) {
+  EXPECT_EQ(sourcemeta::core::is_email(test_case.value), test_case.expected);
+}
 
 struct Email {
   std::string_view name;
@@ -1768,213 +1813,185 @@ TEST_TABLE(
     {.name = "invalid_ipv6_literal_tag_colon",
      .value = "a@[IPv6x::1]",
      .email = false,
+     .idn_email = false},
+
+    // RFC 5321 §4.5.3.1.1: Local-part octet limit is 64
+    {.name = "valid_local_part_length_64",
+     .value =
+         "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@b",
+     .email = true,
+     .idn_email = true},
+
+    // RFC 5321 §4.5.3.1.1: Local-part may not exceed 64 octets
+    {.name = "invalid_local_part_length_65",
+     .value =
+         "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@b",
+     .email = false,
+     .idn_email = false},
+
+    // RFC 1035 §2.3.4 via §4.1.2 Domain: 63-byte label is the cap
+    {.name = "valid_domain_label_63",
+     .value =
+         "a@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     .email = true,
+     .idn_email = true},
+
+    // RFC 5321 §4.5.3.1.3: a 255-octet domain pushes the mailbox past the 254
+    // octet total, so the address is rejected even though the domain is within
+    // its own 255-octet limit
+    {.name = "domain_total_255",
+     .value =
+         "a@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb."
+         "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc."
+         "ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd."
+         "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+     .email = false,
+     .idn_email = false},
+
+    // RFC 1035 §2.3.4 via §4.1.2 Domain: 64-byte label exceeds cap
+    {.name = "invalid_domain_label_64",
+     .value =
+         "a@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     .email = false,
+     .idn_email = false},
+
+    // RFC 5321 §4.5.3.1.2 Domain: 256-byte domain exceeds cap (63 + "." + 63 +
+    // "." + 63 + "." + 62 + "." + "f" = 256 bytes)
+    {.name = "invalid_domain_total_256",
+     .value =
+         "a@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb."
+         "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc."
+         "ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd."
+         "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.f",
+     .email = false,
+     .idn_email = false},
+
+    // RFC 5321 §4.5.3.1.1: 62 qtext bytes plus two DQUOTEs equals 64 octets
+    {.name = "valid_quoted_local_length_64",
+     .value =
+         "\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"@b",
+     .email = true,
+     .idn_email = true},
+
+    // RFC 5321 §4.5.3.1.1: 63 qtext bytes plus two DQUOTEs equals 65 octets,
+    // one past the cap
+    {.name = "invalid_quoted_local_length_65",
+     .value = "\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              "a\"@b",
+     .email = false,
+     .idn_email = false},
+
+    // RFC 5321 §4.5.3.1.3: a 64-byte Local-part plus "@" plus a 254-byte Domain
+    // is 319 octets, which exceeds the 254 octet mailbox total even though each
+    // component is within its own limit
+    {.name = "max_length_email",
+     .value = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              "@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              ".ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+              ".ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+              ".eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+     .email = false,
+     .idn_email = false},
+
+    // RFC 5321 §4.5.3.1.1: 65-byte Local-part exceeds the cap even with a valid
+    // Domain
+    {.name = "invalid_local_65_with_valid_domain",
+     .value =
+         "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@b",
+     .email = false,
+     .idn_email = false},
+
+    // RFC 5321 §4.5.3.1.2: a Domain exceeding the cap is rejected even with a
+    // valid Local-part
+    {.name = "invalid_local_64_with_domain_over_cap",
+     .value =
+         "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@"
+         "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb."
+         "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc."
+         "ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd."
+         "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.f",
+     .email = false,
+     .idn_email = false},
+
+    // RFC 5321 §4.5.3.1.2: an address-literal whose total length equals the
+    // 255-octet domain cap (including the surrounding "[" and "]") is accepted
+    // RFC 5321 §4.5.3.1.3: the mailbox total is capped at 254 octets, so an
+    // address literal that pushes it to 257 is rejected
+    {.name = "address_literal_over_total_length_rejected",
+     .value = "a@[X:"
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]",
+     .email = false,
+     .idn_email = false},
+
+    // RFC 5321 §4.5.3.1.3: a 256-octet address literal is turned down by the
+    // mailbox total, which runs out before the domain cap of §4.5.3.1.2 can
+    {.name = "invalid_address_literal_length_256",
+     .value = "a@[X:"
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]",
+     .email = false,
+     .idn_email = false},
+
+    // RFC 5321 §4.1.2: Local-part = 64 octets via Dot-string that includes "."
+    {.name = "valid_local_part_length_64_with_dots",
+     .value =
+         "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb@c",
+     .email = true,
+     .idn_email = true},
+
+    // RFC 5321 §4.5.3.1.1: 65-octet Dot-string Local-part that contains "."
+    {.name = "invalid_local_part_length_65_with_dots",
+     .value =
+         "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb@c",
+     .email = false,
+     .idn_email = false},
+
+    // RFC 5321 §4.1.3 + §4.5.3.1.2: a General-address-literal whose Domain
+    // total length equals the 255-octet cap ("[" + "Tag" + ":" + 249 dcontent +
+    // "]") is accepted RFC 5321 §4.5.3.1.3: the mailbox total is capped at 254
+    // octets, so this 257 octet address with a long general literal is rejected
+    {.name = "general_literal_over_total_length_rejected",
+     .value = "a@[Tag:"
+              "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+              "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+              "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+              "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]",
+     .email = false,
+     .idn_email = false},
+
+    // RFC 5321 §4.5.3.1.2: General-address-literal one octet past the 255-octet
+    // Domain cap is rejected
+    {.name = "invalid_general_literal_inner_over_cap",
+     .value = "a@[Tag:"
+              "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+              "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+              "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+              "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]",
+     .email = false,
+     .idn_email = false},
+
+    // RFC 5321 §4.5.3.1.3: a path is at most 256 octets including the angle
+    // brackets, so a mailbox is at most 254
+    {.name = "valid_total_length_254",
+     .value = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              "@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              ".bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              ".bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     .email = true,
+     .idn_email = true},
+    {.name = "invalid_total_length_255",
+     .value = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              "@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              ".bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              ".bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     .email = false,
      .idn_email = false}) {
   EXPECT_EQ(sourcemeta::core::is_email(test_case.value), test_case.email);
   EXPECT_EQ(sourcemeta::core::is_idn_email(test_case.value),
             test_case.idn_email);
-}
-
-// RFC 5321 §4.5.3.1.1: Local-part octet limit is 64
-TEST(valid_local_part_length_64) {
-  EXPECT_TRUE(sourcemeta::core::is_email(std::string(64, 'a') + "@b"));
-  EXPECT_TRUE(sourcemeta::core::is_idn_email(std::string(64, 'a') + "@b"));
-}
-
-// RFC 5321 §4.5.3.1.1: Local-part may not exceed 64 octets
-TEST(invalid_local_part_length_65) {
-  EXPECT_FALSE(sourcemeta::core::is_email(std::string(65, 'a') + "@b"));
-  EXPECT_FALSE(sourcemeta::core::is_idn_email(std::string(65, 'a') + "@b"));
-}
-
-// RFC 1035 §2.3.4 via §4.1.2 Domain: 63-byte label is the cap
-TEST(valid_domain_label_63) {
-  EXPECT_TRUE(sourcemeta::core::is_email("a@" + std::string(63, 'b')));
-  EXPECT_TRUE(sourcemeta::core::is_idn_email("a@" + std::string(63, 'b')));
-}
-
-// RFC 5321 §4.5.3.1.3: a 255-octet domain pushes the mailbox past the 254
-// octet total, so the address is rejected even though the domain is within its
-// own 255-octet limit
-TEST(domain_total_255) {
-  EXPECT_FALSE(sourcemeta::core::is_email(
-      "a@" + std::string(63, 'b') + "." + std::string(63, 'c') + "." +
-      std::string(63, 'd') + "." + std::string(63, 'e')));
-  EXPECT_FALSE(sourcemeta::core::is_idn_email(
-      "a@" + std::string(63, 'b') + "." + std::string(63, 'c') + "." +
-      std::string(63, 'd') + "." + std::string(63, 'e')));
-}
-
-// RFC 1035 §2.3.4 via §4.1.2 Domain: 64-byte label exceeds cap
-TEST(invalid_domain_label_64) {
-  EXPECT_FALSE(sourcemeta::core::is_email("a@" + std::string(64, 'b')));
-  EXPECT_FALSE(sourcemeta::core::is_idn_email("a@" + std::string(64, 'b')));
-}
-
-// RFC 5321 §4.5.3.1.2 Domain: 256-byte domain exceeds cap (63 + "." + 63 +
-// "." + 63 + "." + 62 + "." + "f" = 256 bytes)
-TEST(invalid_domain_total_256) {
-  EXPECT_FALSE(sourcemeta::core::is_email(
-      "a@" + std::string(63, 'b') + "." + std::string(63, 'c') + "." +
-      std::string(63, 'd') + "." + std::string(62, 'e') + ".f"));
-  EXPECT_FALSE(sourcemeta::core::is_idn_email(
-      "a@" + std::string(63, 'b') + "." + std::string(63, 'c') + "." +
-      std::string(63, 'd') + "." + std::string(62, 'e') + ".f"));
-}
-
-// RFC 5321 §4.5.3.1.1: 62 qtext bytes plus two DQUOTEs equals 64 octets
-TEST(valid_quoted_local_length_64) {
-  EXPECT_TRUE(sourcemeta::core::is_email("\"" + std::string(62, 'a') + "\"@b"));
-  EXPECT_TRUE(
-      sourcemeta::core::is_idn_email("\"" + std::string(62, 'a') + "\"@b"));
-}
-
-// RFC 5321 §4.5.3.1.1: 63 qtext bytes plus two DQUOTEs equals 65 octets, one
-// past the cap
-TEST(invalid_quoted_local_length_65) {
-  EXPECT_FALSE(
-      sourcemeta::core::is_email("\"" + std::string(63, 'a') + "\"@b"));
-  EXPECT_FALSE(
-      sourcemeta::core::is_idn_email("\"" + std::string(63, 'a') + "\"@b"));
-}
-
-// RFC 5234 §2.3: the literal string is case-insensitive, so each letter of the
-// tag answers to either case on its own
-TEST(valid_ipv6_literal_tag_in_mixed_case) {
-  EXPECT_TRUE(sourcemeta::core::is_email("a@[Ipv6:::1]"));
-  EXPECT_TRUE(sourcemeta::core::is_email("a@[iPV6:::1]"));
-}
-
-TEST(invalid_ipv6_literal_tag_with_a_wrong_letter) {
-  EXPECT_FALSE(sourcemeta::core::is_email("a@[Iqv6:::1]"));
-}
-
-// RFC 5321 §4.5.3.1.3: a 64-byte Local-part plus "@" plus a 254-byte Domain is
-// 319 octets, which exceeds the 254 octet mailbox total even though each
-// component is within its own limit
-TEST(max_length_email) {
-  EXPECT_FALSE(sourcemeta::core::is_email(
-      std::string(64, 'a') + "@" + std::string(63, 'b') + "." +
-      std::string(63, 'c') + "." + std::string(63, 'd') + "." +
-      std::string(62, 'e')));
-  EXPECT_FALSE(sourcemeta::core::is_idn_email(
-      std::string(64, 'a') + "@" + std::string(63, 'b') + "." +
-      std::string(63, 'c') + "." + std::string(63, 'd') + "." +
-      std::string(62, 'e')));
-}
-
-// RFC 5321 §4.5.3.1.1: 65-byte Local-part exceeds the cap even with a valid
-// Domain
-TEST(invalid_local_65_with_valid_domain) {
-  EXPECT_FALSE(sourcemeta::core::is_email(std::string(65, 'a') + "@b"));
-  EXPECT_FALSE(sourcemeta::core::is_idn_email(std::string(65, 'a') + "@b"));
-}
-
-// RFC 5321 §4.5.3.1.2: a Domain exceeding the cap is rejected even with a
-// valid Local-part
-TEST(invalid_local_64_with_domain_over_cap) {
-  EXPECT_FALSE(sourcemeta::core::is_email(
-      std::string(64, 'a') + "@" + std::string(63, 'b') + "." +
-      std::string(63, 'c') + "." + std::string(63, 'd') + "." +
-      std::string(63, 'e') + ".f"));
-  EXPECT_FALSE(sourcemeta::core::is_idn_email(
-      std::string(64, 'a') + "@" + std::string(63, 'b') + "." +
-      std::string(63, 'c') + "." + std::string(63, 'd') + "." +
-      std::string(63, 'e') + ".f"));
-}
-
-// RFC 5321 §4.5.3.1.2: an address-literal whose total length equals the
-// 255-octet domain cap (including the surrounding "[" and "]") is accepted
-// RFC 5321 §4.5.3.1.3: the mailbox total is capped at 254 octets, so an
-// address literal that pushes it to 257 is rejected
-TEST(address_literal_over_total_length_rejected) {
-  EXPECT_FALSE(
-      sourcemeta::core::is_email("a@[X:" + std::string(251, 'a') + "]"));
-  EXPECT_FALSE(
-      sourcemeta::core::is_idn_email("a@[X:" + std::string(251, 'a') + "]"));
-}
-
-// RFC 5321 §4.5.3.1.3: a 256-octet address literal is turned down by the
-// mailbox total, which runs out before the domain cap of §4.5.3.1.2 can
-TEST(invalid_address_literal_length_256) {
-  EXPECT_FALSE(
-      sourcemeta::core::is_email("a@[X:" + std::string(252, 'a') + "]"));
-  EXPECT_FALSE(
-      sourcemeta::core::is_idn_email("a@[X:" + std::string(252, 'a') + "]"));
-}
-
-// RFC 5321 §4.1.2: Local-part = 64 octets via Dot-string that includes "."
-TEST(valid_local_part_length_64_with_dots) {
-  EXPECT_TRUE(sourcemeta::core::is_email(std::string(31, 'a') + "." +
-                                         std::string(32, 'b') + "@c"));
-  EXPECT_TRUE(sourcemeta::core::is_idn_email(std::string(31, 'a') + "." +
-                                             std::string(32, 'b') + "@c"));
-}
-
-// RFC 5321 §4.5.3.1.1: 65-octet Dot-string Local-part that contains "."
-TEST(invalid_local_part_length_65_with_dots) {
-  EXPECT_FALSE(sourcemeta::core::is_email(std::string(32, 'a') + "." +
-                                          std::string(32, 'b') + "@c"));
-  EXPECT_FALSE(sourcemeta::core::is_idn_email(std::string(32, 'a') + "." +
-                                              std::string(32, 'b') + "@c"));
-}
-
-// RFC 5321 §4.1.3 + §4.5.3.1.2: a General-address-literal whose Domain total
-// length equals the 255-octet cap ("[" + "Tag" + ":" + 249 dcontent + "]") is
-// accepted
-// RFC 5321 §4.5.3.1.3: the mailbox total is capped at 254 octets, so this
-// 257 octet address with a long general literal is rejected
-TEST(general_literal_over_total_length_rejected) {
-  EXPECT_FALSE(
-      sourcemeta::core::is_email("a@[Tag:" + std::string(249, 'x') + "]"));
-  EXPECT_FALSE(
-      sourcemeta::core::is_idn_email("a@[Tag:" + std::string(249, 'x') + "]"));
-}
-
-// RFC 5321 §4.5.3.1.2: General-address-literal one octet past the 255-octet
-// Domain cap is rejected
-TEST(invalid_general_literal_inner_over_cap) {
-  EXPECT_FALSE(
-      sourcemeta::core::is_email("a@[Tag:" + std::string(250, 'x') + "]"));
-  EXPECT_FALSE(
-      sourcemeta::core::is_idn_email("a@[Tag:" + std::string(250, 'x') + "]"));
-}
-
-// RFC 5321 §4.5.3.1.3: a path is at most 256 octets including the angle
-// brackets, so a mailbox is at most 254
-TEST(valid_total_length_254) {
-  const auto address{std::string(64, 'a') + "@" + std::string(63, 'b') + "." +
-                     std::string(63, 'b') + "." + std::string(61, 'b')};
-  EXPECT_EQ(address.size(), 254);
-  EXPECT_TRUE(sourcemeta::core::is_email(address));
-  EXPECT_TRUE(sourcemeta::core::is_idn_email(address));
-}
-
-TEST(invalid_total_length_255) {
-  const auto address{std::string(64, 'a') + "@" + std::string(63, 'b') + "." +
-                     std::string(63, 'b') + "." + std::string(62, 'b')};
-  EXPECT_EQ(address.size(), 255);
-  EXPECT_FALSE(sourcemeta::core::is_email(address));
-  EXPECT_FALSE(sourcemeta::core::is_idn_email(address));
-}
-
-// RFC 5891 §5.3: an A-label domain is lowercased before validation, so the
-// uppercase form of a valid A-label is equally acceptable here
-TEST(valid_uppercase_a_label_domain) {
-  EXPECT_TRUE(sourcemeta::core::is_email("user@xn--NXASMQ6B.com"));
-  EXPECT_TRUE(sourcemeta::core::is_email("user@XN--NXASMQ6B.COM"));
-}
-
-TEST(invalid_uppercase_a_label_domain) {
-  EXPECT_FALSE(sourcemeta::core::is_email("user@XN--HELLO-TXK"));
-}
-
-// RFC 5321 Section 4.1.2 pairs the backslash with the character after it, so
-// one at the very end pairs with nothing
-TEST(invalid_quoted_local_part_ending_in_a_backslash) {
-  EXPECT_FALSE(sourcemeta::core::is_email("\"a\\"));
-}
-
-// Atoms are joined by single dots, so one dot may not follow another
-TEST(invalid_local_part_with_two_consecutive_dots) {
-  EXPECT_FALSE(sourcemeta::core::is_email("a..b@example.com"));
 }

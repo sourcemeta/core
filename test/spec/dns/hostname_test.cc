@@ -409,6 +409,77 @@ TEST_TABLE(
     {.name = "xn_uppercase_leading_nonspacing_mark",
      .value = "XN--HELLO-ZED",
      .hostname = false,
+     .idn_hostname = false},
+
+    // RFC 1123 §2.1 MUST: label of exactly 63 chars (TS d4 #17, TS d7+ #23)
+    {.name = "valid_label_exactly_63",
+     .value =
+         "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com",
+     .hostname = true,
+     .idn_hostname = true},
+
+    // RFC 1123 §2.1 MUST: single label of exactly 63 chars
+    {.name = "valid_single_label_63",
+     .value = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     .hostname = true,
+     .idn_hostname = true},
+
+    // RFC 1123 §2.1 SHOULD: 253-byte total is under the 255-char cap
+    // 63 + '.' + 63 + '.' + 63 + '.' + 61 = 253 bytes
+    {.name = "valid_total_253",
+     .value = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa."
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa."
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa."
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     .hostname = true,
+     .idn_hostname = true},
+
+    // RFC 1123 §2.1: 254-byte hostname is under the 255 cap.
+    // RFC 1035 §3.1: IDN strict presentation form caps the total at 253 octets
+    // 63 + '.' + 63 + '.' + 63 + '.' + 62 = 254 bytes
+    {.name = "total_254",
+     .value = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa."
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa."
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa."
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     .hostname = true,
+     .idn_hostname = false},
+
+    // RFC 1123 §2.1: exactly at the 255-char SHOULD limit.
+    // RFC 1035 §3.1: IDN strict presentation form rejects 255 octets
+    // 4 * 63 + 3 dots = 255 bytes
+    {.name = "total_255",
+     .value = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa."
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa."
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa."
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     .hostname = true,
+     .idn_hostname = false},
+
+    // RFC 1123 §2.1 MUST: label exceeds 63-character limit (TS d4 #18, d7+ #24)
+    {.name = "invalid_label_64",
+     .value =
+         "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com",
+     .hostname = false,
+     .idn_hostname = false},
+
+    // RFC 1123 §2.1 MUST: single label of 64 chars exceeds per-label limit
+    {.name = "invalid_single_label_64",
+     .value =
+         "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     .hostname = false,
+     .idn_hostname = false},
+
+    // RFC 1035 §2.3.4 via RFC 1123 §2.1: total length exceeds 255 (constructed)
+    // 63 + '.' + 63 + '.' + 63 + '.' + 62 + '.' + 'a' = 256 bytes; all labels
+    // ≤ 63
+    {.name = "invalid_total_256",
+     .value =
+         "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa."
+         "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa."
+         "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa."
+         "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.a",
+     .hostname = false,
      .idn_hostname = false}) {
   EXPECT_EQ(sourcemeta::core::is_hostname(test_case.value), test_case.hostname);
   EXPECT_EQ(sourcemeta::core::is_idn_hostname(test_case.value),
@@ -824,7 +895,2079 @@ TEST_TABLE(
     {.name = "valid_single_lowercase_z", .value = "z", .expected = true},
 
     // the top of the digit range
-    {.name = "valid_single_digit_nine", .value = "9", .expected = true}) {
+    {.name = "valid_single_digit_nine", .value = "9", .expected = true},
+
+    // RFC 1035 §2.3.4: a 63-octet label, not in the first position
+    // 63-character label between two other labels
+    {.name = "valid_middle_label_63",
+     .value =
+         "a.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.b",
+     .expected = true},
+
+    // 63-character label in last position
+    {.name = "valid_last_label_63",
+     .value =
+         "a.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     .expected = true},
+
+    // RFC 1035 §2.3.4: a 64-octet label, not in the first position
+    // 64-character label between two other labels
+    {.name = "invalid_middle_label_64",
+     .value =
+         "a.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.b",
+     .expected = false},
+
+    // 64-character label in last position
+    {.name = "invalid_last_label_64",
+     .value =
+         "a.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     .expected = false},
+
+    // 63 characters that are hyphens except the two required let-dig ends
+    {.name = "valid_hyphen_heavy_label_63",
+     .value = "a-------------------------------------------------------------b",
+     .expected = true},
+
+    // RFC 1035 §2.3.4: a real A-label at the 63-octet cap and one octet past it
+    // the A-label for 55 letter a followed by U+00E4, exactly at the 63-octet
+    // cap
+    {.name = "xn_real_a_label_at_63",
+     .value = "xn--aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-uve",
+     .expected = true},
+
+    // the same shape with one more letter a, one octet past the cap
+    {.name = "xn_real_a_label_at_64",
+     .value =
+         "xn--aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-qye",
+     .expected = false},
+
+    // RFC 1123 §2.1: leading-position let-dig, every byte value 0x00-0xFF
+    {.name = "byte_alphabet_leading_0x00",
+     .value = "\x00"
+              "ab"sv,
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x01",
+     .value = "\x01"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x02",
+     .value = "\x02"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x03",
+     .value = "\x03"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x04",
+     .value = "\x04"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x05",
+     .value = "\x05"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x06",
+     .value = "\x06"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x07", .value = "\aab", .expected = false},
+    {.name = "byte_alphabet_leading_0x08", .value = "\bab", .expected = false},
+    {.name = "byte_alphabet_leading_0x09", .value = "\tab", .expected = false},
+    {.name = "byte_alphabet_leading_0x0a", .value = "\nab", .expected = false},
+    {.name = "byte_alphabet_leading_0x0b", .value = "\vab", .expected = false},
+    {.name = "byte_alphabet_leading_0x0c", .value = "\fab", .expected = false},
+    {.name = "byte_alphabet_leading_0x0d", .value = "\rab", .expected = false},
+    {.name = "byte_alphabet_leading_0x0e",
+     .value = "\x0e"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x0f",
+     .value = "\x0f"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x10",
+     .value = "\x10"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x11",
+     .value = "\x11"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x12",
+     .value = "\x12"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x13",
+     .value = "\x13"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x14",
+     .value = "\x14"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x15",
+     .value = "\x15"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x16",
+     .value = "\x16"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x17",
+     .value = "\x17"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x18",
+     .value = "\x18"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x19",
+     .value = "\x19"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x1a",
+     .value = "\x1a"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x1b",
+     .value = "\x1b"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x1c",
+     .value = "\x1c"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x1d",
+     .value = "\x1d"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x1e",
+     .value = "\x1e"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x1f",
+     .value = "\x1f"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x20", .value = " ab", .expected = false},
+    {.name = "byte_alphabet_leading_0x21", .value = "!ab", .expected = false},
+    {.name = "byte_alphabet_leading_0x22", .value = "\"ab", .expected = false},
+    {.name = "byte_alphabet_leading_0x23", .value = "#ab", .expected = false},
+    {.name = "byte_alphabet_leading_0x24", .value = "$ab", .expected = false},
+    {.name = "byte_alphabet_leading_0x25", .value = "%ab", .expected = false},
+    {.name = "byte_alphabet_leading_0x26", .value = "&ab", .expected = false},
+    {.name = "byte_alphabet_leading_0x27", .value = "'ab", .expected = false},
+    {.name = "byte_alphabet_leading_0x28", .value = "(ab", .expected = false},
+    {.name = "byte_alphabet_leading_0x29", .value = ")ab", .expected = false},
+    {.name = "byte_alphabet_leading_0x2a", .value = "*ab", .expected = false},
+    {.name = "byte_alphabet_leading_0x2b", .value = "+ab", .expected = false},
+    {.name = "byte_alphabet_leading_0x2c", .value = ",ab", .expected = false},
+    {.name = "byte_alphabet_leading_0x2d", .value = "-ab", .expected = false},
+    {.name = "byte_alphabet_leading_0x2e", .value = ".ab", .expected = false},
+    {.name = "byte_alphabet_leading_0x2f", .value = "/ab", .expected = false},
+    {.name = "byte_alphabet_leading_0x30", .value = "0ab", .expected = true},
+    {.name = "byte_alphabet_leading_0x31", .value = "1ab", .expected = true},
+    {.name = "byte_alphabet_leading_0x32", .value = "2ab", .expected = true},
+    {.name = "byte_alphabet_leading_0x33", .value = "3ab", .expected = true},
+    {.name = "byte_alphabet_leading_0x34", .value = "4ab", .expected = true},
+    {.name = "byte_alphabet_leading_0x35", .value = "5ab", .expected = true},
+    {.name = "byte_alphabet_leading_0x36", .value = "6ab", .expected = true},
+    {.name = "byte_alphabet_leading_0x37", .value = "7ab", .expected = true},
+    {.name = "byte_alphabet_leading_0x38", .value = "8ab", .expected = true},
+    {.name = "byte_alphabet_leading_0x39", .value = "9ab", .expected = true},
+    {.name = "byte_alphabet_leading_0x3a", .value = ":ab", .expected = false},
+    {.name = "byte_alphabet_leading_0x3b", .value = ";ab", .expected = false},
+    {.name = "byte_alphabet_leading_0x3c", .value = "<ab", .expected = false},
+    {.name = "byte_alphabet_leading_0x3d", .value = "=ab", .expected = false},
+    {.name = "byte_alphabet_leading_0x3e", .value = ">ab", .expected = false},
+    {.name = "byte_alphabet_leading_0x3f", .value = "?ab", .expected = false},
+    {.name = "byte_alphabet_leading_0x40", .value = "@ab", .expected = false},
+    {.name = "byte_alphabet_leading_0x41", .value = "Aab", .expected = true},
+    {.name = "byte_alphabet_leading_0x42", .value = "Bab", .expected = true},
+    {.name = "byte_alphabet_leading_0x43", .value = "Cab", .expected = true},
+    {.name = "byte_alphabet_leading_0x44", .value = "Dab", .expected = true},
+    {.name = "byte_alphabet_leading_0x45", .value = "Eab", .expected = true},
+    {.name = "byte_alphabet_leading_0x46", .value = "Fab", .expected = true},
+    {.name = "byte_alphabet_leading_0x47", .value = "Gab", .expected = true},
+    {.name = "byte_alphabet_leading_0x48", .value = "Hab", .expected = true},
+    {.name = "byte_alphabet_leading_0x49", .value = "Iab", .expected = true},
+    {.name = "byte_alphabet_leading_0x4a", .value = "Jab", .expected = true},
+    {.name = "byte_alphabet_leading_0x4b", .value = "Kab", .expected = true},
+    {.name = "byte_alphabet_leading_0x4c", .value = "Lab", .expected = true},
+    {.name = "byte_alphabet_leading_0x4d", .value = "Mab", .expected = true},
+    {.name = "byte_alphabet_leading_0x4e", .value = "Nab", .expected = true},
+    {.name = "byte_alphabet_leading_0x4f", .value = "Oab", .expected = true},
+    {.name = "byte_alphabet_leading_0x50", .value = "Pab", .expected = true},
+    {.name = "byte_alphabet_leading_0x51", .value = "Qab", .expected = true},
+    {.name = "byte_alphabet_leading_0x52", .value = "Rab", .expected = true},
+    {.name = "byte_alphabet_leading_0x53", .value = "Sab", .expected = true},
+    {.name = "byte_alphabet_leading_0x54", .value = "Tab", .expected = true},
+    {.name = "byte_alphabet_leading_0x55", .value = "Uab", .expected = true},
+    {.name = "byte_alphabet_leading_0x56", .value = "Vab", .expected = true},
+    {.name = "byte_alphabet_leading_0x57", .value = "Wab", .expected = true},
+    {.name = "byte_alphabet_leading_0x58", .value = "Xab", .expected = true},
+    {.name = "byte_alphabet_leading_0x59", .value = "Yab", .expected = true},
+    {.name = "byte_alphabet_leading_0x5a", .value = "Zab", .expected = true},
+    {.name = "byte_alphabet_leading_0x5b", .value = "[ab", .expected = false},
+    {.name = "byte_alphabet_leading_0x5c", .value = "\\ab", .expected = false},
+    {.name = "byte_alphabet_leading_0x5d", .value = "]ab", .expected = false},
+    {.name = "byte_alphabet_leading_0x5e", .value = "^ab", .expected = false},
+    {.name = "byte_alphabet_leading_0x5f", .value = "_ab", .expected = false},
+    {.name = "byte_alphabet_leading_0x60", .value = "`ab", .expected = false},
+    {.name = "byte_alphabet_leading_0x61", .value = "aab", .expected = true},
+    {.name = "byte_alphabet_leading_0x62", .value = "bab", .expected = true},
+    {.name = "byte_alphabet_leading_0x63", .value = "cab", .expected = true},
+    {.name = "byte_alphabet_leading_0x64", .value = "dab", .expected = true},
+    {.name = "byte_alphabet_leading_0x65", .value = "eab", .expected = true},
+    {.name = "byte_alphabet_leading_0x66", .value = "fab", .expected = true},
+    {.name = "byte_alphabet_leading_0x67", .value = "gab", .expected = true},
+    {.name = "byte_alphabet_leading_0x68", .value = "hab", .expected = true},
+    {.name = "byte_alphabet_leading_0x69", .value = "iab", .expected = true},
+    {.name = "byte_alphabet_leading_0x6a", .value = "jab", .expected = true},
+    {.name = "byte_alphabet_leading_0x6b", .value = "kab", .expected = true},
+    {.name = "byte_alphabet_leading_0x6c", .value = "lab", .expected = true},
+    {.name = "byte_alphabet_leading_0x6d", .value = "mab", .expected = true},
+    {.name = "byte_alphabet_leading_0x6e", .value = "nab", .expected = true},
+    {.name = "byte_alphabet_leading_0x6f", .value = "oab", .expected = true},
+    {.name = "byte_alphabet_leading_0x70", .value = "pab", .expected = true},
+    {.name = "byte_alphabet_leading_0x71", .value = "qab", .expected = true},
+    {.name = "byte_alphabet_leading_0x72", .value = "rab", .expected = true},
+    {.name = "byte_alphabet_leading_0x73", .value = "sab", .expected = true},
+    {.name = "byte_alphabet_leading_0x74", .value = "tab", .expected = true},
+    {.name = "byte_alphabet_leading_0x75", .value = "uab", .expected = true},
+    {.name = "byte_alphabet_leading_0x76", .value = "vab", .expected = true},
+    {.name = "byte_alphabet_leading_0x77", .value = "wab", .expected = true},
+    {.name = "byte_alphabet_leading_0x78", .value = "xab", .expected = true},
+    {.name = "byte_alphabet_leading_0x79", .value = "yab", .expected = true},
+    {.name = "byte_alphabet_leading_0x7a", .value = "zab", .expected = true},
+    {.name = "byte_alphabet_leading_0x7b", .value = "{ab", .expected = false},
+    {.name = "byte_alphabet_leading_0x7c", .value = "|ab", .expected = false},
+    {.name = "byte_alphabet_leading_0x7d", .value = "}ab", .expected = false},
+    {.name = "byte_alphabet_leading_0x7e", .value = "~ab", .expected = false},
+    {.name = "byte_alphabet_leading_0x7f",
+     .value = "\x7f"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x80",
+     .value = "\x80"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x81",
+     .value = "\x81"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x82",
+     .value = "\x82"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x83",
+     .value = "\x83"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x84",
+     .value = "\x84"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x85",
+     .value = "\x85"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x86",
+     .value = "\x86"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x87",
+     .value = "\x87"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x88",
+     .value = "\x88"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x89",
+     .value = "\x89"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x8a",
+     .value = "\x8a"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x8b",
+     .value = "\x8b"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x8c",
+     .value = "\x8c"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x8d",
+     .value = "\x8d"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x8e",
+     .value = "\x8e"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x8f",
+     .value = "\x8f"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x90",
+     .value = "\x90"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x91",
+     .value = "\x91"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x92",
+     .value = "\x92"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x93",
+     .value = "\x93"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x94",
+     .value = "\x94"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x95",
+     .value = "\x95"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x96",
+     .value = "\x96"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x97",
+     .value = "\x97"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x98",
+     .value = "\x98"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x99",
+     .value = "\x99"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x9a",
+     .value = "\x9a"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x9b",
+     .value = "\x9b"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x9c",
+     .value = "\x9c"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x9d",
+     .value = "\x9d"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x9e",
+     .value = "\x9e"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0x9f",
+     .value = "\x9f"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xa0",
+     .value = "\xa0"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xa1",
+     .value = "\xa1"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xa2",
+     .value = "\xa2"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xa3",
+     .value = "\xa3"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xa4",
+     .value = "\xa4"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xa5",
+     .value = "\xa5"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xa6",
+     .value = "\xa6"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xa7",
+     .value = "\xa7"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xa8",
+     .value = "\xa8"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xa9",
+     .value = "\xa9"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xaa",
+     .value = "\xaa"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xab",
+     .value = "\xab"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xac",
+     .value = "\xac"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xad",
+     .value = "\xad"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xae",
+     .value = "\xae"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xaf",
+     .value = "\xaf"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xb0",
+     .value = "\xb0"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xb1",
+     .value = "\xb1"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xb2",
+     .value = "\xb2"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xb3",
+     .value = "\xb3"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xb4",
+     .value = "\xb4"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xb5",
+     .value = "\xb5"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xb6",
+     .value = "\xb6"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xb7",
+     .value = "\xb7"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xb8",
+     .value = "\xb8"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xb9",
+     .value = "\xb9"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xba",
+     .value = "\xba"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xbb",
+     .value = "\xbb"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xbc",
+     .value = "\xbc"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xbd",
+     .value = "\xbd"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xbe",
+     .value = "\xbe"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xbf",
+     .value = "\xbf"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xc0",
+     .value = "\xc0"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xc1",
+     .value = "\xc1"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xc2",
+     .value = "\xc2"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xc3",
+     .value = "\xc3"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xc4",
+     .value = "\xc4"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xc5",
+     .value = "\xc5"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xc6",
+     .value = "\xc6"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xc7",
+     .value = "\xc7"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xc8",
+     .value = "\xc8"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xc9",
+     .value = "\xc9"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xca",
+     .value = "\xca"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xcb",
+     .value = "\xcb"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xcc",
+     .value = "\xcc"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xcd",
+     .value = "\xcd"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xce",
+     .value = "\xce"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xcf",
+     .value = "\xcf"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xd0",
+     .value = "\xd0"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xd1",
+     .value = "\xd1"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xd2",
+     .value = "\xd2"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xd3",
+     .value = "\xd3"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xd4",
+     .value = "\xd4"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xd5",
+     .value = "\xd5"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xd6",
+     .value = "\xd6"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xd7",
+     .value = "\xd7"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xd8",
+     .value = "\xd8"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xd9",
+     .value = "\xd9"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xda",
+     .value = "\xda"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xdb",
+     .value = "\xdb"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xdc",
+     .value = "\xdc"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xdd",
+     .value = "\xdd"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xde",
+     .value = "\xde"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xdf",
+     .value = "\xdf"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xe0",
+     .value = "\xe0"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xe1",
+     .value = "\xe1"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xe2",
+     .value = "\xe2"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xe3",
+     .value = "\xe3"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xe4",
+     .value = "\xe4"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xe5",
+     .value = "\xe5"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xe6",
+     .value = "\xe6"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xe7",
+     .value = "\xe7"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xe8",
+     .value = "\xe8"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xe9",
+     .value = "\xe9"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xea",
+     .value = "\xea"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xeb",
+     .value = "\xeb"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xec",
+     .value = "\xec"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xed",
+     .value = "\xed"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xee",
+     .value = "\xee"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xef",
+     .value = "\xef"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xf0",
+     .value = "\xf0"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xf1",
+     .value = "\xf1"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xf2",
+     .value = "\xf2"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xf3",
+     .value = "\xf3"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xf4",
+     .value = "\xf4"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xf5",
+     .value = "\xf5"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xf6",
+     .value = "\xf6"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xf7",
+     .value = "\xf7"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xf8",
+     .value = "\xf8"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xf9",
+     .value = "\xf9"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xfa",
+     .value = "\xfa"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xfb",
+     .value = "\xfb"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xfc",
+     .value = "\xfc"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xfd",
+     .value = "\xfd"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xfe",
+     .value = "\xfe"
+              "ab",
+     .expected = false},
+    {.name = "byte_alphabet_leading_0xff",
+     .value = "\xff"
+              "ab",
+     .expected = false},
+
+    // RFC 952 §B: interior-position let-dig-hyp and the dot, every byte value
+    {.name = "byte_alphabet_interior_0x00",
+     .value = "a\x00"
+              "b"sv,
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x01",
+     .value = "a\x01"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x02",
+     .value = "a\x02"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x03",
+     .value = "a\x03"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x04",
+     .value = "a\x04"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x05",
+     .value = "a\x05"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x06",
+     .value = "a\x06"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x07", .value = "a\ab", .expected = false},
+    {.name = "byte_alphabet_interior_0x08", .value = "a\bb", .expected = false},
+    {.name = "byte_alphabet_interior_0x09", .value = "a\tb", .expected = false},
+    {.name = "byte_alphabet_interior_0x0a", .value = "a\nb", .expected = false},
+    {.name = "byte_alphabet_interior_0x0b", .value = "a\vb", .expected = false},
+    {.name = "byte_alphabet_interior_0x0c", .value = "a\fb", .expected = false},
+    {.name = "byte_alphabet_interior_0x0d", .value = "a\rb", .expected = false},
+    {.name = "byte_alphabet_interior_0x0e",
+     .value = "a\x0e"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x0f",
+     .value = "a\x0f"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x10",
+     .value = "a\x10"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x11",
+     .value = "a\x11"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x12",
+     .value = "a\x12"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x13",
+     .value = "a\x13"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x14",
+     .value = "a\x14"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x15",
+     .value = "a\x15"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x16",
+     .value = "a\x16"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x17",
+     .value = "a\x17"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x18",
+     .value = "a\x18"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x19",
+     .value = "a\x19"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x1a",
+     .value = "a\x1a"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x1b",
+     .value = "a\x1b"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x1c",
+     .value = "a\x1c"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x1d",
+     .value = "a\x1d"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x1e",
+     .value = "a\x1e"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x1f",
+     .value = "a\x1f"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x20", .value = "a b", .expected = false},
+    {.name = "byte_alphabet_interior_0x21", .value = "a!b", .expected = false},
+    {.name = "byte_alphabet_interior_0x22", .value = "a\"b", .expected = false},
+    {.name = "byte_alphabet_interior_0x23", .value = "a#b", .expected = false},
+    {.name = "byte_alphabet_interior_0x24", .value = "a$b", .expected = false},
+    {.name = "byte_alphabet_interior_0x25", .value = "a%b", .expected = false},
+    {.name = "byte_alphabet_interior_0x26", .value = "a&b", .expected = false},
+    {.name = "byte_alphabet_interior_0x27", .value = "a'b", .expected = false},
+    {.name = "byte_alphabet_interior_0x28", .value = "a(b", .expected = false},
+    {.name = "byte_alphabet_interior_0x29", .value = "a)b", .expected = false},
+    {.name = "byte_alphabet_interior_0x2a", .value = "a*b", .expected = false},
+    {.name = "byte_alphabet_interior_0x2b", .value = "a+b", .expected = false},
+    {.name = "byte_alphabet_interior_0x2c", .value = "a,b", .expected = false},
+    {.name = "byte_alphabet_interior_0x2d", .value = "a-b", .expected = true},
+    {.name = "byte_alphabet_interior_0x2e", .value = "a.b", .expected = true},
+    {.name = "byte_alphabet_interior_0x2f", .value = "a/b", .expected = false},
+    {.name = "byte_alphabet_interior_0x30", .value = "a0b", .expected = true},
+    {.name = "byte_alphabet_interior_0x31", .value = "a1b", .expected = true},
+    {.name = "byte_alphabet_interior_0x32", .value = "a2b", .expected = true},
+    {.name = "byte_alphabet_interior_0x33", .value = "a3b", .expected = true},
+    {.name = "byte_alphabet_interior_0x34", .value = "a4b", .expected = true},
+    {.name = "byte_alphabet_interior_0x35", .value = "a5b", .expected = true},
+    {.name = "byte_alphabet_interior_0x36", .value = "a6b", .expected = true},
+    {.name = "byte_alphabet_interior_0x37", .value = "a7b", .expected = true},
+    {.name = "byte_alphabet_interior_0x38", .value = "a8b", .expected = true},
+    {.name = "byte_alphabet_interior_0x39", .value = "a9b", .expected = true},
+    {.name = "byte_alphabet_interior_0x3a", .value = "a:b", .expected = false},
+    {.name = "byte_alphabet_interior_0x3b", .value = "a;b", .expected = false},
+    {.name = "byte_alphabet_interior_0x3c", .value = "a<b", .expected = false},
+    {.name = "byte_alphabet_interior_0x3d", .value = "a=b", .expected = false},
+    {.name = "byte_alphabet_interior_0x3e", .value = "a>b", .expected = false},
+    {.name = "byte_alphabet_interior_0x3f", .value = "a?b", .expected = false},
+    {.name = "byte_alphabet_interior_0x40", .value = "a@b", .expected = false},
+    {.name = "byte_alphabet_interior_0x41", .value = "aAb", .expected = true},
+    {.name = "byte_alphabet_interior_0x42", .value = "aBb", .expected = true},
+    {.name = "byte_alphabet_interior_0x43", .value = "aCb", .expected = true},
+    {.name = "byte_alphabet_interior_0x44", .value = "aDb", .expected = true},
+    {.name = "byte_alphabet_interior_0x45", .value = "aEb", .expected = true},
+    {.name = "byte_alphabet_interior_0x46", .value = "aFb", .expected = true},
+    {.name = "byte_alphabet_interior_0x47", .value = "aGb", .expected = true},
+    {.name = "byte_alphabet_interior_0x48", .value = "aHb", .expected = true},
+    {.name = "byte_alphabet_interior_0x49", .value = "aIb", .expected = true},
+    {.name = "byte_alphabet_interior_0x4a", .value = "aJb", .expected = true},
+    {.name = "byte_alphabet_interior_0x4b", .value = "aKb", .expected = true},
+    {.name = "byte_alphabet_interior_0x4c", .value = "aLb", .expected = true},
+    {.name = "byte_alphabet_interior_0x4d", .value = "aMb", .expected = true},
+    {.name = "byte_alphabet_interior_0x4e", .value = "aNb", .expected = true},
+    {.name = "byte_alphabet_interior_0x4f", .value = "aOb", .expected = true},
+    {.name = "byte_alphabet_interior_0x50", .value = "aPb", .expected = true},
+    {.name = "byte_alphabet_interior_0x51", .value = "aQb", .expected = true},
+    {.name = "byte_alphabet_interior_0x52", .value = "aRb", .expected = true},
+    {.name = "byte_alphabet_interior_0x53", .value = "aSb", .expected = true},
+    {.name = "byte_alphabet_interior_0x54", .value = "aTb", .expected = true},
+    {.name = "byte_alphabet_interior_0x55", .value = "aUb", .expected = true},
+    {.name = "byte_alphabet_interior_0x56", .value = "aVb", .expected = true},
+    {.name = "byte_alphabet_interior_0x57", .value = "aWb", .expected = true},
+    {.name = "byte_alphabet_interior_0x58", .value = "aXb", .expected = true},
+    {.name = "byte_alphabet_interior_0x59", .value = "aYb", .expected = true},
+    {.name = "byte_alphabet_interior_0x5a", .value = "aZb", .expected = true},
+    {.name = "byte_alphabet_interior_0x5b", .value = "a[b", .expected = false},
+    {.name = "byte_alphabet_interior_0x5c", .value = "a\\b", .expected = false},
+    {.name = "byte_alphabet_interior_0x5d", .value = "a]b", .expected = false},
+    {.name = "byte_alphabet_interior_0x5e", .value = "a^b", .expected = false},
+    {.name = "byte_alphabet_interior_0x5f", .value = "a_b", .expected = false},
+    {.name = "byte_alphabet_interior_0x60", .value = "a`b", .expected = false},
+    {.name = "byte_alphabet_interior_0x61", .value = "aab", .expected = true},
+    {.name = "byte_alphabet_interior_0x62", .value = "abb", .expected = true},
+    {.name = "byte_alphabet_interior_0x63", .value = "acb", .expected = true},
+    {.name = "byte_alphabet_interior_0x64", .value = "adb", .expected = true},
+    {.name = "byte_alphabet_interior_0x65", .value = "aeb", .expected = true},
+    {.name = "byte_alphabet_interior_0x66", .value = "afb", .expected = true},
+    {.name = "byte_alphabet_interior_0x67", .value = "agb", .expected = true},
+    {.name = "byte_alphabet_interior_0x68", .value = "ahb", .expected = true},
+    {.name = "byte_alphabet_interior_0x69", .value = "aib", .expected = true},
+    {.name = "byte_alphabet_interior_0x6a", .value = "ajb", .expected = true},
+    {.name = "byte_alphabet_interior_0x6b", .value = "akb", .expected = true},
+    {.name = "byte_alphabet_interior_0x6c", .value = "alb", .expected = true},
+    {.name = "byte_alphabet_interior_0x6d", .value = "amb", .expected = true},
+    {.name = "byte_alphabet_interior_0x6e", .value = "anb", .expected = true},
+    {.name = "byte_alphabet_interior_0x6f", .value = "aob", .expected = true},
+    {.name = "byte_alphabet_interior_0x70", .value = "apb", .expected = true},
+    {.name = "byte_alphabet_interior_0x71", .value = "aqb", .expected = true},
+    {.name = "byte_alphabet_interior_0x72", .value = "arb", .expected = true},
+    {.name = "byte_alphabet_interior_0x73", .value = "asb", .expected = true},
+    {.name = "byte_alphabet_interior_0x74", .value = "atb", .expected = true},
+    {.name = "byte_alphabet_interior_0x75", .value = "aub", .expected = true},
+    {.name = "byte_alphabet_interior_0x76", .value = "avb", .expected = true},
+    {.name = "byte_alphabet_interior_0x77", .value = "awb", .expected = true},
+    {.name = "byte_alphabet_interior_0x78", .value = "axb", .expected = true},
+    {.name = "byte_alphabet_interior_0x79", .value = "ayb", .expected = true},
+    {.name = "byte_alphabet_interior_0x7a", .value = "azb", .expected = true},
+    {.name = "byte_alphabet_interior_0x7b", .value = "a{b", .expected = false},
+    {.name = "byte_alphabet_interior_0x7c", .value = "a|b", .expected = false},
+    {.name = "byte_alphabet_interior_0x7d", .value = "a}b", .expected = false},
+    {.name = "byte_alphabet_interior_0x7e", .value = "a~b", .expected = false},
+    {.name = "byte_alphabet_interior_0x7f",
+     .value = "a\x7f"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x80",
+     .value = "a\x80"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x81",
+     .value = "a\x81"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x82",
+     .value = "a\x82"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x83",
+     .value = "a\x83"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x84",
+     .value = "a\x84"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x85",
+     .value = "a\x85"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x86",
+     .value = "a\x86"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x87",
+     .value = "a\x87"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x88",
+     .value = "a\x88"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x89",
+     .value = "a\x89"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x8a",
+     .value = "a\x8a"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x8b",
+     .value = "a\x8b"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x8c",
+     .value = "a\x8c"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x8d",
+     .value = "a\x8d"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x8e",
+     .value = "a\x8e"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x8f",
+     .value = "a\x8f"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x90",
+     .value = "a\x90"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x91",
+     .value = "a\x91"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x92",
+     .value = "a\x92"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x93",
+     .value = "a\x93"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x94",
+     .value = "a\x94"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x95",
+     .value = "a\x95"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x96",
+     .value = "a\x96"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x97",
+     .value = "a\x97"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x98",
+     .value = "a\x98"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x99",
+     .value = "a\x99"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x9a",
+     .value = "a\x9a"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x9b",
+     .value = "a\x9b"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x9c",
+     .value = "a\x9c"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x9d",
+     .value = "a\x9d"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x9e",
+     .value = "a\x9e"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0x9f",
+     .value = "a\x9f"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xa0",
+     .value = "a\xa0"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xa1",
+     .value = "a\xa1"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xa2",
+     .value = "a\xa2"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xa3",
+     .value = "a\xa3"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xa4",
+     .value = "a\xa4"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xa5",
+     .value = "a\xa5"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xa6",
+     .value = "a\xa6"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xa7",
+     .value = "a\xa7"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xa8",
+     .value = "a\xa8"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xa9",
+     .value = "a\xa9"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xaa",
+     .value = "a\xaa"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xab",
+     .value = "a\xab"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xac",
+     .value = "a\xac"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xad",
+     .value = "a\xad"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xae",
+     .value = "a\xae"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xaf",
+     .value = "a\xaf"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xb0",
+     .value = "a\xb0"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xb1",
+     .value = "a\xb1"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xb2",
+     .value = "a\xb2"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xb3",
+     .value = "a\xb3"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xb4",
+     .value = "a\xb4"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xb5",
+     .value = "a\xb5"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xb6",
+     .value = "a\xb6"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xb7",
+     .value = "a\xb7"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xb8",
+     .value = "a\xb8"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xb9",
+     .value = "a\xb9"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xba",
+     .value = "a\xba"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xbb",
+     .value = "a\xbb"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xbc",
+     .value = "a\xbc"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xbd",
+     .value = "a\xbd"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xbe",
+     .value = "a\xbe"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xbf",
+     .value = "a\xbf"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xc0",
+     .value = "a\xc0"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xc1",
+     .value = "a\xc1"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xc2",
+     .value = "a\xc2"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xc3",
+     .value = "a\xc3"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xc4",
+     .value = "a\xc4"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xc5",
+     .value = "a\xc5"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xc6",
+     .value = "a\xc6"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xc7",
+     .value = "a\xc7"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xc8",
+     .value = "a\xc8"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xc9",
+     .value = "a\xc9"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xca",
+     .value = "a\xca"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xcb",
+     .value = "a\xcb"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xcc",
+     .value = "a\xcc"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xcd",
+     .value = "a\xcd"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xce",
+     .value = "a\xce"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xcf",
+     .value = "a\xcf"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xd0",
+     .value = "a\xd0"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xd1",
+     .value = "a\xd1"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xd2",
+     .value = "a\xd2"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xd3",
+     .value = "a\xd3"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xd4",
+     .value = "a\xd4"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xd5",
+     .value = "a\xd5"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xd6",
+     .value = "a\xd6"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xd7",
+     .value = "a\xd7"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xd8",
+     .value = "a\xd8"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xd9",
+     .value = "a\xd9"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xda",
+     .value = "a\xda"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xdb",
+     .value = "a\xdb"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xdc",
+     .value = "a\xdc"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xdd",
+     .value = "a\xdd"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xde",
+     .value = "a\xde"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xdf",
+     .value = "a\xdf"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xe0",
+     .value = "a\xe0"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xe1",
+     .value = "a\xe1"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xe2",
+     .value = "a\xe2"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xe3",
+     .value = "a\xe3"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xe4",
+     .value = "a\xe4"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xe5",
+     .value = "a\xe5"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xe6",
+     .value = "a\xe6"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xe7",
+     .value = "a\xe7"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xe8",
+     .value = "a\xe8"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xe9",
+     .value = "a\xe9"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xea",
+     .value = "a\xea"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xeb",
+     .value = "a\xeb"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xec",
+     .value = "a\xec"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xed",
+     .value = "a\xed"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xee",
+     .value = "a\xee"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xef",
+     .value = "a\xef"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xf0",
+     .value = "a\xf0"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xf1",
+     .value = "a\xf1"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xf2",
+     .value = "a\xf2"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xf3",
+     .value = "a\xf3"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xf4",
+     .value = "a\xf4"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xf5",
+     .value = "a\xf5"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xf6",
+     .value = "a\xf6"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xf7",
+     .value = "a\xf7"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xf8",
+     .value = "a\xf8"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xf9",
+     .value = "a\xf9"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xfa",
+     .value = "a\xfa"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xfb",
+     .value = "a\xfb"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xfc",
+     .value = "a\xfc"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xfd",
+     .value = "a\xfd"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xfe",
+     .value = "a\xfe"
+              "b",
+     .expected = false},
+    {.name = "byte_alphabet_interior_0xff",
+     .value = "a\xff"
+              "b",
+     .expected = false},
+
+    // RFC 952 §B: trailing-position let-dig, every byte value 0x00-0xFF
+    {.name = "byte_alphabet_trailing_0x00",
+     .value = "ab\x00"sv,
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x01",
+     .value = "ab\x01",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x02",
+     .value = "ab\x02",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x03",
+     .value = "ab\x03",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x04",
+     .value = "ab\x04",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x05",
+     .value = "ab\x05",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x06",
+     .value = "ab\x06",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x07", .value = "ab\a", .expected = false},
+    {.name = "byte_alphabet_trailing_0x08", .value = "ab\b", .expected = false},
+    {.name = "byte_alphabet_trailing_0x09", .value = "ab\t", .expected = false},
+    {.name = "byte_alphabet_trailing_0x0a", .value = "ab\n", .expected = false},
+    {.name = "byte_alphabet_trailing_0x0b", .value = "ab\v", .expected = false},
+    {.name = "byte_alphabet_trailing_0x0c", .value = "ab\f", .expected = false},
+    {.name = "byte_alphabet_trailing_0x0d", .value = "ab\r", .expected = false},
+    {.name = "byte_alphabet_trailing_0x0e",
+     .value = "ab\x0e",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x0f",
+     .value = "ab\x0f",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x10",
+     .value = "ab\x10",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x11",
+     .value = "ab\x11",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x12",
+     .value = "ab\x12",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x13",
+     .value = "ab\x13",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x14",
+     .value = "ab\x14",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x15",
+     .value = "ab\x15",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x16",
+     .value = "ab\x16",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x17",
+     .value = "ab\x17",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x18",
+     .value = "ab\x18",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x19",
+     .value = "ab\x19",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x1a",
+     .value = "ab\x1a",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x1b",
+     .value = "ab\x1b",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x1c",
+     .value = "ab\x1c",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x1d",
+     .value = "ab\x1d",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x1e",
+     .value = "ab\x1e",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x1f",
+     .value = "ab\x1f",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x20", .value = "ab ", .expected = false},
+    {.name = "byte_alphabet_trailing_0x21", .value = "ab!", .expected = false},
+    {.name = "byte_alphabet_trailing_0x22", .value = "ab\"", .expected = false},
+    {.name = "byte_alphabet_trailing_0x23", .value = "ab#", .expected = false},
+    {.name = "byte_alphabet_trailing_0x24", .value = "ab$", .expected = false},
+    {.name = "byte_alphabet_trailing_0x25", .value = "ab%", .expected = false},
+    {.name = "byte_alphabet_trailing_0x26", .value = "ab&", .expected = false},
+    {.name = "byte_alphabet_trailing_0x27", .value = "ab'", .expected = false},
+    {.name = "byte_alphabet_trailing_0x28", .value = "ab(", .expected = false},
+    {.name = "byte_alphabet_trailing_0x29", .value = "ab)", .expected = false},
+    {.name = "byte_alphabet_trailing_0x2a", .value = "ab*", .expected = false},
+    {.name = "byte_alphabet_trailing_0x2b", .value = "ab+", .expected = false},
+    {.name = "byte_alphabet_trailing_0x2c", .value = "ab,", .expected = false},
+    {.name = "byte_alphabet_trailing_0x2d", .value = "ab-", .expected = false},
+    {.name = "byte_alphabet_trailing_0x2e", .value = "ab.", .expected = false},
+    {.name = "byte_alphabet_trailing_0x2f", .value = "ab/", .expected = false},
+    {.name = "byte_alphabet_trailing_0x30", .value = "ab0", .expected = true},
+    {.name = "byte_alphabet_trailing_0x31", .value = "ab1", .expected = true},
+    {.name = "byte_alphabet_trailing_0x32", .value = "ab2", .expected = true},
+    {.name = "byte_alphabet_trailing_0x33", .value = "ab3", .expected = true},
+    {.name = "byte_alphabet_trailing_0x34", .value = "ab4", .expected = true},
+    {.name = "byte_alphabet_trailing_0x35", .value = "ab5", .expected = true},
+    {.name = "byte_alphabet_trailing_0x36", .value = "ab6", .expected = true},
+    {.name = "byte_alphabet_trailing_0x37", .value = "ab7", .expected = true},
+    {.name = "byte_alphabet_trailing_0x38", .value = "ab8", .expected = true},
+    {.name = "byte_alphabet_trailing_0x39", .value = "ab9", .expected = true},
+    {.name = "byte_alphabet_trailing_0x3a", .value = "ab:", .expected = false},
+    {.name = "byte_alphabet_trailing_0x3b", .value = "ab;", .expected = false},
+    {.name = "byte_alphabet_trailing_0x3c", .value = "ab<", .expected = false},
+    {.name = "byte_alphabet_trailing_0x3d", .value = "ab=", .expected = false},
+    {.name = "byte_alphabet_trailing_0x3e", .value = "ab>", .expected = false},
+    {.name = "byte_alphabet_trailing_0x3f", .value = "ab?", .expected = false},
+    {.name = "byte_alphabet_trailing_0x40", .value = "ab@", .expected = false},
+    {.name = "byte_alphabet_trailing_0x41", .value = "abA", .expected = true},
+    {.name = "byte_alphabet_trailing_0x42", .value = "abB", .expected = true},
+    {.name = "byte_alphabet_trailing_0x43", .value = "abC", .expected = true},
+    {.name = "byte_alphabet_trailing_0x44", .value = "abD", .expected = true},
+    {.name = "byte_alphabet_trailing_0x45", .value = "abE", .expected = true},
+    {.name = "byte_alphabet_trailing_0x46", .value = "abF", .expected = true},
+    {.name = "byte_alphabet_trailing_0x47", .value = "abG", .expected = true},
+    {.name = "byte_alphabet_trailing_0x48", .value = "abH", .expected = true},
+    {.name = "byte_alphabet_trailing_0x49", .value = "abI", .expected = true},
+    {.name = "byte_alphabet_trailing_0x4a", .value = "abJ", .expected = true},
+    {.name = "byte_alphabet_trailing_0x4b", .value = "abK", .expected = true},
+    {.name = "byte_alphabet_trailing_0x4c", .value = "abL", .expected = true},
+    {.name = "byte_alphabet_trailing_0x4d", .value = "abM", .expected = true},
+    {.name = "byte_alphabet_trailing_0x4e", .value = "abN", .expected = true},
+    {.name = "byte_alphabet_trailing_0x4f", .value = "abO", .expected = true},
+    {.name = "byte_alphabet_trailing_0x50", .value = "abP", .expected = true},
+    {.name = "byte_alphabet_trailing_0x51", .value = "abQ", .expected = true},
+    {.name = "byte_alphabet_trailing_0x52", .value = "abR", .expected = true},
+    {.name = "byte_alphabet_trailing_0x53", .value = "abS", .expected = true},
+    {.name = "byte_alphabet_trailing_0x54", .value = "abT", .expected = true},
+    {.name = "byte_alphabet_trailing_0x55", .value = "abU", .expected = true},
+    {.name = "byte_alphabet_trailing_0x56", .value = "abV", .expected = true},
+    {.name = "byte_alphabet_trailing_0x57", .value = "abW", .expected = true},
+    {.name = "byte_alphabet_trailing_0x58", .value = "abX", .expected = true},
+    {.name = "byte_alphabet_trailing_0x59", .value = "abY", .expected = true},
+    {.name = "byte_alphabet_trailing_0x5a", .value = "abZ", .expected = true},
+    {.name = "byte_alphabet_trailing_0x5b", .value = "ab[", .expected = false},
+    {.name = "byte_alphabet_trailing_0x5c", .value = "ab\\", .expected = false},
+    {.name = "byte_alphabet_trailing_0x5d", .value = "ab]", .expected = false},
+    {.name = "byte_alphabet_trailing_0x5e", .value = "ab^", .expected = false},
+    {.name = "byte_alphabet_trailing_0x5f", .value = "ab_", .expected = false},
+    {.name = "byte_alphabet_trailing_0x60", .value = "ab`", .expected = false},
+    {.name = "byte_alphabet_trailing_0x61", .value = "aba", .expected = true},
+    {.name = "byte_alphabet_trailing_0x62", .value = "abb", .expected = true},
+    {.name = "byte_alphabet_trailing_0x63", .value = "abc", .expected = true},
+    {.name = "byte_alphabet_trailing_0x64", .value = "abd", .expected = true},
+    {.name = "byte_alphabet_trailing_0x65", .value = "abe", .expected = true},
+    {.name = "byte_alphabet_trailing_0x66", .value = "abf", .expected = true},
+    {.name = "byte_alphabet_trailing_0x67", .value = "abg", .expected = true},
+    {.name = "byte_alphabet_trailing_0x68", .value = "abh", .expected = true},
+    {.name = "byte_alphabet_trailing_0x69", .value = "abi", .expected = true},
+    {.name = "byte_alphabet_trailing_0x6a", .value = "abj", .expected = true},
+    {.name = "byte_alphabet_trailing_0x6b", .value = "abk", .expected = true},
+    {.name = "byte_alphabet_trailing_0x6c", .value = "abl", .expected = true},
+    {.name = "byte_alphabet_trailing_0x6d", .value = "abm", .expected = true},
+    {.name = "byte_alphabet_trailing_0x6e", .value = "abn", .expected = true},
+    {.name = "byte_alphabet_trailing_0x6f", .value = "abo", .expected = true},
+    {.name = "byte_alphabet_trailing_0x70", .value = "abp", .expected = true},
+    {.name = "byte_alphabet_trailing_0x71", .value = "abq", .expected = true},
+    {.name = "byte_alphabet_trailing_0x72", .value = "abr", .expected = true},
+    {.name = "byte_alphabet_trailing_0x73", .value = "abs", .expected = true},
+    {.name = "byte_alphabet_trailing_0x74", .value = "abt", .expected = true},
+    {.name = "byte_alphabet_trailing_0x75", .value = "abu", .expected = true},
+    {.name = "byte_alphabet_trailing_0x76", .value = "abv", .expected = true},
+    {.name = "byte_alphabet_trailing_0x77", .value = "abw", .expected = true},
+    {.name = "byte_alphabet_trailing_0x78", .value = "abx", .expected = true},
+    {.name = "byte_alphabet_trailing_0x79", .value = "aby", .expected = true},
+    {.name = "byte_alphabet_trailing_0x7a", .value = "abz", .expected = true},
+    {.name = "byte_alphabet_trailing_0x7b", .value = "ab{", .expected = false},
+    {.name = "byte_alphabet_trailing_0x7c", .value = "ab|", .expected = false},
+    {.name = "byte_alphabet_trailing_0x7d", .value = "ab}", .expected = false},
+    {.name = "byte_alphabet_trailing_0x7e", .value = "ab~", .expected = false},
+    {.name = "byte_alphabet_trailing_0x7f",
+     .value = "ab\x7f",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x80",
+     .value = "ab\x80",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x81",
+     .value = "ab\x81",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x82",
+     .value = "ab\x82",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x83",
+     .value = "ab\x83",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x84",
+     .value = "ab\x84",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x85",
+     .value = "ab\x85",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x86",
+     .value = "ab\x86",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x87",
+     .value = "ab\x87",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x88",
+     .value = "ab\x88",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x89",
+     .value = "ab\x89",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x8a",
+     .value = "ab\x8a",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x8b",
+     .value = "ab\x8b",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x8c",
+     .value = "ab\x8c",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x8d",
+     .value = "ab\x8d",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x8e",
+     .value = "ab\x8e",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x8f",
+     .value = "ab\x8f",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x90",
+     .value = "ab\x90",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x91",
+     .value = "ab\x91",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x92",
+     .value = "ab\x92",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x93",
+     .value = "ab\x93",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x94",
+     .value = "ab\x94",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x95",
+     .value = "ab\x95",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x96",
+     .value = "ab\x96",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x97",
+     .value = "ab\x97",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x98",
+     .value = "ab\x98",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x99",
+     .value = "ab\x99",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x9a",
+     .value = "ab\x9a",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x9b",
+     .value = "ab\x9b",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x9c",
+     .value = "ab\x9c",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x9d",
+     .value = "ab\x9d",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x9e",
+     .value = "ab\x9e",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0x9f",
+     .value = "ab\x9f",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xa0",
+     .value = "ab\xa0",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xa1",
+     .value = "ab\xa1",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xa2",
+     .value = "ab\xa2",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xa3",
+     .value = "ab\xa3",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xa4",
+     .value = "ab\xa4",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xa5",
+     .value = "ab\xa5",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xa6",
+     .value = "ab\xa6",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xa7",
+     .value = "ab\xa7",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xa8",
+     .value = "ab\xa8",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xa9",
+     .value = "ab\xa9",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xaa",
+     .value = "ab\xaa",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xab",
+     .value = "ab\xab",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xac",
+     .value = "ab\xac",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xad",
+     .value = "ab\xad",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xae",
+     .value = "ab\xae",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xaf",
+     .value = "ab\xaf",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xb0",
+     .value = "ab\xb0",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xb1",
+     .value = "ab\xb1",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xb2",
+     .value = "ab\xb2",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xb3",
+     .value = "ab\xb3",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xb4",
+     .value = "ab\xb4",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xb5",
+     .value = "ab\xb5",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xb6",
+     .value = "ab\xb6",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xb7",
+     .value = "ab\xb7",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xb8",
+     .value = "ab\xb8",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xb9",
+     .value = "ab\xb9",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xba",
+     .value = "ab\xba",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xbb",
+     .value = "ab\xbb",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xbc",
+     .value = "ab\xbc",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xbd",
+     .value = "ab\xbd",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xbe",
+     .value = "ab\xbe",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xbf",
+     .value = "ab\xbf",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xc0",
+     .value = "ab\xc0",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xc1",
+     .value = "ab\xc1",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xc2",
+     .value = "ab\xc2",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xc3",
+     .value = "ab\xc3",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xc4",
+     .value = "ab\xc4",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xc5",
+     .value = "ab\xc5",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xc6",
+     .value = "ab\xc6",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xc7",
+     .value = "ab\xc7",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xc8",
+     .value = "ab\xc8",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xc9",
+     .value = "ab\xc9",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xca",
+     .value = "ab\xca",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xcb",
+     .value = "ab\xcb",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xcc",
+     .value = "ab\xcc",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xcd",
+     .value = "ab\xcd",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xce",
+     .value = "ab\xce",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xcf",
+     .value = "ab\xcf",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xd0",
+     .value = "ab\xd0",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xd1",
+     .value = "ab\xd1",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xd2",
+     .value = "ab\xd2",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xd3",
+     .value = "ab\xd3",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xd4",
+     .value = "ab\xd4",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xd5",
+     .value = "ab\xd5",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xd6",
+     .value = "ab\xd6",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xd7",
+     .value = "ab\xd7",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xd8",
+     .value = "ab\xd8",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xd9",
+     .value = "ab\xd9",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xda",
+     .value = "ab\xda",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xdb",
+     .value = "ab\xdb",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xdc",
+     .value = "ab\xdc",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xdd",
+     .value = "ab\xdd",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xde",
+     .value = "ab\xde",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xdf",
+     .value = "ab\xdf",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xe0",
+     .value = "ab\xe0",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xe1",
+     .value = "ab\xe1",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xe2",
+     .value = "ab\xe2",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xe3",
+     .value = "ab\xe3",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xe4",
+     .value = "ab\xe4",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xe5",
+     .value = "ab\xe5",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xe6",
+     .value = "ab\xe6",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xe7",
+     .value = "ab\xe7",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xe8",
+     .value = "ab\xe8",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xe9",
+     .value = "ab\xe9",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xea",
+     .value = "ab\xea",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xeb",
+     .value = "ab\xeb",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xec",
+     .value = "ab\xec",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xed",
+     .value = "ab\xed",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xee",
+     .value = "ab\xee",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xef",
+     .value = "ab\xef",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xf0",
+     .value = "ab\xf0",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xf1",
+     .value = "ab\xf1",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xf2",
+     .value = "ab\xf2",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xf3",
+     .value = "ab\xf3",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xf4",
+     .value = "ab\xf4",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xf5",
+     .value = "ab\xf5",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xf6",
+     .value = "ab\xf6",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xf7",
+     .value = "ab\xf7",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xf8",
+     .value = "ab\xf8",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xf9",
+     .value = "ab\xf9",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xfa",
+     .value = "ab\xfa",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xfb",
+     .value = "ab\xfb",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xfc",
+     .value = "ab\xfc",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xfd",
+     .value = "ab\xfd",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xfe",
+     .value = "ab\xfe",
+     .expected = false},
+    {.name = "byte_alphabet_trailing_0xff",
+     .value = "ab\xff",
+     .expected = false},
+
+    // 63 digits in a single label
+    {.name = "valid_all_digit_label_63",
+     .value = "111111111111111111111111111111111111111111111111111111111111111",
+     .expected = true},
+
+    // RFC 1123 §2.1: 255-byte cap via many short labels, not four long ones
+    {.name = "valid_total_255_many_short_labels",
+     .value = "a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a."
+              "a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a."
+              "a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a."
+              "a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a",
+     .expected = true},
+
+    // RFC 1123 §2.1: one byte over the 255 cap, same many-short-labels shape
+    {.name = "invalid_total_256_many_short_labels",
+     .value =
+         "aa.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a."
+         "a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a."
+         "a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a."
+         "a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a",
+     .expected = false}) {
   EXPECT_EQ(sourcemeta::core::is_hostname(test_case.value), test_case.expected);
 }
 
@@ -846,103 +2989,16 @@ TEST_TABLE(
     {.name = "label_ending_with_a_hyphen", .value = "bad-", .expected = false},
     {.name = "label_that_is_empty", .value = "", .expected = false},
     {.name = "label_with_a_period", .value = "a.b", .expected = false},
-    {.name = "label_with_an_underscore", .value = "a_b", .expected = false}) {
+    {.name = "label_with_an_underscore", .value = "a_b", .expected = false},
+    {.name = "label_of_sixty_three_characters",
+     .value = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     .expected = true},
+    {.name = "label_of_sixty_four_characters",
+     .value =
+         "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     .expected = false}) {
   EXPECT_EQ(sourcemeta::core::is_hostname_label(test_case.value),
             test_case.expected);
-}
-
-// RFC 1123 §2.1 MUST: label of exactly 63 chars (TS d4 #17, TS d7+ #23)
-TEST(valid_label_exactly_63) {
-  EXPECT_TRUE(sourcemeta::core::is_hostname(std::string(63, 'a') + ".com"));
-  EXPECT_TRUE(sourcemeta::core::is_idn_hostname(std::string(63, 'a') + ".com"));
-}
-
-// RFC 1123 §2.1 MUST: single label of exactly 63 chars
-TEST(valid_single_label_63) {
-  EXPECT_TRUE(sourcemeta::core::is_hostname(std::string(63, 'a')));
-  EXPECT_TRUE(sourcemeta::core::is_idn_hostname(std::string(63, 'a')));
-}
-
-// RFC 1123 §2.1 SHOULD: 253-byte total is under the 255-char cap
-TEST(valid_total_253) {
-  // 63 + '.' + 63 + '.' + 63 + '.' + 61 = 253 bytes
-  EXPECT_TRUE(sourcemeta::core::is_hostname(
-      std::string(63, 'a') + "." + std::string(63, 'a') + "." +
-      std::string(63, 'a') + "." + std::string(61, 'a')));
-  EXPECT_TRUE(sourcemeta::core::is_idn_hostname(
-      std::string(63, 'a') + "." + std::string(63, 'a') + "." +
-      std::string(63, 'a') + "." + std::string(61, 'a')));
-}
-
-// RFC 1123 §2.1: 254-byte hostname is under the 255 cap.
-// RFC 1035 §3.1: IDN strict presentation form caps the total at 253 octets
-TEST(total_254) {
-  // 63 + '.' + 63 + '.' + 63 + '.' + 62 = 254 bytes
-  EXPECT_TRUE(sourcemeta::core::is_hostname(
-      std::string(63, 'a') + "." + std::string(63, 'a') + "." +
-      std::string(63, 'a') + "." + std::string(62, 'a')));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname(
-      std::string(63, 'a') + "." + std::string(63, 'a') + "." +
-      std::string(63, 'a') + "." + std::string(62, 'a')));
-}
-
-// RFC 1123 §2.1: exactly at the 255-char SHOULD limit.
-// RFC 1035 §3.1: IDN strict presentation form rejects 255 octets
-TEST(total_255) {
-  // 4 * 63 + 3 dots = 255 bytes
-  EXPECT_TRUE(sourcemeta::core::is_hostname(
-      std::string(63, 'a') + "." + std::string(63, 'a') + "." +
-      std::string(63, 'a') + "." + std::string(63, 'a')));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname(
-      std::string(63, 'a') + "." + std::string(63, 'a') + "." +
-      std::string(63, 'a') + "." + std::string(63, 'a')));
-}
-
-// RFC 1123 §2.1 MUST: label exceeds 63-character limit (TS d4 #18, d7+ #24)
-TEST(invalid_label_64) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname(std::string(64, 'a') + ".com"));
-  EXPECT_FALSE(
-      sourcemeta::core::is_idn_hostname(std::string(64, 'a') + ".com"));
-}
-
-// RFC 1123 §2.1 MUST: single label of 64 chars exceeds per-label limit
-TEST(invalid_single_label_64) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname(std::string(64, 'a')));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname(std::string(64, 'a')));
-}
-
-// RFC 1035 §2.3.4 via RFC 1123 §2.1: total length exceeds 255 (constructed)
-TEST(invalid_total_256) {
-  // 63 + '.' + 63 + '.' + 63 + '.' + 62 + '.' + 'a' = 256 bytes; all labels
-  // ≤ 63
-  EXPECT_FALSE(sourcemeta::core::is_hostname(
-      std::string(63, 'a') + "." + std::string(63, 'a') + "." +
-      std::string(63, 'a') + "." + std::string(62, 'a') + ".a"));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname(
-      std::string(63, 'a') + "." + std::string(63, 'a') + "." +
-      std::string(63, 'a') + "." + std::string(62, 'a') + ".a"));
-}
-
-// RFC 1123 §2.1: 255-byte cap via many short labels, not four long ones
-TEST(valid_total_255_many_short_labels) {
-  // 128 single-character labels and 127 dots is 255 bytes, right at the cap
-  std::string hostname{"a"};
-  for (int index = 0; index < 127; ++index) {
-    hostname.append(".a");
-  }
-  EXPECT_EQ(hostname.size(), 255u);
-  EXPECT_TRUE(sourcemeta::core::is_hostname(hostname));
-}
-
-// RFC 1123 §2.1: one byte over the 255 cap, same many-short-labels shape
-TEST(invalid_total_256_many_short_labels) {
-  // the same shape one byte over the cap, with every label still well formed
-  std::string hostname{"aa"};
-  for (int index = 0; index < 127; ++index) {
-    hostname.append(".a");
-  }
-  EXPECT_EQ(hostname.size(), 256u);
-  EXPECT_FALSE(sourcemeta::core::is_hostname(hostname));
 }
 
 // RFC 1123 §2.1: the length check runs before any label scan
@@ -950,1594 +3006,4 @@ TEST(invalid_total_far_over_cap) {
   // the total-length check runs before any label scan, so an input far past
   // the cap is rejected without walking it
   EXPECT_FALSE(sourcemeta::core::is_hostname(std::string(100000, 'a')));
-}
-
-// RFC 1035 §2.3.4: a 63-octet label, not in the first position
-TEST(valid_middle_label_63) {
-  // 63-character label between two other labels
-  EXPECT_TRUE(
-      sourcemeta::core::is_hostname("a." + std::string(63, 'a') + ".b"));
-}
-
-TEST(valid_last_label_63) {
-  // 63-character label in last position
-  EXPECT_TRUE(sourcemeta::core::is_hostname("a." + std::string(63, 'a')));
-}
-
-// RFC 1035 §2.3.4: a 64-octet label, not in the first position
-TEST(invalid_middle_label_64) {
-  // 64-character label between two other labels
-  EXPECT_FALSE(
-      sourcemeta::core::is_hostname("a." + std::string(64, 'a') + ".b"));
-}
-
-TEST(invalid_last_label_64) {
-  // 64-character label in last position
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a." + std::string(64, 'a')));
-}
-
-TEST(valid_hyphen_heavy_label_63) {
-  // 63 characters that are hyphens except the two required let-dig ends
-  EXPECT_TRUE(sourcemeta::core::is_hostname("a" + std::string(61, '-') + "b"));
-}
-
-// RFC 1035 §2.3.4: a real A-label at the 63-octet cap and one octet past it
-TEST(xn_real_a_label_at_63) {
-  // the A-label for 55 letter a followed by U+00E4, exactly at the 63-octet
-  // cap
-  EXPECT_TRUE(
-      sourcemeta::core::is_hostname("xn--" + std::string(55, 'a') + "-uve"));
-}
-
-TEST(xn_real_a_label_at_64) {
-  // the same shape with one more letter a, one octet past the cap
-  EXPECT_FALSE(
-      sourcemeta::core::is_hostname("xn--" + std::string(56, 'a') + "-qye"));
-}
-
-// RFC 1123 §2.1: leading-position let-dig, every byte value 0x00-0xFF
-TEST(byte_alphabet_leading_0x00_0x1f) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname(std::string_view("\x00"
-                                                              "ab",
-                                                              3)));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x01"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x02"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x03"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x04"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x05"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x06"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x07"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x08"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x09"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x0a"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x0b"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x0c"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x0d"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x0e"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x0f"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x10"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x11"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x12"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x13"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x14"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x15"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x16"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x17"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x18"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x19"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x1a"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x1b"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x1c"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x1d"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x1e"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x1f"
-                                             "ab"));
-}
-
-TEST(byte_alphabet_leading_0x20_0x2f) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname(" ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("!ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x22"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("#ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("$ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("%ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("&ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("'ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("(ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname(")ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("*ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("+ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname(",ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("-ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname(".ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("/ab"));
-}
-
-TEST(byte_alphabet_leading_0x30_0x39) {
-  EXPECT_TRUE(sourcemeta::core::is_hostname("0ab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("1ab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("2ab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("3ab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("4ab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("5ab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("6ab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("7ab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("8ab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("9ab"));
-}
-
-TEST(byte_alphabet_leading_0x3a_0x40) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname(":ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname(";ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("<ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("=ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname(">ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("?ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("@ab"));
-}
-
-TEST(byte_alphabet_leading_0x41_0x5a) {
-  EXPECT_TRUE(sourcemeta::core::is_hostname("Aab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("Bab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("Cab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("Dab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("Eab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("Fab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("Gab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("Hab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("Iab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("Jab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("Kab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("Lab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("Mab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("Nab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("Oab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("Pab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("Qab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("Rab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("Sab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("Tab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("Uab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("Vab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("Wab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("Xab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("Yab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("Zab"));
-}
-
-TEST(byte_alphabet_leading_0x5b_0x60) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("[ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x5c"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("]ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("^ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("_ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("`ab"));
-}
-
-TEST(byte_alphabet_leading_0x61_0x7a) {
-  EXPECT_TRUE(sourcemeta::core::is_hostname("aab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("bab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("cab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("dab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("eab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("fab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("gab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("hab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("iab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("jab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("kab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("lab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("mab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("nab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("oab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("pab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("qab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("rab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("sab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("tab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("uab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("vab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("wab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("xab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("yab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("zab"));
-}
-
-TEST(byte_alphabet_leading_0x7b_0x7f) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("{ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("|ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("}ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("~ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x7f"
-                                             "ab"));
-}
-
-TEST(byte_alphabet_leading_0x80_0x9f) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x80"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x81"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x82"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x83"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x84"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x85"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x86"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x87"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x88"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x89"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x8a"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x8b"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x8c"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x8d"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x8e"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x8f"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x90"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x91"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x92"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x93"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x94"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x95"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x96"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x97"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x98"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x99"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x9a"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x9b"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x9c"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x9d"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x9e"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x9f"
-                                             "ab"));
-}
-
-TEST(byte_alphabet_leading_0xa0_0xbf) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xa0"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xa1"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xa2"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xa3"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xa4"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xa5"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xa6"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xa7"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xa8"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xa9"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xaa"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xab"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xac"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xad"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xae"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xaf"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xb0"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xb1"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xb2"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xb3"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xb4"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xb5"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xb6"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xb7"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xb8"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xb9"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xba"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xbb"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xbc"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xbd"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xbe"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xbf"
-                                             "ab"));
-}
-
-TEST(byte_alphabet_leading_0xc0_0xdf) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xc0"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xc1"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xc2"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xc3"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xc4"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xc5"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xc6"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xc7"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xc8"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xc9"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xca"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xcb"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xcc"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xcd"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xce"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xcf"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xd0"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xd1"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xd2"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xd3"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xd4"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xd5"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xd6"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xd7"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xd8"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xd9"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xda"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xdb"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xdc"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xdd"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xde"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xdf"
-                                             "ab"));
-}
-
-TEST(byte_alphabet_leading_0xe0_0xff) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xe0"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xe1"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xe2"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xe3"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xe4"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xe5"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xe6"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xe7"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xe8"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xe9"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xea"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xeb"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xec"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xed"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xee"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xef"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xf0"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xf1"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xf2"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xf3"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xf4"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xf5"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xf6"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xf7"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xf8"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xf9"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xfa"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xfb"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xfc"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xfd"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xfe"
-                                             "ab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\xff"
-                                             "ab"));
-}
-
-// RFC 952 §B: interior-position let-dig-hyp and the dot, every byte value
-TEST(byte_alphabet_interior_0x00_0x1f) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname(std::string_view("a"
-                                                              "\x00"
-                                                              "b",
-                                                              3)));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x01"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x02"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x03"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x04"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x05"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x06"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x07"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x08"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x09"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x0a"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x0b"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x0c"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x0d"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x0e"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x0f"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x10"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x11"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x12"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x13"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x14"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x15"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x16"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x17"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x18"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x19"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x1a"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x1b"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x1c"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x1d"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x1e"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x1f"
-                                             "b"));
-}
-
-TEST(byte_alphabet_interior_0x20_0x2f) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a!b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x22"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a#b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a$b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a%b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a&b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a'b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a(b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a)b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a*b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a+b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a,b"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("a-b"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("a.b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a/b"));
-}
-
-TEST(byte_alphabet_interior_0x30_0x39) {
-  EXPECT_TRUE(sourcemeta::core::is_hostname("a0b"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("a1b"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("a2b"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("a3b"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("a4b"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("a5b"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("a6b"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("a7b"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("a8b"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("a9b"));
-}
-
-TEST(byte_alphabet_interior_0x3a_0x40) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a:b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a;b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a<b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a=b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a>b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a?b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a@b"));
-}
-
-TEST(byte_alphabet_interior_0x41_0x5a) {
-  EXPECT_TRUE(sourcemeta::core::is_hostname("aAb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("aBb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("aCb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("aDb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("aEb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("aFb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("aGb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("aHb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("aIb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("aJb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("aKb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("aLb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("aMb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("aNb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("aOb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("aPb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("aQb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("aRb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("aSb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("aTb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("aUb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("aVb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("aWb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("aXb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("aYb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("aZb"));
-}
-
-TEST(byte_alphabet_interior_0x5b_0x60) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a[b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x5c"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a]b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a^b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a_b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a`b"));
-}
-
-TEST(byte_alphabet_interior_0x61_0x7a) {
-  EXPECT_TRUE(sourcemeta::core::is_hostname("aab"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("acb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("adb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("aeb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("afb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("agb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("ahb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("aib"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("ajb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("akb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("alb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("amb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("anb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("aob"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("apb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("aqb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("arb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("asb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("atb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("aub"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("avb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("awb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("axb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("ayb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("azb"));
-}
-
-TEST(byte_alphabet_interior_0x7b_0x7f) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a{b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a|b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a}b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a~b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x7f"
-                                             "b"));
-}
-
-TEST(byte_alphabet_interior_0x80_0x9f) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x80"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x81"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x82"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x83"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x84"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x85"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x86"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x87"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x88"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x89"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x8a"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x8b"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x8c"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x8d"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x8e"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x8f"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x90"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x91"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x92"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x93"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x94"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x95"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x96"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x97"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x98"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x99"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x9a"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x9b"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x9c"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x9d"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x9e"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\x9f"
-                                             "b"));
-}
-
-TEST(byte_alphabet_interior_0xa0_0xbf) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xa0"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xa1"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xa2"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xa3"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xa4"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xa5"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xa6"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xa7"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xa8"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xa9"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xaa"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xab"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xac"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xad"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xae"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xaf"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xb0"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xb1"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xb2"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xb3"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xb4"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xb5"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xb6"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xb7"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xb8"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xb9"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xba"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xbb"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xbc"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xbd"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xbe"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xbf"
-                                             "b"));
-}
-
-TEST(byte_alphabet_interior_0xc0_0xdf) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xc0"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xc1"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xc2"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xc3"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xc4"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xc5"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xc6"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xc7"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xc8"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xc9"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xca"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xcb"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xcc"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xcd"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xce"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xcf"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xd0"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xd1"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xd2"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xd3"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xd4"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xd5"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xd6"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xd7"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xd8"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xd9"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xda"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xdb"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xdc"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xdd"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xde"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xdf"
-                                             "b"));
-}
-
-TEST(byte_alphabet_interior_0xe0_0xff) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xe0"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xe1"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xe2"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xe3"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xe4"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xe5"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xe6"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xe7"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xe8"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xe9"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xea"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xeb"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xec"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xed"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xee"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xef"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xf0"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xf1"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xf2"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xf3"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xf4"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xf5"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xf6"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xf7"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xf8"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xf9"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xfa"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xfb"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xfc"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xfd"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xfe"
-                                             "b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a"
-                                             "\xff"
-                                             "b"));
-}
-
-// RFC 952 §B: trailing-position let-dig, every byte value 0x00-0xFF
-TEST(byte_alphabet_trailing_0x00_0x1f) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname(std::string_view("ab"
-                                                              "\x00",
-                                                              3)));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x01"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x02"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x03"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x04"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x05"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x06"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x07"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x08"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x09"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x0a"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x0b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x0c"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x0d"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x0e"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x0f"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x10"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x11"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x12"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x13"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x14"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x15"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x16"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x17"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x18"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x19"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x1a"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x1b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x1c"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x1d"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x1e"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x1f"));
-}
-
-TEST(byte_alphabet_trailing_0x20_0x2f) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab "));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab!"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x22"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab#"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab$"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab%"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab&"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab'"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab("));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab)"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab*"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab+"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab,"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab-"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab."));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab/"));
-}
-
-TEST(byte_alphabet_trailing_0x30_0x39) {
-  EXPECT_TRUE(sourcemeta::core::is_hostname("ab0"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("ab1"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("ab2"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("ab3"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("ab4"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("ab5"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("ab6"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("ab7"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("ab8"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("ab9"));
-}
-
-TEST(byte_alphabet_trailing_0x3a_0x40) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab:"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab;"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab<"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab="));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab>"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab?"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab@"));
-}
-
-TEST(byte_alphabet_trailing_0x41_0x5a) {
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abA"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abB"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abC"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abD"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abE"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abF"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abG"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abH"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abI"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abJ"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abK"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abL"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abM"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abN"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abO"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abP"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abQ"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abR"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abS"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abT"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abU"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abV"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abW"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abX"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abY"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abZ"));
-}
-
-TEST(byte_alphabet_trailing_0x5b_0x60) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab["));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x5c"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab]"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab^"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab_"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab`"));
-}
-
-TEST(byte_alphabet_trailing_0x61_0x7a) {
-  EXPECT_TRUE(sourcemeta::core::is_hostname("aba"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abb"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abc"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abd"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abe"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abf"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abg"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abh"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abi"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abj"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abk"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abl"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abm"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abn"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abo"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abp"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abq"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abr"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abs"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abt"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abu"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abv"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abw"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abx"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("aby"));
-  EXPECT_TRUE(sourcemeta::core::is_hostname("abz"));
-}
-
-TEST(byte_alphabet_trailing_0x7b_0x7f) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab{"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab|"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab}"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab~"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x7f"));
-}
-
-TEST(byte_alphabet_trailing_0x80_0x9f) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x80"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x81"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x82"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x83"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x84"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x85"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x86"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x87"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x88"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x89"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x8a"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x8b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x8c"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x8d"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x8e"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x8f"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x90"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x91"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x92"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x93"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x94"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x95"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x96"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x97"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x98"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x99"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x9a"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x9b"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x9c"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x9d"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x9e"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\x9f"));
-}
-
-TEST(byte_alphabet_trailing_0xa0_0xbf) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xa0"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xa1"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xa2"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xa3"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xa4"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xa5"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xa6"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xa7"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xa8"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xa9"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xaa"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xab"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xac"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xad"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xae"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xaf"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xb0"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xb1"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xb2"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xb3"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xb4"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xb5"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xb6"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xb7"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xb8"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xb9"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xba"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xbb"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xbc"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xbd"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xbe"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xbf"));
-}
-
-TEST(byte_alphabet_trailing_0xc0_0xdf) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xc0"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xc1"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xc2"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xc3"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xc4"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xc5"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xc6"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xc7"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xc8"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xc9"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xca"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xcb"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xcc"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xcd"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xce"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xcf"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xd0"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xd1"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xd2"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xd3"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xd4"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xd5"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xd6"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xd7"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xd8"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xd9"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xda"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xdb"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xdc"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xdd"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xde"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xdf"));
-}
-
-TEST(byte_alphabet_trailing_0xe0_0xff) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xe0"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xe1"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xe2"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xe3"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xe4"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xe5"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xe6"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xe7"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xe8"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xe9"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xea"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xeb"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xec"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xed"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xee"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xef"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xf0"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xf1"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xf2"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xf3"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xf4"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xf5"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xf6"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xf7"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xf8"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xf9"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xfa"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xfb"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xfc"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xfd"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xfe"));
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab"
-                                             "\xff"));
-}
-
-TEST(valid_all_digit_label_63) {
-  // 63 digits in a single label
-  EXPECT_TRUE(sourcemeta::core::is_hostname(std::string(63, '1')));
-}
-
-TEST(label_of_sixty_three_characters) {
-  EXPECT_TRUE(sourcemeta::core::is_hostname_label(std::string(63, 'a')));
-}
-
-TEST(label_of_sixty_four_characters) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname_label(std::string(64, 'a')));
 }
