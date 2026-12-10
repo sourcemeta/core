@@ -1,72 +1,854 @@
 #include <sourcemeta/core/dns.h>
 #include <sourcemeta/core/test.h>
 
-#include <string> // std::string
+#include <string>      // std::string
+#include <string_view> // std::string_view
 
-// RFC 952 §B: <hname> ::= <name>*["."<name>]  (three labels, TS d7+ #7)
-TEST(valid_simple_dotted) {
-  EXPECT_TRUE(sourcemeta::core::is_hostname("www.example.com"));
-  EXPECT_TRUE(sourcemeta::core::is_idn_hostname("www.example.com"));
+using namespace std::literals::string_view_literals;
+
+struct IDNHostname {
+  std::string_view name;
+  std::string_view value;
+  bool hostname;
+  bool idn_hostname;
+};
+
+TEST_TABLE(
+    IDNHostname,
+
+    // RFC 952 §B: <hname> ::= <name>*["."<name>]  (three labels, TS d7+ #7)
+    {.name = "valid_simple_dotted",
+     .value = "www.example.com",
+     .hostname = true,
+     .idn_hostname = true},
+
+    // RFC 952 §B: <hname> allows a single <name> (TS d7+ #8)
+    {.name = "valid_single_label",
+     .value = "hostname",
+     .hostname = true,
+     .idn_hostname = true},
+
+    // RFC 952 §B: interior digits are let-dig-hyp (TS d7+ #9)
+    {.name = "valid_single_label_with_digits",
+     .value = "h0stn4me",
+     .hostname = true,
+     .idn_hostname = true},
+
+    // RFC 1123 §2.1: first character may be a digit (TS d7+ #10)
+    {.name = "valid_starts_with_digit",
+     .value = "1host",
+     .hostname = true,
+     .idn_hostname = true},
+
+    // RFC 952 §B: <name> ends with <let-or-digit> (TS d7+ #11)
+    {.name = "valid_ends_with_digit",
+     .value = "hostnam3",
+     .hostname = true,
+     .idn_hostname = true},
+
+    // RFC 952 §B: interior '-' is let-dig-hyp (TS d7+ #17)
+    {.name = "valid_interior_hyphen",
+     .value = "host-name",
+     .hostname = true,
+     .idn_hostname = true},
+
+    // RFC 952 §B: two minimal single-character labels
+    {.name = "valid_two_labels",
+     .value = "a.b",
+     .hostname = true,
+     .idn_hostname = true},
+
+    // RFC 952 §B: single <let> is a valid <name>
+    {.name = "valid_single_letter",
+     .value = "a",
+     .hostname = true,
+     .idn_hostname = true},
+
+    // RFC 1123 §2.1: single digit is a valid label
+    {.name = "valid_single_digit",
+     .value = "0",
+     .hostname = true,
+     .idn_hostname = true},
+
+    // RFC 952 ASSUMPTIONS: no distinction between upper and lower case
+    {.name = "valid_single_uppercase",
+     .value = "A",
+     .hostname = true,
+     .idn_hostname = true},
+
+    // RFC 952 ASSUMPTIONS: case-insensitive — mixed case is valid
+    {.name = "valid_mixed_case",
+     .value = "HosT.CoM",
+     .hostname = true,
+     .idn_hostname = true},
+
+    // RFC 952 §B: xn-- labels are plain ASCII; grammar accepts (TS d4 #8)
+    {.name = "valid_punycoded_draft4",
+     .value = "xn--4gbwdl.xn--wgbh1c",
+     .hostname = true,
+     .idn_hostname = true},
+
+    // RFC 5891 §4.2.3.1: case-insensitive xn-- detection treats this as an
+    // A-label whose Punycode body fails the IDNA 2008 validation
+    {.name = "xn_positions_34_both_hyphen",
+     .value = "XN--aa---o47jg78q",
+     .hostname = false,
+     .idn_hostname = false},
+
+    // RFC 5890 §2.3.2.1: a one-character Punycode body that does not decode to
+    // a valid U-label cannot be a real A-label
+    {.name = "xn_undecodable_punycode_body",
+     .value = "xn--X",
+     .hostname = false,
+     .idn_hostname = false},
+
+    // RFC 5891 §4.2.3.2: decoded A-label must not start with a Spacing
+    // Combining Mark
+    {.name = "xn_leading_spacing_combining_mark",
+     .value = "xn--hello-txk",
+     .hostname = false,
+     .idn_hostname = false},
+
+    // RFC 5891 §4.2.3.2: decoded A-label must not start with a Nonspacing Mark
+    {.name = "xn_leading_nonspacing_mark",
+     .value = "xn--hello-zed",
+     .hostname = false,
+     .idn_hostname = false},
+
+    // RFC 5891 §4.2.3.2: decoded A-label must not start with an Enclosing Mark
+    {.name = "xn_leading_enclosing_mark",
+     .value = "xn--hello-6bf",
+     .hostname = false,
+     .idn_hostname = false},
+
+    // RFC 5892 §2.6: DISALLOWED code points (e.g. U+302E HANGUL SINGLE DOT
+    // TONE MARK) must not appear in the decoded U-label
+    {.name = "xn_disallowed_codepoint_in_first_label",
+     .value = "xn--07jt112bpxg.xn--9t4b11yi5a",
+     .hostname = false,
+     .idn_hostname = false},
+
+    // RFC 5892 §2.6: DISALLOWED right-to-left exception code point
+    {.name = "xn_disallowed_rtl_exception",
+     .value = "xn--chb89f",
+     .hostname = false,
+     .idn_hostname = false},
+
+    // RFC 5892 §2.6: DISALLOWED combining marks in non-leading position
+    {.name = "xn_disallowed_non_leading_combining_marks",
+     .value = "xn--07jceefgh4c",
+     .hostname = false,
+     .idn_hostname = false},
+
+    // RFC 5892 Appendix A.3: MIDDLE DOT must sit between two ASCII "l"
+    {.name = "xn_middle_dot_no_leading_l",
+     .value = "xn--al-0ea",
+     .hostname = false,
+     .idn_hostname = false},
+    {.name = "xn_middle_dot_no_preceding_codepoint",
+     .value = "xn--l-fda",
+     .hostname = false,
+     .idn_hostname = false},
+    {.name = "xn_middle_dot_no_trailing_l",
+     .value = "xn--la-0ea",
+     .hostname = false,
+     .idn_hostname = false},
+    {.name = "xn_middle_dot_no_following_codepoint",
+     .value = "xn--l-gda",
+     .hostname = false,
+     .idn_hostname = false},
+
+    // RFC 5892 Appendix A.4: Greek KERAIA must be followed by a Greek code
+    // point
+    {.name = "xn_keraia_followed_by_non_greek",
+     .value = "xn--S-jib3p",
+     .hostname = false,
+     .idn_hostname = false},
+    {.name = "xn_keraia_at_end_of_label",
+     .value = "xn--wva3j",
+     .hostname = false,
+     .idn_hostname = false},
+
+    // RFC 5892 Appendix A.5: Hebrew GERESH must be preceded by a Hebrew
+    // code point
+    {.name = "xn_geresh_preceded_by_latin",
+     .value = "xn--A-2hc5h",
+     .hostname = false,
+     .idn_hostname = false},
+    {.name = "xn_geresh_at_start_of_label",
+     .value = "xn--5db1e",
+     .hostname = false,
+     .idn_hostname = false},
+
+    // RFC 5892 Appendix A.6: Hebrew GERSHAYIM must be preceded by a Hebrew
+    // code point
+    {.name = "xn_gershayim_preceded_by_latin",
+     .value = "xn--A-2hc8h",
+     .hostname = false,
+     .idn_hostname = false},
+    {.name = "xn_gershayim_at_start_of_label",
+     .value = "xn--5db3e",
+     .hostname = false,
+     .idn_hostname = false},
+
+    // RFC 5892 Appendix A.7: KATAKANA MIDDLE DOT requires an adjacent
+    // Hiragana, Katakana, or Han code point
+    {.name = "xn_katakana_middle_dot_only_latin_neighbours",
+     .value = "xn--defabc-k64e",
+     .hostname = false,
+     .idn_hostname = false},
+    {.name = "xn_katakana_middle_dot_no_neighbours",
+     .value = "xn--vek",
+     .hostname = false,
+     .idn_hostname = false},
+
+    // RFC 5892 Appendix A.8: Arabic-Indic digits and Extended Arabic-Indic
+    // digits must not coexist in the same label
+    {.name = "xn_mixed_arabic_indic_digit_kinds",
+     .value = "xn--ngb6iyr",
+     .hostname = false,
+     .idn_hostname = false},
+
+    // RFC 5892 Appendix A.2: ZERO WIDTH JOINER must be preceded by a Virama
+    {.name = "xn_zwj_not_preceded_by_virama",
+     .value = "xn--11b2er09f",
+     .hostname = false,
+     .idn_hostname = false},
+    {.name = "xn_zwj_at_start_of_label",
+     .value = "xn--02b508i",
+     .hostname = false,
+     .idn_hostname = false},
+
+    // RFC 952 §B: grammar has no rule against consecutive interior hyphens
+    {.name = "valid_consecutive_interior_hyphens",
+     .value = "a--b",
+     .hostname = true,
+     .idn_hostname = true},
+
+    // RFC 1123 §2.1 DISCUSSION: numeric TLD is not forbidden by grammar
+    {.name = "valid_numeric_tld",
+     .value = "example.123",
+     .hostname = true,
+     .idn_hostname = true},
+
+    // RFC 952 §B: any number of labels separated by dots
+    {.name = "valid_many_labels",
+     .value = "a.b.c.d.e.f",
+     .hostname = true,
+     .idn_hostname = true},
+
+    // RFC 952 §B: <hname> requires at least one <name> / label (TS d7+ #12)
+    {.name = "invalid_empty",
+     .value = "",
+     .hostname = false,
+     .idn_hostname = false},
+
+    // RFC 952 §B: bare '.' has no <name> before or after (TS d7+ #13)
+    {.name = "invalid_single_dot",
+     .value = ".",
+     .hostname = false,
+     .idn_hostname = false},
+
+    // RFC 952 §B: leading '.' yields an empty label (TS d7+ #14)
+    {.name = "invalid_leading_dot",
+     .value = ".example",
+     .hostname = false,
+     .idn_hostname = false},
+
+    // JSON Schema test suite: trailing dot is invalid from draft 4 onward (TS
+    // d7+ #15)
+    {.name = "invalid_trailing_dot",
+     .value = "example.",
+     .hostname = false,
+     .idn_hostname = false},
+
+    // JSON Schema test suite: trailing dot generalised to single label
+    {.name = "invalid_trailing_dot_single",
+     .value = "host.",
+     .hostname = false,
+     .idn_hostname = false},
+
+    // RFC 952 §B: double dot yields an empty label
+    {.name = "invalid_double_dot",
+     .value = "example..com",
+     .hostname = false,
+     .idn_hostname = false},
+
+    // RFC 952 §B: double trailing dot yields empty labels
+    {.name = "invalid_double_trailing_dot",
+     .value = "example..",
+     .hostname = false,
+     .idn_hostname = false},
+
+    // RFC 1123 §2.1: first char of label must be letter or digit (TS d7+ #18)
+    {.name = "invalid_label_starts_with_hyphen",
+     .value = "-hostname",
+     .hostname = false,
+     .idn_hostname = false},
+
+    // RFC 952 §B + ASSUMPTIONS: last char must not be minus sign (TS d7+ #19)
+    {.name = "invalid_label_ends_with_hyphen",
+     .value = "hostname-",
+     .hostname = false,
+     .idn_hostname = false},
+
+    // RFC 1123 §2.1: first-char rule applies to every label, not just the first
+    {.name = "invalid_middle_label_starts_with_hyphen",
+     .value = "a.-b.c",
+     .hostname = false,
+     .idn_hostname = false},
+
+    // RFC 952 §B: final-char rule applies to every label, not just the last
+    {.name = "invalid_middle_label_ends_with_hyphen",
+     .value = "a.b-.c",
+     .hostname = false,
+     .idn_hostname = false},
+
+    // RFC 952 ASSUMPTIONS: underscore is not in the alphabet (TS d4 #14)
+    {.name = "invalid_underscore_start",
+     .value = "_hostname",
+     .hostname = false,
+     .idn_hostname = false},
+
+    // RFC 952 ASSUMPTIONS: underscore is not in the alphabet (TS d4 #15)
+    {.name = "invalid_underscore_end",
+     .value = "hostname_",
+     .hostname = false,
+     .idn_hostname = false},
+
+    // RFC 952 ASSUMPTIONS: underscore is not in the alphabet (TS d4 #16, d7+
+    // #21)
+    {.name = "invalid_underscore_middle",
+     .value = "host_name",
+     .hostname = false,
+     .idn_hostname = false},
+
+    // RFC 952 ASSUMPTIONS: no blank or space characters are permitted
+    {.name = "invalid_space",
+     .value = "host name",
+     .hostname = false,
+     .idn_hostname = false},
+
+    // RFC 1035 §2.3.4 via RFC 1123 §2.1: exact TS d7+ #22 input (259 bytes,
+    // mislabelled "256" in the test suite description)
+    {.name = "invalid_ts_256_string",
+     .value = "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijk."
+              "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijk."
+              "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijk."
+              "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijk."
+              "com",
+     .hostname = false,
+     .idn_hostname = false},
+
+    // RFC 952 ASSUMPTIONS: U+FF0E (fullwidth full stop) is not in the ASCII
+    // alphabet; UTF-8 bytes 0xEF 0xBC 0x8E (TS d4 #27, d7+ #16)
+    // RFC 1123 §2.1: U+FF0E (FULLWIDTH FULL STOP) is not the ASCII label
+    // separator. is_idn_hostname accepts it as a normal UTF-8 codepoint within
+    // a label per RFC 5890 §2.3.2.3 (best-effort lexical handling); strict
+    // IDNA2008 would map and reject, but that is out of scope here
+    {.name = "invalid_fullwidth_dot",
+     .value = "example\xef\xbc\x8e"
+              "com",
+     .hostname = false,
+     .idn_hostname = true},
+
+    // RFC 952 ASSUMPTIONS: any byte >= 0x80 is outside the ASCII alphabet
+    {.name = "invalid_high_bit_byte",
+     .value = "a\x80"
+              "b"sv,
+     .hostname = false,
+     .idn_hostname = false},
+
+    // RFC 952 ASSUMPTIONS: NUL byte (0x00) is not in the ASCII alphabet
+    {.name = "invalid_nul_byte",
+     .value = "a\x00"
+              "b"sv,
+     .hostname = false,
+     .idn_hostname = false},
+
+    // RFC 952 ASSUMPTIONS: '@' is not in the alphabet (A-Z 0-9 '-' '.')
+    {.name = "invalid_at_sign",
+     .value = "user@host",
+     .hostname = false,
+     .idn_hostname = false},
+
+    // RFC 5891 §5.3: "first ensuring that the A-label is entirely in lowercase
+    // (converting it to lowercase if necessary)". RFC 5890 §2.3.2.4 notes an
+    // A-label matches "other (mixed-case or uppercase) potential labels in the
+    // DNS"
+    {.name = "xn_uppercase_body",
+     .value = "xn--NXASMQ6B",
+     .hostname = true,
+     .idn_hostname = true},
+    {.name = "xn_uppercase_body_with_tld",
+     .value = "xn--NXASMQ6B.com",
+     .hostname = true,
+     .idn_hostname = true},
+    {.name = "xn_uppercase_prefix_and_body",
+     .value = "XN--NXASMQ6B.COM",
+     .hostname = true,
+     .idn_hostname = true},
+    {.name = "xn_mixed_case_body",
+     .value = "xn--NxAsMq6B.com",
+     .hostname = true,
+     .idn_hostname = true},
+    {.name = "xn_uppercase_basic_portion",
+     .value = "XN--MNCHEN-3YA",
+     .hostname = true,
+     .idn_hostname = true},
+    {.name = "xn_uppercase_multiple_a_labels",
+     .value = "XN--4GBWDL.XN--WGBH1C",
+     .hostname = true,
+     .idn_hostname = true},
+
+    // Case folding must not rescue a label that is invalid on its own merits
+    {.name = "xn_uppercase_leading_spacing_combining_mark",
+     .value = "XN--HELLO-TXK",
+     .hostname = false,
+     .idn_hostname = false},
+    {.name = "xn_uppercase_leading_nonspacing_mark",
+     .value = "XN--HELLO-ZED",
+     .hostname = false,
+     .idn_hostname = false}) {
+  EXPECT_EQ(sourcemeta::core::is_hostname(test_case.value), test_case.hostname);
+  EXPECT_EQ(sourcemeta::core::is_idn_hostname(test_case.value),
+            test_case.idn_hostname);
 }
 
-// RFC 952 §B: <hname> allows a single <name> (TS d7+ #8)
-TEST(valid_single_label) {
-  EXPECT_TRUE(sourcemeta::core::is_hostname("hostname"));
-  EXPECT_TRUE(sourcemeta::core::is_idn_hostname("hostname"));
+struct Hostname {
+  std::string_view name;
+  std::string_view value;
+  bool expected;
+};
+
+TEST_TABLE(
+    Hostname,
+
+    // RFC 952 §B: a lone hyphen (or two) has no leading let-dig
+    // a lone hyphen has no leading let-dig
+    {.name = "invalid_hyphen_only", .value = "-", .expected = false},
+
+    // two hyphens still have no leading let-dig
+    {.name = "invalid_double_hyphen_only", .value = "--", .expected = false},
+
+    // RFC 952 ASSUMPTIONS + RFC 1123 §2.1: shortest leading/trailing hyphen
+    // label shortest label ending in a hyphen
+    {.name = "invalid_minimal_trailing_hyphen",
+     .value = "a-",
+     .expected = false},
+
+    // shortest label starting with a hyphen
+    {.name = "invalid_minimal_leading_hyphen",
+     .value = "-a",
+     .expected = false},
+
+    // RFC 1123 §2.1 + RFC 952 ASSUMPTIONS: the hyphen rule on a non-last label
+    // first label of two starts with a hyphen
+    {.name = "invalid_first_of_two_leading_hyphen",
+     .value = "-a.b",
+     .expected = false},
+
+    // first label of two ends with a hyphen
+    {.name = "invalid_first_of_two_trailing_hyphen",
+     .value = "a-.b",
+     .expected = false},
+
+    // RFC 1123 §2.1 + RFC 952 ASSUMPTIONS: the hyphen rule on the last label
+    // last label starts with a hyphen
+    {.name = "invalid_last_label_leading_hyphen",
+     .value = "a.-b",
+     .expected = false},
+
+    // last label ends with a hyphen
+    {.name = "invalid_last_label_trailing_hyphen",
+     .value = "a.b-",
+     .expected = false},
+
+    // RFC 952 §B: a whole label that is just a hyphen
+    // a whole label that is just a hyphen, first
+    {.name = "invalid_hyphen_label_first", .value = "-.a", .expected = false},
+
+    // a whole label that is just a hyphen, last
+    {.name = "invalid_hyphen_label_last", .value = "a.-", .expected = false},
+
+    // RFC 952 §B: grammar has no rule against consecutive interior hyphens
+    // three consecutive interior hyphens
+    {.name = "valid_three_interior_hyphens",
+     .value = "a---b",
+     .expected = true},
+
+    // an interior hyphen in each of three labels
+    {.name = "valid_hyphen_in_every_label",
+     .value = "a-b.c-d.e-f",
+     .expected = true},
+
+    // RFC 952 §B: <hname> requires a <name> between dots
+    // two dots with no label anywhere
+    {.name = "invalid_two_dots_only", .value = "..", .expected = false},
+
+    // three dots with no label anywhere
+    {.name = "invalid_three_dots_only", .value = "...", .expected = false},
+
+    // RFC 952 §B: shortest empty-label forms, leading, trailing and interior
+    // shortest trailing-dot form
+    {.name = "invalid_minimal_trailing_dot", .value = "a.", .expected = false},
+
+    // shortest leading-dot form
+    {.name = "invalid_minimal_leading_dot", .value = ".a", .expected = false},
+
+    // shortest empty interior label
+    {.name = "invalid_minimal_double_dot", .value = "a..b", .expected = false},
+
+    // RFC 952 §B: empty-label rule on names with more than one label
+    // root-anchored FQDN form with three labels
+    {.name = "invalid_fqdn_trailing_dot",
+     .value = "www.example.com.",
+     .expected = false},
+
+    // leading dot before a two-label name
+    {.name = "invalid_leading_dot_multi_label",
+     .value = ".example.com",
+     .expected = false},
+
+    // two trailing dots after a two-label name
+    {.name = "invalid_double_dot_before_tld",
+     .value = "example.com..",
+     .expected = false},
+
+    // RFC 952 §B: <hname> ::= <name>*["."<name>] places no cap on label count
+    // twenty single-character labels
+    {.name = "valid_twenty_labels",
+     .value = "a.b.c.d.e.f.g.h.i.j.k.l.m.n.o.p.q.r.s.t",
+     .expected = true},
+
+    // RFC 5890 §2.3.2.1: bare ACE prefix caught by the trailing-hyphen rule
+    // first the bare ACE prefix: the trailing-hyphen rule rejects it before the
+    // A-label check runs
+    {.name = "xn_prefix_only", .value = "xn--", .expected = false},
+
+    // RFC 5890 §2.3.2.1: the ACE prefix is case-insensitive
+    // the same, in uppercase
+    {.name = "xn_prefix_only_uppercase", .value = "XN--", .expected = false},
+
+    // too short, or missing, the two-hyphen ACE prefix
+    // two characters, too short to carry the ACE prefix
+    {.name = "xn_two_characters", .value = "xn", .expected = true},
+
+    // three characters, ends in a hyphen
+    {.name = "xn_three_characters", .value = "xn-", .expected = false},
+
+    // hyphen at position 3 only, so not an A-label
+    {.name = "xn_single_hyphen_at_three", .value = "xn-a", .expected = true},
+
+    // RFC 5890 §2.3.2.1: a body that does not decode to a valid U-label
+    // a one-character Punycode body that does not decode to a U-label
+    {.name = "xn_body_single_letter", .value = "xn--a", .expected = false},
+
+    // RFC 5890 §2.3.2.1: the ACE prefix only counts at the start of a label
+    // the ACE prefix only counts at the start of a label
+    {.name = "xn_prefix_not_at_label_start",
+     .value = "axn--1234",
+     .expected = true},
+
+    // RFC 5890 §2.3.2.1: the case-insensitive ACE prefix, every case
+    // combination mixed-case prefix, lowercase body
+    {.name = "xn_prefix_mixed_case_lower_body",
+     .value = "Xn--4gbwdl",
+     .expected = true},
+
+    // mixed-case prefix on the second character
+    {.name = "xn_prefix_mixed_case_second_char",
+     .value = "xN--4gbwdl",
+     .expected = true},
+
+    // uppercase prefix, lowercase body
+    {.name = "xn_prefix_uppercase_lower_body",
+     .value = "XN--4gbwdl",
+     .expected = true},
+
+    // RFC 5890 §2.3.2.1: a valid A-label, alone and after an ASCII label
+    // a valid A-label on its own
+    {.name = "xn_single_label_valid", .value = "xn--4gbwdl", .expected = true},
+
+    // a valid A-label after an ASCII label
+    {.name = "xn_valid_second_label",
+     .value = "example.xn--wgbh1c",
+     .expected = true},
+
+    // RFC 5890 §2.3.2.1: the A-label check also runs on non-leading labels
+    // the A-label check also runs on non-leading labels
+    {.name = "xn_invalid_second_label",
+     .value = "example.xn--X",
+     .expected = false},
+
+    // RFC 5890 §2.3.2.1: real A-labels, including two around an ASCII label
+    // the A-label for the Cyrillic .rf top-level domain
+    {.name = "xn_valid_russian_tld", .value = "xn--p1ai", .expected = true},
+
+    // A-labels around an ASCII label
+    {.name = "xn_valid_two_a_labels_and_ascii",
+     .value = "xn--p1ai.example.xn--p1ai",
+     .expected = true},
+
+    // RFC 952 ASSUMPTIONS: the last-character rule runs before the A-label
+    // check an ACE-prefixed label ending in a hyphen, rejected by the LDH rule
+    // first
+    {.name = "xn_body_trailing_hyphen", .value = "xn--a-", .expected = false},
+
+    // RFC 5890 §2.3.2.1: the bare ACE prefix as a middle label
+    // the bare ACE prefix as a middle label
+    {.name = "xn_prefix_only_middle_label",
+     .value = "a.xn--.b",
+     .expected = false},
+
+    // RFC 5890 §2.3.2.1: Fake A-label, LDH-clean but not real Punycode
+    // RFC 5890 §2.3.2.1 Fake A-label: LDH-clean, but the Punycode body starts
+    // with the delimiter
+    {.name = "xn_fake_body_leading_delimiter",
+     .value = "xn---p1ai",
+     .expected = false},
+
+    // RFC 5890 §2.3.2.1 Fake A-label: the body does not round-trip through
+    // Punycode
+    {.name = "xn_fake_body_trailing_basic",
+     .value = "xn--p1ai-a",
+     .expected = false},
+
+    // RFC 5890 §2.3.2.1: a valid A-label followed by an ASCII label
+    // a valid A-label followed by an ASCII label
+    {.name = "xn_valid_a_label_then_ascii",
+     .value = "xn--p1ai.example",
+     .expected = true},
+
+    // RFC 952 ASSUMPTIONS: no blank characters permitted (trailing terminator)
+    // a trailing newline, the classic line-oriented reader artefact
+    {.name = "invalid_trailing_newline",
+     .value = "example.com\n",
+     .expected = false},
+
+    // a trailing carriage return
+    {.name = "invalid_trailing_carriage_return",
+     .value = "example.com\r",
+     .expected = false},
+
+    // a trailing CRLF pair
+    {.name = "invalid_trailing_crlf",
+     .value = "example.com\r\n",
+     .expected = false},
+
+    // RFC 952 ASSUMPTIONS: no blank characters permitted (leading newline)
+    // a leading newline
+    {.name = "invalid_leading_newline",
+     .value = "\nexample.com",
+     .expected = false},
+
+    // a lone newline
+    {.name = "invalid_newline_only", .value = "\n", .expected = false},
+
+    // RFC 952 ASSUMPTIONS: no blank characters permitted (tab and space)
+    // a trailing tab
+    {.name = "invalid_trailing_tab",
+     .value = "example.com\t",
+     .expected = false},
+
+    // a leading space
+    {.name = "invalid_leading_space",
+     .value = " example.com",
+     .expected = false},
+
+    // a trailing space
+    {.name = "invalid_trailing_space",
+     .value = "example.com ",
+     .expected = false},
+
+    // a lone space
+    {.name = "invalid_space_only", .value = " ", .expected = false},
+
+    // RFC 952 ASSUMPTIONS: a newline where the label separator would go
+    // a newline where the label separator would go
+    {.name = "invalid_interior_newline",
+     .value = "example\ncom",
+     .expected = false},
+
+    // RFC 952 ASSUMPTIONS: NUL is outside the alphabet, kept at an explicit
+    // length a lone NUL byte
+    {.name = "invalid_nul_only", .value = "\0"sv, .expected = false},
+
+    // a valid name followed by a NUL
+    {.name = "invalid_trailing_nul",
+     .value = "example.com\0"sv,
+     .expected = false},
+
+    // a NUL before a valid name
+    {.name = "invalid_leading_nul",
+     .value = "\0example.com"sv,
+     .expected = false},
+
+    // a NUL that would truncate the name in a C string reader
+    {.name = "invalid_nul_truncation_payload",
+     .value = "example.com\0.evil.test"sv,
+     .expected = false},
+
+    // RFC 952 ASSUMPTIONS: an ASCII-case-fold is still outside the alphabet
+    // U+212A KELVIN SIGN, which case-folds to ASCII k
+    {.name = "invalid_kelvin_sign",
+     .value = "a\xe2\x84\xaa"
+              "b",
+     .expected = false},
+
+    // U+017F LATIN SMALL LETTER LONG S, which case-folds to ASCII s
+    {.name = "invalid_long_s",
+     .value = "a\xc5\xbf"
+              "b",
+     .expected = false},
+
+    // U+0131 LATIN SMALL LETTER DOTLESS I
+    {.name = "invalid_dotless_i",
+     .value = "a\xc4\xb1"
+              "b",
+     .expected = false},
+
+    // RFC 952 ASSUMPTIONS: only ASCII 0-9 are digits; other digit scripts are
+    // not U+0660 ARABIC-INDIC DIGIT ZERO
+    {.name = "invalid_arabic_indic_digit",
+     .value = "a\xd9\xa0"
+              "b",
+     .expected = false},
+
+    // U+FF10 FULLWIDTH DIGIT ZERO
+    {.name = "invalid_fullwidth_digit",
+     .value = "a\xef\xbc\x90"
+              "b",
+     .expected = false},
+
+    // U+0966 DEVANAGARI DIGIT ZERO
+    {.name = "invalid_devanagari_digit",
+     .value = "a\xe0\xa5\xa6"
+              "b",
+     .expected = false},
+
+    // RFC 952 ASSUMPTIONS: an accented letter, a non-ASCII space, both outside
+    // it U+00E9, a plain accented Latin letter
+    {.name = "invalid_latin_small_e_acute",
+     .value = "caf\xc3\xa9.test",
+     .expected = false},
+
+    // U+00A0 NO-BREAK SPACE
+    {.name = "invalid_non_breaking_space",
+     .value = "a\xc2\xa0"
+              "b",
+     .expected = false},
+
+    // RFC 952 ASSUMPTIONS: only U+002E is the dot; IDNA separators are not
+    // U+3002 IDEOGRAPHIC FULL STOP, an IDNA separator but not an ASCII dot
+    {.name = "invalid_ideographic_full_stop",
+     .value = "example\xe3\x80\x82"
+              "com",
+     .expected = false},
+
+    // U+FF61 HALFWIDTH IDEOGRAPHIC FULL STOP
+    {.name = "invalid_halfwidth_ideographic_full_stop",
+     .value = "example\xef\xbd\xa1"
+              "com",
+     .expected = false},
+
+    // U+2024 ONE DOT LEADER, a full stop look-alike
+    {.name = "invalid_one_dot_leader",
+     .value = "example\xe2\x80\xa4"
+              "com",
+     .expected = false},
+
+    // RFC 952 ASSUMPTIONS: a zero-width joiner is not in the alphabet
+    // U+200D ZERO WIDTH JOINER
+    {.name = "invalid_zero_width_joiner",
+     .value = "a\xe2\x80\x8d"
+              "b",
+     .expected = false},
+
+    // RFC 952 ASSUMPTIONS: malformed and lone UTF-8 bytes are outside the
+    // alphabet a lone UTF-8 continuation byte in leading position
+    {.name = "invalid_high_byte_leading",
+     .value = "\x80"
+              "ab",
+     .expected = false},
+
+    // 0xFF, which never appears in valid UTF-8
+    {.name = "invalid_high_byte_trailing",
+     .value = "ab\xff",
+     .expected = false},
+
+    // an overlong UTF-8 encoding of the ASCII full stop
+    {.name = "invalid_overlong_full_stop",
+     .value = "example\xc0\xae"
+              "com",
+     .expected = false},
+
+    // a truncated two-byte UTF-8 sequence
+    {.name = "invalid_truncated_utf8", .value = "ab\xc3", .expected = false},
+
+    // RFC 1123 §2.1 DISCUSSION: a numeric TLD is not forbidden by the grammar
+    // the single-label name every resolver ships with
+    {.name = "valid_localhost", .value = "localhost", .expected = true},
+
+    // RFC 1123 §2.1 mentions the dotted-decimal form only in a DISCUSSION
+    // block, and the §2.5 requirements table has no entry for it, so the
+    // grammar accepts it
+    {.name = "valid_all_numeric_dotted_quad",
+     .value = "127.0.0.1",
+     .expected = true},
+
+    // a label with no letters at all
+    {.name = "valid_all_numeric_single_label",
+     .value = "1234567890",
+     .expected = true},
+
+    // the all-numeric form at its widest
+    {.name = "valid_max_dotted_quad",
+     .value = "255.255.255.255",
+     .expected = true},
+
+    // RFC 1123 §2.1: the first-character relaxation applies in every label
+    // RFC 1123 §2.1 relaxes the first character to let-dig in every label
+    {.name = "valid_digit_first_every_label",
+     .value = "1a.2b.3c",
+     .expected = true},
+
+    // RFC 952 §B: <let-dig> covers the full A-Z, a-z and 0-9 ranges
+    // an entirely uppercase name
+    {.name = "valid_uppercase_only", .value = "EXAMPLE.COM", .expected = true},
+
+    // the top of the uppercase range
+    {.name = "valid_single_uppercase_z", .value = "Z", .expected = true},
+
+    // the top of the lowercase range
+    {.name = "valid_single_lowercase_z", .value = "z", .expected = true},
+
+    // the top of the digit range
+    {.name = "valid_single_digit_nine", .value = "9", .expected = true}) {
+  EXPECT_EQ(sourcemeta::core::is_hostname(test_case.value), test_case.expected);
 }
 
-// RFC 952 §B: interior digits are let-dig-hyp (TS d7+ #9)
-TEST(valid_single_label_with_digits) {
-  EXPECT_TRUE(sourcemeta::core::is_hostname("h0stn4me"));
-  EXPECT_TRUE(sourcemeta::core::is_idn_hostname("h0stn4me"));
-}
+struct HostnameLabel {
+  std::string_view name;
+  std::string_view value;
+  bool expected;
+};
 
-// RFC 1123 §2.1: first character may be a digit (TS d7+ #10)
-TEST(valid_starts_with_digit) {
-  EXPECT_TRUE(sourcemeta::core::is_hostname("1host"));
-  EXPECT_TRUE(sourcemeta::core::is_idn_hostname("1host"));
-}
-
-// RFC 952 §B: <name> ends with <let-or-digit> (TS d7+ #11)
-TEST(valid_ends_with_digit) {
-  EXPECT_TRUE(sourcemeta::core::is_hostname("hostnam3"));
-  EXPECT_TRUE(sourcemeta::core::is_idn_hostname("hostnam3"));
-}
-
-// RFC 952 §B: interior '-' is let-dig-hyp (TS d7+ #17)
-TEST(valid_interior_hyphen) {
-  EXPECT_TRUE(sourcemeta::core::is_hostname("host-name"));
-  EXPECT_TRUE(sourcemeta::core::is_idn_hostname("host-name"));
-}
-
-// RFC 952 §B: two minimal single-character labels
-TEST(valid_two_labels) {
-  EXPECT_TRUE(sourcemeta::core::is_hostname("a.b"));
-  EXPECT_TRUE(sourcemeta::core::is_idn_hostname("a.b"));
-}
-
-// RFC 952 §B: single <let> is a valid <name>
-TEST(valid_single_letter) {
-  EXPECT_TRUE(sourcemeta::core::is_hostname("a"));
-  EXPECT_TRUE(sourcemeta::core::is_idn_hostname("a"));
-}
-
-// RFC 1123 §2.1: single digit is a valid label
-TEST(valid_single_digit) {
-  EXPECT_TRUE(sourcemeta::core::is_hostname("0"));
-  EXPECT_TRUE(sourcemeta::core::is_idn_hostname("0"));
-}
-
-// RFC 952 ASSUMPTIONS: no distinction between upper and lower case
-TEST(valid_single_uppercase) {
-  EXPECT_TRUE(sourcemeta::core::is_hostname("A"));
-  EXPECT_TRUE(sourcemeta::core::is_idn_hostname("A"));
-}
-
-// RFC 952 ASSUMPTIONS: case-insensitive — mixed case is valid
-TEST(valid_mixed_case) {
-  EXPECT_TRUE(sourcemeta::core::is_hostname("HosT.CoM"));
-  EXPECT_TRUE(sourcemeta::core::is_idn_hostname("HosT.CoM"));
+TEST_TABLE(
+    HostnameLabel,
+    {.name = "label_letters", .value = "example", .expected = true},
+    {.name = "label_starting_with_a_digit", .value = "1host", .expected = true},
+    {.name = "label_of_one_character", .value = "a", .expected = true},
+    {.name = "label_with_inner_hyphens", .value = "a--b", .expected = true},
+    {.name = "label_starting_with_a_hyphen",
+     .value = "-bad",
+     .expected = false},
+    {.name = "label_ending_with_a_hyphen", .value = "bad-", .expected = false},
+    {.name = "label_that_is_empty", .value = "", .expected = false},
+    {.name = "label_with_a_period", .value = "a.b", .expected = false},
+    {.name = "label_with_an_underscore", .value = "a_b", .expected = false}) {
+  EXPECT_EQ(sourcemeta::core::is_hostname_label(test_case.value),
+            test_case.expected);
 }
 
 // RFC 1123 §2.1 MUST: label of exactly 63 chars (TS d4 #17, TS d7+ #23)
@@ -116,260 +898,6 @@ TEST(total_255) {
       std::string(63, 'a') + "." + std::string(63, 'a')));
 }
 
-// RFC 952 §B: xn-- labels are plain ASCII; grammar accepts (TS d4 #8)
-TEST(valid_punycoded_draft4) {
-  EXPECT_TRUE(sourcemeta::core::is_hostname("xn--4gbwdl.xn--wgbh1c"));
-  EXPECT_TRUE(sourcemeta::core::is_idn_hostname("xn--4gbwdl.xn--wgbh1c"));
-}
-
-// RFC 5891 §4.2.3.1: case-insensitive xn-- detection treats this as an
-// A-label whose Punycode body fails the IDNA 2008 validation
-TEST(xn_positions_34_both_hyphen) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("XN--aa---o47jg78q"));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname("XN--aa---o47jg78q"));
-}
-
-// RFC 5890 §2.3.2.1: a one-character Punycode body that does not decode to a
-// valid U-label cannot be a real A-label
-TEST(xn_undecodable_punycode_body) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("xn--X"));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname("xn--X"));
-}
-
-// RFC 5891 §4.2.3.2: decoded A-label must not start with a Spacing
-// Combining Mark
-TEST(xn_leading_spacing_combining_mark) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("xn--hello-txk"));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname("xn--hello-txk"));
-}
-
-// RFC 5891 §4.2.3.2: decoded A-label must not start with a Nonspacing Mark
-TEST(xn_leading_nonspacing_mark) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("xn--hello-zed"));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname("xn--hello-zed"));
-}
-
-// RFC 5891 §4.2.3.2: decoded A-label must not start with an Enclosing Mark
-TEST(xn_leading_enclosing_mark) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("xn--hello-6bf"));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname("xn--hello-6bf"));
-}
-
-// RFC 5892 §2.6: DISALLOWED code points (e.g. U+302E HANGUL SINGLE DOT
-// TONE MARK) must not appear in the decoded U-label
-TEST(xn_disallowed_codepoint_in_first_label) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("xn--07jt112bpxg.xn--9t4b11yi5a"));
-  EXPECT_FALSE(
-      sourcemeta::core::is_idn_hostname("xn--07jt112bpxg.xn--9t4b11yi5a"));
-}
-
-// RFC 5892 §2.6: DISALLOWED right-to-left exception code point
-TEST(xn_disallowed_rtl_exception) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("xn--chb89f"));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname("xn--chb89f"));
-}
-
-// RFC 5892 §2.6: DISALLOWED combining marks in non-leading position
-TEST(xn_disallowed_non_leading_combining_marks) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("xn--07jceefgh4c"));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname("xn--07jceefgh4c"));
-}
-
-// RFC 5892 Appendix A.3: MIDDLE DOT must sit between two ASCII "l"
-TEST(xn_middle_dot_no_leading_l) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("xn--al-0ea"));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname("xn--al-0ea"));
-}
-
-TEST(xn_middle_dot_no_preceding_codepoint) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("xn--l-fda"));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname("xn--l-fda"));
-}
-
-TEST(xn_middle_dot_no_trailing_l) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("xn--la-0ea"));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname("xn--la-0ea"));
-}
-
-TEST(xn_middle_dot_no_following_codepoint) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("xn--l-gda"));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname("xn--l-gda"));
-}
-
-// RFC 5892 Appendix A.4: Greek KERAIA must be followed by a Greek code point
-TEST(xn_keraia_followed_by_non_greek) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("xn--S-jib3p"));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname("xn--S-jib3p"));
-}
-
-TEST(xn_keraia_at_end_of_label) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("xn--wva3j"));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname("xn--wva3j"));
-}
-
-// RFC 5892 Appendix A.5: Hebrew GERESH must be preceded by a Hebrew
-// code point
-TEST(xn_geresh_preceded_by_latin) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("xn--A-2hc5h"));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname("xn--A-2hc5h"));
-}
-
-TEST(xn_geresh_at_start_of_label) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("xn--5db1e"));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname("xn--5db1e"));
-}
-
-// RFC 5892 Appendix A.6: Hebrew GERSHAYIM must be preceded by a Hebrew
-// code point
-TEST(xn_gershayim_preceded_by_latin) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("xn--A-2hc8h"));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname("xn--A-2hc8h"));
-}
-
-TEST(xn_gershayim_at_start_of_label) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("xn--5db3e"));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname("xn--5db3e"));
-}
-
-// RFC 5892 Appendix A.7: KATAKANA MIDDLE DOT requires an adjacent
-// Hiragana, Katakana, or Han code point
-TEST(xn_katakana_middle_dot_only_latin_neighbours) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("xn--defabc-k64e"));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname("xn--defabc-k64e"));
-}
-
-TEST(xn_katakana_middle_dot_no_neighbours) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("xn--vek"));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname("xn--vek"));
-}
-
-// RFC 5892 Appendix A.8: Arabic-Indic digits and Extended Arabic-Indic
-// digits must not coexist in the same label
-TEST(xn_mixed_arabic_indic_digit_kinds) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("xn--ngb6iyr"));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname("xn--ngb6iyr"));
-}
-
-// RFC 5892 Appendix A.2: ZERO WIDTH JOINER must be preceded by a Virama
-TEST(xn_zwj_not_preceded_by_virama) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("xn--11b2er09f"));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname("xn--11b2er09f"));
-}
-
-TEST(xn_zwj_at_start_of_label) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("xn--02b508i"));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname("xn--02b508i"));
-}
-
-// RFC 952 §B: grammar has no rule against consecutive interior hyphens
-TEST(valid_consecutive_interior_hyphens) {
-  EXPECT_TRUE(sourcemeta::core::is_hostname("a--b"));
-  EXPECT_TRUE(sourcemeta::core::is_idn_hostname("a--b"));
-}
-
-// RFC 1123 §2.1 DISCUSSION: numeric TLD is not forbidden by grammar
-TEST(valid_numeric_tld) {
-  EXPECT_TRUE(sourcemeta::core::is_hostname("example.123"));
-  EXPECT_TRUE(sourcemeta::core::is_idn_hostname("example.123"));
-}
-
-// RFC 952 §B: any number of labels separated by dots
-TEST(valid_many_labels) {
-  EXPECT_TRUE(sourcemeta::core::is_hostname("a.b.c.d.e.f"));
-  EXPECT_TRUE(sourcemeta::core::is_idn_hostname("a.b.c.d.e.f"));
-}
-
-// RFC 952 §B: <hname> requires at least one <name> / label (TS d7+ #12)
-TEST(invalid_empty) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname(""));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname(""));
-}
-
-// RFC 952 §B: bare '.' has no <name> before or after (TS d7+ #13)
-TEST(invalid_single_dot) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("."));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname("."));
-}
-
-// RFC 952 §B: leading '.' yields an empty label (TS d7+ #14)
-TEST(invalid_leading_dot) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname(".example"));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname(".example"));
-}
-
-// JSON Schema test suite: trailing dot is invalid from draft 4 onward (TS d7+
-// #15)
-TEST(invalid_trailing_dot) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("example."));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname("example."));
-}
-
-// JSON Schema test suite: trailing dot generalised to single label
-TEST(invalid_trailing_dot_single) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("host."));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname("host."));
-}
-
-// RFC 952 §B: double dot yields an empty label
-TEST(invalid_double_dot) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("example..com"));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname("example..com"));
-}
-
-// RFC 952 §B: double trailing dot yields empty labels
-TEST(invalid_double_trailing_dot) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("example.."));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname("example.."));
-}
-
-// RFC 1123 §2.1: first char of label must be letter or digit (TS d7+ #18)
-TEST(invalid_label_starts_with_hyphen) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("-hostname"));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname("-hostname"));
-}
-
-// RFC 952 §B + ASSUMPTIONS: last char must not be minus sign (TS d7+ #19)
-TEST(invalid_label_ends_with_hyphen) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("hostname-"));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname("hostname-"));
-}
-
-// RFC 1123 §2.1: first-char rule applies to every label, not just the first
-TEST(invalid_middle_label_starts_with_hyphen) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a.-b.c"));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname("a.-b.c"));
-}
-
-// RFC 952 §B: final-char rule applies to every label, not just the last
-TEST(invalid_middle_label_ends_with_hyphen) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a.b-.c"));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname("a.b-.c"));
-}
-
-// RFC 952 ASSUMPTIONS: underscore is not in the alphabet (TS d4 #14)
-TEST(invalid_underscore_start) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("_hostname"));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname("_hostname"));
-}
-
-// RFC 952 ASSUMPTIONS: underscore is not in the alphabet (TS d4 #15)
-TEST(invalid_underscore_end) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("hostname_"));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname("hostname_"));
-}
-
-// RFC 952 ASSUMPTIONS: underscore is not in the alphabet (TS d4 #16, d7+ #21)
-TEST(invalid_underscore_middle) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("host_name"));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname("host_name"));
-}
-
-// RFC 952 ASSUMPTIONS: no blank or space characters are permitted
-TEST(invalid_space) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("host name"));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname("host name"));
-}
-
 // RFC 1123 §2.1 MUST: label exceeds 63-character limit (TS d4 #18, d7+ #24)
 TEST(invalid_label_64) {
   EXPECT_FALSE(sourcemeta::core::is_hostname(std::string(64, 'a') + ".com"));
@@ -393,62 +921,6 @@ TEST(invalid_total_256) {
   EXPECT_FALSE(sourcemeta::core::is_idn_hostname(
       std::string(63, 'a') + "." + std::string(63, 'a') + "." +
       std::string(63, 'a') + "." + std::string(62, 'a') + ".a"));
-}
-
-// RFC 1035 §2.3.4 via RFC 1123 §2.1: exact TS d7+ #22 input (259 bytes,
-// mislabelled "256" in the test suite description)
-TEST(invalid_ts_256_string) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname(
-      "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijk."
-      "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijk."
-      "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijk."
-      "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijk."
-      "com"));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname(
-      "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijk."
-      "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijk."
-      "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijk."
-      "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijk."
-      "com"));
-}
-
-// RFC 952 ASSUMPTIONS: U+FF0E (fullwidth full stop) is not in the ASCII
-// alphabet; UTF-8 bytes 0xEF 0xBC 0x8E (TS d4 #27, d7+ #16)
-TEST(invalid_fullwidth_dot) {
-  // RFC 1123 §2.1: U+FF0E (FULLWIDTH FULL STOP) is not the ASCII label
-  // separator. is_idn_hostname accepts it as a normal UTF-8 codepoint within
-  // a label per RFC 5890 §2.3.2.3 (best-effort lexical handling); strict
-  // IDNA2008 would map and reject, but that is out of scope here
-  EXPECT_FALSE(sourcemeta::core::is_hostname("example\xef\xbc\x8e"
-                                             "com"));
-  EXPECT_TRUE(sourcemeta::core::is_idn_hostname("example\xef\xbc\x8e"
-                                                "com"));
-}
-
-// RFC 952 ASSUMPTIONS: any byte >= 0x80 is outside the ASCII alphabet
-TEST(invalid_high_bit_byte) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname(std::string_view{"a\x80"
-                                                              "b",
-                                                              3}));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname(std::string_view{"a\x80"
-                                                                  "b",
-                                                                  3}));
-}
-
-// RFC 952 ASSUMPTIONS: NUL byte (0x00) is not in the ASCII alphabet
-TEST(invalid_nul_byte) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname(std::string_view{"a\x00"
-                                                              "b",
-                                                              3}));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname(std::string_view{"a\x00"
-                                                                  "b",
-                                                                  3}));
-}
-
-// RFC 952 ASSUMPTIONS: '@' is not in the alphabet (A-Z 0-9 '-' '.')
-TEST(invalid_at_sign) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("user@host"));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname("user@host"));
 }
 
 // RFC 1123 §2.1: 255-byte cap via many short labels, not four long ones
@@ -504,222 +976,9 @@ TEST(invalid_last_label_64) {
   EXPECT_FALSE(sourcemeta::core::is_hostname("a." + std::string(64, 'a')));
 }
 
-// RFC 952 §B: a lone hyphen (or two) has no leading let-dig
-TEST(invalid_hyphen_only) {
-  // a lone hyphen has no leading let-dig
-  EXPECT_FALSE(sourcemeta::core::is_hostname("-"));
-}
-
-TEST(invalid_double_hyphen_only) {
-  // two hyphens still have no leading let-dig
-  EXPECT_FALSE(sourcemeta::core::is_hostname("--"));
-}
-
-// RFC 952 ASSUMPTIONS + RFC 1123 §2.1: shortest leading/trailing hyphen label
-TEST(invalid_minimal_trailing_hyphen) {
-  // shortest label ending in a hyphen
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a-"));
-}
-
-TEST(invalid_minimal_leading_hyphen) {
-  // shortest label starting with a hyphen
-  EXPECT_FALSE(sourcemeta::core::is_hostname("-a"));
-}
-
-// RFC 1123 §2.1 + RFC 952 ASSUMPTIONS: the hyphen rule on a non-last label
-TEST(invalid_first_of_two_leading_hyphen) {
-  // first label of two starts with a hyphen
-  EXPECT_FALSE(sourcemeta::core::is_hostname("-a.b"));
-}
-
-TEST(invalid_first_of_two_trailing_hyphen) {
-  // first label of two ends with a hyphen
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a-.b"));
-}
-
-// RFC 1123 §2.1 + RFC 952 ASSUMPTIONS: the hyphen rule on the last label
-TEST(invalid_last_label_leading_hyphen) {
-  // last label starts with a hyphen
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a.-b"));
-}
-
-TEST(invalid_last_label_trailing_hyphen) {
-  // last label ends with a hyphen
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a.b-"));
-}
-
-// RFC 952 §B: a whole label that is just a hyphen
-TEST(invalid_hyphen_label_first) {
-  // a whole label that is just a hyphen, first
-  EXPECT_FALSE(sourcemeta::core::is_hostname("-.a"));
-}
-
-TEST(invalid_hyphen_label_last) {
-  // a whole label that is just a hyphen, last
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a.-"));
-}
-
-// RFC 952 §B: grammar has no rule against consecutive interior hyphens
-TEST(valid_three_interior_hyphens) {
-  // three consecutive interior hyphens
-  EXPECT_TRUE(sourcemeta::core::is_hostname("a---b"));
-}
-
 TEST(valid_hyphen_heavy_label_63) {
   // 63 characters that are hyphens except the two required let-dig ends
   EXPECT_TRUE(sourcemeta::core::is_hostname("a" + std::string(61, '-') + "b"));
-}
-
-TEST(valid_hyphen_in_every_label) {
-  // an interior hyphen in each of three labels
-  EXPECT_TRUE(sourcemeta::core::is_hostname("a-b.c-d.e-f"));
-}
-
-// RFC 952 §B: <hname> requires a <name> between dots
-TEST(invalid_two_dots_only) {
-  // two dots with no label anywhere
-  EXPECT_FALSE(sourcemeta::core::is_hostname(".."));
-}
-
-TEST(invalid_three_dots_only) {
-  // three dots with no label anywhere
-  EXPECT_FALSE(sourcemeta::core::is_hostname("..."));
-}
-
-// RFC 952 §B: shortest empty-label forms, leading, trailing and interior
-TEST(invalid_minimal_trailing_dot) {
-  // shortest trailing-dot form
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a."));
-}
-
-TEST(invalid_minimal_leading_dot) {
-  // shortest leading-dot form
-  EXPECT_FALSE(sourcemeta::core::is_hostname(".a"));
-}
-
-TEST(invalid_minimal_double_dot) {
-  // shortest empty interior label
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a..b"));
-}
-
-// RFC 952 §B: empty-label rule on names with more than one label
-TEST(invalid_fqdn_trailing_dot) {
-  // root-anchored FQDN form with three labels
-  EXPECT_FALSE(sourcemeta::core::is_hostname("www.example.com."));
-}
-
-TEST(invalid_leading_dot_multi_label) {
-  // leading dot before a two-label name
-  EXPECT_FALSE(sourcemeta::core::is_hostname(".example.com"));
-}
-
-TEST(invalid_double_dot_before_tld) {
-  // two trailing dots after a two-label name
-  EXPECT_FALSE(sourcemeta::core::is_hostname("example.com.."));
-}
-
-// RFC 952 §B: <hname> ::= <name>*["."<name>] places no cap on label count
-TEST(valid_twenty_labels) {
-  // twenty single-character labels
-  EXPECT_TRUE(
-      sourcemeta::core::is_hostname("a.b.c.d.e.f.g.h.i.j.k.l.m.n.o.p.q.r.s.t"));
-}
-
-// RFC 5890 §2.3.2.1: bare ACE prefix caught by the trailing-hyphen rule first
-TEST(xn_prefix_only) {
-  // the bare ACE prefix: the trailing-hyphen rule rejects it before the
-  // A-label check runs
-  EXPECT_FALSE(sourcemeta::core::is_hostname("xn--"));
-}
-
-// RFC 5890 §2.3.2.1: the ACE prefix is case-insensitive
-TEST(xn_prefix_only_uppercase) {
-  // the same, in uppercase
-  EXPECT_FALSE(sourcemeta::core::is_hostname("XN--"));
-}
-
-// too short, or missing, the two-hyphen ACE prefix
-TEST(xn_two_characters) {
-  // two characters, too short to carry the ACE prefix
-  EXPECT_TRUE(sourcemeta::core::is_hostname("xn"));
-}
-
-TEST(xn_three_characters) {
-  // three characters, ends in a hyphen
-  EXPECT_FALSE(sourcemeta::core::is_hostname("xn-"));
-}
-
-TEST(xn_single_hyphen_at_three) {
-  // hyphen at position 3 only, so not an A-label
-  EXPECT_TRUE(sourcemeta::core::is_hostname("xn-a"));
-}
-
-// RFC 5890 §2.3.2.1: a body that does not decode to a valid U-label
-TEST(xn_body_single_letter) {
-  // a one-character Punycode body that does not decode to a U-label
-  EXPECT_FALSE(sourcemeta::core::is_hostname("xn--a"));
-}
-
-// RFC 5890 §2.3.2.1: the ACE prefix only counts at the start of a label
-TEST(xn_prefix_not_at_label_start) {
-  // the ACE prefix only counts at the start of a label
-  EXPECT_TRUE(sourcemeta::core::is_hostname("axn--1234"));
-}
-
-// RFC 5890 §2.3.2.1: the case-insensitive ACE prefix, every case combination
-TEST(xn_prefix_mixed_case_lower_body) {
-  // mixed-case prefix, lowercase body
-  EXPECT_TRUE(sourcemeta::core::is_hostname("Xn--4gbwdl"));
-}
-
-TEST(xn_prefix_mixed_case_second_char) {
-  // mixed-case prefix on the second character
-  EXPECT_TRUE(sourcemeta::core::is_hostname("xN--4gbwdl"));
-}
-
-TEST(xn_prefix_uppercase_lower_body) {
-  // uppercase prefix, lowercase body
-  EXPECT_TRUE(sourcemeta::core::is_hostname("XN--4gbwdl"));
-}
-
-// RFC 5890 §2.3.2.1: a valid A-label, alone and after an ASCII label
-TEST(xn_single_label_valid) {
-  // a valid A-label on its own
-  EXPECT_TRUE(sourcemeta::core::is_hostname("xn--4gbwdl"));
-}
-
-TEST(xn_valid_second_label) {
-  // a valid A-label after an ASCII label
-  EXPECT_TRUE(sourcemeta::core::is_hostname("example.xn--wgbh1c"));
-}
-
-// RFC 5890 §2.3.2.1: the A-label check also runs on non-leading labels
-TEST(xn_invalid_second_label) {
-  // the A-label check also runs on non-leading labels
-  EXPECT_FALSE(sourcemeta::core::is_hostname("example.xn--X"));
-}
-
-// RFC 5890 §2.3.2.1: real A-labels, including two around an ASCII label
-TEST(xn_valid_russian_tld) {
-  // the A-label for the Cyrillic .rf top-level domain
-  EXPECT_TRUE(sourcemeta::core::is_hostname("xn--p1ai"));
-}
-
-TEST(xn_valid_two_a_labels_and_ascii) {
-  // A-labels around an ASCII label
-  EXPECT_TRUE(sourcemeta::core::is_hostname("xn--p1ai.example.xn--p1ai"));
-}
-
-// RFC 952 ASSUMPTIONS: the last-character rule runs before the A-label check
-TEST(xn_body_trailing_hyphen) {
-  // an ACE-prefixed label ending in a hyphen, rejected by the LDH rule first
-  EXPECT_FALSE(sourcemeta::core::is_hostname("xn--a-"));
-}
-
-// RFC 5890 §2.3.2.1: the bare ACE prefix as a middle label
-TEST(xn_prefix_only_middle_label) {
-  // the bare ACE prefix as a middle label
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a.xn--.b"));
 }
 
 // RFC 1035 §2.3.4: a real A-label at the 63-octet cap and one octet past it
@@ -734,103 +993,6 @@ TEST(xn_real_a_label_at_64) {
   // the same shape with one more letter a, one octet past the cap
   EXPECT_FALSE(
       sourcemeta::core::is_hostname("xn--" + std::string(56, 'a') + "-qye"));
-}
-
-// RFC 5890 §2.3.2.1: Fake A-label, LDH-clean but not real Punycode
-TEST(xn_fake_body_leading_delimiter) {
-  // RFC 5890 §2.3.2.1 Fake A-label: LDH-clean, but the Punycode body starts
-  // with the delimiter
-  EXPECT_FALSE(sourcemeta::core::is_hostname("xn---p1ai"));
-}
-
-TEST(xn_fake_body_trailing_basic) {
-  // RFC 5890 §2.3.2.1 Fake A-label: the body does not round-trip through
-  // Punycode
-  EXPECT_FALSE(sourcemeta::core::is_hostname("xn--p1ai-a"));
-}
-
-// RFC 5890 §2.3.2.1: a valid A-label followed by an ASCII label
-TEST(xn_valid_a_label_then_ascii) {
-  // a valid A-label followed by an ASCII label
-  EXPECT_TRUE(sourcemeta::core::is_hostname("xn--p1ai.example"));
-}
-
-// RFC 952 ASSUMPTIONS: no blank characters permitted (trailing terminator)
-TEST(invalid_trailing_newline) {
-  // a trailing newline, the classic line-oriented reader artefact
-  EXPECT_FALSE(sourcemeta::core::is_hostname("example.com\n"));
-}
-
-TEST(invalid_trailing_carriage_return) {
-  // a trailing carriage return
-  EXPECT_FALSE(sourcemeta::core::is_hostname("example.com\r"));
-}
-
-TEST(invalid_trailing_crlf) {
-  // a trailing CRLF pair
-  EXPECT_FALSE(sourcemeta::core::is_hostname("example.com\r\n"));
-}
-
-// RFC 952 ASSUMPTIONS: no blank characters permitted (leading newline)
-TEST(invalid_leading_newline) {
-  // a leading newline
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\nexample.com"));
-}
-
-TEST(invalid_newline_only) {
-  // a lone newline
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\n"));
-}
-
-// RFC 952 ASSUMPTIONS: no blank characters permitted (tab and space)
-TEST(invalid_trailing_tab) {
-  // a trailing tab
-  EXPECT_FALSE(sourcemeta::core::is_hostname("example.com\t"));
-}
-
-TEST(invalid_leading_space) {
-  // a leading space
-  EXPECT_FALSE(sourcemeta::core::is_hostname(" example.com"));
-}
-
-TEST(invalid_trailing_space) {
-  // a trailing space
-  EXPECT_FALSE(sourcemeta::core::is_hostname("example.com "));
-}
-
-TEST(invalid_space_only) {
-  // a lone space
-  EXPECT_FALSE(sourcemeta::core::is_hostname(" "));
-}
-
-// RFC 952 ASSUMPTIONS: a newline where the label separator would go
-TEST(invalid_interior_newline) {
-  // a newline where the label separator would go
-  EXPECT_FALSE(sourcemeta::core::is_hostname("example\ncom"));
-}
-
-// RFC 952 ASSUMPTIONS: NUL is outside the alphabet, kept at an explicit length
-TEST(invalid_nul_only) {
-  // a lone NUL byte
-  EXPECT_FALSE(sourcemeta::core::is_hostname(std::string_view("\0", 1)));
-}
-
-TEST(invalid_trailing_nul) {
-  // a valid name followed by a NUL
-  EXPECT_FALSE(
-      sourcemeta::core::is_hostname(std::string_view("example.com\0", 12)));
-}
-
-TEST(invalid_leading_nul) {
-  // a NUL before a valid name
-  EXPECT_FALSE(
-      sourcemeta::core::is_hostname(std::string_view("\0example.com", 12)));
-}
-
-TEST(invalid_nul_truncation_payload) {
-  // a NUL that would truncate the name in a C string reader
-  EXPECT_FALSE(sourcemeta::core::is_hostname(
-      std::string_view("example.com\0.evil.test", 22)));
 }
 
 // RFC 1123 §2.1: leading-position let-dig, every byte value 0x00-0xFF
@@ -2367,238 +2529,9 @@ TEST(byte_alphabet_trailing_0xe0_0xff) {
                                              "\xff"));
 }
 
-// RFC 952 ASSUMPTIONS: an ASCII-case-fold is still outside the alphabet
-TEST(invalid_kelvin_sign) {
-  // U+212A KELVIN SIGN, which case-folds to ASCII k
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a\xe2\x84\xaa"
-                                             "b"));
-}
-
-TEST(invalid_long_s) {
-  // U+017F LATIN SMALL LETTER LONG S, which case-folds to ASCII s
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a\xc5\xbf"
-                                             "b"));
-}
-
-TEST(invalid_dotless_i) {
-  // U+0131 LATIN SMALL LETTER DOTLESS I
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a\xc4\xb1"
-                                             "b"));
-}
-
-// RFC 952 ASSUMPTIONS: only ASCII 0-9 are digits; other digit scripts are not
-TEST(invalid_arabic_indic_digit) {
-  // U+0660 ARABIC-INDIC DIGIT ZERO
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a\xd9\xa0"
-                                             "b"));
-}
-
-TEST(invalid_fullwidth_digit) {
-  // U+FF10 FULLWIDTH DIGIT ZERO
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a\xef\xbc\x90"
-                                             "b"));
-}
-
-TEST(invalid_devanagari_digit) {
-  // U+0966 DEVANAGARI DIGIT ZERO
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a\xe0\xa5\xa6"
-                                             "b"));
-}
-
-// RFC 952 ASSUMPTIONS: an accented letter, a non-ASCII space, both outside it
-TEST(invalid_latin_small_e_acute) {
-  // U+00E9, a plain accented Latin letter
-  EXPECT_FALSE(sourcemeta::core::is_hostname("caf\xc3\xa9.test"));
-}
-
-TEST(invalid_non_breaking_space) {
-  // U+00A0 NO-BREAK SPACE
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a\xc2\xa0"
-                                             "b"));
-}
-
-// RFC 952 ASSUMPTIONS: only U+002E is the dot; IDNA separators are not
-TEST(invalid_ideographic_full_stop) {
-  // U+3002 IDEOGRAPHIC FULL STOP, an IDNA separator but not an ASCII dot
-  EXPECT_FALSE(sourcemeta::core::is_hostname("example\xe3\x80\x82"
-                                             "com"));
-}
-
-TEST(invalid_halfwidth_ideographic_full_stop) {
-  // U+FF61 HALFWIDTH IDEOGRAPHIC FULL STOP
-  EXPECT_FALSE(sourcemeta::core::is_hostname("example\xef\xbd\xa1"
-                                             "com"));
-}
-
-TEST(invalid_one_dot_leader) {
-  // U+2024 ONE DOT LEADER, a full stop look-alike
-  EXPECT_FALSE(sourcemeta::core::is_hostname("example\xe2\x80\xa4"
-                                             "com"));
-}
-
-// RFC 952 ASSUMPTIONS: a zero-width joiner is not in the alphabet
-TEST(invalid_zero_width_joiner) {
-  // U+200D ZERO WIDTH JOINER
-  EXPECT_FALSE(sourcemeta::core::is_hostname("a\xe2\x80\x8d"
-                                             "b"));
-}
-
-// RFC 952 ASSUMPTIONS: malformed and lone UTF-8 bytes are outside the alphabet
-TEST(invalid_high_byte_leading) {
-  // a lone UTF-8 continuation byte in leading position
-  EXPECT_FALSE(sourcemeta::core::is_hostname("\x80"
-                                             "ab"));
-}
-
-TEST(invalid_high_byte_trailing) {
-  // 0xFF, which never appears in valid UTF-8
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab\xff"));
-}
-
-TEST(invalid_overlong_full_stop) {
-  // an overlong UTF-8 encoding of the ASCII full stop
-  EXPECT_FALSE(sourcemeta::core::is_hostname("example\xc0\xae"
-                                             "com"));
-}
-
-TEST(invalid_truncated_utf8) {
-  // a truncated two-byte UTF-8 sequence
-  EXPECT_FALSE(sourcemeta::core::is_hostname("ab\xc3"));
-}
-
-// RFC 1123 §2.1 DISCUSSION: a numeric TLD is not forbidden by the grammar
-TEST(valid_localhost) {
-  // the single-label name every resolver ships with
-  EXPECT_TRUE(sourcemeta::core::is_hostname("localhost"));
-}
-
-TEST(valid_all_numeric_dotted_quad) {
-  // RFC 1123 §2.1 mentions the dotted-decimal form only in a DISCUSSION
-  // block, and the §2.5 requirements table has no entry for it, so the
-  // grammar accepts it
-  EXPECT_TRUE(sourcemeta::core::is_hostname("127.0.0.1"));
-}
-
-TEST(valid_all_numeric_single_label) {
-  // a label with no letters at all
-  EXPECT_TRUE(sourcemeta::core::is_hostname("1234567890"));
-}
-
-TEST(valid_max_dotted_quad) {
-  // the all-numeric form at its widest
-  EXPECT_TRUE(sourcemeta::core::is_hostname("255.255.255.255"));
-}
-
-// RFC 1123 §2.1: the first-character relaxation applies in every label
-TEST(valid_digit_first_every_label) {
-  // RFC 1123 §2.1 relaxes the first character to let-dig in every label
-  EXPECT_TRUE(sourcemeta::core::is_hostname("1a.2b.3c"));
-}
-
 TEST(valid_all_digit_label_63) {
   // 63 digits in a single label
   EXPECT_TRUE(sourcemeta::core::is_hostname(std::string(63, '1')));
-}
-
-// RFC 952 §B: <let-dig> covers the full A-Z, a-z and 0-9 ranges
-TEST(valid_uppercase_only) {
-  // an entirely uppercase name
-  EXPECT_TRUE(sourcemeta::core::is_hostname("EXAMPLE.COM"));
-}
-
-TEST(valid_single_uppercase_z) {
-  // the top of the uppercase range
-  EXPECT_TRUE(sourcemeta::core::is_hostname("Z"));
-}
-
-TEST(valid_single_lowercase_z) {
-  // the top of the lowercase range
-  EXPECT_TRUE(sourcemeta::core::is_hostname("z"));
-}
-
-TEST(valid_single_digit_nine) {
-  // the top of the digit range
-  EXPECT_TRUE(sourcemeta::core::is_hostname("9"));
-}
-
-// RFC 5891 §5.3: "first ensuring that the A-label is entirely in lowercase
-// (converting it to lowercase if necessary)". RFC 5890 §2.3.2.4 notes an
-// A-label matches "other (mixed-case or uppercase) potential labels in the DNS"
-TEST(xn_uppercase_body) {
-  EXPECT_TRUE(sourcemeta::core::is_hostname("xn--NXASMQ6B"));
-  EXPECT_TRUE(sourcemeta::core::is_idn_hostname("xn--NXASMQ6B"));
-}
-
-TEST(xn_uppercase_body_with_tld) {
-  EXPECT_TRUE(sourcemeta::core::is_hostname("xn--NXASMQ6B.com"));
-  EXPECT_TRUE(sourcemeta::core::is_idn_hostname("xn--NXASMQ6B.com"));
-}
-
-TEST(xn_uppercase_prefix_and_body) {
-  EXPECT_TRUE(sourcemeta::core::is_hostname("XN--NXASMQ6B.COM"));
-  EXPECT_TRUE(sourcemeta::core::is_idn_hostname("XN--NXASMQ6B.COM"));
-}
-
-TEST(xn_mixed_case_body) {
-  EXPECT_TRUE(sourcemeta::core::is_hostname("xn--NxAsMq6B.com"));
-  EXPECT_TRUE(sourcemeta::core::is_idn_hostname("xn--NxAsMq6B.com"));
-}
-
-TEST(xn_uppercase_basic_portion) {
-  EXPECT_TRUE(sourcemeta::core::is_hostname("XN--MNCHEN-3YA"));
-  EXPECT_TRUE(sourcemeta::core::is_idn_hostname("XN--MNCHEN-3YA"));
-}
-
-TEST(xn_uppercase_multiple_a_labels) {
-  EXPECT_TRUE(sourcemeta::core::is_hostname("XN--4GBWDL.XN--WGBH1C"));
-  EXPECT_TRUE(sourcemeta::core::is_idn_hostname("XN--4GBWDL.XN--WGBH1C"));
-}
-
-// Case folding must not rescue a label that is invalid on its own merits
-TEST(xn_uppercase_leading_spacing_combining_mark) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("XN--HELLO-TXK"));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname("XN--HELLO-TXK"));
-}
-
-TEST(xn_uppercase_leading_nonspacing_mark) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname("XN--HELLO-ZED"));
-  EXPECT_FALSE(sourcemeta::core::is_idn_hostname("XN--HELLO-ZED"));
-}
-
-TEST(label_letters) {
-  EXPECT_TRUE(sourcemeta::core::is_hostname_label("example"));
-}
-
-TEST(label_starting_with_a_digit) {
-  EXPECT_TRUE(sourcemeta::core::is_hostname_label("1host"));
-}
-
-TEST(label_of_one_character) {
-  EXPECT_TRUE(sourcemeta::core::is_hostname_label("a"));
-}
-
-TEST(label_with_inner_hyphens) {
-  EXPECT_TRUE(sourcemeta::core::is_hostname_label("a--b"));
-}
-
-TEST(label_starting_with_a_hyphen) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname_label("-bad"));
-}
-
-TEST(label_ending_with_a_hyphen) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname_label("bad-"));
-}
-
-TEST(label_that_is_empty) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname_label(""));
-}
-
-TEST(label_with_a_period) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname_label("a.b"));
-}
-
-TEST(label_with_an_underscore) {
-  EXPECT_FALSE(sourcemeta::core::is_hostname_label("a_b"));
 }
 
 TEST(label_of_sixty_three_characters) {
