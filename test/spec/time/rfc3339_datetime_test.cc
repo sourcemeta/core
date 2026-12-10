@@ -3,6 +3,8 @@
 
 #include <string_view> // std::string_view
 
+using namespace std::literals::string_view_literals;
+
 struct RFC3339Datetime {
   std::string_view name;
   std::string_view value;
@@ -253,9 +255,8 @@ TEST_TABLE(
      .value = "2020-01-01Z00:00:00Z",
      .expected = false},
     {.name = "separator_nul",
-     .value = std::string_view{"2020-01-01\x00"
-                               "00:00:00Z",
-                               20},
+     .value = "2020-01-01\x00"
+              "00:00:00Z"sv,
      .expected = false},
     {.name = "separator_pipe",
      .value = "2020-01-01|00:00:00Z",
@@ -439,12 +440,11 @@ TEST_TABLE(
      .value = " 2020-01-01T00:00:00Z",
      .expected = false},
     {.name = "trailing_nul",
-     .value = std::string_view{"2020-01-01T00:00:00Z\x00", 21},
+     .value = "2020-01-01T00:00:00Z\x00"sv,
      .expected = false},
     {.name = "leading_nul",
-     .value = std::string_view{"\x00"
-                               "2020-01-01T00:00:00Z",
-                               21},
+     .value = "\x00"
+              "2020-01-01T00:00:00Z"sv,
      .expected = false},
     {.name = "trailing_letter",
      .value = "2020-01-01T00:00:00Zx",

@@ -3,6 +3,8 @@
 
 #include <string_view> // std::string_view
 
+using namespace std::literals::string_view_literals;
+
 struct IPv4 {
   std::string_view name;
   std::string_view value;
@@ -191,12 +193,12 @@ TEST_TABLE(
 
     // valid address then NUL then trailing junk
     {.name = "invalid_embedded_nul_trailing",
-     .value = std::string_view{"192.168.0.1\0.evil.com", 21},
+     .value = "192.168.0.1\0.evil.com"sv,
      .expected = false},
 
     // valid address then a single trailing NUL
     {.name = "invalid_trailing_nul",
-     .value = std::string_view{"192.168.0.1\0", 12},
+     .value = "192.168.0.1\0"sv,
      .expected = false},
 
     // inet_aton 2-part shorthand

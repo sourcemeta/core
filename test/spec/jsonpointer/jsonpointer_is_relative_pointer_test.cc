@@ -3,6 +3,8 @@
 
 #include <string_view> // std::string_view
 
+using namespace std::literals::string_view_literals;
+
 struct RelativePointer {
   std::string_view name;
   std::string_view value;
@@ -325,21 +327,19 @@ TEST_TABLE(
      .value = "0/~0/",
      .expected = true},
 
-    // Each of these states its byte count beside the literal, so a changed
-    // escape shows up as a count that no longer matches what is written. The
-    // splits matter, as \x00b and \x000 would each read as one hex escape
+    // The literal operator takes the length from the literal, so an embedded
+    // NUL survives. The splits matter, as \x00b and \x000 would each read as
+    // one hex escape
     {.name = "valid_nul_inside_reference_token",
-     .value = std::string_view{"0/foo\x00"
-                               "bar",
-                               9},
+     .value = "0/foo\x00"
+              "bar"sv,
      .expected = true},
     {.name = "invalid_nul_then_dangling_tilde",
-     .value = std::string_view{"0/foo\x00~", 7},
+     .value = "0/foo\x00~"sv,
      .expected = false},
     {.name = "invalid_nul_before_integer",
-     .value = std::string_view{"\x00"
-                               "0",
-                               2},
+     .value = "\x00"
+              "0"sv,
      .expected = false}) {
   EXPECT_EQ(sourcemeta::core::is_relative_pointer(test_case.value),
             test_case.expected);

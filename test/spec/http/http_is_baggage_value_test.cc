@@ -5,6 +5,8 @@
 #include <string>      // std::string
 #include <string_view> // std::string_view
 
+using namespace std::literals::string_view_literals;
+
 struct BaggageValue {
   std::string_view name;
   std::string_view value;
@@ -48,9 +50,7 @@ TEST_TABLE(
     {.name = "several_encoded_commas_are_accepted",
      .value = "a%2Cb%2Cc%2C",
      .expected = true},
-    {.name = "a_null_byte_is_rejected",
-     .value = std::string_view{"a\0b", 3},
-     .expected = false},
+    {.name = "a_null_byte_is_rejected", .value = "a\0b"sv, .expected = false},
     {.name = "an_encoded_non_ascii_character_is_accepted",
      .value = "Am%C3%A9lie",
      .expected = true},

@@ -3,6 +3,8 @@
 
 #include <string_view> // std::string_view
 
+using namespace std::literals::string_view_literals;
+
 struct URI {
   std::string_view name;
   std::string_view value;
@@ -513,9 +515,8 @@ TEST_TABLE(
               "b",
      .expected = false},
     {.name = "path_with_null_byte",
-     .value = std::string_view{"http://example.com/a\x00"
-                               "b",
-                               22},
+     .value = "http://example.com/a\x00"
+              "b"sv,
      .expected = false},
     {.name = "path_with_delete_character",
      .value = "http://example.com/a\x7F"

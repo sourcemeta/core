@@ -3,6 +3,8 @@
 
 #include <string_view> // std::string_view
 
+using namespace std::literals::string_view_literals;
+
 struct RFC3339Duration {
   std::string_view name;
   std::string_view value;
@@ -436,15 +438,13 @@ TEST_TABLE(
               "P1D",
      .expected = false},
     {.name = "ext_invalid_encoding_2",
-     .value = std::string_view{"P1D"
-                               "\x00",
-                               4},
+     .value = "P1D"
+              "\x00"sv,
      .expected = false},
     {.name = "ext_invalid_encoding_3",
-     .value = std::string_view{"P"
-                               "\x00"
-                               "1D",
-                               4},
+     .value = "P"
+              "\x00"
+              "1D"sv,
      .expected = false},
     {.name = "ext_invalid_unicode_digit",
      .value = "P"
@@ -1499,19 +1499,16 @@ TEST_TABLE(
               "1D",
      .expected = false},
     {.name = "delta_u0000_u0050_day_0",
-     .value = std::string_view{"\x00P1D", 4},
+     .value = "\x00P1D"sv,
      .expected = false},
     {.name = "delta_u0000_u0050_day_u0000_1",
-     .value = std::string_view{"\x00P1D\x00", 5},
+     .value = "\x00P1D\x00"sv,
      .expected = false},
     {.name = "delta_u0000_day_41",
-     .value = std::string_view{"P1\x00"
-                               "D",
-                               4},
+     .value = "P1\x00"
+              "D"sv,
      .expected = false},
-    {.name = "delta_day_u0000_77",
-     .value = std::string_view{"P1D\x00", 4},
-     .expected = false}) {
+    {.name = "delta_day_u0000_77", .value = "P1D\x00"sv, .expected = false}) {
   EXPECT_EQ(sourcemeta::core::is_rfc3339_duration(test_case.value),
             test_case.expected);
 }

@@ -3,6 +3,8 @@
 
 #include <string_view> // std::string_view
 
+using namespace std::literals::string_view_literals;
+
 struct TraceParent {
   std::string_view name;
   std::string_view value;
@@ -188,10 +190,9 @@ TEST_TABLE(
      .expected = false},
     {.name = "an_appended_null_byte_is_rejected",
      .value =
-         std::string_view{
-             "01-12345678901234567890123456789012-1234567890123456-00-\0"
-             "x",
-             58},
+
+         "01-12345678901234567890123456789012-1234567890123456-00-\0"
+         "x"sv,
      .expected = false}) {
   EXPECT_EQ(sourcemeta::core::http_is_traceparent(test_case.value),
             test_case.expected);

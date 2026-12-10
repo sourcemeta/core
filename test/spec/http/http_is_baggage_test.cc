@@ -5,6 +5,8 @@
 #include <string>      // std::string
 #include <string_view> // std::string_view
 
+using namespace std::literals::string_view_literals;
+
 struct Baggage {
   std::string_view name;
   std::string_view value;
@@ -228,9 +230,8 @@ TEST_TABLE(
          "k172=v,k173=v,k174=v,k175=v,k176=v,k177=v,k178=v,k179=v,k180=v",
      .expected = false},
     {.name = "a_null_byte_in_a_value_is_rejected",
-     .value = std::string_view{"a=b\0"
-                               "c",
-                               5},
+     .value = "a=b\0"
+              "c"sv,
      .expected = false}) {
   EXPECT_EQ(sourcemeta::core::http_is_baggage(test_case.value),
             test_case.expected);
