@@ -1,96 +1,90 @@
 #include <sourcemeta/core/email.h>
 #include <sourcemeta/core/test.h>
 
-#include <string> // std::string
+#include <cstddef>     // std::size_t
+#include <string>      // std::string
+#include <string_view> // std::string_view
 
-TEST(valid_simple_address) {
-  EXPECT_TRUE(sourcemeta::core::is_html_email("user@example.com"));
+struct HTMLEmail {
+  std::string_view name;
+  std::string_view value;
+  bool expected;
+};
+
+TEST_TABLE(
+    HTMLEmail,
+    {.name = "valid_simple_address",
+     .value = "user@example.com",
+     .expected = true},
+    {.name = "valid_single_characters", .value = "a@b", .expected = true},
+    {.name = "valid_dotted_local_part_with_tag",
+     .value = "first.last+tag@sub.example.com",
+     .expected = true},
+    {.name = "valid_every_atext_character_in_local_part",
+     .value = "!#$%&'*+/=?^_`{|}~-@example.com",
+     .expected = true},
+    {.name = "valid_leading_trailing_and_consecutive_dots_in_local_part",
+     .value = ".a..b.@example.com",
+     .expected = true},
+    {.name = "valid_hyphen_inside_label",
+     .value = "a@my-host.example",
+     .expected = true},
+    {.name = "invalid_empty", .value = "", .expected = false},
+    {.name = "invalid_without_at_sign",
+     .value = "example.com",
+     .expected = false},
+    {.name = "invalid_empty_local_part",
+     .value = "@example.com",
+     .expected = false},
+    {.name = "invalid_empty_domain", .value = "a@", .expected = false},
+    {.name = "invalid_empty_first_label", .value = "a@.com", .expected = false},
+    {.name = "invalid_trailing_dot_in_domain",
+     .value = "a@example.",
+     .expected = false},
+    {.name = "invalid_label_starting_with_hyphen",
+     .value = "a@-example.com",
+     .expected = false},
+    {.name = "invalid_label_ending_with_hyphen",
+     .value = "a@example-.com",
+     .expected = false},
+    {.name = "invalid_underscore_in_label",
+     .value = "a@exa_mple.com",
+     .expected = false},
+    {.name = "invalid_space_in_local_part",
+     .value = "a b@example.com",
+     .expected = false},
+    {.name = "invalid_second_at_sign",
+     .value = "a@b@example.com",
+     .expected = false},
+    {.name = "invalid_quoted_local_part",
+     .value = "\"a\"@example.com",
+     .expected = false},
+    {.name = "invalid_address_literal",
+     .value = "user@[127.0.0.1]",
+     .expected = false},
+    {.name = "invalid_non_ascii_local_part",
+     .value = "caf\xC3\xA9@example.com",
+     .expected = false}) {
+  EXPECT_EQ(sourcemeta::core::is_html_email(test_case.value),
+            test_case.expected);
 }
 
-TEST(valid_single_characters) {
-  EXPECT_TRUE(sourcemeta::core::is_html_email("a@b"));
-}
+// The limit on a label counts octets rather than naming them, so these cases
+// state the count and leave the recipe to build the label
+struct HTMLEmailLabelLength {
+  std::string_view name;
+  std::size_t length;
+  bool expected;
+};
 
-TEST(valid_dotted_local_part_with_tag) {
-  EXPECT_TRUE(
-      sourcemeta::core::is_html_email("first.last+tag@sub.example.com"));
-}
-
-TEST(valid_every_atext_character_in_local_part) {
-  EXPECT_TRUE(
-      sourcemeta::core::is_html_email("!#$%&'*+/=?^_`{|}~-@example.com"));
-}
-
-TEST(valid_leading_trailing_and_consecutive_dots_in_local_part) {
-  EXPECT_TRUE(sourcemeta::core::is_html_email(".a..b.@example.com"));
-}
-
-TEST(valid_hyphen_inside_label) {
-  EXPECT_TRUE(sourcemeta::core::is_html_email("a@my-host.example"));
-}
-
-TEST(valid_label_of_63_characters) {
-  EXPECT_TRUE(
-      sourcemeta::core::is_html_email("a@" + std::string(63, 'b') + ".com"));
-}
-
-TEST(invalid_label_of_64_characters) {
-  EXPECT_FALSE(
-      sourcemeta::core::is_html_email("a@" + std::string(64, 'b') + ".com"));
-}
-
-TEST(invalid_empty) {
-  EXPECT_FALSE(sourcemeta::core::is_html_email(""));
-}
-
-TEST(invalid_without_at_sign) {
-  EXPECT_FALSE(sourcemeta::core::is_html_email("example.com"));
-}
-
-TEST(invalid_empty_local_part) {
-  EXPECT_FALSE(sourcemeta::core::is_html_email("@example.com"));
-}
-
-TEST(invalid_empty_domain) {
-  EXPECT_FALSE(sourcemeta::core::is_html_email("a@"));
-}
-
-TEST(invalid_empty_first_label) {
-  EXPECT_FALSE(sourcemeta::core::is_html_email("a@.com"));
-}
-
-TEST(invalid_trailing_dot_in_domain) {
-  EXPECT_FALSE(sourcemeta::core::is_html_email("a@example."));
-}
-
-TEST(invalid_label_starting_with_hyphen) {
-  EXPECT_FALSE(sourcemeta::core::is_html_email("a@-example.com"));
-}
-
-TEST(invalid_label_ending_with_hyphen) {
-  EXPECT_FALSE(sourcemeta::core::is_html_email("a@example-.com"));
-}
-
-TEST(invalid_underscore_in_label) {
-  EXPECT_FALSE(sourcemeta::core::is_html_email("a@exa_mple.com"));
-}
-
-TEST(invalid_space_in_local_part) {
-  EXPECT_FALSE(sourcemeta::core::is_html_email("a b@example.com"));
-}
-
-TEST(invalid_second_at_sign) {
-  EXPECT_FALSE(sourcemeta::core::is_html_email("a@b@example.com"));
-}
-
-TEST(invalid_quoted_local_part) {
-  EXPECT_FALSE(sourcemeta::core::is_html_email("\"a\"@example.com"));
-}
-
-TEST(invalid_address_literal) {
-  EXPECT_FALSE(sourcemeta::core::is_html_email("user@[127.0.0.1]"));
-}
-
-TEST(invalid_non_ascii_local_part) {
-  EXPECT_FALSE(sourcemeta::core::is_html_email("caf\xC3\xA9@example.com"));
+TEST_TABLE(HTMLEmailLabelLength,
+           {.name = "valid_label_of_63_characters",
+            .length = 63,
+            .expected = true},
+           {.name = "invalid_label_of_64_characters",
+            .length = 64,
+            .expected = false}) {
+  EXPECT_EQ(sourcemeta::core::is_html_email(
+                "a@" + std::string(test_case.length, 'b') + ".com"),
+            test_case.expected);
 }
