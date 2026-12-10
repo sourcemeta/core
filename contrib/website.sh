@@ -753,8 +753,9 @@ def share(covered, held):
 
 
 # A file whose figures are net of an exception says so in a column of its own,
-# because the annotated source still shows the function it set aside as unrun
-# and a reader comparing the two is owed the reason rather than left to find it
+# because the annotated source still shows the function it set aside as unrun,
+# and a reader comparing the two would otherwise have no sign of why they
+# differ. The reason itself stays with the entry that excused it
 def cells(pairs, excused):
     written = []
     for metric in METRICS:
@@ -776,17 +777,6 @@ page = [
     "<title>Coverage Report</title></head><body>",
     "<h2>Coverage Report</h2>",
     f"<h4>Created: {time.strftime('%Y-%m-%d %H:%M')}</h4>",
-    "<p>A line, region, branch or condition counts as covered here when any "
-    "instantiation of the function holding it ran it, and a condition the "
-    "compiler settled on its own is not counted at all, both of which match "
-    "what the annotated sources linked below show. Functions listed in "
-    "<code>contrib/coverage-exceptions.txt</code>, each with its reason, count "
-    "as covered in the function figure, and their lines, regions, branches and "
-    "conditions are left out of the other four, so an annotated source can "
-    "still show one of them unrun on a row that reads whole. The last column "
-    "counts how many a file had excused. See <a href='https://clang.llvm.org/"
-    "docs/SourceBasedCodeCoverage.html#interpreting-reports'>the compiler "
-    "documentation</a> for how to read an annotated source.</p>",
     "<div class='centered'><table>",
     "<tr><td class='column-entry-bold'>Filename</td>",
 ]
