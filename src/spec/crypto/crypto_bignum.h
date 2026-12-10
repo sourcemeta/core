@@ -174,9 +174,11 @@ inline auto bignum_get_bit(const BasicBignum<Capacity> &value,
   return ((value.words[word] >> (bit % 64)) & 1U) != 0;
 }
 
-// The same read without the size-dependent early return, so the signing ladders
-// do not reveal the secret scalar's length through the branch. The bit index is
-// bounded by the public curve size, so the guard is on public data
+// The same read without the size-dependent early return, for every caller whose
+// bit index is already bounded by the bit length of the value it reads, so that
+// the words past the size the guard answers for are never asked about. The
+// signing ladders need it so the branch does not reveal the secret scalar's
+// length, and their bit index is bounded by the public curve size instead
 template <std::size_t Capacity>
 inline auto bignum_get_bit_fixed(const BasicBignum<Capacity> &value,
                                  const std::size_t bit) noexcept -> bool {
@@ -356,7 +358,7 @@ inline auto bignum_reduce(BasicBignum<Capacity> &value,
   // The remainder occupies the low words, still scaled by the normalization
   dividend.size = divisor_words;
   bignum_normalize(dividend);
-  value = shift > 0 ? bignum_shift_right(dividend, shift) : dividend;
+  value = bignum_shift_right(dividend, shift);
 }
 
 // Assumes both operands fit in half the capacity
@@ -411,7 +413,7 @@ inline auto bignum_mod_exp(const BasicBignum<Capacity> &base,
     result = bignum_square_fixed(result, result.size);
     bignum_normalize(result);
     bignum_reduce(result, modulus);
-    if (bignum_get_bit(exponent, index - 1)) {
+    if (bignum_get_bit_fixed(exponent, index - 1)) {
       result = bignum_multiply(result, reduced_base);
       bignum_reduce(result, modulus);
     }
@@ -821,7 +823,7 @@ inline auto bignum_divide(const BasicBignum<Capacity> &numerator,
   const auto bits{bignum_bit_length(numerator)};
   for (std::size_t index = bits; index > 0; --index) {
     remainder = bignum_shift_left(remainder, 1);
-    if (bignum_get_bit(numerator, index - 1)) {
+    if (bignum_get_bit_fixed(numerator, index - 1)) {
       remainder.words[0] |= 1U;
       remainder.size = std::max(remainder.size, std::size_t{1});
     }
@@ -1057,6 +1059,17 @@ field_square_ct(const BasicBignum<Capacity> &value,
                                    : context.reduce(square, context);
 }
 
+// Move a reduced value into the Montgomery form of a context already known to
+// reduce through Montgomery multiplication
+template <std::size_t Capacity>
+inline auto
+field_into_montgomery_ct(const BasicBignum<Capacity> &value,
+                         const BasicBarrettContext<Capacity> &context) noexcept
+    -> BasicBignum<Capacity> {
+  assert(context.montgomery_factor != 0);
+  return field_mod_multiply_ct(value, context.montgomery_square, context);
+}
+
 // Move a reduced value into the representation of a context, its Montgomery
 // form x * R modulo the modulus when the context reduces through Montgomery
 // multiplication, and the value itself otherwise
@@ -1069,7 +1082,7 @@ field_to_montgomery_ct(const BasicBignum<Capacity> &value,
     return value;
   }
 
-  return field_mod_multiply_ct(value, context.montgomery_square, context);
+  return field_into_montgomery_ct(value, context);
 }
 
 // Move a value back out of the representation of a context
@@ -1227,8 +1240,10 @@ bignum_mod_exp_ct(const BasicBignum<Capacity> &base,
   const SecureBignumScope montgomery_square_scope{montgomery.montgomery_square};
   const auto width{context.words};
   std::array<BasicBignum<Capacity>, 16> powers{};
-  powers[0] = field_to_montgomery_ct(bignum_from_u64<Capacity>(1), montgomery);
-  powers[1] = field_to_montgomery_ct(barrett_reduce(base, context), montgomery);
+  powers[0] =
+      field_into_montgomery_ct(bignum_from_u64<Capacity>(1), montgomery);
+  powers[1] =
+      field_into_montgomery_ct(barrett_reduce(base, context), montgomery);
   for (std::size_t index = 2; index < powers.size(); ++index) {
     powers[index] =
         field_mod_multiply_ct(powers[index - 1], powers[1], montgomery);
@@ -1257,7 +1272,7 @@ bignum_mod_exp_ct(const BasicBignum<Capacity> &base,
     result = field_mod_multiply_ct(result, selected, montgomery);
   }
 
-  return field_from_montgomery_ct(result, montgomery);
+  return montgomery_reduce_ct(result, montgomery);
 }
 
 template <std::size_t Capacity>

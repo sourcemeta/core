@@ -111,7 +111,7 @@ inline auto rsa_private_result_matches(const Bignum &candidate,
   for (std::size_t index = bignum_bit_length(public_exponent); index > 0;
        --index) {
     power = field_square_ct(power, context);
-    if (bignum_get_bit(public_exponent, index - 1)) {
+    if (bignum_get_bit_fixed(public_exponent, index - 1)) {
       power = field_mod_multiply_ct(power, candidate, context);
     }
   }

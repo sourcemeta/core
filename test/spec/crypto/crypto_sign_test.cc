@@ -358,6 +358,19 @@ static constexpr std::string_view COEFFICIENT_HEX{
     "abb33ef7efa8952230673a946ff30452ac73e5a7bde508cd8aaacf780dac0fe0"
     "c0df3bda8242cd2b04885c0c28592e8b67c8007f3e73b6794e9a3adeaae84719"};
 
+// A modulus one above a power of two, so that every word between its two ends
+// is zero. The constant the private operation reduces through comes from
+// dividing a power of the word base by the modulus, and that division carries
+// a borrow across those zero words, which a key modulus never does
+static constexpr std::string_view SPARSE_MODULUS_HEX{
+    "8000000000000000000000000000000000000000000000000000000000000000"
+    "0000000000000000000000000000000000000000000000000000000000000000"
+    "0000000000000000000000000000000000000000000000000000000000000000"
+    "0000000000000000000000000000000000000000000000000000000000000000"
+    "0000000000000000000000000000000000000000000000000000000000000000"
+    "0000000000000000000000000000000000000000000000000000000000000000"
+    "0000000000000000000000000000000000000000000000000000000000000000"
+    "0000000000000000000000000000000000000000000000000000000000000001"};
 // Elliptic curve keys, one per supported curve, as the private scalar and the
 // public point coordinates
 static constexpr std::string_view P256_D_HEX{
@@ -915,6 +928,39 @@ auto rsa_document_with_tail(const std::string_view version,
       der_element(0x30, std::string{version} + std::string{modulus} +
                             std::string{public_exponent} +
                             std::string{private_exponent} + std::string{tail}));
+}
+
+// A private key whose remaining components belong to another modulus cannot
+// take its private operation through the primes, so it falls back to the
+// private exponent and what comes out is a signature no verification accepts.
+// The reference backend takes the components as written, while the platform
+// backends import the key and turn it away, so this answers false either way
+auto rsa_signature_verifies(const std::string_view modulus_hex,
+                            const std::string_view exponent_hex) -> bool {
+  const auto modulus{sourcemeta::core::hex_to_bytes(modulus_hex)};
+  const auto exponent{sourcemeta::core::hex_to_bytes(exponent_hex)};
+  const auto private_key{sourcemeta::core::make_rsa_private_key(
+      modulus.value(), exponent.value(),
+      sourcemeta::core::hex_to_bytes(PRIVATE_EXPONENT_HEX).value(),
+      sourcemeta::core::hex_to_bytes(PRIME1_HEX).value(),
+      sourcemeta::core::hex_to_bytes(PRIME2_HEX).value(),
+      sourcemeta::core::hex_to_bytes(EXPONENT1_HEX).value(),
+      sourcemeta::core::hex_to_bytes(EXPONENT2_HEX).value(),
+      sourcemeta::core::hex_to_bytes(COEFFICIENT_HEX).value())};
+  if (!private_key.has_value()) {
+    return false;
+  }
+
+  const auto signature{sourcemeta::core::rsassa_pkcs1_v15_sign(
+      private_key.value(), sourcemeta::core::SignatureHashFunction::SHA256,
+      MESSAGE)};
+  const auto public_key{
+      sourcemeta::core::make_rsa_public_key(modulus.value(), exponent.value())};
+  return signature.has_value() && public_key.has_value() &&
+         sourcemeta::core::rsassa_pkcs1_v15_verify(
+             public_key.value(),
+             sourcemeta::core::SignatureHashFunction::SHA256, MESSAGE,
+             signature.value());
 }
 
 auto rsa_document(const std::string_view version,
@@ -2601,4 +2647,8 @@ TEST(eddsa_verify_rejects_a_forgery_matching_only_the_abscissa) {
   EXPECT_TRUE(key.has_value());
   EXPECT_FALSE(sourcemeta::core::eddsa_verify(
       key.value(), MESSAGE, sourcemeta::core::hex_to_bytes(SIGNATURE).value()));
+}
+
+TEST(rsassa_pkcs1_v15_sign_with_a_modulus_one_above_a_power_of_two) {
+  EXPECT_FALSE(rsa_signature_verifies(SPARSE_MODULUS_HEX, "03"));
 }
