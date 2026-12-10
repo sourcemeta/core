@@ -210,6 +210,12 @@ do
   fi
 done < "$OBJECT_LIST"
 
+# The generator adds to the directory it is given rather than replacing it, so
+# on a build directory being reused a source that has since stopped being
+# measured would leave its page behind, and the landing page rendered below
+# would be held to a file nothing measures any more
+rm -rf "$WORK_DIRECTORY/html"
+
 "$LLVM_COV" show "$MAIN_OBJECT" "$@" \
   "-instr-profile=$PROFILE_DATA" \
   -format=html "-output-dir=$WORK_DIRECTORY/html" \
@@ -225,6 +231,7 @@ done < "$OBJECT_LIST"
 # kept for the same reason as above
 EXPORT_PROGRAM="$WORK_DIRECTORY/export.py"
 cat > "$EXPORT_PROGRAM" <<'PYTHON'
+import html
 import json
 import os
 import re
@@ -312,10 +319,16 @@ for walked, _, listing in os.walk(pages):
             rendered = page.read()
 
         named = SOURCE.search(rendered)
-        if named is None or excluded.search(named.group(1)):
+        if named is None:
             continue
 
-        source = named.group(1)
+        # The page spells the name the way a browser needs it, so a path
+        # holding a character that has to be written as an entity would not
+        # match the one the export carries
+        source = html.unescape(named.group(1))
+        if excluded.search(source):
+            continue
+
         for found in DECISION.finditer(rendered):
             block = rendered[found.end():]
             for verdict in VERDICT.finditer(block[:block.find("</pre>")]):
@@ -767,11 +780,12 @@ page = [
     "instantiation of the function holding it ran it, and a condition the "
     "compiler settled on its own is not counted at all, both of which match "
     "what the annotated sources linked below show. Functions listed in "
-    "<code>contrib/coverage-exceptions.txt</code>, each with its reason, are "
-    "left out of all five figures for their file, which the last column counts, "
-    "so an annotated source can still show one of them unrun on a row that "
-    "reads whole. See <a href='https://clang.llvm.org/docs/"
-    "SourceBasedCodeCoverage.html#interpreting-reports'>the compiler "
+    "<code>contrib/coverage-exceptions.txt</code>, each with its reason, count "
+    "as covered in the function figure, and their lines, regions, branches and "
+    "conditions are left out of the other four, so an annotated source can "
+    "still show one of them unrun on a row that reads whole. The last column "
+    "counts how many a file had excused. See <a href='https://clang.llvm.org/"
+    "docs/SourceBasedCodeCoverage.html#interpreting-reports'>the compiler "
     "documentation</a> for how to read an annotated source.</p>",
     "<div class='centered'><table>",
     "<tr><td class='column-entry-bold'>Filename</td>",

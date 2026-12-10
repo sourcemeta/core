@@ -8,8 +8,8 @@
 # spell the same parameter differently. Anything listed here is left out of the
 # count entirely, so an entry has to carry a reason.
 #
-# An entry that no longer begins the name of a function the report shows as
-# unreached fails the build, so that an entry the code has moved past is a
+# An entry that begins the name of no function the report carries, reached or
+# not, fails the build, so that an entry the code has moved past is a
 # measurement this project notices it has stopped taking rather than one it
 # quietly leaves untaken.
 #
