@@ -228,14 +228,22 @@ TEST_TABLE(UUIDLike,
 // Drawing from a source that answers the same way every time is what fixes
 // the whole identifier, so the version and variant the format reserves can be
 // read off it (RFC 9562 Section 5.4)
-TEST(every_bit_clear) {
-  EXPECT_EQ(sourcemeta::core::uuidv4(zeroed_source),
-            "00000000-0000-4000-8000-000000000000");
-}
+// A source is not a literal type, so a case holds the draw as a plain function
+// and leaves the recipe to make the source over it
+struct UUIDv4Source {
+  std::string_view name;
+  bool (*draw)(std::span<std::uint8_t>);
+  std::string_view expected;
+};
 
-TEST(every_bit_set) {
-  EXPECT_EQ(sourcemeta::core::uuidv4(saturated_source),
-            "ffffffff-ffff-4fff-bfff-ffffffffffff");
+TEST_TABLE(UUIDv4Source,
+           {.name = "every_bit_clear",
+            .draw = zeroed_source,
+            .expected = "00000000-0000-4000-8000-000000000000"},
+           {.name = "every_bit_set",
+            .draw = saturated_source,
+            .expected = "ffffffff-ffff-4fff-bfff-ffffffffffff"}) {
+  EXPECT_EQ(sourcemeta::core::uuidv4(test_case.draw), test_case.expected);
 }
 
 TEST(regex) {

@@ -261,10 +261,10 @@ TEST_TABLE(
      .expected = false},
 
     // trailing non-breaking space (U+00A0)
-    {.name = "invalid_trailing_nbsp", .value = "1.2.3.4 ", .expected = false},
+    {.name = "invalid_trailing_nbsp", .value = "1.2.3.4 ", .expected = false},
 
     // non-breaking space before an octet
-    {.name = "invalid_internal_nbsp", .value = "1.2. 3.4", .expected = false},
+    {.name = "invalid_internal_nbsp", .value = "1.2. 3.4", .expected = false},
 
     // exponent notation in first octet
     {.name = "invalid_exponent_octet", .value = "1e2.0.0.1", .expected = false},

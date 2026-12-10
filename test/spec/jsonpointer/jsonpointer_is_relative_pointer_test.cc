@@ -3,8 +3,6 @@
 
 #include <string_view> // std::string_view
 
-using namespace std::literals::string_view_literals;
-
 struct RelativePointer {
   std::string_view name;
   std::string_view value;
@@ -325,31 +323,26 @@ TEST_TABLE(
      .expected = true},
     {.name = "valid_trailing_empty_after_escape",
      .value = "0/~0/",
-     .expected = true}) {
+     .expected = true},
+
+    // Each of these states its byte count beside the literal, so a changed
+    // escape shows up as a count that no longer matches what is written. The
+    // splits matter, as \x00b and \x000 would each read as one hex escape
+    {.name = "valid_nul_inside_reference_token",
+     .value = std::string_view{"0/foo\x00"
+                               "bar",
+                               9},
+     .expected = true},
+    {.name = "invalid_nul_then_dangling_tilde",
+     .value = std::string_view{"0/foo\x00~", 7},
+     .expected = false},
+    {.name = "invalid_nul_before_integer",
+     .value = std::string_view{"\x00"
+                               "0",
+                               2},
+     .expected = false}) {
   EXPECT_EQ(sourcemeta::core::is_relative_pointer(test_case.value),
             test_case.expected);
 }
 
 // embedded NUL - legal in a token; a truncating validator would differ
-TEST(valid_nul_inside_reference_token) {
-  static constexpr auto VALUE{"0/foo\x00"
-                              "bar"sv};
-  static_assert(VALUE.size() == 9,
-                "string literal length changed - check \\xNN escaping");
-  EXPECT_TRUE(sourcemeta::core::is_relative_pointer(VALUE));
-}
-
-TEST(invalid_nul_then_dangling_tilde) {
-  static constexpr auto VALUE{"0/foo\x00~"sv};
-  static_assert(VALUE.size() == 7,
-                "string literal length changed - check \\xNN escaping");
-  EXPECT_FALSE(sourcemeta::core::is_relative_pointer(VALUE));
-}
-
-TEST(invalid_nul_before_integer) {
-  static constexpr auto VALUE{"\x00"
-                              "0"sv};
-  static_assert(VALUE.size() == 2,
-                "string literal length changed - check \\xNN escaping");
-  EXPECT_FALSE(sourcemeta::core::is_relative_pointer(VALUE));
-}

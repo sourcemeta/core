@@ -16,7 +16,7 @@ TEST_TABLE(
      .value = "rgb(255,0,128)",
      .expected = true},
     {.name = "valid_int_internal_whitespace",
-     .value = "rgb( 255 , 0 , 128 )",
+     .value = "rgb(  255 , 0 ,  128  )",
      .expected = true},
     {.name = "valid_int_tabs_and_newlines",
      .value = "rgb(\t255,\n0,\r128)",

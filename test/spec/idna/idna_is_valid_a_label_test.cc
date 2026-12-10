@@ -1,6 +1,7 @@
 #include <sourcemeta/core/idna.h>
 #include <sourcemeta/core/test.h>
 
+#include <cstddef>     // std::size_t
 #include <string>      // std::string
 #include <string_view> // std::string_view
 
@@ -80,22 +81,36 @@ TEST_TABLE(
      .value = "XN--HELLO-TXK",
      .expected = false},
     {.name = "uppercase_non_ascii_body", .value = "XN--Ä", .expected = false},
-    {.name = "uppercase_partial_prefix",
-     .value = "XN-ABC",
-     .expected = false}) {
+    {.name = "uppercase_partial_prefix", .value = "XN-ABC", .expected = false},
+
+    // RFC 5890 §2.3.2.4: the prefix is matched without regard to case, so a
+    // prefix that mixes the two is still a prefix
+    {.name = "mixed_case_prefix_leading_capital",
+     .value = "Xn--nxasmq6b",
+     .expected = true},
+    {.name = "mixed_case_prefix_second_capital",
+     .value = "xN--nxasmq6b",
+     .expected = true}) {
   EXPECT_EQ(sourcemeta::core::idna_is_valid_a_label(test_case.value),
             test_case.expected);
 }
 
 // RFC 5890 §2.3.2.1: a label in A-label form is at most 63 octets. A 64-octet
-// input is rejected on length alone, before any Punycode decoding
-TEST(exceeds_63_octets) {
-  const std::string label{"xn--" + std::string(60, 'a')};
-  EXPECT_EQ(label.size(), 64);
-  EXPECT_FALSE(sourcemeta::core::idna_is_valid_a_label(label));
-}
+// input is rejected on length alone, before any Punycode decoding. The case
+// states the body it needs and the size that body has to add up to, so a
+// miscounted label fails here rather than passing for the wrong reason
+struct ValidALabelLength {
+  std::string_view name;
+  std::size_t body;
+  std::size_t size;
+  bool expected;
+};
 
-TEST(mixed_case_prefix) {
-  EXPECT_TRUE(sourcemeta::core::idna_is_valid_a_label("Xn--nxasmq6b"));
-  EXPECT_TRUE(sourcemeta::core::idna_is_valid_a_label("xN--nxasmq6b"));
+TEST_TABLE(ValidALabelLength, {.name = "exceeds_63_octets",
+                               .body = 60,
+                               .size = 64,
+                               .expected = false}) {
+  const std::string label{"xn--" + std::string(test_case.body, 'a')};
+  EXPECT_EQ(label.size(), test_case.size);
+  EXPECT_EQ(sourcemeta::core::idna_is_valid_a_label(label), test_case.expected);
 }

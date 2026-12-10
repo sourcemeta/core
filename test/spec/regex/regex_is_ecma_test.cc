@@ -1136,6 +1136,18 @@ TEST_TABLE(
      .expected = true},
     {.name = "rejects_a_string_operand_whose_brace_never_closes",
      .value = "[[a]--\\q{b]]",
+     .expected = false},
+
+    // ECMA-262 ClassStringDisjunction closes with a brace, so one that runs to
+    // the end of the class or of the pattern closes nothing
+    {.name = "rejects_a_string_disjunction_unclosed_at_the_class_end",
+     .value = "[\\q{abc]",
+     .expected = false},
+    {.name = "rejects_a_string_disjunction_unclosed_at_the_pattern_end",
+     .value = "[\\q{abc",
+     .expected = false},
+    {.name = "rejects_an_unclosed_string_disjunction_holding_an_alternation",
+     .value = "[\\q{ab|cd]",
      .expected = false}) {
   EXPECT_EQ(sourcemeta::core::is_regex_ecma(test_case.value),
             test_case.expected);
@@ -1181,12 +1193,4 @@ TEST_TABLE(RegexECMANesting,
                 std::string(test_case.depth, test_case.open) + "a" +
                 std::string(test_case.depth, test_case.close)),
             test_case.expected);
-}
-
-// ECMA-262 ClassStringDisjunction closes with a brace, so one that runs to
-// the end of the class or of the pattern closes nothing
-TEST(unterminated_string_disjunction) {
-  EXPECT_FALSE(sourcemeta::core::is_regex_ecma("[\\q{abc]"));
-  EXPECT_FALSE(sourcemeta::core::is_regex_ecma("[\\q{abc"));
-  EXPECT_FALSE(sourcemeta::core::is_regex_ecma("[\\q{ab|cd]"));
 }

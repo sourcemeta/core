@@ -149,31 +149,51 @@ TEST_TABLE(
      .expected = false},
     {.name = "is_absolute_path_reference_non_ascii",
      .value = "/a\xc3\xa9",
-     .expected = false}) {
+     .expected = false},
+
+    // Every one of these is outside pchar, so a faithful validator refuses
+    // them where a permissive one would let them reach a Location header
+    // unencoded
+    {.name = "is_absolute_path_reference_less_than_sign",
+     .value = "/a<b",
+     .expected = false},
+    {.name = "is_absolute_path_reference_greater_than_sign",
+     .value = "/a>b",
+     .expected = false},
+    {.name = "is_absolute_path_reference_quotation_mark",
+     .value = "/a\"b",
+     .expected = false},
+    {.name = "is_absolute_path_reference_left_curly_bracket",
+     .value = "/a{b",
+     .expected = false},
+    {.name = "is_absolute_path_reference_right_curly_bracket",
+     .value = "/a}b",
+     .expected = false},
+    {.name = "is_absolute_path_reference_vertical_line",
+     .value = "/a|b",
+     .expected = false},
+    {.name = "is_absolute_path_reference_circumflex_accent",
+     .value = "/a^b",
+     .expected = false},
+    {.name = "is_absolute_path_reference_grave_accent",
+     .value = "/a`b",
+     .expected = false},
+    {.name = "is_absolute_path_reference_left_square_bracket",
+     .value = "/a[b",
+     .expected = false},
+    {.name = "is_absolute_path_reference_right_square_bracket",
+     .value = "/a]b",
+     .expected = false},
+
+    // The check is syntactic and says nothing about where a reference resolves
+    // within the origin, so a dot-segment is well formed and stays the
+    // caller's concern
+    {.name = "is_absolute_path_reference_dot_segment",
+     .value = "/..",
+     .expected = true},
+    {.name = "is_absolute_path_reference_dot_segments_in_a_path",
+     .value = "/../../etc/passwd",
+     .expected = true}) {
   EXPECT_EQ(sourcemeta::core::URI::is_absolute_path_reference(test_case.value),
             test_case.expected);
-}
-
-// Every one of these is outside pchar, so a faithful validator refuses them
-// where a permissive one would let them reach a Location header unencoded
-TEST(is_absolute_path_reference_characters_outside_pchar) {
-  EXPECT_FALSE(sourcemeta::core::URI::is_absolute_path_reference("/a<b"));
-  EXPECT_FALSE(sourcemeta::core::URI::is_absolute_path_reference("/a>b"));
-  EXPECT_FALSE(sourcemeta::core::URI::is_absolute_path_reference("/a\"b"));
-  EXPECT_FALSE(sourcemeta::core::URI::is_absolute_path_reference("/a{b"));
-  EXPECT_FALSE(sourcemeta::core::URI::is_absolute_path_reference("/a}b"));
-  EXPECT_FALSE(sourcemeta::core::URI::is_absolute_path_reference("/a|b"));
-  EXPECT_FALSE(sourcemeta::core::URI::is_absolute_path_reference("/a^b"));
-  EXPECT_FALSE(sourcemeta::core::URI::is_absolute_path_reference("/a`b"));
-  EXPECT_FALSE(sourcemeta::core::URI::is_absolute_path_reference("/a[b"));
-  EXPECT_FALSE(sourcemeta::core::URI::is_absolute_path_reference("/a]b"));
-}
-
-// The check is syntactic and says nothing about where a reference resolves
-// within the origin, so a dot-segment is well formed and stays the caller's
-// concern
-TEST(is_absolute_path_reference_dot_segments) {
-  EXPECT_TRUE(sourcemeta::core::URI::is_absolute_path_reference("/.."));
-  EXPECT_TRUE(
-      sourcemeta::core::URI::is_absolute_path_reference("/../../etc/passwd"));
 }

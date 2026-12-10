@@ -3,8 +3,6 @@
 
 #include <string_view> // std::string_view
 
-using namespace std::literals::string_view_literals;
-
 struct RFC3339Duration {
   std::string_view name;
   std::string_view value;
@@ -1499,32 +1497,21 @@ TEST_TABLE(
     {.name = "delta_u00f0_u009d_u0099_u00bf_day_433",
      .value = "\xc3\xb0\xc2\x9d\xc2\x99\xc2\xbf"
               "1D",
+     .expected = false},
+    {.name = "delta_u0000_u0050_day_0",
+     .value = std::string_view{"\x00P1D", 4},
+     .expected = false},
+    {.name = "delta_u0000_u0050_day_u0000_1",
+     .value = std::string_view{"\x00P1D\x00", 5},
+     .expected = false},
+    {.name = "delta_u0000_day_41",
+     .value = std::string_view{"P1\x00"
+                               "D",
+                               4},
+     .expected = false},
+    {.name = "delta_day_u0000_77",
+     .value = std::string_view{"P1D\x00", 4},
      .expected = false}) {
   EXPECT_EQ(sourcemeta::core::is_rfc3339_duration(test_case.value),
             test_case.expected);
-}
-
-TEST(delta_u0000_u0050_day_0) {
-  static constexpr auto VALUE{"\x00P1D"sv};
-  static_assert(VALUE.size() == 4);
-  EXPECT_FALSE(sourcemeta::core::is_rfc3339_duration(VALUE));
-}
-
-TEST(delta_u0000_u0050_day_u0000_1) {
-  static constexpr auto VALUE{"\x00P1D\x00"sv};
-  static_assert(VALUE.size() == 5);
-  EXPECT_FALSE(sourcemeta::core::is_rfc3339_duration(VALUE));
-}
-
-TEST(delta_u0000_day_41) {
-  static constexpr auto VALUE{"P1\x00"
-                              "D"sv};
-  static_assert(VALUE.size() == 4);
-  EXPECT_FALSE(sourcemeta::core::is_rfc3339_duration(VALUE));
-}
-
-TEST(delta_day_u0000_77) {
-  static constexpr auto VALUE{"P1D\x00"sv};
-  static_assert(VALUE.size() == 4);
-  EXPECT_FALSE(sourcemeta::core::is_rfc3339_duration(VALUE));
 }

@@ -61,7 +61,7 @@ TEST_TABLE(
      .value = "userId = alice",
      .expected = true},
     {.name = "whitespace_around_a_member_is_accepted",
-     .value = " a=1 , b=2 ",
+     .value = "  a=1 , b=2  ",
      .expected = true},
 
     // "Uniqueness of keys between multiple list-members in a baggage-string is

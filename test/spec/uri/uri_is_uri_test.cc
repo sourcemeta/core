@@ -1,7 +1,6 @@
 #include <sourcemeta/core/test.h>
 #include <sourcemeta/core/uri.h>
 
-#include <string>      // std::string
 #include <string_view> // std::string_view
 
 struct URI {
@@ -537,13 +536,15 @@ TEST_TABLE(
      .expected = false},
     {.name = "leading_space",
      .value = " http://example.com/p",
-     .expected = false}) {
-  EXPECT_EQ(sourcemeta::core::URI::is_uri(test_case.value), test_case.expected);
-}
+     .expected = false},
 
-TEST(path_with_right_to_left_override) {
-  // NOLINTNEXTLINE(misc-misleading-bidirectional)
-  const std::string input{"http://example.com/a\xE2\x80\xAE"
-                          "b"};
-  EXPECT_FALSE(sourcemeta::core::URI::is_uri(input));
+    // The suppression covers a region rather than the line below it, as
+    // ClangFormat decides where inside the row the literal falls
+    // NOLINTBEGIN(misc-misleading-bidirectional)
+    {.name = "path_with_right_to_left_override",
+     .value = "http://example.com/a\xE2\x80\xAE"
+              "b",
+     .expected = false} // NOLINTEND(misc-misleading-bidirectional)
+) {
+  EXPECT_EQ(sourcemeta::core::URI::is_uri(test_case.value), test_case.expected);
 }
