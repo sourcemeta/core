@@ -194,14 +194,44 @@ do
   TRACE_INDEX=$((TRACE_INDEX + 1))
 done < "$OBJECT_LIST"
 
+# The annotated sources are what the landing page rendered further down links
+# to. They carry the detail behind the figures, line by line and branch by
+# branch and decision by decision. They are written before the counting below
+# rather than after it because they are the only place the report says which
+# conditions of a decision the compiler settled on its own, which the counting
+# needs in order not to hold the suite to a condition it has no way to reach
+MAIN_OBJECT="$(head -n 1 "$OBJECT_LIST")"
+set --
+while IFS= read -r OBJECT
+do
+  if [ "$OBJECT" != "$MAIN_OBJECT" ]
+  then
+    set -- "$@" -object "$OBJECT"
+  fi
+done < "$OBJECT_LIST"
+
+# The generator adds to the directory it is given rather than replacing it, so
+# on a build directory being reused a source that has since stopped being
+# measured would leave its page behind, and the landing page rendered below
+# would be held to a file nothing measures any more
+rm -rf "$WORK_DIRECTORY/html"
+
+"$LLVM_COV" show "$MAIN_OBJECT" "$@" \
+  "-instr-profile=$PROFILE_DATA" \
+  -format=html "-output-dir=$WORK_DIRECTORY/html" \
+  "-ignore-filename-regex=$EXCLUDE" \
+  -show-branches=count -show-mcdc -show-mcdc-summary
+
 # All five metrics are counted in one place, from one set of exceptions. The
 # traces carry the report's own verdict on each line and branch, and the JSON
-# export carries the functions and regions with their columns, which is how the
-# report itself counts every instantiation of a template as a single function,
-# along with the verdict on each condition of a decision. The highest count
-# across the binaries is kept for the same reason as above
+# export carries the functions and regions with their columns, along with the
+# verdict on each condition of a decision. A function is keyed by where it
+# begins rather than by the name it was given, which is what folds every
+# instantiation of a template into one. The highest count across the binaries is
+# kept for the same reason as above
 EXPORT_PROGRAM="$WORK_DIRECTORY/export.py"
 cat > "$EXPORT_PROGRAM" <<'PYTHON'
+import html
 import json
 import os
 import re
@@ -210,19 +240,32 @@ import sys
 from collections import defaultdict
 
 llvm_cov, profile_data, exclude, object_list, uncovered, exceptions, \
-    traces, merged = sys.argv[1:]
+    traces, merged, unused, files, pages = sys.argv[1:]
 excluded = re.compile(exclude)
 
 # Functions the suite does exercise but cannot measure, each paired with the
 # file it lives in, so that an entry cannot silently start excusing a function
-# of the same name elsewhere
-permitted = set()
+# of the same name elsewhere. Kept in the order the file gives them, so that an
+# entry excusing nothing can be named back the way it was written
+permitted = []
 with open(exceptions, encoding="utf-8") as listing:
     for entry in listing:
         text = entry.split("#", 1)[0].strip()
         if text:
             suffix, _, name = text.partition(" ")
-            permitted.add((suffix, name.strip()))
+            permitted.append((suffix, name.strip()))
+
+# These figures are read from the traces, which merge the instantiations of a
+# template, so a line counts as run once any instantiation of the function it
+# belongs to has run it. The browsable report published further down merges them
+# the same way and agrees with these counts page for page. The table of
+# percentages on that report's index puts a different question to the same
+# profile. It takes, for each function, the most lines any one of its
+# instantiations ran and measures that against the most lines any one of them
+# holds, so a function whose arms are divided between two instantiations is
+# counted short there even though between them every arm is run. Neither reading
+# is in error, and the one below is the one the pages a reader opens are
+# coloured from.
 
 # Lines and branches are read from the traces rather than derived from the
 # regions below. A line counts as covered when the report says it does, and the
@@ -251,6 +294,48 @@ for entry in sorted(os.listdir(traces)):
                 key = (int(number), block, edge)
                 taken = 0 if count == "-" else int(count)
                 held[key] = max(held.get(key, 0), taken)
+
+# A condition the compiler settled on its own carries no verdict any test can
+# reach, and the report leaves it out of the share it puts on the annotated
+# source. The export the counting below reads does not say which conditions
+# those are, so they are read off the annotated sources, which name each one,
+# each decision in a block of its own that bounds the verdicts belonging to it
+# and opens with links spelling where it begins. A decision is written out once
+# for the whole file and once more inside each instantiation of a templated
+# function holding it, and a condition left standing in any one of those is one
+# some instantiation does decide, so only a condition settled in every one of
+# them is dropped
+DECISION = re.compile(r"MC/DC Decision Region \((?:<[^>]*>)*(\d+):(\d+)")
+VERDICT = re.compile(r"C(\d+)-Pair: (constant folded|not covered|covered)")
+SOURCE = re.compile(r"<div class='source-name-title'><pre>(.*?)</pre></div>")
+
+settled = {}
+for walked, _, listing in os.walk(pages):
+    for entry in listing:
+        if not entry.endswith(".html"):
+            continue
+
+        with open(os.path.join(walked, entry), encoding="utf-8") as page:
+            rendered = page.read()
+
+        named = SOURCE.search(rendered)
+        if named is None:
+            continue
+
+        # The page spells the name the way a browser needs it, so a path
+        # holding a character that has to be written as an entity would not
+        # match the one the export carries
+        source = html.unescape(named.group(1))
+        if excluded.search(source):
+            continue
+
+        for found in DECISION.finditer(rendered):
+            block = rendered[found.end():]
+            for verdict in VERDICT.finditer(block[:block.find("</pre>")]):
+                condition = (source, int(found.group(1)),
+                             int(found.group(2)), int(verdict.group(1)) - 1)
+                folded = verdict.group(2) == "constant folded"
+                settled[condition] = settled.get(condition, True) and folded
 
 # The eighth element of a region says what it is, and only a code region counts
 # towards region coverage, which the report agrees with file by file. The sixth
@@ -310,21 +395,43 @@ with open(object_list, encoding="utf-8") as objects:
                     shown = decisions.setdefault(key, {})
                     for index, independent in enumerate(verdicts):
                         where = (record[0], record[1], index)
+                        if settled.get((filename, record[0], record[1],
+                                        index), False):
+                            continue
+
                         shown[where] = shown.get(where, False) or independent
 
+# An entry names the beginning of the function name rather than the whole of
+# it, taken as far as the end of the function's own identifier, which the name
+# carries the length of. So a name cut off there cannot begin another
+# function's, and one entry stands for both standard libraries, which spell the
+# same parameters differently
+def begins(entry, key):
+    suffix, name = entry
+    return key[0].endswith(suffix) and any(
+        reported.startswith(name) for reported in names[key])
+
+
 def excused(key):
-    filename = key[0]
-    return any(filename.endswith(suffix) and name in names[key]
-               for suffix, name in permitted)
+    return any(begins(entry, key) for entry in permitted)
 
 
-missed = sorted(key for key, count in counts.items()
-                if count == 0 and not excused(key))
+unreached = [key for key, count in counts.items() if count == 0]
+missed = sorted(key for key in unreached if not excused(key))
 with open(uncovered, "w", encoding="utf-8") as output:
     for key in missed:
         filename, line, column = key
         for name in sorted(names[key]):
             output.write(f"{filename}:{line}:{column} {name}\n")
+
+# An entry that begins no function name the report carries at all is one the
+# code has moved past, whether the function it names was renamed or deleted.
+# Reached or not is no test of that, as most of these entries are there to set
+# aside the arms of a function every call does reach
+with open(unused, "w", encoding="utf-8") as output:
+    for entry in permitted:
+        if not any(begins(entry, key) for key in counts):
+            output.write(f"{entry[0]} {entry[1]}\n")
 
 # An excused function is left out of the region, line, branch and condition
 # counts as well, so that the five metrics answer to the same exceptions rather than some
@@ -358,6 +465,27 @@ with open(merged, "w", encoding="utf-8") as output:
             output.write(f"BRDA:{number},{block},{edge},{count}\n")
         output.write("end_of_record\n")
 
+# The published index is rendered from the same tally as the totals below
+# rather than from the report generator's own, which has no way to know which
+# functions were excused and counts a template's instantiations apart besides.
+# One set of counts answering both the thresholds and the page a reader lands on
+# is what keeps the two from drifting
+tally = {}
+
+
+def tallied(source):
+    return tally.setdefault(source, {metric: [0, 0] for metric in
+                                     ("functions", "lines", "regions",
+                                      "branches", "conditions")})
+
+
+def record(source, metric, covered):
+    held = tallied(source)[metric]
+    held[1] += 1
+    if covered:
+        held[0] += 1
+
+
 total_lines = 0
 total_covered = 0
 # A file every one of whose lines is excused stays on the list, reading as no
@@ -370,6 +498,7 @@ for source in sorted(lines):
     covered = sum(1 for count in held.values() if count > 0)
     total_lines += len(held)
     total_covered += covered
+    tallied(source)["lines"] = [covered, len(held)]
     share = covered * 100 / len(held) if held else 100
     print(f"{share:8.2f}% {covered:6d}/{len(held):<6d} {source}")
 
@@ -384,6 +513,7 @@ for source in branches:
             continue
 
         total_branches += 1
+        record(source, "branches", count > 0)
         if count > 0:
             taken += 1
 
@@ -398,24 +528,49 @@ for key, shown in decisions.items():
 
     total_conditions += len(shown)
     independent += sum(1 for verdict in shown.values() if verdict)
+    for verdict in shown.values():
+        record(key[0], "conditions", verdict)
 
 share = independent * 100 / total_conditions if total_conditions else 100
 print(f"{share:8.2f}% {independent:6d}/{total_conditions:<6d} TOTAL conditions")
 
 reached = sum(1 for count in regions.values() if count > 0)
+for where, count in regions.items():
+    record(where[0], "regions", count > 0)
+
 share = reached * 100 / len(regions) if regions else 100
 print(f"{share:8.2f}% {reached:6d}/{len(regions):<6d} TOTAL regions")
 
 covered = len(counts) - len(missed)
+pardoned = {}
+for key, count in counts.items():
+    record(key[0], "functions", count > 0 or excused(key))
+    if excused(key):
+        pardoned[key[0]] = pardoned.get(key[0], 0) + 1
+
 percentage = covered * 100 / len(counts) if counts else 100
 print(f"{percentage:8.2f}% {covered:6d}/{len(counts):<6d} TOTAL functions")
+
+# The order the pairs are written in is the order the published columns read in,
+# so that rendering the page is a matter of spelling the counts out rather than
+# of deciding anything about them
+with open(files, "w", encoding="utf-8") as output:
+    for source in sorted(tally):
+        held = tally[source]
+        counted = " ".join(f"{held[metric][0]}/{held[metric][1]}" for metric in
+                           ("functions", "lines", "regions", "branches",
+                            "conditions"))
+        output.write(f"{counted} {pardoned.get(source, 0)} {source}\n")
 PYTHON
 
 UNCOVERED_FUNCTIONS="$WORK_DIRECTORY/uncovered.txt"
+STALE_EXCEPTIONS="$WORK_DIRECTORY/stale-exceptions.txt"
+FILE_TALLY="$WORK_DIRECTORY/files.txt"
 python3 "$EXPORT_PROGRAM" "$LLVM_COV" "$PROFILE_DATA" "$EXCLUDE" \
   "$OBJECT_LIST" "$UNCOVERED_FUNCTIONS" \
   "$SOURCE_DIRECTORY/contrib/coverage-exceptions.txt" \
   "$LCOV_DIRECTORY" "$WORK_DIRECTORY/coverage.lcov" \
+  "$STALE_EXCEPTIONS" "$FILE_TALLY" "$WORK_DIRECTORY/html" \
   > "$WORK_DIRECTORY/summary.txt"
 
 # Optionally require every function under measurement to be reached by the
@@ -425,6 +580,16 @@ if [ -n "${REQUIRE_FULL_FUNCTION_COVERAGE:-}" ] && [ -s "$UNCOVERED_FUNCTIONS" ]
 then
   echo "The test suite never calls the functions starting at:" >&2
   cat "$UNCOVERED_FUNCTIONS" >&2
+  exit 1
+fi
+
+# An exception that excuses nothing is held to the same platform as the
+# requirement above, since an entry for a file this platform does not compile
+# excuses nothing here without the code having moved past it
+if [ -n "${REQUIRE_FULL_FUNCTION_COVERAGE:-}" ] && [ -s "$STALE_EXCEPTIONS" ]
+then
+  echo "These coverage exceptions no longer excuse an unreached function:" >&2
+  cat "$STALE_EXCEPTIONS" >&2
   exit 1
 fi
 
@@ -477,25 +642,6 @@ END {
 ' "$WORK_DIRECTORY/summary.txt"
 fi
 
-# The browsable report keeps the combined view. Its annotated sources can still
-# under count the header inline cases described above, so the summary file
-# carries the authoritative numbers
-MAIN_OBJECT="$(head -n 1 "$OBJECT_LIST")"
-set --
-while IFS= read -r OBJECT
-do
-  if [ "$OBJECT" != "$MAIN_OBJECT" ]
-  then
-    set -- "$@" -object "$OBJECT"
-  fi
-done < "$OBJECT_LIST"
-
-"$LLVM_COV" show "$MAIN_OBJECT" "$@" \
-  "-instr-profile=$PROFILE_DATA" \
-  -format=html "-output-dir=$WORK_DIRECTORY/html" \
-  "-ignore-filename-regex=$EXCLUDE" \
-  -show-branches=count -show-mcdc -show-mcdc-summary
-
 # Whatever the report generator emitted is taken as is rather than named entry
 # by entry, and only the entries about to be written are cleared, so that the
 # destination is never removed wholesale
@@ -505,6 +651,157 @@ do
   rm -rf "$TARGET"
   cp -R "$ENTRY" "$TARGET"
 done
+
+# The generator writes its own landing page, and that page cannot be the one the
+# site publishes. It has no way to know which functions were excused, and where
+# a template's arms are divided between its instantiations it reports the most
+# any one instantiation ran against the most any one of them holds, which counts
+# such a function short even though between them every arm is run. So the
+# landing page is rendered here from the same tally the thresholds above were
+# read from, and it links to the generator's annotated sources, which merge the
+# instantiations the way that tally does and agree with it line for line. The
+# renderer refuses to write a page whose totals differ from those thresholds,
+# whose rows do not cover every annotated source, or which names a source that
+# was never annotated, so a reader and the build cannot be shown different
+# numbers without the build stopping
+INDEX_PROGRAM="$WORK_DIRECTORY/index.py"
+cat > "$INDEX_PROGRAM" <<'PYTHON'
+import html
+import os
+import sys
+import time
+
+tally, summary, source_directory, report_directory = sys.argv[1:]
+
+METRICS = ("functions", "lines", "regions", "branches", "conditions")
+TITLES = ("Function Coverage", "Line Coverage", "Region Coverage",
+          "Branch Coverage", "MC/DC", "Excused")
+
+rows = []
+with open(tally, encoding="utf-8") as counted:
+    for row in counted:
+        fields = row.rstrip("\n").split(" ", len(METRICS) + 1)
+        pairs = {}
+        for metric, field in zip(METRICS, fields):
+            covered, _, held = field.partition("/")
+            pairs[metric] = (int(covered), int(held))
+        rows.append((fields[len(METRICS) + 1], pairs,
+                     int(fields[len(METRICS)])))
+
+# The thresholds were read from the shares the summary carries, so agreeing with
+# it is what says this page answers to the same measurement rather than to one
+# of its own
+required = {}
+with open(summary, encoding="utf-8") as totals:
+    for row in totals:
+        fields = row.split()
+        if len(fields) == 4 and fields[2] == "TOTAL":
+            covered, _, held = fields[1].partition("/")
+            required[fields[3]] = (int(covered), int(held))
+
+whole = {}
+for metric in METRICS:
+    whole[metric] = (sum(pairs[metric][0] for _, pairs, _ in rows),
+                     sum(pairs[metric][1] for _, pairs, _ in rows))
+    if whole[metric] != required.get(metric):
+        print(f"The {metric} total of the published page would read "
+              f"{whole[metric]} against the {required.get(metric)} the build "
+              "was held to", file=sys.stderr)
+        sys.exit(1)
+
+
+def annotated(source):
+    return os.path.join("coverage", source.lstrip("/") + ".html")
+
+
+listed = set()
+for source, _, _ in rows:
+    where = annotated(source)
+    listed.add(where)
+    if not os.path.isfile(os.path.join(report_directory, where)):
+        print(f"No annotated source was written for {source}", file=sys.stderr)
+        sys.exit(1)
+
+for walked, _, names in os.walk(os.path.join(report_directory, "coverage")):
+    for name in names:
+        if not name.endswith(".html"):
+            continue
+
+        where = os.path.relpath(os.path.join(walked, name), report_directory)
+        if where not in listed:
+            print(f"The published page would leave out {where}",
+                  file=sys.stderr)
+            sys.exit(1)
+
+
+# The thresholds the build is held to are nowhere near these, so the only
+# distinction a reader needs is between a measurement that is whole and one that
+# is not, with the shade reserved for a metric a file holds nothing of
+def colour(covered, held):
+    if held == 0:
+        return "column-entry-gray"
+    elif covered == held:
+        return "column-entry-green"
+    else:
+        return "column-entry-red"
+
+
+def share(covered, held):
+    if held == 0:
+        return "- (0/0)"
+    return f"{covered * 100 / held:.2f}% ({covered}/{held})"
+
+
+# A file whose figures are net of an exception says so in a column of its own,
+# because the annotated source still shows the function it set aside as unrun,
+# and a reader comparing the two would otherwise have no sign of why they
+# differ. The reason itself stays with the entry that excused it
+def cells(pairs, excused):
+    written = []
+    for metric in METRICS:
+        covered, held = pairs[metric]
+        written.append(f"<td class='{colour(covered, held)}'>"
+                       f"<pre>{share(covered, held)}</pre></td>")
+    shade = "column-entry-gray" if excused == 0 else "column-entry-yellow"
+    shown = "-" if excused == 0 else str(excused)
+    written.append(f"<td class='{shade}'><pre>{shown}</pre></td>")
+    return "".join(written)
+
+
+prefix = source_directory.rstrip("/") + "/"
+page = [
+    "<!doctype html><html><head>",
+    "<meta name='viewport' content='width=device-width,initial-scale=1'>",
+    "<meta charset='UTF-8'>",
+    "<link rel='stylesheet' type='text/css' href='style.css'>",
+    "<title>Coverage Report</title></head><body>",
+    "<h2>Coverage Report</h2>",
+    f"<h4>Created: {time.strftime('%Y-%m-%d %H:%M')}</h4>",
+    "<div class='centered'><table>",
+    "<tr><td class='column-entry-bold'>Filename</td>",
+]
+for title in TITLES:
+    page.append(f"<td class='column-entry-bold'>{title}</td>")
+
+page.append("</tr>")
+for source, pairs, excused in rows:
+    shown = source[len(prefix):] if source.startswith(prefix) else source
+    page.append("<tr class='light-row'><td><pre><a href='"
+                f"{html.escape(annotated(source), quote=True)}'>"
+                f"{html.escape(shown)}</a></pre></td>"
+                f"{cells(pairs, excused)}</tr>")
+
+page.append("<tr><td class='column-entry-bold'>Totals</td>"
+            f"{cells(whole, sum(excused for _, _, excused in rows))}</tr>")
+page.append("</table></div></body></html>")
+
+with open(os.path.join(report_directory, "index.html"), "w",
+          encoding="utf-8") as output:
+    output.write("".join(page))
+PYTHON
+
+python3 "$INDEX_PROGRAM" "$FILE_TALLY" "$WORK_DIRECTORY/summary.txt" \
+  "$SOURCE_DIRECTORY" "$REPORT_DIRECTORY"
 
 # Runs last because the reference only adds to its output directory, whereas
 # the coverage report replaces the tree it is given

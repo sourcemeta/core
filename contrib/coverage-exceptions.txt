@@ -1,8 +1,17 @@
 # Functions this suite exercises but cannot measure.
 #
-# Each line is a source file suffix, a space, and the function name as the
-# coverage tool reports it. Anything listed here is left out of the count
-# entirely, so an entry has to carry a reason.
+# Each line is a source file suffix, a space, and the beginning of the function
+# name as the coverage tool reports it, taken as far as the end of the
+# function's own identifier. The identifier carries its own length, so a name
+# cut off there cannot begin another function's, and stopping before the
+# parameters is what lets one entry stand for both standard libraries, which
+# spell the same parameter differently. Anything listed here is left out of the
+# count entirely, so an entry has to carry a reason.
+#
+# An entry that begins the name of no function the report carries, reached or
+# not, fails the build, so that an entry the code has moved past is a
+# measurement this project notices it has stopped taking rather than one it
+# quietly leaves untaken.
 #
 # Adding an entry here is the last resort, and every addition is scrutinised.
 # An entry is only ever right when the function is genuinely exercised and the
@@ -27,8 +36,4 @@
 # without inverting the hash. The refusal is real on a backend that draws its
 # nonce, which is why the check stays. It is held in a function of its own so
 # that the width check beside it, which this suite does reach, stays measured.
-#
-# Named once per standard library, as the report gives the mangled name and the
-# two spell the parameter differently
-jose_jws_sign.cc jose_jws_sign.cc:_ZN12_GLOBAL__N_122ecdsa_signature_octetsERKNSt3__18optionalINS0_12basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEEEE
-jose_jws_sign.cc jose_jws_sign.cc:_ZN12_GLOBAL__N_122ecdsa_signature_octetsERKSt8optionalINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEEE
+jose_jws_sign.cc jose_jws_sign.cc:_ZN12_GLOBAL__N_122ecdsa_signature_octets
