@@ -1,115 +1,45 @@
 #include <sourcemeta/core/css.h>
 #include <sourcemeta/core/test.h>
 
-TEST(valid_aqua) {
-  EXPECT_TRUE(sourcemeta::core::is_css2_color_keyword("aqua"));
-}
+#include <string_view> // std::string_view
 
-TEST(valid_black) {
-  EXPECT_TRUE(sourcemeta::core::is_css2_color_keyword("black"));
-}
+struct Css2ColorKeyword {
+  std::string_view name;
+  std::string_view value;
+  bool expected;
+};
 
-TEST(valid_blue) {
-  EXPECT_TRUE(sourcemeta::core::is_css2_color_keyword("blue"));
-}
-
-TEST(valid_fuchsia) {
-  EXPECT_TRUE(sourcemeta::core::is_css2_color_keyword("fuchsia"));
-}
-
-TEST(valid_gray) {
-  EXPECT_TRUE(sourcemeta::core::is_css2_color_keyword("gray"));
-}
-
-TEST(valid_green) {
-  EXPECT_TRUE(sourcemeta::core::is_css2_color_keyword("green"));
-}
-
-TEST(valid_lime) {
-  EXPECT_TRUE(sourcemeta::core::is_css2_color_keyword("lime"));
-}
-
-TEST(valid_maroon) {
-  EXPECT_TRUE(sourcemeta::core::is_css2_color_keyword("maroon"));
-}
-
-TEST(valid_navy) {
-  EXPECT_TRUE(sourcemeta::core::is_css2_color_keyword("navy"));
-}
-
-TEST(valid_olive) {
-  EXPECT_TRUE(sourcemeta::core::is_css2_color_keyword("olive"));
-}
-
-TEST(valid_orange) {
-  EXPECT_TRUE(sourcemeta::core::is_css2_color_keyword("orange"));
-}
-
-TEST(valid_purple) {
-  EXPECT_TRUE(sourcemeta::core::is_css2_color_keyword("purple"));
-}
-
-TEST(valid_red) {
-  EXPECT_TRUE(sourcemeta::core::is_css2_color_keyword("red"));
-}
-
-TEST(valid_silver) {
-  EXPECT_TRUE(sourcemeta::core::is_css2_color_keyword("silver"));
-}
-
-TEST(valid_teal) {
-  EXPECT_TRUE(sourcemeta::core::is_css2_color_keyword("teal"));
-}
-
-TEST(valid_white) {
-  EXPECT_TRUE(sourcemeta::core::is_css2_color_keyword("white"));
-}
-
-TEST(valid_yellow) {
-  EXPECT_TRUE(sourcemeta::core::is_css2_color_keyword("yellow"));
-}
-
-TEST(valid_uppercase_red) {
-  EXPECT_TRUE(sourcemeta::core::is_css2_color_keyword("RED"));
-}
-
-TEST(valid_mixed_case_fuchsia) {
-  EXPECT_TRUE(sourcemeta::core::is_css2_color_keyword("FuChSiA"));
-}
-
-TEST(invalid_unknown_puce) {
-  EXPECT_FALSE(sourcemeta::core::is_css2_color_keyword("puce"));
-}
-
-TEST(invalid_underscore_dash) {
-  EXPECT_FALSE(
-      sourcemeta::core::is_css2_color_keyword("light_grayish_red-violet"));
-}
-
-TEST(invalid_empty) {
-  EXPECT_FALSE(sourcemeta::core::is_css2_color_keyword(""));
-}
-
-TEST(invalid_leading_space) {
-  EXPECT_FALSE(sourcemeta::core::is_css2_color_keyword(" red"));
-}
-
-TEST(invalid_trailing_space) {
-  EXPECT_FALSE(sourcemeta::core::is_css2_color_keyword("red "));
-}
-
-TEST(invalid_transparent) {
-  EXPECT_FALSE(sourcemeta::core::is_css2_color_keyword("transparent"));
-}
-
-TEST(invalid_system_color) {
-  EXPECT_FALSE(sourcemeta::core::is_css2_color_keyword("ButtonFace"));
-}
-
-TEST(invalid_extended_x11) {
-  EXPECT_FALSE(sourcemeta::core::is_css2_color_keyword("papayawhip"));
-}
-
-TEST(invalid_hex_value) {
-  EXPECT_FALSE(sourcemeta::core::is_css2_color_keyword("#C89"));
+TEST_TABLE(
+    Css2ColorKeyword, {.name = "valid_aqua", .value = "aqua", .expected = true},
+    {.name = "valid_black", .value = "black", .expected = true},
+    {.name = "valid_blue", .value = "blue", .expected = true},
+    {.name = "valid_fuchsia", .value = "fuchsia", .expected = true},
+    {.name = "valid_gray", .value = "gray", .expected = true},
+    {.name = "valid_green", .value = "green", .expected = true},
+    {.name = "valid_lime", .value = "lime", .expected = true},
+    {.name = "valid_maroon", .value = "maroon", .expected = true},
+    {.name = "valid_navy", .value = "navy", .expected = true},
+    {.name = "valid_olive", .value = "olive", .expected = true},
+    {.name = "valid_orange", .value = "orange", .expected = true},
+    {.name = "valid_purple", .value = "purple", .expected = true},
+    {.name = "valid_red", .value = "red", .expected = true},
+    {.name = "valid_silver", .value = "silver", .expected = true},
+    {.name = "valid_teal", .value = "teal", .expected = true},
+    {.name = "valid_white", .value = "white", .expected = true},
+    {.name = "valid_yellow", .value = "yellow", .expected = true},
+    {.name = "valid_uppercase_red", .value = "RED", .expected = true},
+    {.name = "valid_mixed_case_fuchsia", .value = "FuChSiA", .expected = true},
+    {.name = "invalid_unknown_puce", .value = "puce", .expected = false},
+    {.name = "invalid_underscore_dash",
+     .value = "light_grayish_red-violet",
+     .expected = false},
+    {.name = "invalid_empty", .value = "", .expected = false},
+    {.name = "invalid_leading_space", .value = " red", .expected = false},
+    {.name = "invalid_trailing_space", .value = "red ", .expected = false},
+    {.name = "invalid_transparent", .value = "transparent", .expected = false},
+    {.name = "invalid_system_color", .value = "ButtonFace", .expected = false},
+    {.name = "invalid_extended_x11", .value = "papayawhip", .expected = false},
+    {.name = "invalid_hex_value", .value = "#C89", .expected = false}) {
+  EXPECT_EQ(sourcemeta::core::is_css2_color_keyword(test_case.value),
+            test_case.expected);
 }
