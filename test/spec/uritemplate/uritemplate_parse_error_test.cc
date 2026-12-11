@@ -3,6 +3,8 @@
 
 #include <string_view> // std::string_view
 
+using namespace std::literals::string_view_literals;
+
 #define EXPECT_URITEMPLATE_PARSE_ERROR(input, expected_column)                 \
   try {                                                                        \
     const sourcemeta::core::URITemplate uri_template{input};                   \
@@ -161,13 +163,13 @@ TEST_TABLE(
      .column = 2},
     {.name = "literal_with_a_truncated_three_byte_sequence",
      .value = "\xE2\x82",
-     .column = 1}) {
+     .column = 1},
+    // The literal operator takes its length from the literal, so the embedded
+    // NUL survives. The split is load-bearing, as the escape would otherwise
+    // swallow the character that follows
+    {.name = "literal_null",
+     .value = "a\x00"
+              "b"sv,
+     .column = 2}) {
   EXPECT_URITEMPLATE_PARSE_ERROR(test_case.value, test_case.column);
-}
-
-TEST(literal_null) {
-  EXPECT_URITEMPLATE_PARSE_ERROR((std::string_view{"a\x00"
-                                                   "b",
-                                                   3}),
-                                 2);
 }

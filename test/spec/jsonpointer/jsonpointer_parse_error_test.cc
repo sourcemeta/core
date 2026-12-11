@@ -3,8 +3,9 @@
 #include <sourcemeta/core/test.h>
 
 #include <exception>   // std::exception
-#include <string>      // std::string
 #include <string_view> // std::string_view
+
+using namespace std::literals::string_view_literals;
 
 #define EXPECT_POINTER_PARSE_ERROR(input, expected_column)                     \
   try {                                                                        \
@@ -62,43 +63,17 @@ TEST_TABLE(
     {.name = "tilde_fullwidth_zero", .value = "/~\357\274\220", .column = 3},
     {.name = "fullwidth_solidus_leading",
      .value = "\357\274\217foo",
-     .column = 1}) {
+     .column = 1},
+    // The literal operator takes its length from the literal, so the embedded
+    // NUL survives
+    {.name = "nul_then_dangling_tilde", .value = "/foo\000~"sv, .column = 7},
+    {.name = "nul_then_bad_escape", .value = "/foo\000~2"sv, .column = 7},
+    {.name = "nul_first_token_dangling", .value = "/\000~"sv, .column = 4},
+    {.name = "nul_valid_escape_then_dangling",
+     .value = "/a~1\000~"sv,
+     .column = 7},
+    {.name = "leading_nul", .value = "\000/foo"sv, .column = 1},
+    {.name = "lone_nul", .value = "\000"sv, .column = 1}) {
   EXPECT_POINTER_PARSE_ERROR(test_case.value, test_case.column);
   EXPECT_FALSE(sourcemeta::core::is_pointer(test_case.value));
-}
-
-TEST(nul_then_dangling_tilde) {
-  const std::string input{"/foo\000~", 6};
-  EXPECT_POINTER_PARSE_ERROR(input, 7);
-  EXPECT_FALSE(sourcemeta::core::is_pointer(input));
-}
-
-TEST(nul_then_bad_escape) {
-  const std::string input{"/foo\000~2", 7};
-  EXPECT_POINTER_PARSE_ERROR(input, 7);
-  EXPECT_FALSE(sourcemeta::core::is_pointer(input));
-}
-
-TEST(nul_first_token_dangling) {
-  const std::string input{"/\000~", 3};
-  EXPECT_POINTER_PARSE_ERROR(input, 4);
-  EXPECT_FALSE(sourcemeta::core::is_pointer(input));
-}
-
-TEST(nul_valid_escape_then_dangling) {
-  const std::string input{"/a~1\000~", 6};
-  EXPECT_POINTER_PARSE_ERROR(input, 7);
-  EXPECT_FALSE(sourcemeta::core::is_pointer(input));
-}
-
-TEST(leading_nul) {
-  const std::string input{"\000/foo", 5};
-  EXPECT_POINTER_PARSE_ERROR(input, 1);
-  EXPECT_FALSE(sourcemeta::core::is_pointer(input));
-}
-
-TEST(lone_nul) {
-  const std::string input{"\000", 1};
-  EXPECT_POINTER_PARSE_ERROR(input, 1);
-  EXPECT_FALSE(sourcemeta::core::is_pointer(input));
 }
