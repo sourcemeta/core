@@ -6,7 +6,7 @@
 
 using namespace std::literals::string_view_literals;
 
-struct IDNHostname {
+struct HostnamePaired {
   std::string_view name;
   std::string_view value;
   bool hostname;
@@ -14,7 +14,7 @@ struct IDNHostname {
 };
 
 TEST_TABLE(
-    IDNHostname,
+    HostnamePaired,
 
     // RFC 952 §B: <hname> ::= <name>*["."<name>]  (three labels, TS d7+ #7)
     {.name = "valid_simple_dotted",

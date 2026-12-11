@@ -1,75 +1,56 @@
 #include <sourcemeta/core/markdown.h>
 #include <sourcemeta/core/test.h>
 
-TEST(simple_paragraph) {
-  const auto result{sourcemeta::core::markdown_to_html("Hello world")};
-  EXPECT_EQ(result, "<p>Hello world</p>\n");
-}
+#include <string_view> // std::string_view
 
-TEST(multiple_paragraphs) {
-  const auto result{sourcemeta::core::markdown_to_html(
-      "First paragraph\n\nSecond paragraph")};
-  EXPECT_EQ(result, "<p>First paragraph</p>\n<p>Second paragraph</p>\n");
-}
+struct Paragraph {
+  std::string_view name;
+  std::string_view source;
+  std::string_view expected;
+};
 
-TEST(three_paragraphs) {
-  const auto result{sourcemeta::core::markdown_to_html("One\n\nTwo\n\nThree")};
-  EXPECT_EQ(result, "<p>One</p>\n<p>Two</p>\n<p>Three</p>\n");
-}
-
-TEST(empty_input) {
-  const auto result{sourcemeta::core::markdown_to_html("")};
-  EXPECT_TRUE(result.empty());
-}
-
-TEST(whitespace_only) {
-  const auto result{sourcemeta::core::markdown_to_html("   \n\n   ")};
-  EXPECT_TRUE(result.empty());
-}
-
-TEST(paragraph_with_inline_code_and_link) {
-  const auto result{sourcemeta::core::markdown_to_html(
-      "Use `foo()` from [the docs](https://docs.com).")};
-  EXPECT_EQ(result, "<p>Use <code>foo()</code> from "
-                    "<a href=\"https://docs.com\">the docs</a>.</p>\n");
-}
-
-TEST(paragraph_leading_spaces_stripped) {
-  const auto result{sourcemeta::core::markdown_to_html(" one\n  two")};
-  EXPECT_EQ(result, "<p>one\n"
-                    "two</p>\n");
-}
-
-TEST(paragraph_continuation_leading_spaces_stripped) {
-  const auto result{sourcemeta::core::markdown_to_html(
-      "one\n          two\n                     three")};
-  EXPECT_EQ(result, "<p>one\n"
-                    "two\n"
-                    "three</p>\n");
-}
-
-TEST(paragraph_first_line_indented_three_spaces) {
-  const auto result{sourcemeta::core::markdown_to_html("  first\nsecond")};
-  EXPECT_EQ(result, "<p>first\n"
-                    "second</p>\n");
-}
-
-TEST(paragraph_first_line_indented_five_spaces_is_code) {
-  const auto result{sourcemeta::core::markdown_to_html("     first\nsecond")};
-  EXPECT_EQ(result, "<pre><code> first\n"
-                    "</code></pre>\n"
-                    "<p>second</p>\n");
-}
-
-TEST(paragraph_final_trailing_spaces_stripped) {
-  const auto result{sourcemeta::core::markdown_to_html("one   \ntwo   ")};
-  EXPECT_EQ(result, "<p>one<br />\n"
-                    "two</p>\n");
-}
-
-TEST(blank_lines_at_start_and_end_ignored) {
-  const auto result{
-      sourcemeta::core::markdown_to_html("\n  \none\n\n \n## two\n\n\n")};
-  EXPECT_EQ(result, "<p>one</p>\n"
-                    "<h2>two</h2>\n");
+TEST_TABLE(Paragraph,
+           {.name = "simple_paragraph",
+            .source = "Hello world",
+            .expected = "<p>Hello world</p>\n"},
+           {.name = "multiple_paragraphs",
+            .source = "First paragraph\n\nSecond paragraph",
+            .expected = "<p>First paragraph</p>\n<p>Second paragraph</p>\n"},
+           {.name = "three_paragraphs",
+            .source = "One\n\nTwo\n\nThree",
+            .expected = "<p>One</p>\n<p>Two</p>\n<p>Three</p>\n"},
+           {.name = "empty_input", .source = "", .expected = ""},
+           {.name = "whitespace_only", .source = "   \n\n   ", .expected = ""},
+           {.name = "paragraph_with_inline_code_and_link",
+            .source = "Use `foo()` from [the docs](https://docs.com).",
+            .expected = "<p>Use <code>foo()</code> from "
+                        "<a href=\"https://docs.com\">the docs</a>.</p>\n"},
+           {.name = "paragraph_leading_spaces_stripped",
+            .source = " one\n  two",
+            .expected = "<p>one\n"
+                        "two</p>\n"},
+           {.name = "paragraph_continuation_leading_spaces_stripped",
+            .source = "one\n          two\n                     three",
+            .expected = "<p>one\n"
+                        "two\n"
+                        "three</p>\n"},
+           {.name = "paragraph_first_line_indented_three_spaces",
+            .source = "  first\nsecond",
+            .expected = "<p>first\n"
+                        "second</p>\n"},
+           {.name = "paragraph_first_line_indented_five_spaces_is_code",
+            .source = "     first\nsecond",
+            .expected = "<pre><code> first\n"
+                        "</code></pre>\n"
+                        "<p>second</p>\n"},
+           {.name = "paragraph_final_trailing_spaces_stripped",
+            .source = "one   \ntwo   ",
+            .expected = "<p>one<br />\n"
+                        "two</p>\n"},
+           {.name = "blank_lines_at_start_and_end_ignored",
+            .source = "\n  \none\n\n \n## two\n\n\n",
+            .expected = "<p>one</p>\n"
+                        "<h2>two</h2>\n"}) {
+  EXPECT_EQ(sourcemeta::core::markdown_to_html(test_case.source),
+            test_case.expected);
 }
