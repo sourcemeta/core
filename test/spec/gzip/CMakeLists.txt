@@ -11,4 +11,4 @@ sourcemeta_test(NAMESPACE sourcemeta PROJECT core NAME gzip
     gzip_streambuf_test.cc)
 
 target_link_libraries(sourcemeta_core_gzip_unit
-  PRIVATE sourcemeta::core::gzip)
+  PRIVATE sourcemeta::core::gzip sourcemeta::core::crypto)

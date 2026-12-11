@@ -83,6 +83,16 @@ TEST_TABLE(
      .value =
          "\x8b\x1f\b\x00\x00\x00\x00\x00\x00\xff\x01\v\x00\xf4\xffhello world\x85\x11J\r\v\x00\x00\x00"sv,
      .message = "Invalid gzip magic bytes"},
+
+    // The first identification byte is read before the stream is known to hold
+    // the two that the magic spans, so a lone wrong one is named as the magic
+    // rather than as a truncation. RFC 1952 section 2.3.1.2 asks for an error
+    // on a wrong identification byte and leaves the order of the two
+    // complaints open, so the reference implementation reporting the
+    // truncation instead is no less compliant
+    {.name = "lone_wrong_first_identification_byte",
+     .value = "\x00"sv,
+     .message = "Invalid gzip magic bytes"},
     {.name = "reserved_compression_method_0",
      .value =
          "\x1f\x8b\x00\x00\x00\x00\x00\x00\x00\xff\x01\v\x00\xf4\xffhello world\x85\x11J\r\v\x00\x00\x00"sv,
