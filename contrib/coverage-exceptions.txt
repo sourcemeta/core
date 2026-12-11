@@ -32,36 +32,33 @@
 # derived nonces all fall outside the curve order. The derivation runs the
 # message through HMAC, so arranging that second case means choosing a key and
 # a message whose derived nonces land in a window of two to the minus thirty
-# two, two hundred and fifty six times over, which no input can be built to do
-# without inverting the hash. The refusal is real on a backend that draws its
+# two, two hundred and fifty six times over. One such nonce is only expensive,
+# costing the thirty two bits it asks for in a search over messages, but each
+# candidate after it is drawn from the state its refusal left behind, so no
+# choice of key and message reaches past the first. The refusal is real on a backend that draws its
 # nonce, which is why the check stays. It is held in a function of its own so
 # that the width check beside it, which this suite does reach, stays measured.
 jose_jws_sign.cc jose_jws_sign.cc:_ZN12_GLOBAL__N_122ecdsa_signature_octets
 
-# The signature over one deterministic nonce, with the three rejections of
-# FIPS 186-5 Section 6.4.1 that draw a fresh candidate instead. Every call runs,
-# and none of the three is a refusal this suite can bring about. The nonce lies
-# in the interval the drawing holds it to, so the scalar multiplication never
-# lands on the point at infinity, which leaves r and s landing on zero at a
-# chance of two to the minus the bit length of the group order. The nonce itself
-# is HMAC output over the private key and the message digest (RFC 6979
-# Section 3.2), so placing one outside the interval means choosing a key and a
-# message whose derived nonce falls in a window of two to the minus thirty two,
-# which cannot be done without inverting the hash. The arithmetic the three
-# guard is held in two functions beside it, which this suite does reach, so it
-# stays measured.
+# The signature over one deterministic nonce, with the refusal of FIPS 186-5
+# Section 6.4.1 that draws again where either half of the signature comes out
+# zero. Every call runs, and the interval test beside it is reached by a message
+# whose first candidate the P-256 order leaves no room for, but a zero half is
+# not reachable at all. The nonce lies in the interval the drawing holds it to,
+# so the scalar multiplication never lands on the point at infinity, which
+# leaves each half landing on zero at a chance of two to the minus the bit
+# length of the group order. Arranging the first would mean solving the discrete
+# logarithm for a point whose abscissa is a multiple of that order, and the
+# second a message whose digest cancels the product of the first half and the
+# private scalar, which the nonce is derived from in turn. The arithmetic it
+# guards, and the pair it answers with, are held in functions beside it that
+# this suite reaches, so they stay measured.
 crypto_sign_other.cc crypto_sign_other.cc:_ZN10sourcemeta4core12_GLOBAL__N_125ecdsa_signature_for_nonce
 
-# The generator state advance of RFC 6979 Section 3.2 step h sub-step 3, which
-# runs only where the candidate before it was rejected, and the entry above says
-# why no run of this suite rejects one. It is held in a function of its own so
-# that the draw beside it, which every attempt reaches, stays measured.
-crypto_sign_other.cc crypto_sign_other.cc:_ZN10sourcemeta4core12_GLOBAL__N_123advance_nonce_generator
-
-# The nonce drawing of RFC 6979 Section 3.2 step h, which takes the first
-# signature a candidate yields. Every call runs and every one answers on its
-# first attempt, so the retry, the bound it stops at and the refusal after the
-# last attempt are all reached only where a candidate was rejected, which the
-# entry above says cannot be arranged. The signing path it answers for, and the
-# arithmetic under it, both stay measured.
+# The bounded retry of RFC 6979 Section 3.2 step h. The retry itself is reached
+# by a message that forces a candidate to be refused, so what is left here is
+# the bound the loop gives up at and the refusal after it, which together need
+# two hundred and fifty six candidates refused in a row, each one at the rate
+# the entry above gives. The draw, and the judgement of what it produced, are
+# held in functions beside it that this suite reaches, so they stay measured.
 crypto_sign_other.cc crypto_sign_other.cc:_ZN10sourcemeta4core12_GLOBAL__N_135ecdsa_signature_over_derived_nonces
