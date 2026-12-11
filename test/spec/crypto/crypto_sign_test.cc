@@ -2507,81 +2507,38 @@ TEST(rsassa_pkcs1_v15_sign_falls_back_from_primes_too_small_for_the_modulus) {
 }
 
 // SEC 1 Section 3.2 draws the scalar from [1, n), and the draw is repeated
-// until one lands there. Only a build without a system provider draws from the
-// source at all, so each test below allows a key: what it may not be is the one
-// the source named, which is no key on the backend that listens to it and a
-// usable key on the backends that draw their own
-TEST(generate_ec_private_key_never_answers_with_a_scalar_of_zeroes) {
+// until one lands there, up to a bound, so a source offering nothing in range
+// yields no key at all. Only a build without a system provider draws from the
+// source, which is the only build where these say anything. A provider draws
+// its own scalar, and the keys it produces are answered for by the tests above
+#if defined(SOURCEMETA_CORE_CRYPTO_BACKEND_REFERENCE)
+TEST(generate_ec_private_key_refuses_a_scalar_of_zeroes) {
   const auto key{sourcemeta::core::generate_ec_private_key(
       sourcemeta::core::EllipticCurve::P256,
       [](const std::span<std::uint8_t> buffer) {
         std::ranges::fill(buffer, std::uint8_t{0x00});
         return true;
       })};
-  const auto signature{
-      key.has_value()
-          ? sourcemeta::core::ecdsa_sign(
-                key.value(), sourcemeta::core::SignatureHashFunction::SHA256,
-                MESSAGE)
-          : std::optional<std::string>{}};
-  EXPECT_EQ(signature.has_value(), key.has_value());
-  const auto public_key{key.has_value()
-                            ? sourcemeta::core::derive_public_key(key.value())
-                            : std::optional<sourcemeta::core::PublicKey>{}};
-  EXPECT_EQ(public_key.has_value(), key.has_value());
-  EXPECT_TRUE(!key.has_value() ||
-              sourcemeta::core::ecdsa_verify(
-                  public_key.value(),
-                  sourcemeta::core::SignatureHashFunction::SHA256, MESSAGE,
-                  signature.value()));
+  EXPECT_FALSE(key.has_value());
 }
 
-TEST(generate_ec_private_key_never_answers_with_a_scalar_of_ones) {
+TEST(generate_ec_private_key_refuses_a_scalar_of_ones) {
   const auto key{sourcemeta::core::generate_ec_private_key(
       sourcemeta::core::EllipticCurve::P256,
       [](const std::span<std::uint8_t> buffer) {
         std::ranges::fill(buffer, std::uint8_t{0xff});
         return true;
       })};
-  const auto signature{
-      key.has_value()
-          ? sourcemeta::core::ecdsa_sign(
-                key.value(), sourcemeta::core::SignatureHashFunction::SHA256,
-                MESSAGE)
-          : std::optional<std::string>{}};
-  EXPECT_EQ(signature.has_value(), key.has_value());
-  const auto public_key{key.has_value()
-                            ? sourcemeta::core::derive_public_key(key.value())
-                            : std::optional<sourcemeta::core::PublicKey>{}};
-  EXPECT_EQ(public_key.has_value(), key.has_value());
-  EXPECT_TRUE(!key.has_value() ||
-              sourcemeta::core::ecdsa_verify(
-                  public_key.value(),
-                  sourcemeta::core::SignatureHashFunction::SHA256, MESSAGE,
-                  signature.value()));
+  EXPECT_FALSE(key.has_value());
 }
 
-TEST(generate_ec_private_key_never_answers_with_a_refused_scalar) {
+TEST(generate_ec_private_key_refuses_where_the_source_refuses) {
   const auto key{sourcemeta::core::generate_ec_private_key(
       sourcemeta::core::EllipticCurve::P256,
       [](const std::span<std::uint8_t>) { return false; })};
-  const auto signature{
-      key.has_value()
-          ? sourcemeta::core::ecdsa_sign(
-                key.value(), sourcemeta::core::SignatureHashFunction::SHA256,
-                MESSAGE)
-          : std::optional<std::string>{}};
-  EXPECT_EQ(signature.has_value(), key.has_value());
-  const auto public_key{key.has_value()
-                            ? sourcemeta::core::derive_public_key(key.value())
-                            : std::optional<sourcemeta::core::PublicKey>{}};
-  EXPECT_EQ(public_key.has_value(), key.has_value());
-  EXPECT_TRUE(!key.has_value() ||
-              sourcemeta::core::ecdsa_verify(
-                  public_key.value(),
-                  sourcemeta::core::SignatureHashFunction::SHA256, MESSAGE,
-                  signature.value()));
+  EXPECT_FALSE(key.has_value());
 }
+#endif
 
 // SEC 1 Section 3.2 holds both coordinates to the width of the field, the same
 // as the scalar

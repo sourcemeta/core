@@ -378,11 +378,12 @@ TEST(rsa_oaep_decrypt_rejects_an_elliptic_curve_key) {
                    .has_value());
 }
 
-// The seed comes from the caller's source on a build without a system
-// provider, so a refusal to draw one leaves nothing to encrypt under. A
-// provider-backed build draws its own and still round trips, which is what the
-// source being a fallback means
-TEST(rsa_oaep_encrypt_answers_for_a_source_that_refuses) {
+// The seed comes from the caller's source on a build without a system provider,
+// so a refusal to draw one leaves nothing to encrypt under. A provider draws
+// its own seed and never consults the source, so this says something only on
+// the build that listens to it
+#if defined(SOURCEMETA_CORE_CRYPTO_BACKEND_REFERENCE)
+TEST(rsa_oaep_encrypt_refuses_where_the_source_refuses) {
   const std::string_view plaintext{"a content encryption key"};
   const auto private_key{sourcemeta::core::make_private_key(PRIVATE_KEY_PEM)};
   EXPECT_TRUE(private_key.has_value());
@@ -392,13 +393,6 @@ TEST(rsa_oaep_encrypt_answers_for_a_source_that_refuses) {
   const auto wrapped{sourcemeta::core::rsa_oaep_encrypt(
       public_key.value(), sourcemeta::core::RSAOAEPHash::SHA256, plaintext,
       [](const std::span<std::uint8_t>) { return false; })};
-  if (!wrapped.has_value()) {
-    return;
-  }
-
-  const auto unwrapped{sourcemeta::core::rsa_oaep_decrypt(
-      private_key.value(), sourcemeta::core::RSAOAEPHash::SHA256,
-      wrapped.value())};
-  EXPECT_TRUE(unwrapped.has_value());
-  EXPECT_EQ(unwrapped.value(), plaintext);
+  EXPECT_FALSE(wrapped.has_value());
 }
+#endif
