@@ -155,12 +155,14 @@ inline auto bignum_compare(const BasicBignum<Capacity> &left,
 template <std::size_t Capacity>
 inline auto bignum_bit_length(const BasicBignum<Capacity> &value) noexcept
     -> std::size_t {
-  if (value.size == 0) {
-    return 0;
-  }
-
-  return ((value.size - 1) * 64) +
-         static_cast<std::size_t>(std::bit_width(value.words[value.size - 1]));
+  // A value of no words is zero, which the product below answers for rather
+  // than a test of its own. The index steps back only where there is a word to
+  // step back to, so the read stays inside the buffer either way
+  const auto words{value.size};
+  const auto present{static_cast<std::size_t>(words != 0)};
+  const auto top{value.words[words - present]};
+  return present *
+         (((words - 1) * 64) + static_cast<std::size_t>(std::bit_width(top)));
 }
 
 template <std::size_t Capacity>
@@ -257,24 +259,10 @@ inline auto bignum_reduce(BasicBignum<Capacity> &value,
   const auto divisor_words{modulus.size};
 
   // A zero modulus defines no residue to reduce into, and the division below
-  // would read past the divisor looking for its top two words. Nothing here
-  // reduces into one, as every modulus is the prime or the order of a curve or
-  // the modulus of a key
+  // would read past the divisor looking for its top word. Nothing here reduces
+  // into one, as every modulus is the prime or the order of a curve or the
+  // modulus of a key
   assert(divisor_words != 0);
-
-  // A single-word divisor folds the value down word by word
-  if (divisor_words == 1) {
-    const auto divisor{modulus.words[0]};
-    const auto *value_data{value.words.data()};
-    BignumDoubleWord remainder{0};
-    for (std::size_t index = value.size; index > 0; --index) {
-      remainder = (remainder << 64U) | value_data[index - 1];
-      remainder %= divisor;
-    }
-
-    value = bignum_from_u64<Capacity>(static_cast<std::uint64_t>(remainder));
-    return;
-  }
 
   // Normalize so the divisor's top word has its high bit set, which bounds the
   // error of each quotient word estimate to at most two
@@ -286,12 +274,16 @@ inline auto bignum_reduce(BasicBignum<Capacity> &value,
   auto *dividend_data{dividend.words.data()};
   const auto dividend_words{dividend.size};
   const auto quotient_words{dividend_words - divisor_words};
-  // Both indices are inside the buffer for every divisor of two words or more,
-  // which is all this reaches, and folding them into it is what says so to the
-  // optimizer: a zero-word divisor would otherwise read off the front, which an
-  // assertion cannot prevent in a build that compiles assertions out
+  // Both indices are inside the buffer for every divisor of one word or more,
+  // and folding them into it is what says so to the optimizer: a zero-word
+  // divisor would otherwise read off the front, which an assertion cannot
+  // prevent in a build that compiles assertions out
   const auto top{divisor_data[(divisor_words - 1) % Capacity]};
-  const auto next{divisor_data[(divisor_words - 2) % Capacity]};
+  // The word below the top one reads as zero for a divisor that has none,
+  // which leaves the correction below a no-op. A single-word divisor needs no
+  // correction, as the two words its estimate comes from give it exactly
+  const auto next{divisor_data[(divisor_words - 2) % Capacity] *
+                  static_cast<std::uint64_t>(divisor_words >= 2)};
   const BignumDoubleWord base{static_cast<BignumDoubleWord>(1) << 64U};
 
   for (std::size_t step = quotient_words + 1; step > 0; --step) {
@@ -302,11 +294,11 @@ inline auto bignum_reduce(BasicBignum<Capacity> &value,
         (static_cast<BignumDoubleWord>(dividend_data[offset + divisor_words])
          << 64U) |
         dividend_data[offset + divisor_words - 1]};
+    const auto lower{dividend_data[(offset + divisor_words - 2) % Capacity]};
     auto estimate{numerator / top};
     auto estimate_remainder{numerator - (estimate * top)};
     while (estimate >= base ||
-           estimate * next > (estimate_remainder << 64U) +
-                                 dividend_data[offset + divisor_words - 2]) {
+           estimate * next > (estimate_remainder << 64U) + lower) {
       estimate -= 1;
       estimate_remainder += top;
       if (estimate_remainder >= base) {
