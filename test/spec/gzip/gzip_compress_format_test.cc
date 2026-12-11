@@ -131,3 +131,35 @@ TEST(compress_output_trailer_size_spans_multiple_bytes) {
   const std::vector<std::uint8_t> expected{0x70, 0x11, 0x01, 0x00};
   EXPECT_EQ(size, expected);
 }
+
+TEST(compress_output_of_empty_input_at_level_0_is_a_single_stored_block) {
+  const auto compressed{compress("", 0)};
+  const std::vector<std::uint8_t> expected{
+      0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x04, 0xff, 0x01, 0x00,
+      0x00, 0xff, 0xff, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+  EXPECT_EQ(compressed, expected);
+}
+
+// The largest input a single stored block can carry
+TEST(compress_output_of_65535_bytes_at_level_0_is_a_single_stored_block) {
+  const auto compressed{compress(std::string(65535, 'z'), 0)};
+  EXPECT_EQ(compressed.size(), 65558);
+  const std::vector<std::uint8_t> block{compressed.cbegin() + 10,
+                                        compressed.cbegin() + 15};
+  const std::vector<std::uint8_t> expected{0x01, 0xff, 0xff, 0x00, 0x00};
+  EXPECT_EQ(block, expected);
+}
+
+TEST(compress_output_of_65536_bytes_at_level_0_splits_into_two_stored_blocks) {
+  const auto compressed{compress(std::string(65536, 'z'), 0)};
+  EXPECT_EQ(compressed.size(), 65564);
+  const std::vector<std::uint8_t> first{compressed.cbegin() + 10,
+                                        compressed.cbegin() + 15};
+  const std::vector<std::uint8_t> first_expected{0x00, 0xff, 0xff, 0x00, 0x00};
+  EXPECT_EQ(first, first_expected);
+  const std::vector<std::uint8_t> second{compressed.cbegin() + 65550,
+                                         compressed.cbegin() + 65556};
+  const std::vector<std::uint8_t> second_expected{0x01, 0x01, 0x00,
+                                                  0xfe, 0xff, 0x7a};
+  EXPECT_EQ(second, second_expected);
+}

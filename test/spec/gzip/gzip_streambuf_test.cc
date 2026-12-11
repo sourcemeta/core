@@ -1,3 +1,4 @@
+#include <sourcemeta/core/crypto.h>
 #include <sourcemeta/core/gzip.h>
 #include <sourcemeta/core/test.h>
 
@@ -53,13 +54,22 @@ private:
   unsigned int count_{0};
 };
 
-// The checksum and length a member ends with (RFC 1952 section 2.3.1) depend
-// only on the payload, so they are taken from what the compressor writes for
-// the same payload rather than worked out again here
+// The member trailer (RFC 1952 section 2.3.1) is the payload's checksum and
+// length, each least significant byte first, worked out through the public
+// checksum rather than copied out of what the compressor writes
 static auto gzip_trailer(const std::string &payload) -> std::string {
-  const auto reference{sourcemeta::core::gzip(
-      reinterpret_cast<const std::uint8_t *>(payload.data()), payload.size())};
-  return reference.substr(reference.size() - 8);
+  const auto checksum{sourcemeta::core::crc32(payload)};
+  const auto size{static_cast<std::uint32_t>(payload.size())};
+  std::string trailer;
+  for (std::size_t index = 0; index < 4; ++index) {
+    trailer.push_back(static_cast<char>((checksum >> (index * 8)) & 0xff));
+  }
+
+  for (std::size_t index = 0; index < 4; ++index) {
+    trailer.push_back(static_cast<char>((size >> (index * 8)) & 0xff));
+  }
+
+  return trailer;
 }
 
 // The refill entry point is protected, as only a stream buffer's own machinery
@@ -153,6 +163,30 @@ TEST(read_after_end_returns_eof) {
   EXPECT_EQ(result, input);
   EXPECT_EQ(decompressed.get(), std::char_traits<char>::eof());
   EXPECT_EQ(decompressed.get(), std::char_traits<char>::eof());
+}
+
+// A member that compresses to exactly the width of one input block leaves the
+// buffer holding none of the stream on the read that reaches the end, so that
+// read decodes without producing anything. The characters already handed out
+// have to stay available to a putback across it
+TEST(putback_survives_a_zero_output_decode_at_the_input_buffer_boundary) {
+  std::string input(65513, 'z');
+  input.back() = '\xff';
+  const auto compressed{sourcemeta::core::gzip(
+      reinterpret_cast<const std::uint8_t *>(input.data()), input.size(), 0)};
+  EXPECT_EQ(compressed.size(), 65536);
+  std::istringstream stream{compressed};
+  sourcemeta::core::GZIPStreamBuffer buffer{stream};
+  std::istream decompressed{&buffer};
+
+  std::string result;
+  result.assign(std::istreambuf_iterator<char>(decompressed),
+                std::istreambuf_iterator<char>());
+  EXPECT_EQ(result, input);
+  EXPECT_EQ(decompressed.get(), std::char_traits<char>::eof());
+  EXPECT_EQ(buffer.sungetc(), std::char_traits<char>::to_int_type('\xff'));
+  EXPECT_EQ(buffer.sbumpc(), std::char_traits<char>::to_int_type('\xff'));
+  EXPECT_EQ(buffer.sbumpc(), std::char_traits<char>::eof());
 }
 
 TEST(peek_returns_first_byte) {
