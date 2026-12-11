@@ -48,11 +48,10 @@ auto make_context(const std::string_view key, const std::string_view iv)
 // a carry walked octet by octet leaves an exit nothing can reach, since only a
 // counter at its maximum takes it
 auto increment_counter(AesBlock &counter) -> void {
-  const auto value{static_cast<std::uint32_t>(
-      (static_cast<std::uint32_t>(counter[12]) << 24U) |
-      (static_cast<std::uint32_t>(counter[13]) << 16U) |
-      (static_cast<std::uint32_t>(counter[14]) << 8U) |
-      static_cast<std::uint32_t>(counter[15]))};
+  const auto value{(static_cast<std::uint32_t>(counter[12]) << 24U) |
+                   (static_cast<std::uint32_t>(counter[13]) << 16U) |
+                   (static_cast<std::uint32_t>(counter[14]) << 8U) |
+                   static_cast<std::uint32_t>(counter[15])};
   const auto next{static_cast<std::uint32_t>(value + 1)};
   counter[12] = static_cast<std::uint8_t>(next >> 24U);
   counter[13] = static_cast<std::uint8_t>((next >> 16U) & 0xffU);
