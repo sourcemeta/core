@@ -2,7 +2,10 @@
 #include <sourcemeta/core/test.h>
 #include <sourcemeta/core/text.h>
 
+#include <algorithm>   // std::ranges::fill
+#include <cstdint>     // std::uint8_t
 #include <optional>    // std::optional
+#include <span>        // std::span
 #include <string>      // std::string
 #include <string_view> // std::string_view
 #include <utility>     // std::move
@@ -355,6 +358,19 @@ static constexpr std::string_view COEFFICIENT_HEX{
     "abb33ef7efa8952230673a946ff30452ac73e5a7bde508cd8aaacf780dac0fe0"
     "c0df3bda8242cd2b04885c0c28592e8b67c8007f3e73b6794e9a3adeaae84719"};
 
+// A modulus one above a power of two, so that every word between its two ends
+// is zero. The constant the private operation reduces through comes from
+// dividing a power of the word base by the modulus, and that division carries
+// a borrow across those zero words, which a key modulus never does
+static constexpr std::string_view SPARSE_MODULUS_HEX{
+    "8000000000000000000000000000000000000000000000000000000000000000"
+    "0000000000000000000000000000000000000000000000000000000000000000"
+    "0000000000000000000000000000000000000000000000000000000000000000"
+    "0000000000000000000000000000000000000000000000000000000000000000"
+    "0000000000000000000000000000000000000000000000000000000000000000"
+    "0000000000000000000000000000000000000000000000000000000000000000"
+    "0000000000000000000000000000000000000000000000000000000000000000"
+    "0000000000000000000000000000000000000000000000000000000000000001"};
 // Elliptic curve keys, one per supported curve, as the private scalar and the
 // public point coordinates
 static constexpr std::string_view P256_D_HEX{
@@ -430,6 +446,18 @@ static constexpr std::string_view RFC6979_P384_TEST_SIGNATURE_HEX{
     "0542a7f0812998da8f1dd3ca3cf023db"
     "ddd0760448d42d8a43af45af836fce4de8be06b485e9b61b827c2f13173923e0"
     "6a739f040649a667bf3b828246baa5a5"};
+
+// A message whose first candidate nonce for the P-256 key above comes out at
+// ffffffff55081f39... and so falls outside the interval the drawing of RFC 6979
+// Section 3.2 step h holds a candidate to, which leaves it rejected and the
+// generator advanced for the 2b0643a4... the signature below is built over.
+// Found by search over messages, as the P-256 order leaves only the top thirty
+// two bits free and a candidate is refused at that rate
+static constexpr std::string_view RFC6979_P256_REDRAW_MESSAGE{
+    "nonce10838338225"};
+static constexpr std::string_view RFC6979_P256_REDRAW_SIGNATURE_HEX{
+    "2dd68e8d15fceed77b6a9186f9f2dc711948910c00f681d7901be046b2952338"
+    "73b5dd7d87296b1ec44bb0c1e0d1beabd7d55074db2696d6fefbdc4e3783ac7a"};
 
 // Edwards keys as their raw seed, the Ed25519 public key that verifies a
 // signature the Apple backend randomizes, and the deterministic Ed448
@@ -879,13 +907,21 @@ auto rsa_crt_tail() -> std::string {
 }
 
 // RFC 8017 Appendix A.1.2 writes each further prime as a SEQUENCE of three
-// magnitudes, inside one SEQUENCE carrying at least one of them
-auto rsa_other_prime_info() -> std::string {
+// magnitudes, inside one SEQUENCE carrying at least one of them. The first
+// magnitude is given here because reading stops there, which leaves one
+// malformed magnitude the only thing wrong with the further prime
+auto rsa_other_prime_info_with_first(const std::string_view first)
+    -> std::string {
   return der_element(
       0x30,
-      der_integer(sourcemeta::core::hex_to_bytes(PRIME2_HEX).value()) +
+      std::string{first} +
           der_integer(sourcemeta::core::hex_to_bytes(EXPONENT2_HEX).value()) +
           der_integer(sourcemeta::core::hex_to_bytes(COEFFICIENT_HEX).value()));
+}
+
+auto rsa_other_prime_info() -> std::string {
+  return rsa_other_prime_info_with_first(
+      der_integer(sourcemeta::core::hex_to_bytes(PRIME2_HEX).value()));
 }
 
 auto rsa_other_prime_infos() -> std::string {
@@ -904,6 +940,39 @@ auto rsa_document_with_tail(const std::string_view version,
       der_element(0x30, std::string{version} + std::string{modulus} +
                             std::string{public_exponent} +
                             std::string{private_exponent} + std::string{tail}));
+}
+
+// A private key whose remaining components belong to another modulus cannot
+// take its private operation through the primes, so it falls back to the
+// private exponent and what comes out is a signature no verification accepts.
+// The reference backend takes the components as written, while the platform
+// backends import the key and turn it away, so this answers false either way
+auto rsa_signature_verifies(const std::string_view modulus_hex,
+                            const std::string_view exponent_hex) -> bool {
+  const auto modulus{sourcemeta::core::hex_to_bytes(modulus_hex)};
+  const auto exponent{sourcemeta::core::hex_to_bytes(exponent_hex)};
+  const auto private_key{sourcemeta::core::make_rsa_private_key(
+      modulus.value(), exponent.value(),
+      sourcemeta::core::hex_to_bytes(PRIVATE_EXPONENT_HEX).value(),
+      sourcemeta::core::hex_to_bytes(PRIME1_HEX).value(),
+      sourcemeta::core::hex_to_bytes(PRIME2_HEX).value(),
+      sourcemeta::core::hex_to_bytes(EXPONENT1_HEX).value(),
+      sourcemeta::core::hex_to_bytes(EXPONENT2_HEX).value(),
+      sourcemeta::core::hex_to_bytes(COEFFICIENT_HEX).value())};
+  if (!private_key.has_value()) {
+    return false;
+  }
+
+  const auto signature{sourcemeta::core::rsassa_pkcs1_v15_sign(
+      private_key.value(), sourcemeta::core::SignatureHashFunction::SHA256,
+      MESSAGE)};
+  const auto public_key{
+      sourcemeta::core::make_rsa_public_key(modulus.value(), exponent.value())};
+  return signature.has_value() && public_key.has_value() &&
+         sourcemeta::core::rsassa_pkcs1_v15_verify(
+             public_key.value(),
+             sourcemeta::core::SignatureHashFunction::SHA256, MESSAGE,
+             signature.value());
 }
 
 auto rsa_document(const std::string_view version,
@@ -1179,6 +1248,34 @@ TEST(ecdsa_p256_deterministic_nonce_matches_rfc6979_second_message) {
   if (first.has_value() && first == second) {
     EXPECT_EQ(sourcemeta::core::bytes_to_hex(first.value()),
               RFC6979_P256_TEST_SIGNATURE_HEX);
+  }
+}
+
+TEST(ecdsa_p256_redraws_a_nonce_the_order_leaves_no_room_for) {
+  const auto key{sourcemeta::core::make_ec_private_key(
+      sourcemeta::core::EllipticCurve::P256,
+      sourcemeta::core::hex_to_bytes(RFC6979_P256_D_HEX).value(),
+      sourcemeta::core::hex_to_bytes(RFC6979_P256_QX_HEX).value(),
+      sourcemeta::core::hex_to_bytes(RFC6979_P256_QY_HEX).value())};
+  EXPECT_TRUE(key.has_value());
+  const auto public_key{sourcemeta::core::make_ec_public_key(
+      sourcemeta::core::EllipticCurve::P256,
+      sourcemeta::core::hex_to_bytes(RFC6979_P256_QX_HEX).value(),
+      sourcemeta::core::hex_to_bytes(RFC6979_P256_QY_HEX).value())};
+  EXPECT_TRUE(public_key.has_value());
+  const auto first{sourcemeta::core::ecdsa_sign(
+      key.value(), sourcemeta::core::SignatureHashFunction::SHA256,
+      RFC6979_P256_REDRAW_MESSAGE)};
+  const auto second{sourcemeta::core::ecdsa_sign(
+      key.value(), sourcemeta::core::SignatureHashFunction::SHA256,
+      RFC6979_P256_REDRAW_MESSAGE)};
+  EXPECT_TRUE(first.has_value());
+  EXPECT_TRUE(sourcemeta::core::ecdsa_verify(
+      public_key.value(), sourcemeta::core::SignatureHashFunction::SHA256,
+      RFC6979_P256_REDRAW_MESSAGE, first.value()));
+  if (first.has_value() && first == second) {
+    EXPECT_EQ(sourcemeta::core::bytes_to_hex(first.value()),
+              RFC6979_P256_REDRAW_SIGNATURE_HEX);
   }
 }
 
@@ -2128,6 +2225,140 @@ TEST(make_private_key_rejects_data_after_the_further_rsa_primes) {
           .has_value());
 }
 
+// RFC 8017 Appendix A.1.2 has the multi-prime form carry its further primes
+// after the five components, so a document that does is one the gate lets
+// through. The backend that reads the key apart in process has no use for the
+// five on their own there, which leaves the signature to the private exponent
+// over the same modulus, where a provider handed the whole private structure
+// turns a multi-prime key away instead
+TEST(make_private_key_reads_a_multi_prime_rsa_key) {
+  const auto key{sourcemeta::core::make_private_key(rsa_document_with_tail(
+      rsa_multi_prime_version(), rsa_modulus(), rsa_public_exponent(),
+      rsa_private_exponent(), rsa_crt_tail() + rsa_other_prime_infos()))};
+  const auto signature{
+      key.has_value()
+          ? sourcemeta::core::rsassa_pkcs1_v15_sign(
+                key.value(), sourcemeta::core::SignatureHashFunction::SHA256,
+                MESSAGE)
+          : std::optional<std::string>{}};
+  EXPECT_EQ(signature.has_value(), key.has_value());
+  EXPECT_TRUE(!signature.has_value() ||
+              sourcemeta::core::bytes_to_hex(signature.value()) ==
+                  SIGNATURE_SHA256_HEX);
+}
+
+// The further primes are carried together in a SEQUENCE, so an element written
+// under another tag carries none of them
+TEST(make_private_key_rejects_further_rsa_primes_under_another_tag) {
+  EXPECT_FALSE(
+      sourcemeta::core::make_private_key(
+          rsa_document_with_tail(
+              rsa_multi_prime_version(), rsa_modulus(), rsa_public_exponent(),
+              rsa_private_exponent(),
+              rsa_crt_tail() +
+                  der_integer(
+                      sourcemeta::core::hex_to_bytes(PRIME2_HEX).value())))
+          .has_value());
+}
+
+// X.690 Section 10.1 writes a header before the content, so a tag standing on
+// its own names a further prime that cannot be read at all
+TEST(make_private_key_rejects_a_further_rsa_prime_without_a_length) {
+  const auto headerless{der_element(0x30, std::string{'\x30'})};
+  EXPECT_FALSE(
+      sourcemeta::core::make_private_key(
+          rsa_document_with_tail(rsa_multi_prime_version(), rsa_modulus(),
+                                 rsa_public_exponent(), rsa_private_exponent(),
+                                 rsa_crt_tail() + headerless))
+          .has_value());
+}
+
+// Each of the three fields of a further prime is an INTEGER, so one written
+// under any other tag names no magnitude
+TEST(
+    make_private_key_rejects_a_further_rsa_prime_field_that_is_not_an_integer) {
+  EXPECT_FALSE(sourcemeta::core::make_private_key(
+                   rsa_document_with_tail(
+                       rsa_multi_prime_version(), rsa_modulus(),
+                       rsa_public_exponent(), rsa_private_exponent(),
+                       rsa_crt_tail() +
+                           der_element(0x30, rsa_other_prime_info_with_first(
+                                                 der_element(0x04, "\x01")))))
+                   .has_value());
+}
+
+// X.690 Section 8.3.2 pads an INTEGER with a leading zero only where the octet
+// below it would otherwise read as a negative number
+TEST(make_private_key_rejects_a_further_rsa_prime_field_that_is_padded) {
+  EXPECT_FALSE(
+      sourcemeta::core::make_private_key(
+          rsa_document_with_tail(
+              rsa_multi_prime_version(), rsa_modulus(), rsa_public_exponent(),
+              rsa_private_exponent(),
+              rsa_crt_tail() +
+                  der_element(0x30, rsa_other_prime_info_with_first(der_element(
+                                        0x02, std::string{'\x00', '\x01'})))))
+          .has_value());
+}
+
+// None of the three fields of a further prime names zero, as the first is a
+// prime factor and the other two are taken over it
+TEST(make_private_key_rejects_a_further_rsa_prime_field_of_zero) {
+  EXPECT_FALSE(
+      sourcemeta::core::make_private_key(
+          rsa_document_with_tail(
+              rsa_multi_prime_version(), rsa_modulus(), rsa_public_exponent(),
+              rsa_private_exponent(),
+              rsa_crt_tail() +
+                  der_element(0x30, rsa_other_prime_info_with_first(der_element(
+                                        0x02, std::string{'\x00'})))))
+          .has_value());
+}
+
+TEST(make_private_key_rejects_an_oversized_further_rsa_prime_field) {
+  const std::string oversized(513, '\x01');
+  EXPECT_FALSE(sourcemeta::core::make_private_key(
+                   rsa_document_with_tail(
+                       rsa_multi_prime_version(), rsa_modulus(),
+                       rsa_public_exponent(), rsa_private_exponent(),
+                       rsa_crt_tail() +
+                           der_element(0x30, rsa_other_prime_info_with_first(
+                                                 der_integer(oversized)))))
+                   .has_value());
+}
+
+// A further prime is three magnitudes and ends there, so a fourth is as much a
+// break from the structure as a missing one
+TEST(make_private_key_rejects_a_further_rsa_prime_with_a_fourth_field) {
+  const auto overlong{der_element(
+      0x30,
+      der_element(
+          0x30,
+          der_integer(sourcemeta::core::hex_to_bytes(PRIME2_HEX).value()) +
+              der_integer(
+                  sourcemeta::core::hex_to_bytes(EXPONENT2_HEX).value()) +
+              der_integer(
+                  sourcemeta::core::hex_to_bytes(COEFFICIENT_HEX).value()) +
+              der_integer(
+                  sourcemeta::core::hex_to_bytes(PRIME1_HEX).value())))};
+  EXPECT_FALSE(
+      sourcemeta::core::make_private_key(
+          rsa_document_with_tail(rsa_multi_prime_version(), rsa_modulus(),
+                                 rsa_public_exponent(), rsa_private_exponent(),
+                                 rsa_crt_tail() + overlong))
+          .has_value());
+}
+
+// Both forms the version names are written in a single octet, so a number that
+// needs more of them names neither, however canonical the encoding is
+TEST(make_private_key_rejects_an_rsa_version_that_needs_two_octets) {
+  EXPECT_FALSE(sourcemeta::core::make_private_key(
+                   rsa_document(der_element(0x02, std::string{'\x01', '\x00'}),
+                                rsa_modulus(), rsa_public_exponent(),
+                                rsa_private_exponent()))
+                   .has_value());
+}
+
 // A component wider than the key size the parsing paths admit is turned away
 // before it drives the document allocation
 TEST(make_rsa_private_key_refuses_an_oversized_component) {
@@ -2160,4 +2391,261 @@ TEST(make_rsa_private_key_from_components_with_a_leading_zero_octet) {
       sourcemeta::core::hex_to_bytes(COEFFICIENT_HEX).value())};
   EXPECT_TRUE(key.has_value());
   EXPECT_EQ(key.value().type(), sourcemeta::core::PrivateKey::Type::RSA);
+}
+
+// RFC 8017 Appendix A.1.2 has the two-prime form carry the Chinese remainder
+// components after the private exponent, and the multi-prime form carry the
+// further primes instead. Which of the two a backend accepts is left to the
+// platform it hands the document to, so each test below allows a refusal. What
+// none of them may do is answer with a signature of its own: a backend that
+// reads the components itself has to fall back to the private exponent, over
+// the same modulus, and so reach the answer the key at the top of this file
+// reaches
+
+// RFC 5915 Section 3 writes an ECPrivateKey as a SEQUENCE of a version fixed
+// at one and the private scalar as an OCTET STRING. Here the inner key is a
+// single octet, too short to be read as an element at all
+TEST(make_private_key_rejects_an_ec_key_too_short_to_read) {
+  static constexpr std::string_view KEY{
+      R"(-----BEGIN PRIVATE KEY-----
+MBsCAQAwEwYHKoZIzj0CAQYIKoZIzj0DAQcEATA=
+-----END PRIVATE KEY-----
+)"};
+  EXPECT_FALSE(sourcemeta::core::make_private_key(KEY).has_value());
+}
+
+// A sequence whose content is too short to hold a version
+TEST(make_private_key_rejects_an_ec_version_too_short_to_read) {
+  static constexpr std::string_view KEY{
+      R"(-----BEGIN PRIVATE KEY-----
+MB0CAQAwEwYHKoZIzj0CAQYIKoZIzj0DAQcEAzABAg==
+-----END PRIVATE KEY-----
+)"};
+  EXPECT_FALSE(sourcemeta::core::make_private_key(KEY).has_value());
+}
+
+// A version of two octets, where RFC 5915 Section 3 fixes it at the value one
+TEST(make_private_key_rejects_an_ec_version_wider_than_one_octet) {
+  static constexpr std::string_view KEY{
+      R"(-----BEGIN PRIVATE KEY-----
+MEICAQAwEwYHKoZIzj0CAQYIKoZIzj0DAQcEKDAmAgIAAQQgttepxcp+OwXCj4+v
+4sGcxRxQRXA8D5Svu02yhcHvbd0=
+-----END PRIVATE KEY-----
+)"};
+  EXPECT_FALSE(sourcemeta::core::make_private_key(KEY).has_value());
+}
+
+// A scalar too short to be read as an element
+TEST(make_private_key_rejects_an_ec_scalar_too_short_to_read) {
+  static constexpr std::string_view KEY{
+      R"(-----BEGIN PRIVATE KEY-----
+MCACAQAwEwYHKoZIzj0CAQYIKoZIzj0DAQcEBjAEAgEBBA==
+-----END PRIVATE KEY-----
+)"};
+  EXPECT_FALSE(sourcemeta::core::make_private_key(KEY).has_value());
+}
+
+// RFC 8410 Section 7 writes the Edwards seed as an OCTET STRING of the length
+// the curve fixes, so octets too short to read as one name no key
+TEST(make_private_key_rejects_an_edwards_seed_too_short_to_read) {
+  static constexpr std::string_view KEY{
+      R"(-----BEGIN PRIVATE KEY-----
+MA0CAQAwBQYDK2VwBAEE
+-----END PRIVATE KEY-----
+)"};
+  EXPECT_FALSE(sourcemeta::core::make_private_key(KEY).has_value());
+}
+
+// A key that was moved from holds nothing, and every signing entry point has to
+// answer for one rather than read through it
+TEST(ecdsa_sign_rejects_a_key_that_holds_nothing) {
+  const sourcemeta::core::PrivateKey key{nullptr};
+  EXPECT_FALSE(
+      sourcemeta::core::ecdsa_sign(
+          key, sourcemeta::core::SignatureHashFunction::SHA256, MESSAGE)
+          .has_value());
+}
+
+TEST(eddsa_sign_rejects_a_key_that_holds_nothing) {
+  const sourcemeta::core::PrivateKey key{nullptr};
+  EXPECT_FALSE(sourcemeta::core::eddsa_sign(key, MESSAGE).has_value());
+}
+
+// The width of the field bounds both coordinates, so an oversized y names no
+// key just as an oversized x does
+TEST(make_ec_public_key_rejects_a_y_coordinate_wider_than_the_field) {
+  const auto coordinate_x{sourcemeta::core::hex_to_bytes(P256_QX_HEX).value()};
+  EXPECT_FALSE(sourcemeta::core::make_ec_public_key(
+                   sourcemeta::core::EllipticCurve::P256, coordinate_x,
+                   "\x01" + sourcemeta::core::hex_to_bytes(P256_QY_HEX).value())
+                   .has_value());
+}
+
+// RFC 8017 Section 5.1.2 step 2.b takes the shortcut over the two prime
+// factors, which needs each to be about half the modulus. Components that are
+// nowhere near it name no usable shortcut, so the signature has to come from
+// the private exponent over the same modulus instead, which is the answer the
+// key at the top of this file reaches. A provider handed the whole private
+// structure turns such a key away before any of that, so what none of them may
+// do is answer with other bytes
+TEST(rsassa_pkcs1_v15_sign_falls_back_from_primes_too_small_for_the_modulus) {
+  const auto key{sourcemeta::core::make_rsa_private_key(
+      sourcemeta::core::hex_to_bytes(MODULUS_HEX).value(),
+      sourcemeta::core::hex_to_bytes(EXPONENT_HEX).value(),
+      sourcemeta::core::hex_to_bytes(PRIVATE_EXPONENT_HEX).value(), "\x01",
+      "\x01", "\x01", "\x01", "\x01")};
+  const auto signature{
+      key.has_value()
+          ? sourcemeta::core::rsassa_pkcs1_v15_sign(
+                key.value(), sourcemeta::core::SignatureHashFunction::SHA256,
+                MESSAGE)
+          : std::optional<std::string>{}};
+  EXPECT_EQ(signature.has_value(), key.has_value());
+  EXPECT_TRUE(!signature.has_value() ||
+              sourcemeta::core::bytes_to_hex(signature.value()) ==
+                  SIGNATURE_SHA256_HEX);
+}
+
+// SEC 1 Section 3.2 draws the scalar from [1, n), and the draw is repeated
+// until one lands there, up to a bound, so a source offering nothing in range
+// yields no key at all. Only a build without a system provider draws from the
+// source, which is the only build where these say anything. A provider draws
+// its own scalar, and the keys it produces are answered for by the tests above
+#if defined(SOURCEMETA_CORE_CRYPTO_BACKEND_REFERENCE)
+TEST(generate_ec_private_key_refuses_a_scalar_of_zeroes) {
+  const auto key{sourcemeta::core::generate_ec_private_key(
+      sourcemeta::core::EllipticCurve::P256,
+      [](const std::span<std::uint8_t> buffer) {
+        std::ranges::fill(buffer, std::uint8_t{0x00});
+        return true;
+      })};
+  EXPECT_FALSE(key.has_value());
+}
+
+TEST(generate_ec_private_key_refuses_a_scalar_of_ones) {
+  const auto key{sourcemeta::core::generate_ec_private_key(
+      sourcemeta::core::EllipticCurve::P256,
+      [](const std::span<std::uint8_t> buffer) {
+        std::ranges::fill(buffer, std::uint8_t{0xff});
+        return true;
+      })};
+  EXPECT_FALSE(key.has_value());
+}
+
+TEST(generate_ec_private_key_refuses_where_the_source_refuses) {
+  const auto key{sourcemeta::core::generate_ec_private_key(
+      sourcemeta::core::EllipticCurve::P256,
+      [](const std::span<std::uint8_t>) { return false; })};
+  EXPECT_FALSE(key.has_value());
+}
+#endif
+
+// SEC 1 Section 3.2 holds both coordinates to the width of the field, the same
+// as the scalar
+TEST(make_ec_private_key_rejects_an_x_coordinate_wider_than_the_field) {
+  EXPECT_FALSE(sourcemeta::core::make_ec_private_key(
+                   sourcemeta::core::EllipticCurve::P256,
+                   sourcemeta::core::hex_to_bytes(P256_D_HEX).value(),
+                   "\x01" + sourcemeta::core::hex_to_bytes(P256_QX_HEX).value(),
+                   sourcemeta::core::hex_to_bytes(P256_QY_HEX).value())
+                   .has_value());
+}
+
+TEST(make_ec_private_key_rejects_a_y_coordinate_wider_than_the_field) {
+  EXPECT_FALSE(sourcemeta::core::make_ec_private_key(
+                   sourcemeta::core::EllipticCurve::P256,
+                   sourcemeta::core::hex_to_bytes(P256_D_HEX).value(),
+                   sourcemeta::core::hex_to_bytes(P256_QX_HEX).value(),
+                   "\x01" + sourcemeta::core::hex_to_bytes(P256_QY_HEX).value())
+                   .has_value());
+}
+
+// The stored point is recomputed from the scalar and compared coordinate by
+// coordinate, so a y that does not belong to the x is caught as well
+TEST(make_ec_private_key_rejects_a_y_coordinate_the_scalar_does_not_generate) {
+  auto coordinate_y{sourcemeta::core::hex_to_bytes(P256_QY_HEX).value()};
+  coordinate_y.back() = static_cast<char>(coordinate_y.back() ^ 0x01);
+  EXPECT_FALSE(sourcemeta::core::make_ec_private_key(
+                   sourcemeta::core::EllipticCurve::P256,
+                   sourcemeta::core::hex_to_bytes(P256_D_HEX).value(),
+                   sourcemeta::core::hex_to_bytes(P256_QX_HEX).value(),
+                   coordinate_y)
+                   .has_value());
+}
+
+// Moving into a key that holds nothing has nothing to wipe first, which is the
+// other side of the move assignment from one that does
+TEST(private_key_move_assignment_into_a_key_that_holds_nothing) {
+  auto source{sourcemeta::core::make_private_key(RSA_PRIVATE_KEY)};
+  EXPECT_TRUE(source.has_value());
+  sourcemeta::core::PrivateKey target{nullptr};
+  target = std::move(source).value();
+  EXPECT_EQ(target.type(), sourcemeta::core::PrivateKey::Type::RSA);
+}
+
+// The shortcut needs both primes to be about half the modulus, so a second
+// prime nowhere near it turns it away just as the first does, and the signature
+// comes from the private exponent over the same modulus instead, where a
+// provider handed the whole private structure turns the key away instead
+TEST(rsassa_pkcs1_v15_sign_falls_back_from_a_second_prime_too_small) {
+  const auto key{sourcemeta::core::make_rsa_private_key(
+      sourcemeta::core::hex_to_bytes(MODULUS_HEX).value(),
+      sourcemeta::core::hex_to_bytes(EXPONENT_HEX).value(),
+      sourcemeta::core::hex_to_bytes(PRIVATE_EXPONENT_HEX).value(),
+      sourcemeta::core::hex_to_bytes(PRIME1_HEX).value(), "\x01",
+      sourcemeta::core::hex_to_bytes(EXPONENT1_HEX).value(),
+      sourcemeta::core::hex_to_bytes(EXPONENT2_HEX).value(),
+      sourcemeta::core::hex_to_bytes(COEFFICIENT_HEX).value())};
+  const auto signature{
+      key.has_value()
+          ? sourcemeta::core::rsassa_pkcs1_v15_sign(
+                key.value(), sourcemeta::core::SignatureHashFunction::SHA256,
+                MESSAGE)
+          : std::optional<std::string>{}};
+  EXPECT_EQ(signature.has_value(), key.has_value());
+  EXPECT_TRUE(!signature.has_value() ||
+              sourcemeta::core::bytes_to_hex(signature.value()) ==
+                  SIGNATURE_SHA256_HEX);
+}
+
+// FIPS 186-5 Section 6.4.2 step 5 sums the two scalar multiplications, and a
+// signature can be built whose sum is the point at infinity: anyone holding the
+// private key can solve the congruence for r and take any s, which is why the
+// verification has to answer for a point with no affine form rather than read
+// one out of it
+TEST(ecdsa_verify_rejects_a_signature_summing_to_the_point_at_infinity) {
+  // That solution over the key below and this message, with s at one
+  static constexpr std::string_view SIGNATURE{
+      "4ad8bab4b008efd36a492d549e0a159b988b7abf761ce977ffd41ec459c3c29e"
+      "0000000000000000000000000000000000000000000000000000000000000001"};
+  const auto key{sourcemeta::core::make_ec_public_key(
+      sourcemeta::core::EllipticCurve::P256,
+      sourcemeta::core::hex_to_bytes(P256_QX_HEX).value(),
+      sourcemeta::core::hex_to_bytes(P256_QY_HEX).value())};
+  EXPECT_TRUE(key.has_value());
+  EXPECT_FALSE(sourcemeta::core::ecdsa_verify(
+      key.value(), sourcemeta::core::SignatureHashFunction::SHA256, MESSAGE,
+      sourcemeta::core::hex_to_bytes(SIGNATURE).value()));
+}
+
+// The verification compares the combined point to the one the signature names,
+// one coordinate at a time, and a forgery can make the first comparison hold
+// while the second fails: naming the two torsion point (0, -1) as R and solving
+// S = k * a leaves the combination at the identity (0, 1), which shares its
+// abscissa with R and differs in its ordinate. RFC 8032 Section 5.1.7 is
+// satisfied only by both, so this has to be refused
+TEST(eddsa_verify_rejects_a_forgery_matching_only_the_abscissa) {
+  static constexpr std::string_view SIGNATURE{
+      "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+      "c84fc30a01f4b5c30a68c94ce7db1e1a0540c2ffe33b4c4a0738426d7f2cfc08"};
+  const auto key{sourcemeta::core::make_eddsa_public_key(
+      sourcemeta::core::EdwardsCurve::Ed25519,
+      sourcemeta::core::hex_to_bytes(ED25519_PUBLIC_HEX).value())};
+  EXPECT_TRUE(key.has_value());
+  EXPECT_FALSE(sourcemeta::core::eddsa_verify(
+      key.value(), MESSAGE, sourcemeta::core::hex_to_bytes(SIGNATURE).value()));
+}
+
+TEST(rsassa_pkcs1_v15_sign_with_a_modulus_one_above_a_power_of_two) {
+  EXPECT_FALSE(rsa_signature_verifies(SPARSE_MODULUS_HEX, "03"));
 }

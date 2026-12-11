@@ -500,7 +500,7 @@ TEST(aes_key_wrap_refuses_a_secret_of_another_width) {
 #if defined(SOURCEMETA_CORE_CRYPTO_BACKEND_REFERENCE)
 TEST(ecdh_es_refuses_where_the_source_refuses) {
   const auto key{sourcemeta::core::JWK::from(
-      sourcemeta::core::parse_json(std::string{JWE_EC_PUBLIC_JWK}))};
+      sourcemeta::core::parse_json(JWE_EC_PUBLIC_JWK))};
   EXPECT_TRUE(key.has_value());
   EXPECT_FALSE(sourcemeta::core::jwe_encrypt(
                    header_for("ECDH-ES", "A128GCM"), PLAINTEXT, key.value(),

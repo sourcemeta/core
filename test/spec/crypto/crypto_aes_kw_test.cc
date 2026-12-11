@@ -166,3 +166,11 @@ TEST(aes_key_wrap_accepts_the_smallest_key_at_three_semiblocks) {
                                              std::uint32_t{24})
                   .has_value());
 }
+
+// The wrap hands a provider a semiblock more than the key, so a key that fits
+// the bound on its own is still refused when its wrapped form would not
+TEST(aes_key_wrap_refuses_a_key_whose_wrapped_form_passes_the_bound) {
+  EXPECT_FALSE(sourcemeta::core::aes_key_wrap(KEK_128, std::string(24, '\x2a'),
+                                              std::uint32_t{24})
+                   .has_value());
+}

@@ -19,6 +19,17 @@
 
 namespace sourcemeta::core {
 
+// Clang reads an exhaustive switch as carrying an arm for the value that never
+// arrives, which this fold closes by labelling as the default the one arm that
+// leaves the switch for the answer below it, so every compiler answers a value
+// no enumerator names the same way. The directives sit at file scope, since one
+// inside a function takes a region nothing reaches
+#if defined(__clang__)
+#define SOURCEMETA_CORE_CRYPTO_LEAVING_CASE(value) default:
+#else
+#define SOURCEMETA_CORE_CRYPTO_LEAVING_CASE(value) case value:
+#endif
+
 // Identifies the field prime so that modular reduction can take the fast
 // generalized Mersenne path specific to each NIST curve
 enum class NISTPrime : std::uint8_t { P256, P384, P521 };
@@ -278,16 +289,17 @@ inline auto field_reduce(CurveBignum &value,
                          const EllipticCurveParameters &curve) noexcept
     -> void {
   switch (curve.reduction) {
+    SOURCEMETA_CORE_CRYPTO_LEAVING_CASE(NISTPrime::P384)
+    break;
     case NISTPrime::P521:
       field_reduce_p521(value, curve.prime);
       return;
     case NISTPrime::P256:
       field_reduce_p256(value, curve.prime);
       return;
-    case NISTPrime::P384:
-      field_reduce_p384(value, curve.prime);
-      return;
   }
+
+  field_reduce_p384(value, curve.prime);
 }
 
 inline auto field_mod_multiply(const CurveBignum &left,
@@ -813,6 +825,8 @@ inline auto point_on_curve(const CurveBignum &x, const CurveBignum &y,
       curve.coefficient_b, prime)};
   return bignum_compare(left, right) == 0;
 }
+
+#undef SOURCEMETA_CORE_CRYPTO_LEAVING_CASE
 
 } // namespace sourcemeta::core
 
