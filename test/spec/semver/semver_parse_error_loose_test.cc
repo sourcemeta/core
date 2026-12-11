@@ -1,7 +1,8 @@
 #include <sourcemeta/core/semver.h>
 #include <sourcemeta/core/test.h>
 
-#include <exception> // std::exception
+#include <exception>   // std::exception
+#include <string_view> // std::string_view
 
 #define EXPECT_LOOSE_ERROR(input, expected_column)                             \
   try {                                                                        \
@@ -13,110 +14,39 @@
     FAIL();                                                                    \
   }
 
-TEST(empty) {
-  EXPECT_LOOSE_ERROR("", 1);
-}
+struct LooseParseError {
+  std::string_view name;
+  std::string_view value;
+  std::size_t column;
+};
 
-TEST(v_only) {
-  EXPECT_LOOSE_ERROR("v", 2);
-}
-
-TEST(V_only) {
-  EXPECT_LOOSE_ERROR("V", 2);
-}
-
-TEST(v_dot) {
-  EXPECT_LOOSE_ERROR("v.1.2", 2);
-}
-
-TEST(double_v) {
-  EXPECT_LOOSE_ERROR("vv1.2.3", 2);
-}
-
-TEST(leading_zero_major) {
-  EXPECT_LOOSE_ERROR("01.2.3", 1);
-}
-
-TEST(v_leading_zero_major) {
-  EXPECT_LOOSE_ERROR("v01.2.3", 2);
-}
-
-TEST(leading_zero_minor) {
-  EXPECT_LOOSE_ERROR("1.02", 3);
-}
-
-TEST(v_leading_zero_minor) {
-  EXPECT_LOOSE_ERROR("v1.02", 4);
-}
-
-TEST(leading_zero_patch) {
-  EXPECT_LOOSE_ERROR("1.2.03", 5);
-}
-
-TEST(four_components) {
-  EXPECT_LOOSE_ERROR("1.2.3.4", 6);
-}
-
-TEST(v_four_components) {
-  EXPECT_LOOSE_ERROR("v1.2.3.4", 7);
-}
-
-TEST(empty_pre_release) {
-  EXPECT_LOOSE_ERROR("1.2.3-", 7);
-}
-
-TEST(v_empty_pre_release) {
-  EXPECT_LOOSE_ERROR("v1.2.3-", 8);
-}
-
-TEST(empty_build) {
-  EXPECT_LOOSE_ERROR("1.2.3+", 7);
-}
-
-TEST(v_empty_build) {
-  EXPECT_LOOSE_ERROR("v1.2.3+", 8);
-}
-
-TEST(pre_release_leading_zero) {
-  EXPECT_LOOSE_ERROR("1.2.3-01", 7);
-}
-
-TEST(pre_release_illegal_char) {
-  EXPECT_LOOSE_ERROR("1.2.3-alpha#", 7);
-}
-
-TEST(leading_space) {
-  EXPECT_LOOSE_ERROR(" v1.2.3", 1);
-}
-
-TEST(trailing_space) {
-  EXPECT_LOOSE_ERROR("v1.2.3 ", 7);
-}
-
-TEST(v_negative) {
-  EXPECT_LOOSE_ERROR("v-1.2.3", 2);
-}
-
-TEST(major_only_empty_pre_release) {
-  EXPECT_LOOSE_ERROR("1-", 3);
-}
-
-TEST(major_only_empty_build) {
-  EXPECT_LOOSE_ERROR("1+", 3);
-}
-
-TEST(major_minor_empty_pre_release) {
-  EXPECT_LOOSE_ERROR("1.2-", 5);
-}
-
-TEST(major_minor_empty_build) {
-  EXPECT_LOOSE_ERROR("1.2+", 5);
-}
-
-TEST(major_then_letter) {
-  EXPECT_LOOSE_ERROR("1x", 2);
-}
-
-TEST(major_minor_then_letter) {
-  EXPECT_LOOSE_ERROR("1.2x", 4);
+TEST_TABLE(
+    LooseParseError, {.name = "empty", .value = "", .column = 1},
+    {.name = "v_only", .value = "v", .column = 2},
+    {.name = "V_only", .value = "V", .column = 2},
+    {.name = "v_dot", .value = "v.1.2", .column = 2},
+    {.name = "double_v", .value = "vv1.2.3", .column = 2},
+    {.name = "leading_zero_major", .value = "01.2.3", .column = 1},
+    {.name = "v_leading_zero_major", .value = "v01.2.3", .column = 2},
+    {.name = "leading_zero_minor", .value = "1.02", .column = 3},
+    {.name = "v_leading_zero_minor", .value = "v1.02", .column = 4},
+    {.name = "leading_zero_patch", .value = "1.2.03", .column = 5},
+    {.name = "four_components", .value = "1.2.3.4", .column = 6},
+    {.name = "v_four_components", .value = "v1.2.3.4", .column = 7},
+    {.name = "empty_pre_release", .value = "1.2.3-", .column = 7},
+    {.name = "v_empty_pre_release", .value = "v1.2.3-", .column = 8},
+    {.name = "empty_build", .value = "1.2.3+", .column = 7},
+    {.name = "v_empty_build", .value = "v1.2.3+", .column = 8},
+    {.name = "pre_release_leading_zero", .value = "1.2.3-01", .column = 7},
+    {.name = "pre_release_illegal_char", .value = "1.2.3-alpha#", .column = 7},
+    {.name = "leading_space", .value = " v1.2.3", .column = 1},
+    {.name = "trailing_space", .value = "v1.2.3 ", .column = 7},
+    {.name = "v_negative", .value = "v-1.2.3", .column = 2},
+    {.name = "major_only_empty_pre_release", .value = "1-", .column = 3},
+    {.name = "major_only_empty_build", .value = "1+", .column = 3},
+    {.name = "major_minor_empty_pre_release", .value = "1.2-", .column = 5},
+    {.name = "major_minor_empty_build", .value = "1.2+", .column = 5},
+    {.name = "major_then_letter", .value = "1x", .column = 2},
+    {.name = "major_minor_then_letter", .value = "1.2x", .column = 4}) {
+  EXPECT_LOOSE_ERROR(test_case.value, test_case.column);
 }
