@@ -67,8 +67,8 @@ auto exhausted(const std::string &program, const std::size_t available)
   for (unsigned int attempt = 0; attempt < 3; ++attempt) {
     bool refused{false};
     try {
-      static_cast<void>(sourcemeta::core::spawn_and_capture(
-          program, {"both", "the output", "the error"}));
+      sourcemeta::core::spawn_and_capture(program,
+                                          {"both", "the output", "the error"});
     } catch (const sourcemeta::core::ProcessSpawnError &error) {
       refused = error.program() == program && error.arguments().size() == 3 &&
                 error.arguments()[0] == "both" &&
@@ -174,7 +174,7 @@ auto ignored_child(const std::string &program) -> bool {
   const auto before{sourcemeta::core::process_descriptors()};
   bool refused{false};
   try {
-    static_cast<void>(sourcemeta::core::spawn_and_capture(program, {"silent"}));
+    sourcemeta::core::spawn_and_capture(program, {"silent"});
   } catch (const sourcemeta::core::ProcessSpawnError &error) {
     refused = error.program() == program && error.arguments().size() == 1 &&
               error.arguments()[0] == "silent";
