@@ -26,19 +26,20 @@
 # The octets of an elliptic curve signature, with none where the backend
 # declined to make one. Every call runs, and the refusal it answers for is one
 # this suite cannot bring about. A backend with no system provider derives its
-# nonce from the key and the message (RFC 6979 Section 3.2) rather than drawing
-# one, so it declines only where the key is of the wrong kind, which the caller
-# settles before the call, or where two hundred and fifty six successive
-# derived nonces all fall outside the curve order. The derivation runs the
-# message through HMAC, so arranging that second case means choosing a key and
-# a message whose derived nonces land in a window of two to the minus thirty
-# two, two hundred and fifty six times over. One such nonce is only expensive,
-# costing the thirty two bits it asks for in a search over messages, but each
-# candidate after it is drawn from the state its refusal left behind, so no
-# choice of key and message reaches past the first. The refusal is real on a
-# backend that draws its nonce, which is why the check stays. It is held in a
-# function of its own so that the width check beside it, which this suite does
-# reach, stays measured.
+# nonce from the key and the message (RFC 6979 Section 3.2) rather than
+# drawing one, so it declines only where the key is of the wrong kind, which
+# the caller settles before the call, or where two hundred and fifty six
+# successive derived nonces all fall outside the curve order. The derivation
+# runs the message through HMAC, so arranging that second case means choosing
+# a key and a message whose derived nonces land in a window of two to the
+# minus thirty two, two hundred and fifty six times over. The whole sequence
+# of candidates follows from the key and the message through the generator, so
+# each refusal asked for multiplies the search by that window again. The first
+# alone costs the thirty two bits it asks for, and all of them together stand
+# at two to the eight thousand one hundred and ninety two. The refusal is real
+# on a backend that draws its nonce, which is why the check stays. It is held
+# in a function of its own so that the width check beside it, which this suite
+# does reach, stays measured.
 jose_jws_sign.cc jose_jws_sign.cc:_ZN12_GLOBAL__N_122ecdsa_signature_octets
 
 # The refusal of FIPS 186-5 Section 6.4.1 that draws another candidate where
@@ -55,16 +56,18 @@ jose_jws_sign.cc jose_jws_sign.cc:_ZN12_GLOBAL__N_122ecdsa_signature_octets
 # which the nonce is derived from in turn.
 crypto_sign_other.cc crypto_sign_other.cc:_ZN10sourcemeta4core12_GLOBAL__N_134ecdsa_signature_over_usable_halves
 
-# The bounded retry of RFC 6979 Section 3.2 step h. The retry itself is reached
-# by a message that forces a candidate to be refused, so what is left here is
-# the bound the loop gives up at and the refusal after it, which together need
-# two hundred and fifty six candidates refused in a row. A candidate is turned
-# away where the curve order leaves no room for it, which for P-256 is a window
-# of two to the minus thirty two, and a message landing in it is only expensive
-# to find. Each candidate after that one is drawn from the state its refusal
-# left behind, so no choice of key and message reaches past the first. The
-# draw, and the judgement of what it produced, are held in functions beside it
-# that this suite reaches, so they stay measured. The loop itself is left
-# measured nowhere, as a bound a loop gives up at cannot be lifted out of the
-# loop that reaches it.
+# The bounded retry of RFC 6979 Section 3.2 step h. The retry itself is
+# reached by a message that forces a candidate to be refused, so what is left
+# here is the bound the loop gives up at and the refusal after it, which
+# together need two hundred and fifty six candidates refused in a row. A
+# candidate is turned away where the curve order leaves no room for it, which
+# for P-256 is a window of two to the minus thirty two, and a message landing
+# in it is only expensive to find. Every candidate after that one follows from
+# the same key and message through the generator, so reaching the bound means
+# controlling each of them in turn, which multiplies the search by that window
+# every time and stands at two to the eight thousand one hundred and ninety
+# two for all of them. The draw, and the judgement of what it produced, are
+# held in functions beside it that this suite reaches, so they stay measured.
+# The loop itself is left measured nowhere, as a bound a loop gives up at
+# cannot be lifted out of the loop that reaches it.
 crypto_sign_other.cc crypto_sign_other.cc:_ZN10sourcemeta4core12_GLOBAL__N_135ecdsa_signature_over_derived_nonces
