@@ -425,6 +425,18 @@ static constexpr std::string_view RFC6979_TEST_MESSAGE{"test"};
 static constexpr std::string_view RFC6979_P256_TEST_SIGNATURE_HEX{
     "f1abb023518351cd71d881567b1ea663ed3efcf6c5132b354f28d3b0b7d38367"
     "019f4113742a2b14bd25926b49c649155f267e60d3814b4c0cc84250e46f0083"};
+
+// A message whose first candidate nonce for the P-256 key above comes out at
+// ffffffff55081f39... and so falls outside the interval the drawing of RFC 6979
+// Section 3.2 step h holds a candidate to, which leaves it rejected and the
+// generator advanced for the 2b0643a4... the signature below is built over.
+// Found by search over messages, as the P-256 order leaves only the top thirty
+// two bits free and a candidate is refused at that rate
+static constexpr std::string_view RFC6979_P256_REDRAW_MESSAGE{
+    "nonce10838338225"};
+static constexpr std::string_view RFC6979_P256_REDRAW_SIGNATURE_HEX{
+    "2dd68e8d15fceed77b6a9186f9f2dc711948910c00f681d7901be046b2952338"
+    "73b5dd7d87296b1ec44bb0c1e0d1beabd7d55074db2696d6fefbdc4e3783ac7a"};
 static constexpr std::string_view RFC6979_P384_TEST_SIGNATURE_HEX{
     "8203b63d3c853e8d77227fb377bcf7b7b772e97892a80f36ab775d509d7a5feb"
     "0542a7f0812998da8f1dd3ca3cf023db"
@@ -1179,6 +1191,34 @@ TEST(ecdsa_p256_deterministic_nonce_matches_rfc6979_second_message) {
   if (first.has_value() && first == second) {
     EXPECT_EQ(sourcemeta::core::bytes_to_hex(first.value()),
               RFC6979_P256_TEST_SIGNATURE_HEX);
+  }
+}
+
+TEST(ecdsa_p256_redraws_a_nonce_the_order_leaves_no_room_for) {
+  const auto key{sourcemeta::core::make_ec_private_key(
+      sourcemeta::core::EllipticCurve::P256,
+      sourcemeta::core::hex_to_bytes(RFC6979_P256_D_HEX).value(),
+      sourcemeta::core::hex_to_bytes(RFC6979_P256_QX_HEX).value(),
+      sourcemeta::core::hex_to_bytes(RFC6979_P256_QY_HEX).value())};
+  EXPECT_TRUE(key.has_value());
+  const auto public_key{sourcemeta::core::make_ec_public_key(
+      sourcemeta::core::EllipticCurve::P256,
+      sourcemeta::core::hex_to_bytes(RFC6979_P256_QX_HEX).value(),
+      sourcemeta::core::hex_to_bytes(RFC6979_P256_QY_HEX).value())};
+  EXPECT_TRUE(public_key.has_value());
+  const auto first{sourcemeta::core::ecdsa_sign(
+      key.value(), sourcemeta::core::SignatureHashFunction::SHA256,
+      RFC6979_P256_REDRAW_MESSAGE)};
+  const auto second{sourcemeta::core::ecdsa_sign(
+      key.value(), sourcemeta::core::SignatureHashFunction::SHA256,
+      RFC6979_P256_REDRAW_MESSAGE)};
+  EXPECT_TRUE(first.has_value());
+  EXPECT_TRUE(sourcemeta::core::ecdsa_verify(
+      public_key.value(), sourcemeta::core::SignatureHashFunction::SHA256,
+      RFC6979_P256_REDRAW_MESSAGE, first.value()));
+  if (first.has_value() && first == second) {
+    EXPECT_EQ(sourcemeta::core::bytes_to_hex(first.value()),
+              RFC6979_P256_REDRAW_SIGNATURE_HEX);
   }
 }
 

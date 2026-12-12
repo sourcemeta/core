@@ -224,40 +224,30 @@ auto sign_rsa(const PrivateKey::Internal &key,
   return bignum_to_bytes(representative, key.modulus.size());
 }
 
-// The signature for one nonce candidate (FIPS 186-5 Section 6.4.1), returning
-// no value when the candidate must be rejected and a fresh one drawn
-auto ecdsa_signature_for_nonce(const CurveBignum &nonce,
-                               const CurveBignum &digest_integer,
-                               const CurveBignum &private_scalar,
-                               const JacobianPoint &generator,
-                               const EllipticCurveParameters &parameters,
-                               const std::size_t field_bytes)
-    -> std::optional<std::string> {
-  if (bignum_is_zero(nonce) || bignum_compare(nonce, parameters.order) >= 0) {
-    return std::nullopt;
-  }
-
+// The first half of a signature over one nonce, which is the affine x of
+// [k]G taken into the order (FIPS 186-5 Section 6.4.1 steps 5 and 6). The
+// ladder leaves its projective output fixed-width rather than normalized, so it
+// does not leak the secret nonce through a value-dependent loop
+auto ecdsa_r_for_nonce(const CurveBignum &nonce, const JacobianPoint &generator,
+                       const EllipticCurveParameters &parameters)
+    -> CurveBignum {
   const auto point{
       point_scalar_multiply_constant_time(nonce, generator, parameters)};
-
-  // The ladder leaves its projective output fixed-width rather than normalized,
-  // so it does not leak the secret nonce through a value-dependent loop. The
-  // nonce lies in [1, n), so the result is never the point at infinity, and the
-  // r == 0 rejection below draws another candidate regardless, which is what
-  // RFC 6979 Section 3.2 step h asks for. FIPS 186-5 Section 6.4.1 step 11
-  // instead ends in failure where the nonce came from its own deterministic
-  // procedure, that procedure yielding the same nonce again, where advancing
-  // the generator state the way RFC 6979 does yields a different one
   auto first_half{point_affine_x_constant_time(point, parameters)};
   bignum_reduce(first_half, parameters.order);
-  if (bignum_is_zero(first_half)) {
-    return std::nullopt;
-  }
+  return first_half;
+}
 
-  // s = k^-1 (z + r * d) mod n, evaluated over the constant-time field
-  // arithmetic modulo the order. The nonce inverse and every partial sum that
-  // mixes in the private scalar d carry secret material, so each is wiped
-  // before returning; the resulting two halves are the public signature
+// The second half of a signature over one nonce, k^-1 (z + r * d) mod n
+// evaluated over the constant-time field arithmetic modulo the order
+// (FIPS 186-5 Section 6.4.1 step 7). The nonce inverse and every partial sum
+// that mixes in the private scalar d carry secret material, so each is wiped
+// before returning; the resulting two halves are the public signature
+auto ecdsa_s_for_nonce(const CurveBignum &nonce, const CurveBignum &first_half,
+                       const CurveBignum &digest_integer,
+                       const CurveBignum &private_scalar,
+                       const EllipticCurveParameters &parameters)
+    -> CurveBignum {
   const auto order_field{barrett_context(parameters.order)};
   auto nonce_inverse{field_inverse_ct(nonce, order_field)};
   const SecureBignumScope nonce_inverse_scope{nonce_inverse};
@@ -273,13 +263,126 @@ auto ecdsa_signature_for_nonce(const CurveBignum &nonce,
   auto second_half{
       field_mod_multiply_ct(nonce_inverse, shifted_digest, order_field)};
   bignum_normalize(second_half);
-  if (bignum_is_zero(second_half)) {
-    return std::nullopt;
-  }
+  return second_half;
+}
 
+// RFC 6979 Section 3.2 step h, sub-step 3 advances the generator state before
+// the next candidate is drawn. Section 3.3 notes that the reseeding the
+// underlying construction offers is never invoked here, so this is that state
+// advance and not a reseed
+auto advance_nonce_generator(const SignatureHashFunction hash,
+                             SecureString &hmac_key, SecureString &hmac_value)
+    -> void {
+  SecureString key_input{hmac_value};
+  key_input.push_back('\x00');
+  hmac_key = hmac(hash, hmac_key, key_input);
+  hmac_value = hmac(hash, hmac_key, hmac_value);
+}
+
+// The two halves of a signature as a fixed-width pair, which is what the
+// signing paths below hand back
+auto ecdsa_concatenated_signature(const CurveBignum &first_half,
+                                  const CurveBignum &second_half,
+                                  const std::size_t field_bytes)
+    -> std::string {
   std::string signature{bignum_to_bytes(first_half, field_bytes)};
   signature.append(bignum_to_bytes(second_half, field_bytes));
   return signature;
+}
+
+// The pair two usable halves answer with, and no value where either came out
+// zero, which FIPS 186-5 Section 6.4.1 draws another candidate over. Both
+// tests run whatever the first of them answers, as the halves are derived from
+// a secret nonce. The judgement is held apart from the one on the nonce
+// candidate below, which a message can bring about, since neither half can be
+// brought to zero at all
+auto ecdsa_signature_over_usable_halves(const CurveBignum &first_half,
+                                        const CurveBignum &second_half,
+                                        const std::size_t field_bytes)
+    -> std::optional<std::string> {
+  const auto unusable_signature{
+      static_cast<unsigned>(bignum_is_zero(first_half)) |
+      static_cast<unsigned>(bignum_is_zero(second_half))};
+  if (unusable_signature != 0) {
+    return std::nullopt;
+  }
+
+  return ecdsa_concatenated_signature(first_half, second_half, field_bytes);
+}
+
+// The signature for one nonce candidate (FIPS 186-5 Section 6.4.1), returning
+// no value when the candidate must be rejected and a fresh one drawn. The
+// arithmetic the rejections guard, and the pair they answer with, are held in
+// functions beside this one, because a signature with either half zero is a
+// chance of two to the minus the order's bit length and so nothing a test can
+// arrange. FIPS 186-5 Section 6.4.1 step 11 ends in failure where a
+// deterministic procedure yields the same nonce again, where advancing the
+// generator state the way RFC 6979 does yields a different one
+auto ecdsa_signature_for_nonce(const CurveBignum &nonce,
+                               const CurveBignum &digest_integer,
+                               const CurveBignum &private_scalar,
+                               const JacobianPoint &generator,
+                               const EllipticCurveParameters &parameters,
+                               const std::size_t field_bytes)
+    -> std::optional<std::string> {
+  // Both tests run whatever the first of them answers, as the nonce is secret
+  // and which of the two turned a candidate away is nothing to time
+  const auto unusable_nonce{
+      static_cast<unsigned>(bignum_is_zero(nonce)) |
+      static_cast<unsigned>(bignum_compare(nonce, parameters.order) >= 0)};
+  if (unusable_nonce != 0) {
+    return std::nullopt;
+  }
+
+  const auto first_half{ecdsa_r_for_nonce(nonce, generator, parameters)};
+  // The second half is well defined for a first half of zero, where the term
+  // carrying it drops out, so both are taken before either is judged
+  const auto second_half{ecdsa_s_for_nonce(nonce, first_half, digest_integer,
+                                           private_scalar, parameters)};
+  return ecdsa_signature_over_usable_halves(first_half, second_half,
+                                            field_bytes);
+}
+
+// RFC 6979 Section 3.2 step h, sub-step 2 draws enough generator output to
+// cover the order. The draw is the secret nonce, so it is taken in wiping
+// storage before it is read out as an integer
+auto ecdsa_nonce_candidate(const SignatureHashFunction hash,
+                           const SecureString &hmac_key,
+                           SecureString &hmac_value,
+                           const std::size_t order_bits) -> CurveBignum {
+  SecureString candidate;
+  while (candidate.size() * 8 < order_bits) {
+    hmac_value = hmac(hash, hmac_key, hmac_value);
+    candidate.append(hmac_value);
+  }
+
+  return bits2int(candidate, order_bits);
+}
+
+// RFC 6979 Section 3.2 step h answers with the first signature a candidate
+// yields. The bound it gives up at, and the refusal after the last attempt, are
+// held here rather than left in the signing path below, as reaching either
+// means two hundred and fifty six candidates refused in a row
+auto ecdsa_signature_over_derived_nonces(
+    const SignatureHashFunction hash, SecureString &hmac_key,
+    SecureString &hmac_value, const std::size_t order_bits,
+    const CurveBignum &digest_integer, const CurveBignum &private_scalar,
+    const JacobianPoint &generator, const EllipticCurveParameters &parameters,
+    const std::size_t field_bytes) -> std::optional<std::string> {
+  for (std::size_t attempt = 0; attempt < 256; ++attempt) {
+    auto nonce{ecdsa_nonce_candidate(hash, hmac_key, hmac_value, order_bits)};
+    const SecureBignumScope nonce_scope{nonce};
+    const auto signature{ecdsa_signature_for_nonce(nonce, digest_integer,
+                                                   private_scalar, generator,
+                                                   parameters, field_bytes)};
+    if (signature.has_value()) {
+      return signature;
+    }
+
+    advance_nonce_generator(hash, hmac_key, hmac_value);
+  }
+
+  return std::nullopt;
 }
 
 // ECDSA signature generation (FIPS 186-5 Section 6.4.1) with the per-signature
@@ -326,35 +429,9 @@ auto sign_ecdsa(const EllipticCurve curve, const SignatureHashFunction hash,
   hmac_key = hmac(hash, hmac_key, seed);
   hmac_value = hmac(hash, hmac_key, hmac_value);
 
-  for (std::size_t attempt = 0; attempt < 256; ++attempt) {
-    // RFC 6979 Section 3.2 step h.2: draw enough output to cover the order. The
-    // candidate is the secret nonce, so it too lives in wiping storage
-    SecureString candidate;
-    while (candidate.size() * 8 < order_bits) {
-      hmac_value = hmac(hash, hmac_key, hmac_value);
-      candidate.append(hmac_value);
-    }
-
-    auto nonce{bits2int(candidate, order_bits)};
-    const SecureBignumScope nonce_scope{nonce};
-    const auto signature{ecdsa_signature_for_nonce(nonce, digest_integer,
-                                                   private_scalar, generator,
-                                                   parameters, field_bytes)};
-    if (signature.has_value()) {
-      return signature;
-    }
-
-    // RFC 6979 Section 3.2 step h, sub-step 3 advances the generator state
-    // before drawing the next candidate. Section 3.3 notes that the reseeding
-    // the underlying construction offers is never invoked here, so this is
-    // that state advance and not a reseed
-    SecureString key_input{hmac_value};
-    key_input.push_back('\x00');
-    hmac_key = hmac(hash, hmac_key, key_input);
-    hmac_value = hmac(hash, hmac_key, hmac_value);
-  }
-
-  return std::nullopt;
+  return ecdsa_signature_over_derived_nonces(
+      hash, hmac_key, hmac_value, order_bits, digest_integer, private_scalar,
+      generator, parameters, field_bytes);
 }
 
 // The public point [d]G of an elliptic curve private key recovered from its
