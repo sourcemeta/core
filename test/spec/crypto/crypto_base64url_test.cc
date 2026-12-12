@@ -187,6 +187,16 @@ TEST(decode_rejects_interior_space) {
   EXPECT_FALSE(sourcemeta::core::base64url_decode("Zm 9").has_value());
 }
 
+// The characters a group is short of the four are looked up the same as the
+// others, so one outside the alphabet is turned away wherever it falls
+TEST(decode_rejects_invalid_character_in_a_two_character_group) {
+  EXPECT_FALSE(sourcemeta::core::base64url_decode("Z!").has_value());
+}
+
+TEST(decode_rejects_invalid_character_in_a_three_character_group) {
+  EXPECT_FALSE(sourcemeta::core::base64url_decode("Zm!").has_value());
+}
+
 // RFC 4648 Section 3.5: "Implementations MAY chose to reject the encoding if
 // the pad bits have not been set to zero". We reject so that every value has
 // exactly one accepted encoding

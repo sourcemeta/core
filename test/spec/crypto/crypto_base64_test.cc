@@ -171,6 +171,16 @@ TEST(decode_rejects_padding_across_groups) {
 // RFC 4648 Section 3.5: "Implementations MAY chose to reject the encoding if
 // the pad bits have not been set to zero". We reject so that every value has
 // exactly one accepted encoding
+// The characters a group is short of the four are looked up the same as the
+// others, so one outside the alphabet is turned away wherever it falls
+TEST(decode_rejects_invalid_character_in_a_two_character_group) {
+  EXPECT_FALSE(sourcemeta::core::base64_decode("Z!==").has_value());
+}
+
+TEST(decode_rejects_invalid_character_in_a_three_character_group) {
+  EXPECT_FALSE(sourcemeta::core::base64_decode("Zm!=").has_value());
+}
+
 TEST(decode_rejects_nonzero_pad_bits_two_characters) {
   EXPECT_FALSE(sourcemeta::core::base64_decode("Zh==").has_value());
 }
@@ -224,6 +234,28 @@ TEST(decode_secure_string_overload_appends) {
 TEST(decode_secure_string_overload_rejects_invalid) {
   sourcemeta::core::SecureString output;
   EXPECT_FALSE(sourcemeta::core::base64_decode("Zm9vYmFy=", output));
+}
+
+// The group a decode ends on is read by the same code whichever output it
+// writes into, so the refusals of a short group are named for this one too
+TEST(decode_secure_string_overload_rejects_nonzero_pad_bits_two_characters) {
+  sourcemeta::core::SecureString output;
+  EXPECT_FALSE(sourcemeta::core::base64_decode("Zh==", output));
+}
+
+TEST(decode_secure_string_overload_rejects_nonzero_pad_bits_three_characters) {
+  sourcemeta::core::SecureString output;
+  EXPECT_FALSE(sourcemeta::core::base64_decode("Zm9=", output));
+}
+
+TEST(decode_secure_string_overload_rejects_an_invalid_two_character_group) {
+  sourcemeta::core::SecureString output;
+  EXPECT_FALSE(sourcemeta::core::base64_decode("Z!==", output));
+}
+
+TEST(decode_secure_string_overload_rejects_an_invalid_three_character_group) {
+  sourcemeta::core::SecureString output;
+  EXPECT_FALSE(sourcemeta::core::base64_decode("Zm!=", output));
 }
 
 TEST(decode_secure_string_overload_leaves_output_unchanged_on_failure) {
