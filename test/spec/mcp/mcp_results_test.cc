@@ -122,7 +122,7 @@ TEST(tool_success_with_array_result) {
 }
 
 TEST(tool_success_with_null_id) {
-  EXPECT_MCP_REJECTS((void)sourcemeta::core::mcp_make_tool_success(
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_tool_success(
                          sourcemeta::core::MCPProtocolVersion::V_2025_11_25,
                          sourcemeta::core::JSON{nullptr},
                          sourcemeta::core::JSON::make_object()),
@@ -221,7 +221,7 @@ TEST(tool_error_with_string_id) {
 }
 
 TEST(tool_error_with_null_id) {
-  EXPECT_MCP_REJECTS((void)sourcemeta::core::mcp_make_tool_error(
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_tool_error(
                          sourcemeta::core::MCPProtocolVersion::V_2025_11_25,
                          sourcemeta::core::JSON{nullptr}, "Failure"),
                      "MCP identifiers must be strings or integers");
@@ -13002,7 +13002,7 @@ TEST(prompts_get_result_accepts_an_assistant_message) {
 // go without, so bytes no message can hold leave nothing to report
 // https://modelcontextprotocol.io/specification/2026-07-28/basic/transports
 TEST(tool_error_rejects_a_message_that_is_not_text) {
-  EXPECT_MCP_REJECTS((void)sourcemeta::core::mcp_make_tool_error(
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_tool_error(
                          sourcemeta::core::MCPProtocolVersion::V_2025_11_25,
                          sourcemeta::core::JSON{7}, "a\xFF"),
                      "Text content must be text");

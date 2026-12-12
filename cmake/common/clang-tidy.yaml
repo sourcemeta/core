@@ -13,6 +13,9 @@ Checks:
   - "portability-*"
   - "readability-*"
   - "llvm-namespace-comment"
+  # A value that is deliberately discarded says so with the attribute meant
+  # for it, rather than with either of the two casts that predate it
+  - "custom-avoid-void-cast"
   # A by-value parameter is spelled const in the declaration too, so that a
   # declaration reads exactly like the definition below it
   - "-readability-avoid-const-params-in-decls"
@@ -183,6 +186,19 @@ Checks:
 WarningsAsErrors: "*"
 FormatStyle: "none"
 UseColor: true
+# Matched at analysis time out of this file rather than compiled into the
+# tool, so the rule travels with the configuration that names it
+CustomChecks:
+  - Name: "avoid-void-cast"
+    Query: |
+      match expr(anyOf(
+        cStyleCastExpr(hasDestinationType(voidType())),
+        cxxStaticCastExpr(hasDestinationType(voidType()))
+      )).bind("cast")
+    Diagnostic:
+      - BindName: "cast"
+        Message: "prefer the [[maybe_unused]] attribute over a cast to void"
+        Level: "Warning"
 CheckOptions:
   bugprone-empty-catch.IgnoreCatchWithKeywords: "@TODO;@FIXME;expected"
   portability-restrict-system-includes.Includes: "*,-expected"
