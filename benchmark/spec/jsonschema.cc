@@ -252,20 +252,19 @@ BENCHMARK(Schema_Bundle_Many_Remotes_With_Fragments) {
   document.assign("$id", sourcemeta::core::JSON{"https://example.com/main"});
   document.assign("properties", std::move(properties));
 
-  const auto resolver{[&registry](const std::string_view identifier)
-                          -> sourcemeta::core::SchemaResolverResult {
-    const auto match{registry.find(std::string{identifier})};
-    if (match != registry.cend()) {
-      return match->second;
-    }
-
-    return sourcemeta::core::schema_resolver(identifier);
-  }};
-
   for (auto iteration : state) {
     auto schema{document};
-    sourcemeta::core::schema_bundle(schema, sourcemeta::core::schema_walker,
-                                    resolver);
+    sourcemeta::core::schema_bundle(
+        schema, sourcemeta::core::schema_walker,
+        [&registry](const std::string_view identifier)
+            -> sourcemeta::core::SchemaResolverResult {
+          const auto match{registry.find(std::string{identifier})};
+          if (match != registry.cend()) {
+            return match->second;
+          }
+
+          return sourcemeta::core::schema_resolver(identifier);
+        });
     sourcemeta::core::benchmark_do_not_optimize(schema);
   }
 }

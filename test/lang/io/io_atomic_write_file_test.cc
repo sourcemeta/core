@@ -304,6 +304,9 @@ TEST_F(IOAtomicWriteFileTest, concurrent_writers_publish_one_complete_value) {
   std::barrier ready{2};
   std::array<std::exception_ptr, 2> errors{};
   std::array<bool, 2> committed{{false, false}};
+  // Both threads run this same body against the same local state, which a
+  // free function could only reach through a long list of references
+  // NOLINTNEXTLINE(custom-avoid-named-lambda)
   auto write = [&](const std::size_t index) {
     bool entered{false};
     try {

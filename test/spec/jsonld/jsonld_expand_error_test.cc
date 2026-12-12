@@ -525,19 +525,19 @@ TEST(invalid_remote_context) {
 
 TEST(relative_context_without_a_base_fails_to_load) {
   std::size_t invocations{0};
-  const sourcemeta::core::JSONLDResolver resolver =
-      [&invocations](const sourcemeta::core::JSON::StringView)
-      -> std::optional<sourcemeta::core::JSON> {
-    invocations += 1;
-    return sourcemeta::core::parse_json(
-        R"({ "@context": { "a": "http://example.com/a" } })");
-  };
 
   const auto input = sourcemeta::core::parse_json(
       R"({ "@context": "relative-context.jsonld" })");
 
   EXPECT_JSONLD_EXPAND_ERROR(
-      sourcemeta::core::jsonld_expand(input, "", resolver),
+      sourcemeta::core::jsonld_expand(
+          input, "",
+          [&invocations](const sourcemeta::core::JSON::StringView)
+              -> std::optional<sourcemeta::core::JSON> {
+            invocations += 1;
+            return sourcemeta::core::parse_json(
+                R"({ "@context": { "a": "http://example.com/a" } })");
+          }),
       "Loading document failed", "/@context");
   EXPECT_EQ(invocations, 0);
 }
@@ -600,22 +600,22 @@ TEST(context_overflow_on_repeated_remote_context) {
 }
 
 TEST(context_overflow_on_distinct_remote_contexts) {
-  const sourcemeta::core::JSONLDResolver resolver =
-      [](const sourcemeta::core::JSON::StringView identifier)
-      -> std::optional<sourcemeta::core::JSON> {
-    auto next{sourcemeta::core::JSON::String{identifier}};
-    next += 'x';
-    auto document{sourcemeta::core::JSON::make_object()};
-    document.assign("@context", sourcemeta::core::JSON{std::move(next)});
-    return document;
-  };
-
   const auto input = sourcemeta::core::parse_json(
       R"({ "@context": "https://example.com/chain" })");
 
   EXPECT_JSONLD_EXPAND_ERROR(
-      sourcemeta::core::jsonld_expand(input, "", resolver), "Context overflow",
-      "/@context");
+      sourcemeta::core::jsonld_expand(
+          input, "",
+          [](const sourcemeta::core::JSON::StringView identifier)
+              -> std::optional<sourcemeta::core::JSON> {
+            auto next{sourcemeta::core::JSON::String{identifier}};
+            next += 'x';
+            auto document{sourcemeta::core::JSON::make_object()};
+            document.assign("@context",
+                            sourcemeta::core::JSON{std::move(next)});
+            return document;
+          }),
+      "Context overflow", "/@context");
 }
 
 TEST(recursive_context_inclusion_in_1_0) {
@@ -850,34 +850,32 @@ TEST(identifier_map_object_value_error_names_the_entry) {
 }
 
 TEST(resolver_jsonld_error_is_a_loading_failure) {
-  const sourcemeta::core::JSONLDResolver resolver =
-      [](const sourcemeta::core::JSON::StringView)
-      -> std::optional<sourcemeta::core::JSON> {
-    throw sourcemeta::core::JSONLDError("Invalid @id value",
-                                        sourcemeta::core::Pointer{"foreign"});
-  };
-
   const auto input = sourcemeta::core::parse_json(
       R"({ "@context": "https://example.com/context" })");
 
-  EXPECT_JSONLD_EXPAND_ERROR(
-      sourcemeta::core::jsonld_expand(input, "", resolver),
-      "Loading remote context failed", "/@context");
+  EXPECT_JSONLD_EXPAND_ERROR(sourcemeta::core::jsonld_expand(
+                                 input, "",
+                                 [](const sourcemeta::core::JSON::StringView)
+                                     -> std::optional<sourcemeta::core::JSON> {
+                                   throw sourcemeta::core::JSONLDError(
+                                       "Invalid @id value",
+                                       sourcemeta::core::Pointer{"foreign"});
+                                 }),
+                             "Loading remote context failed", "/@context");
 }
 
 TEST(resolver_jsonld_error_on_an_import_is_a_loading_failure) {
-  const sourcemeta::core::JSONLDResolver resolver =
-      [](const sourcemeta::core::JSON::StringView)
-      -> std::optional<sourcemeta::core::JSON> {
-    throw sourcemeta::core::JSONLDError("Invalid @id value",
-                                        sourcemeta::core::Pointer{"foreign"});
-  };
-
   const auto input = sourcemeta::core::parse_json(
       R"({ "@context": { "@import": "https://example.com/context" } })");
 
   EXPECT_JSONLD_EXPAND_ERROR(
-      sourcemeta::core::jsonld_expand(input, "", resolver),
+      sourcemeta::core::jsonld_expand(
+          input, "",
+          [](const sourcemeta::core::JSON::StringView)
+              -> std::optional<sourcemeta::core::JSON> {
+            throw sourcemeta::core::JSONLDError(
+                "Invalid @id value", sourcemeta::core::Pointer{"foreign"});
+          }),
       "Loading remote context failed", "/@context/@import");
 }
 
@@ -1777,19 +1775,19 @@ TEST(error_inside_wrapped_expansion_context) {
 
 TEST(relative_context_without_base) {
   std::size_t invocations{0};
-  const sourcemeta::core::JSONLDResolver resolver =
-      [&invocations](const sourcemeta::core::JSON::StringView)
-      -> std::optional<sourcemeta::core::JSON> {
-    invocations += 1;
-    return sourcemeta::core::parse_json(
-        R"({ "@context": { "p": "http://example.com/p" } })");
-  };
 
   const auto input =
       sourcemeta::core::parse_json(R"({ "@context": "context.jsonld" })");
 
   EXPECT_JSONLD_EXPAND_ERROR(
-      sourcemeta::core::jsonld_expand(input, "", resolver),
+      sourcemeta::core::jsonld_expand(
+          input, "",
+          [&invocations](const sourcemeta::core::JSON::StringView)
+              -> std::optional<sourcemeta::core::JSON> {
+            invocations += 1;
+            return sourcemeta::core::parse_json(
+                R"({ "@context": { "p": "http://example.com/p" } })");
+          }),
       "Loading document failed", "/@context");
   // The resolver contract only admits absolute IRIs, so even a permissive
   // resolver must never see the unresolved relative reference
@@ -1798,19 +1796,19 @@ TEST(relative_context_without_base) {
 
 TEST(relative_import_without_base) {
   std::size_t invocations{0};
-  const sourcemeta::core::JSONLDResolver resolver =
-      [&invocations](const sourcemeta::core::JSON::StringView)
-      -> std::optional<sourcemeta::core::JSON> {
-    invocations += 1;
-    return sourcemeta::core::parse_json(
-        R"({ "@context": { "p": "http://example.com/p" } })");
-  };
 
   const auto input = sourcemeta::core::parse_json(
       R"({ "@context": { "@import": "context.jsonld" } })");
 
   EXPECT_JSONLD_EXPAND_ERROR(
-      sourcemeta::core::jsonld_expand(input, "", resolver),
+      sourcemeta::core::jsonld_expand(
+          input, "",
+          [&invocations](const sourcemeta::core::JSON::StringView)
+              -> std::optional<sourcemeta::core::JSON> {
+            invocations += 1;
+            return sourcemeta::core::parse_json(
+                R"({ "@context": { "p": "http://example.com/p" } })");
+          }),
       "Loading remote context failed", "/@context/@import");
   EXPECT_EQ(invocations, 0);
 }
@@ -2016,19 +2014,18 @@ TEST(explicit_json_literal_aliased_in_1_0) {
 }
 
 TEST(resolver_jsonld_error_translated_in_context_array) {
-  const sourcemeta::core::JSONLDResolver resolver =
-      [](const sourcemeta::core::JSON::StringView)
-      -> std::optional<sourcemeta::core::JSON> {
-    throw sourcemeta::core::JSONLDError("Invalid @id value",
-                                        sourcemeta::core::Pointer{"foreign"});
-  };
-
   const auto input = sourcemeta::core::parse_json(
       R"({ "@context": [ {}, "https://example.com/context" ] })");
 
-  EXPECT_JSONLD_EXPAND_ERROR(
-      sourcemeta::core::jsonld_expand(input, "", resolver),
-      "Loading remote context failed", "/@context/1");
+  EXPECT_JSONLD_EXPAND_ERROR(sourcemeta::core::jsonld_expand(
+                                 input, "",
+                                 [](const sourcemeta::core::JSON::StringView)
+                                     -> std::optional<sourcemeta::core::JSON> {
+                                   throw sourcemeta::core::JSONLDError(
+                                       "Invalid @id value",
+                                       sourcemeta::core::Pointer{"foreign"});
+                                 }),
+                             "Loading remote context failed", "/@context/1");
 }
 
 TEST(imported_invalid_language) {
@@ -2217,72 +2214,72 @@ TEST(malformed_expansion_context_base) {
 
 TEST(malformed_context_reference) {
   std::size_t invocations{0};
-  const sourcemeta::core::JSONLDResolver resolver =
-      [&invocations](const sourcemeta::core::JSON::StringView)
-      -> std::optional<sourcemeta::core::JSON> {
-    invocations += 1;
-    return std::nullopt;
-  };
 
   const auto input = sourcemeta::core::parse_json(
       R"({ "@context": "https://example.com/%zz" })");
 
   EXPECT_JSONLD_EXPAND_ERROR(
-      sourcemeta::core::jsonld_expand(input, "", resolver),
+      sourcemeta::core::jsonld_expand(
+          input, "",
+          [&invocations](const sourcemeta::core::JSON::StringView)
+              -> std::optional<sourcemeta::core::JSON> {
+            invocations += 1;
+            return std::nullopt;
+          }),
       "Loading document failed", "/@context");
   EXPECT_EQ(invocations, 0);
 }
 
 TEST(malformed_context_reference_with_base) {
   std::size_t invocations{0};
-  const sourcemeta::core::JSONLDResolver resolver =
-      [&invocations](const sourcemeta::core::JSON::StringView)
-      -> std::optional<sourcemeta::core::JSON> {
-    invocations += 1;
-    return std::nullopt;
-  };
 
   const auto input = sourcemeta::core::parse_json(
       R"({ "@context": "https://example.com/%zz" })");
 
   EXPECT_JSONLD_EXPAND_ERROR(
-      sourcemeta::core::jsonld_expand(input, "https://example.com/", resolver),
+      sourcemeta::core::jsonld_expand(
+          input, "https://example.com/",
+          [&invocations](const sourcemeta::core::JSON::StringView)
+              -> std::optional<sourcemeta::core::JSON> {
+            invocations += 1;
+            return std::nullopt;
+          }),
       "Loading document failed", "/@context");
   EXPECT_EQ(invocations, 0);
 }
 
 TEST(malformed_context_reference_in_array) {
   std::size_t invocations{0};
-  const sourcemeta::core::JSONLDResolver resolver =
-      [&invocations](const sourcemeta::core::JSON::StringView)
-      -> std::optional<sourcemeta::core::JSON> {
-    invocations += 1;
-    return std::nullopt;
-  };
 
   const auto input = sourcemeta::core::parse_json(
       R"({ "@context": [ {}, "https://example.com/%zz" ] })");
 
   EXPECT_JSONLD_EXPAND_ERROR(
-      sourcemeta::core::jsonld_expand(input, "", resolver),
+      sourcemeta::core::jsonld_expand(
+          input, "",
+          [&invocations](const sourcemeta::core::JSON::StringView)
+              -> std::optional<sourcemeta::core::JSON> {
+            invocations += 1;
+            return std::nullopt;
+          }),
       "Loading document failed", "/@context/1");
   EXPECT_EQ(invocations, 0);
 }
 
 TEST(malformed_import_reference) {
   std::size_t invocations{0};
-  const sourcemeta::core::JSONLDResolver resolver =
-      [&invocations](const sourcemeta::core::JSON::StringView)
-      -> std::optional<sourcemeta::core::JSON> {
-    invocations += 1;
-    return std::nullopt;
-  };
 
   const auto input = sourcemeta::core::parse_json(
       R"({ "@context": { "@import": "https://example.com/%zz" } })");
 
   EXPECT_JSONLD_EXPAND_ERROR(
-      sourcemeta::core::jsonld_expand(input, "", resolver),
+      sourcemeta::core::jsonld_expand(
+          input, "",
+          [&invocations](const sourcemeta::core::JSON::StringView)
+              -> std::optional<sourcemeta::core::JSON> {
+            invocations += 1;
+            return std::nullopt;
+          }),
       "Loading remote context failed", "/@context/@import");
   EXPECT_EQ(invocations, 0);
 }
@@ -2401,16 +2398,6 @@ TEST(deferred_local_scoped_error_keeps_term_pointer) {
 }
 
 TEST(imported_dependency_error_points_to_import) {
-  const sourcemeta::core::JSONLDResolver resolver =
-      [](const sourcemeta::core::JSON::StringView identifier)
-      -> std::optional<sourcemeta::core::JSON> {
-    if (identifier == "https://example.com/import-dependency") {
-      return sourcemeta::core::parse_json(
-          R"({ "@context": { "z": { "@id": 12 } } })");
-    }
-    return std::nullopt;
-  };
-
   const auto input = sourcemeta::core::parse_json(R"({
     "@context": {
       "@import": "https://example.com/import-dependency",
@@ -2419,7 +2406,16 @@ TEST(imported_dependency_error_points_to_import) {
   })");
 
   EXPECT_JSONLD_EXPAND_ERROR(
-      sourcemeta::core::jsonld_expand(input, "", resolver),
+      sourcemeta::core::jsonld_expand(
+          input, "",
+          [](const sourcemeta::core::JSON::StringView identifier)
+              -> std::optional<sourcemeta::core::JSON> {
+            if (identifier == "https://example.com/import-dependency") {
+              return sourcemeta::core::parse_json(
+                  R"({ "@context": { "z": { "@id": 12 } } })");
+            }
+            return std::nullopt;
+          }),
       "Invalid IRI mapping", "/@context/@import");
 }
 
@@ -2725,15 +2721,6 @@ TEST(protected_type_empty_redefinition) {
 }
 
 TEST(imported_term_local_dependency_keeps_location) {
-  const sourcemeta::core::JSONLDResolver resolver =
-      [](const sourcemeta::core::JSON::StringView identifier)
-      -> std::optional<sourcemeta::core::JSON> {
-    if (identifier == "https://example.com/import-local-dependency") {
-      return sourcemeta::core::parse_json(R"({ "@context": { "a": "z" } })");
-    }
-    return std::nullopt;
-  };
-
   const auto input = sourcemeta::core::parse_json(R"({
     "@context": {
       "@import": "https://example.com/import-local-dependency",
@@ -2743,44 +2730,53 @@ TEST(imported_term_local_dependency_keeps_location) {
   })");
 
   EXPECT_JSONLD_EXPAND_ERROR(
-      sourcemeta::core::jsonld_expand(input, "", resolver),
+      sourcemeta::core::jsonld_expand(
+          input, "",
+          [](const sourcemeta::core::JSON::StringView identifier)
+              -> std::optional<sourcemeta::core::JSON> {
+            if (identifier == "https://example.com/import-local-dependency") {
+              return sourcemeta::core::parse_json(
+                  R"({ "@context": { "a": "z" } })");
+            }
+            return std::nullopt;
+          }),
       "Invalid IRI mapping", "/@context/z/@id");
 }
 
 TEST(blank_node_remote_context_rejected) {
   std::size_t invocations{0};
-  const sourcemeta::core::JSONLDResolver resolver =
-      [&invocations](const sourcemeta::core::JSON::StringView)
-      -> std::optional<sourcemeta::core::JSON> {
-    invocations += 1;
-    return sourcemeta::core::parse_json(R"({ "@context": {} })");
-  };
 
   const auto input = sourcemeta::core::parse_json(R"({
     "@context": "_:ctx"
   })");
 
   EXPECT_JSONLD_EXPAND_ERROR(
-      sourcemeta::core::jsonld_expand(input, "", resolver),
+      sourcemeta::core::jsonld_expand(
+          input, "",
+          [&invocations](const sourcemeta::core::JSON::StringView)
+              -> std::optional<sourcemeta::core::JSON> {
+            invocations += 1;
+            return sourcemeta::core::parse_json(R"({ "@context": {} })");
+          }),
       "Loading document failed", "/@context");
   EXPECT_EQ(invocations, 0);
 }
 
 TEST(blank_node_import_rejected) {
   std::size_t invocations{0};
-  const sourcemeta::core::JSONLDResolver resolver =
-      [&invocations](const sourcemeta::core::JSON::StringView)
-      -> std::optional<sourcemeta::core::JSON> {
-    invocations += 1;
-    return sourcemeta::core::parse_json(R"({ "@context": {} })");
-  };
 
   const auto input = sourcemeta::core::parse_json(R"({
     "@context": { "@import": "_:ctx" }
   })");
 
   EXPECT_JSONLD_EXPAND_ERROR(
-      sourcemeta::core::jsonld_expand(input, "", resolver),
+      sourcemeta::core::jsonld_expand(
+          input, "",
+          [&invocations](const sourcemeta::core::JSON::StringView)
+              -> std::optional<sourcemeta::core::JSON> {
+            invocations += 1;
+            return sourcemeta::core::parse_json(R"({ "@context": {} })");
+          }),
       "Loading remote context failed", "/@context/@import");
   EXPECT_EQ(invocations, 0);
 }
@@ -2896,16 +2892,6 @@ TEST(unknown_term_entries_lexicographic_reversed) {
 }
 
 TEST(imported_name_keeps_nested_scope_validation) {
-  const sourcemeta::core::JSONLDResolver resolver =
-      [](const sourcemeta::core::JSON::StringView identifier)
-      -> std::optional<sourcemeta::core::JSON> {
-    if (identifier == "https://example.com/import-collision") {
-      return sourcemeta::core::parse_json(
-          R"({ "@context": { "p": "urn:imported" } })");
-    }
-    return std::nullopt;
-  };
-
   const auto input = sourcemeta::core::parse_json(R"({
     "@context": {
       "@import": "https://example.com/import-collision",
@@ -2920,7 +2906,16 @@ TEST(imported_name_keeps_nested_scope_validation) {
   })");
 
   EXPECT_JSONLD_EXPAND_ERROR(
-      sourcemeta::core::jsonld_expand(input, "", resolver),
+      sourcemeta::core::jsonld_expand(
+          input, "",
+          [](const sourcemeta::core::JSON::StringView identifier)
+              -> std::optional<sourcemeta::core::JSON> {
+            if (identifier == "https://example.com/import-collision") {
+              return sourcemeta::core::parse_json(
+                  R"({ "@context": { "p": "urn:imported" } })");
+            }
+            return std::nullopt;
+          }),
       "Invalid scoped context", "/@context/T/@context");
 }
 
@@ -3204,30 +3199,29 @@ TEST(protected_term_redefinition_differing_in_whether_a_direction_was_set) {
 // it, so the same scoped context reached through a different remote context
 // is a different definition
 TEST(protected_term_redefinition_differing_in_the_base_of_a_scoped_context) {
-  const sourcemeta::core::JSONLDResolver resolver =
-      [](const sourcemeta::core::JSON::StringView identifier)
-      -> std::optional<sourcemeta::core::JSON> {
-    if (identifier == "http://one.example/context") {
-      return sourcemeta::core::parse_json(R"({ "@context": {
-        "@version": 1.1, "@protected": true,
-        "a": { "@id": "http://example.com/a", "@context": { } } } })");
-    }
-
-    if (identifier == "http://two.example/context") {
-      return sourcemeta::core::parse_json(R"({ "@context": {
-        "@version": 1.1,
-        "a": { "@id": "http://example.com/a", "@context": { } } } })");
-    }
-
-    return std::nullopt;
-  };
-
   const auto input = sourcemeta::core::parse_json(R"({
     "@context": [ "http://one.example/context", "http://two.example/context" ]
   })");
 
   EXPECT_JSONLD_EXPAND_ERROR(
-      sourcemeta::core::jsonld_expand(input, "http://doc.example/", resolver),
+      sourcemeta::core::jsonld_expand(
+          input, "http://doc.example/",
+          [](const sourcemeta::core::JSON::StringView identifier)
+              -> std::optional<sourcemeta::core::JSON> {
+            if (identifier == "http://one.example/context") {
+              return sourcemeta::core::parse_json(R"({ "@context": {
+        "@version": 1.1, "@protected": true,
+        "a": { "@id": "http://example.com/a", "@context": { } } } })");
+            }
+
+            if (identifier == "http://two.example/context") {
+              return sourcemeta::core::parse_json(R"({ "@context": {
+        "@version": 1.1,
+        "a": { "@id": "http://example.com/a", "@context": { } } } })");
+            }
+
+            return std::nullopt;
+          }),
       "Protected term redefinition", "/@context/1");
 }
 
@@ -3460,20 +3454,19 @@ TEST(import_resolving_to_a_document_without_a_context_is_refused) {
 }
 
 TEST(import_resolving_to_a_non_object_is_refused) {
-  const sourcemeta::core::JSONLDResolver resolver =
-      [](const sourcemeta::core::JSON::StringView identifier)
-      -> std::optional<sourcemeta::core::JSON> {
-    if (identifier == "https://example.com/array") {
-      return sourcemeta::core::parse_json(R"([ 1, 2 ])");
-    }
-    return std::nullopt;
-  };
-
   const auto input = sourcemeta::core::parse_json(
       R"({ "@context": { "@import": "https://example.com/array" } })");
 
   EXPECT_JSONLD_EXPAND_ERROR(
-      sourcemeta::core::jsonld_expand(input, "", resolver),
+      sourcemeta::core::jsonld_expand(
+          input, "",
+          [](const sourcemeta::core::JSON::StringView identifier)
+              -> std::optional<sourcemeta::core::JSON> {
+            if (identifier == "https://example.com/array") {
+              return sourcemeta::core::parse_json(R"([ 1, 2 ])");
+            }
+            return std::nullopt;
+          }),
       "Invalid remote context", "/@context/@import");
 }
 
@@ -3826,22 +3819,6 @@ TEST(context_overflow_on_a_self_importing_scoped_context) {
   // is already loading. A context reached by reference is skipped in that
   // position (JSON-LD 1.1 API Section 4.1.2 step 5.2.2), but no rule spares
   // an import, and jsonld.js refuses the cycle as an invalid scoped context
-  const sourcemeta::core::JSONLDResolver resolver =
-      [](const sourcemeta::core::JSON::StringView identifier)
-      -> std::optional<sourcemeta::core::JSON> {
-    if (identifier == "https://example.com/self") {
-      return sourcemeta::core::parse_json(R"({
-        "@context": {
-          "term": {
-            "@id": "http://example.com/term",
-            "@context": { "@import": "https://example.com/self" }
-          }
-        }
-      })");
-    }
-
-    return std::nullopt;
-  };
 
   const auto input = sourcemeta::core::parse_json(R"({
     "@context": { "@import": "https://example.com/self" },
@@ -3849,7 +3826,23 @@ TEST(context_overflow_on_a_self_importing_scoped_context) {
   })");
 
   EXPECT_JSONLD_EXPAND_ERROR(
-      sourcemeta::core::jsonld_expand(input, "", resolver),
+      sourcemeta::core::jsonld_expand(
+          input, "",
+          [](const sourcemeta::core::JSON::StringView identifier)
+              -> std::optional<sourcemeta::core::JSON> {
+            if (identifier == "https://example.com/self") {
+              return sourcemeta::core::parse_json(R"({
+        "@context": {
+          "term": {
+            "@id": "http://example.com/term",
+            "@context": { "@import": "https://example.com/self" }
+          }
+        }
+      })");
+            }
+
+            return std::nullopt;
+          }),
       "Invalid scoped context", "/@context/@import");
 }
 
@@ -3857,33 +3850,6 @@ TEST(context_overflow_on_mutually_importing_scoped_contexts) {
   // Two documents reach each other through the scoped contexts of the terms
   // they define, so the cycle only closes one document further than the one
   // above, and jsonld.js refuses it the same way
-  const sourcemeta::core::JSONLDResolver resolver =
-      [](const sourcemeta::core::JSON::StringView identifier)
-      -> std::optional<sourcemeta::core::JSON> {
-    if (identifier == "https://example.com/first") {
-      return sourcemeta::core::parse_json(R"({
-        "@context": {
-          "term": {
-            "@id": "http://example.com/term",
-            "@context": { "@import": "https://example.com/second" }
-          }
-        }
-      })");
-    }
-
-    if (identifier == "https://example.com/second") {
-      return sourcemeta::core::parse_json(R"({
-        "@context": {
-          "other": {
-            "@id": "http://example.com/other",
-            "@context": { "@import": "https://example.com/first" }
-          }
-        }
-      })");
-    }
-
-    return std::nullopt;
-  };
 
   const auto input = sourcemeta::core::parse_json(R"({
     "@context": { "@import": "https://example.com/first" },
@@ -3891,29 +3857,40 @@ TEST(context_overflow_on_mutually_importing_scoped_contexts) {
   })");
 
   EXPECT_JSONLD_EXPAND_ERROR(
-      sourcemeta::core::jsonld_expand(input, "", resolver),
+      sourcemeta::core::jsonld_expand(
+          input, "",
+          [](const sourcemeta::core::JSON::StringView identifier)
+              -> std::optional<sourcemeta::core::JSON> {
+            if (identifier == "https://example.com/first") {
+              return sourcemeta::core::parse_json(R"({
+        "@context": {
+          "term": {
+            "@id": "http://example.com/term",
+            "@context": { "@import": "https://example.com/second" }
+          }
+        }
+      })");
+            }
+
+            if (identifier == "https://example.com/second") {
+              return sourcemeta::core::parse_json(R"({
+        "@context": {
+          "other": {
+            "@id": "http://example.com/other",
+            "@context": { "@import": "https://example.com/first" }
+          }
+        }
+      })");
+            }
+
+            return std::nullopt;
+          }),
       "Invalid scoped context", "/@context/@import");
 }
 
 TEST(context_overflow_on_a_chain_of_distinct_scoped_imports) {
   // Every document hands a fresh reference over, so no reference repeats and
   // only the limit on how many remote contexts may load stops the chain
-  const sourcemeta::core::JSONLDResolver resolver =
-      [](const sourcemeta::core::JSON::StringView identifier)
-      -> std::optional<sourcemeta::core::JSON> {
-    auto next{sourcemeta::core::JSON::String{identifier}};
-    next += 'x';
-    auto document{sourcemeta::core::parse_json(R"({
-      "@context": {
-        "term": { "@id": "http://example.com/term", "@context": {} }
-      }
-    })")};
-    document.at("@context")
-        .at("term")
-        .at("@context")
-        .assign("@import", sourcemeta::core::JSON{std::move(next)});
-    return document;
-  };
 
   const auto input = sourcemeta::core::parse_json(R"({
     "@context": { "@import": "https://example.com/chain" },
@@ -3921,7 +3898,23 @@ TEST(context_overflow_on_a_chain_of_distinct_scoped_imports) {
   })");
 
   EXPECT_JSONLD_EXPAND_ERROR(
-      sourcemeta::core::jsonld_expand(input, "", resolver),
+      sourcemeta::core::jsonld_expand(
+          input, "",
+          [](const sourcemeta::core::JSON::StringView identifier)
+              -> std::optional<sourcemeta::core::JSON> {
+            auto next{sourcemeta::core::JSON::String{identifier}};
+            next += 'x';
+            auto document{sourcemeta::core::parse_json(R"({
+      "@context": {
+        "term": { "@id": "http://example.com/term", "@context": {} }
+      }
+    })")};
+            document.at("@context")
+                .at("term")
+                .at("@context")
+                .assign("@import", sourcemeta::core::JSON{std::move(next)});
+            return document;
+          }),
       "Invalid scoped context", "/@context/@import");
 }
 
@@ -3931,22 +3924,6 @@ TEST(context_overflow_on_a_scoped_import_of_the_loading_reference) {
   // outright is skipped while it is validated (JSON-LD 1.1 API Section 4.1.2
   // step 5.2.2), but an import of it closes the same cycle, and jsonld.js
   // refuses it as an invalid scoped context
-  const sourcemeta::core::JSONLDResolver resolver =
-      [](const sourcemeta::core::JSON::StringView identifier)
-      -> std::optional<sourcemeta::core::JSON> {
-    if (identifier == "https://example.com/loading") {
-      return sourcemeta::core::parse_json(R"({
-        "@context": {
-          "term": {
-            "@id": "http://example.com/term",
-            "@context": { "@import": "https://example.com/loading" }
-          }
-        }
-      })");
-    }
-
-    return std::nullopt;
-  };
 
   const auto input = sourcemeta::core::parse_json(R"({
     "@context": "https://example.com/loading",
@@ -3954,6 +3931,22 @@ TEST(context_overflow_on_a_scoped_import_of_the_loading_reference) {
   })");
 
   EXPECT_JSONLD_EXPAND_ERROR(
-      sourcemeta::core::jsonld_expand(input, "", resolver),
+      sourcemeta::core::jsonld_expand(
+          input, "",
+          [](const sourcemeta::core::JSON::StringView identifier)
+              -> std::optional<sourcemeta::core::JSON> {
+            if (identifier == "https://example.com/loading") {
+              return sourcemeta::core::parse_json(R"({
+        "@context": {
+          "term": {
+            "@id": "http://example.com/term",
+            "@context": { "@import": "https://example.com/loading" }
+          }
+        }
+      })");
+            }
+
+            return std::nullopt;
+          }),
       "Invalid scoped context", "/@context");
 }

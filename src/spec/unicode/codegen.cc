@@ -128,6 +128,26 @@ auto canonical_index(const std::span<const std::string_view> order,
   throw std::runtime_error{"Alias not in canonical order"};
 }
 
+auto joining_type_index(const std::span<const std::string_view> aliases)
+    -> std::uint8_t {
+  return canonical_index(JOINING_TYPE_ORDER, aliases);
+}
+
+auto bidi_class_index(const std::span<const std::string_view> aliases)
+    -> std::uint8_t {
+  return canonical_index(BIDI_CLASS_ORDER, aliases);
+}
+
+auto unicode_script_index(const std::span<const std::string_view> aliases)
+    -> std::uint8_t {
+  return canonical_index(UNICODE_SCRIPT_ORDER, aliases);
+}
+
+auto nfc_quick_check_index(const std::span<const std::string_view> aliases)
+    -> std::uint8_t {
+  return canonical_index(NFC_QUICK_CHECK_ORDER, aliases);
+}
+
 auto general_category_index(const std::span<const std::string_view> aliases)
     -> std::optional<std::uint8_t> {
   if (std::ranges::find(GENERAL_CATEGORY_GROUPS, aliases.front()) !=
@@ -626,13 +646,6 @@ auto main(const int argc, const char *const argv[]) -> int {
     const std::filesystem::path core_properties_path{positional.at(10)};
     const std::filesystem::path case_folding_path{positional.at(11)};
 
-    const auto canonical_value{
-        [](const std::span<const std::string_view> order) {
-          return [order](const std::span<const std::string_view> aliases) {
-            return canonical_index(order, aliases);
-          };
-        }};
-
     const auto combining_class_map{build_alias_map(
         aliases_path, "ccc",
         [](const std::span<const std::string_view> aliases) {
@@ -644,12 +657,12 @@ auto main(const int argc, const char *const argv[]) -> int {
           }
           return static_cast<std::uint8_t>(parsed.value());
         })};
-    const auto joining_type_map{build_alias_map(
-        aliases_path, "jt", canonical_value(JOINING_TYPE_ORDER))};
+    const auto joining_type_map{
+        build_alias_map(aliases_path, "jt", joining_type_index)};
     const auto bidi_class_map{
-        build_alias_map(aliases_path, "bc", canonical_value(BIDI_CLASS_ORDER))};
-    const auto script_map{build_alias_map(
-        aliases_path, "sc", canonical_value(UNICODE_SCRIPT_ORDER))};
+        build_alias_map(aliases_path, "bc", bidi_class_index)};
+    const auto script_map{
+        build_alias_map(aliases_path, "sc", unicode_script_index)};
     const auto general_category_map{
         build_alias_map(aliases_path, "gc", general_category_index)};
     const auto combining_mark_map{
@@ -663,8 +676,8 @@ auto main(const int argc, const char *const argv[]) -> int {
                           }
                           return std::uint8_t{0};
                         })};
-    const auto nfc_quick_check_map{build_alias_map(
-        aliases_path, "NFC_QC", canonical_value(NFC_QUICK_CHECK_ORDER))};
+    const auto nfc_quick_check_map{
+        build_alias_map(aliases_path, "NFC_QC", nfc_quick_check_index)};
     // A file of derived core properties names the property but carries no
     // value of its own, so every listed range simply belongs to it
     const ValueMap membership_map{{"", std::uint8_t{1}}};

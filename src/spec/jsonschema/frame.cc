@@ -2009,6 +2009,9 @@ SchemaFrame::SchemaFrame(const Mode mode, const sourcemeta::core::JSON &root,
     std::unordered_map<sourcemeta::core::JSON::String,
                        const sourcemeta::core::JSON *>
         probed_within_path;
+    // The callback type fixes the signature, so what this needs from the walk
+    // around it can only travel in as a capture
+    // NOLINTNEXTLINE(custom-avoid-named-lambda)
     const SchemaResolver effective_resolver{
         [&schema, &resolver, &probed_within_path,
          this](const std::string_view identifier) -> SchemaResolverResult {

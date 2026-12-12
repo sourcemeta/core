@@ -107,15 +107,14 @@ auto oct_provider() -> sourcemeta::core::JWKSProvider {
 
 TEST(unreachable_issuer_denies) {
   std::size_t calls{0};
-  const auto fetcher{
+  auto now{std::chrono::system_clock::from_time_t(1000000000)};
+  sourcemeta::core::JWKSProvider provider{
+      "https://issuer.test/jwks",
       [&calls](const std::string_view)
           -> std::optional<sourcemeta::core::JWKSProvider::FetchResult> {
         calls += 1;
         return std::nullopt;
-      }};
-  auto now{std::chrono::system_clock::from_time_t(1000000000)};
-  sourcemeta::core::JWKSProvider provider{
-      "https://issuer.test/jwks", fetcher,
+      },
       sourcemeta::core::JWKSProvider::Options{}, [&now] { return now; }};
   const auto token{sourcemeta::core::JWT::from(SIGNED_TOKEN)};
   EXPECT_TRUE(token.has_value());
@@ -128,15 +127,14 @@ TEST(unreachable_issuer_denies) {
 }
 
 TEST(malformed_body_is_treated_as_failure) {
-  const auto fetcher{
+  auto now{std::chrono::system_clock::from_time_t(1000000000)};
+  sourcemeta::core::JWKSProvider provider{
+      "https://issuer.test/jwks",
       [](const std::string_view)
           -> std::optional<sourcemeta::core::JWKSProvider::FetchResult> {
         return sourcemeta::core::JWKSProvider::FetchResult{
             .body = "not json at all", .max_age = std::nullopt};
-      }};
-  auto now{std::chrono::system_clock::from_time_t(1000000000)};
-  sourcemeta::core::JWKSProvider provider{
-      "https://issuer.test/jwks", fetcher,
+      },
       sourcemeta::core::JWKSProvider::Options{}, [&now] { return now; }};
   const auto token{sourcemeta::core::JWT::from(SIGNED_TOKEN)};
   EXPECT_TRUE(token.has_value());
@@ -149,16 +147,15 @@ TEST(malformed_body_is_treated_as_failure) {
 
 TEST(cache_hit_does_not_refetch) {
   std::size_t calls{0};
-  const auto fetcher{
+  auto now{std::chrono::system_clock::from_time_t(1000000000)};
+  sourcemeta::core::JWKSProvider provider{
+      "https://issuer.test/jwks",
       [&calls](const std::string_view)
           -> std::optional<sourcemeta::core::JWKSProvider::FetchResult> {
         calls += 1;
         return sourcemeta::core::JWKSProvider::FetchResult{
             .body = std::string{SIGNED_KEYS}, .max_age = std::nullopt};
-      }};
-  auto now{std::chrono::system_clock::from_time_t(1000000000)};
-  sourcemeta::core::JWKSProvider provider{
-      "https://issuer.test/jwks", fetcher,
+      },
       sourcemeta::core::JWKSProvider::Options{}, [&now] { return now; }};
   const auto token{sourcemeta::core::JWT::from(SIGNED_TOKEN)};
   EXPECT_TRUE(token.has_value());
@@ -178,16 +175,15 @@ TEST(cache_hit_does_not_refetch) {
 
 TEST(cache_control_absent_uses_fallback) {
   std::size_t calls{0};
-  const auto fetcher{
+  auto now{std::chrono::system_clock::from_time_t(1000000000)};
+  sourcemeta::core::JWKSProvider provider{
+      "https://issuer.test/jwks",
       [&calls](const std::string_view)
           -> std::optional<sourcemeta::core::JWKSProvider::FetchResult> {
         calls += 1;
         return sourcemeta::core::JWKSProvider::FetchResult{
             .body = std::string{SIGNED_KEYS}, .max_age = std::nullopt};
-      }};
-  auto now{std::chrono::system_clock::from_time_t(1000000000)};
-  sourcemeta::core::JWKSProvider provider{
-      "https://issuer.test/jwks", fetcher,
+      },
       sourcemeta::core::JWKSProvider::Options{}, [&now] { return now; }};
   const auto token{sourcemeta::core::JWT::from(SIGNED_TOKEN)};
   EXPECT_TRUE(token.has_value());
@@ -217,17 +213,16 @@ TEST(cache_control_absent_uses_fallback) {
 
 TEST(cache_control_above_maximum_clamps_down) {
   std::size_t calls{0};
-  const auto fetcher{
+  auto now{std::chrono::system_clock::from_time_t(1000000000)};
+  sourcemeta::core::JWKSProvider provider{
+      "https://issuer.test/jwks",
       [&calls](const std::string_view)
           -> std::optional<sourcemeta::core::JWKSProvider::FetchResult> {
         calls += 1;
         return sourcemeta::core::JWKSProvider::FetchResult{
             .body = std::string{SIGNED_KEYS},
             .max_age = std::chrono::hours{48}};
-      }};
-  auto now{std::chrono::system_clock::from_time_t(1000000000)};
-  sourcemeta::core::JWKSProvider provider{
-      "https://issuer.test/jwks", fetcher,
+      },
       sourcemeta::core::JWKSProvider::Options{}, [&now] { return now; }};
   const auto token{sourcemeta::core::JWT::from(SIGNED_TOKEN)};
   EXPECT_TRUE(token.has_value());
@@ -257,17 +252,16 @@ TEST(cache_control_above_maximum_clamps_down) {
 
 TEST(cache_control_below_minimum_clamps_up) {
   std::size_t calls{0};
-  const auto fetcher{
+  auto now{std::chrono::system_clock::from_time_t(1000000000)};
+  sourcemeta::core::JWKSProvider provider{
+      "https://issuer.test/jwks",
       [&calls](const std::string_view)
           -> std::optional<sourcemeta::core::JWKSProvider::FetchResult> {
         calls += 1;
         return sourcemeta::core::JWKSProvider::FetchResult{
             .body = std::string{SIGNED_KEYS},
             .max_age = std::chrono::seconds{60}};
-      }};
-  auto now{std::chrono::system_clock::from_time_t(1000000000)};
-  sourcemeta::core::JWKSProvider provider{
-      "https://issuer.test/jwks", fetcher,
+      },
       sourcemeta::core::JWKSProvider::Options{}, [&now] { return now; }};
   const auto token{sourcemeta::core::JWT::from(SIGNED_TOKEN)};
   EXPECT_TRUE(token.has_value());
@@ -297,7 +291,9 @@ TEST(cache_control_below_minimum_clamps_up) {
 
 TEST(cache_control_zero_clamps_to_minimum) {
   std::size_t calls{0};
-  const auto fetcher{
+  auto now{std::chrono::system_clock::from_time_t(1000000000)};
+  sourcemeta::core::JWKSProvider provider{
+      "https://issuer.test/jwks",
       [&calls](const std::string_view)
           -> std::optional<sourcemeta::core::JWKSProvider::FetchResult> {
         calls += 1;
@@ -305,10 +301,7 @@ TEST(cache_control_zero_clamps_to_minimum) {
         return sourcemeta::core::JWKSProvider::FetchResult{
             .body = std::string{SIGNED_KEYS},
             .max_age = std::chrono::seconds{0}};
-      }};
-  auto now{std::chrono::system_clock::from_time_t(1000000000)};
-  sourcemeta::core::JWKSProvider provider{
-      "https://issuer.test/jwks", fetcher,
+      },
       sourcemeta::core::JWKSProvider::Options{}, [&now] { return now; }};
   const auto token{sourcemeta::core::JWT::from(SIGNED_TOKEN)};
   EXPECT_TRUE(token.has_value());
@@ -341,17 +334,16 @@ TEST(unknown_key_triggers_one_guarded_refetch) {
   std::size_t calls{0};
   // The issuer first publishes a set with no key able to verify the token, then
   // after rotation publishes the matching key
-  const auto fetcher{
+  auto now{std::chrono::system_clock::from_time_t(1000000000)};
+  sourcemeta::core::JWKSProvider provider{
+      "https://issuer.test/jwks",
       [&calls](const std::string_view)
           -> std::optional<sourcemeta::core::JWKSProvider::FetchResult> {
         calls += 1;
         return sourcemeta::core::JWKSProvider::FetchResult{
             .body = std::string{calls == 1 ? ELLIPTIC_CURVE_KEYS : SIGNED_KEYS},
             .max_age = std::nullopt};
-      }};
-  auto now{std::chrono::system_clock::from_time_t(1000000000)};
-  sourcemeta::core::JWKSProvider provider{
-      "https://issuer.test/jwks", fetcher,
+      },
       sourcemeta::core::JWKSProvider::Options{}, [&now] { return now; }};
   const auto token{sourcemeta::core::JWT::from(SIGNED_TOKEN)};
   EXPECT_TRUE(token.has_value());
@@ -366,7 +358,9 @@ TEST(unknown_key_triggers_one_guarded_refetch) {
 // by the time it is made leaves the verification reporting what it already knew
 TEST(unknown_key_refetch_that_fails_keeps_the_error) {
   std::size_t calls{0};
-  const auto fetcher{
+  auto now{std::chrono::system_clock::from_time_t(1000000000)};
+  sourcemeta::core::JWKSProvider provider{
+      "https://issuer.test/jwks",
       [&calls](const std::string_view)
           -> std::optional<sourcemeta::core::JWKSProvider::FetchResult> {
         calls += 1;
@@ -376,10 +370,7 @@ TEST(unknown_key_refetch_that_fails_keeps_the_error) {
 
         return sourcemeta::core::JWKSProvider::FetchResult{
             .body = std::string{ELLIPTIC_CURVE_KEYS}, .max_age = std::nullopt};
-      }};
-  auto now{std::chrono::system_clock::from_time_t(1000000000)};
-  sourcemeta::core::JWKSProvider provider{
-      "https://issuer.test/jwks", fetcher,
+      },
       sourcemeta::core::JWKSProvider::Options{}, [&now] { return now; }};
   const auto token{sourcemeta::core::JWT::from(SIGNED_TOKEN)};
   EXPECT_TRUE(token.has_value());
@@ -393,16 +384,15 @@ TEST(unknown_key_refetch_that_fails_keeps_the_error) {
 
 TEST(signature_failure_is_not_retried) {
   std::size_t calls{0};
-  const auto fetcher{
+  auto now{std::chrono::system_clock::from_time_t(1300000000)};
+  sourcemeta::core::JWKSProvider provider{
+      "https://issuer.test/jwks",
       [&calls](const std::string_view)
           -> std::optional<sourcemeta::core::JWKSProvider::FetchResult> {
         calls += 1;
         return sourcemeta::core::JWKSProvider::FetchResult{
             .body = std::string{RSA_KEYS_KEY_ID_K1}, .max_age = std::nullopt};
-      }};
-  auto now{std::chrono::system_clock::from_time_t(1300000000)};
-  sourcemeta::core::JWKSProvider provider{
-      "https://issuer.test/jwks", fetcher,
+      },
       sourcemeta::core::JWKSProvider::Options{}, [&now] { return now; }};
   // The token names a key the set also contains, but the token was re-headed so
   // its signature no longer matches, so verification reports a signature
@@ -422,17 +412,16 @@ TEST(unknown_key_refetch_is_bounded_by_cooldown) {
   std::size_t calls{0};
   // The published set never contains the token's key, so every verification
   // hits an unknown key
-  const auto fetcher{
+  auto now{std::chrono::system_clock::from_time_t(1300000000)};
+  sourcemeta::core::JWKSProvider provider{
+      "https://issuer.test/jwks",
       [&calls](const std::string_view)
           -> std::optional<sourcemeta::core::JWKSProvider::FetchResult> {
         calls += 1;
         return sourcemeta::core::JWKSProvider::FetchResult{
             .body = std::string{RSA_KEYS_KEY_ID_OTHER},
             .max_age = std::nullopt};
-      }};
-  auto now{std::chrono::system_clock::from_time_t(1300000000)};
-  sourcemeta::core::JWKSProvider provider{
-      "https://issuer.test/jwks", fetcher,
+      },
       sourcemeta::core::JWKSProvider::Options{}, [&now] { return now; }};
   const auto token{sourcemeta::core::JWT::from(RS256_TOKEN_WITH_KEY_ID)};
   EXPECT_TRUE(token.has_value());
@@ -463,7 +452,9 @@ TEST(unknown_key_refetch_is_bounded_by_cooldown) {
 TEST(failed_refresh_serves_stale_keys) {
   std::size_t calls{0};
   // Good keys first, then the issuer becomes unreachable on every later fetch
-  const auto fetcher{
+  auto now{std::chrono::system_clock::from_time_t(1000000000)};
+  sourcemeta::core::JWKSProvider provider{
+      "https://issuer.test/jwks",
       [&calls](const std::string_view)
           -> std::optional<sourcemeta::core::JWKSProvider::FetchResult> {
         calls += 1;
@@ -472,10 +463,7 @@ TEST(failed_refresh_serves_stale_keys) {
               .body = std::string{SIGNED_KEYS}, .max_age = std::nullopt};
         }
         return std::nullopt;
-      }};
-  auto now{std::chrono::system_clock::from_time_t(1000000000)};
-  sourcemeta::core::JWKSProvider provider{
-      "https://issuer.test/jwks", fetcher,
+      },
       sourcemeta::core::JWKSProvider::Options{}, [&now] { return now; }};
   const auto token{sourcemeta::core::JWT::from(SIGNED_TOKEN)};
   EXPECT_TRUE(token.has_value());
@@ -506,15 +494,14 @@ TEST(failed_refresh_serves_stale_keys) {
 }
 
 TEST(expected_type_is_forwarded) {
-  const auto fetcher{
+  auto now{std::chrono::system_clock::from_time_t(1000000000)};
+  sourcemeta::core::JWKSProvider provider{
+      "https://issuer.test/jwks",
       [](const std::string_view)
           -> std::optional<sourcemeta::core::JWKSProvider::FetchResult> {
         return sourcemeta::core::JWKSProvider::FetchResult{
             .body = std::string{SIGNED_KEYS}, .max_age = std::nullopt};
-      }};
-  auto now{std::chrono::system_clock::from_time_t(1000000000)};
-  sourcemeta::core::JWKSProvider provider{
-      "https://issuer.test/jwks", fetcher,
+      },
       sourcemeta::core::JWKSProvider::Options{}, [&now] { return now; }};
   const auto token{sourcemeta::core::JWT::from(SIGNED_TOKEN)};
   EXPECT_TRUE(token.has_value());
@@ -529,17 +516,16 @@ TEST(expected_type_is_forwarded) {
 }
 
 TEST(clock_skew_tolerates_recent_expiry) {
-  const auto fetcher{
-      [](const std::string_view)
-          -> std::optional<sourcemeta::core::JWKSProvider::FetchResult> {
-        return sourcemeta::core::JWKSProvider::FetchResult{
-            .body = std::string{SIGNED_KEYS}, .max_age = std::nullopt};
-      }};
   // Thirty seconds past the token's expiry, but a sixty second skew absorbs it,
   // proving the configured tolerance reaches the underlying verification
   auto now{std::chrono::system_clock::from_time_t(2000000030)};
   sourcemeta::core::JWKSProvider provider{
-      "https://issuer.test/jwks", fetcher,
+      "https://issuer.test/jwks",
+      [](const std::string_view)
+          -> std::optional<sourcemeta::core::JWKSProvider::FetchResult> {
+        return sourcemeta::core::JWKSProvider::FetchResult{
+            .body = std::string{SIGNED_KEYS}, .max_age = std::nullopt};
+      },
       sourcemeta::core::JWKSProvider::Options{.clock_skew =
                                                   std::chrono::seconds{60}},
       [&now] { return now; }};
@@ -553,14 +539,13 @@ TEST(clock_skew_tolerates_recent_expiry) {
 }
 
 TEST(fetcher_exception_is_treated_as_failure) {
-  const auto fetcher{
+  auto now{std::chrono::system_clock::from_time_t(1000000000)};
+  sourcemeta::core::JWKSProvider provider{
+      "https://issuer.test/jwks",
       [](const std::string_view)
           -> std::optional<sourcemeta::core::JWKSProvider::FetchResult> {
         throw std::runtime_error{"transport failure"};
-      }};
-  auto now{std::chrono::system_clock::from_time_t(1000000000)};
-  sourcemeta::core::JWKSProvider provider{
-      "https://issuer.test/jwks", fetcher,
+      },
       sourcemeta::core::JWKSProvider::Options{}, [&now] { return now; }};
   const auto token{sourcemeta::core::JWT::from(SIGNED_TOKEN)};
   EXPECT_TRUE(token.has_value());
@@ -575,7 +560,9 @@ TEST(fetcher_exception_is_treated_as_failure) {
 
 TEST(fetcher_recovers_after_exception) {
   std::size_t calls{0};
-  const auto fetcher{
+  auto now{std::chrono::system_clock::from_time_t(1000000000)};
+  sourcemeta::core::JWKSProvider provider{
+      "https://issuer.test/jwks",
       [&calls](const std::string_view)
           -> std::optional<sourcemeta::core::JWKSProvider::FetchResult> {
         calls += 1;
@@ -584,10 +571,7 @@ TEST(fetcher_recovers_after_exception) {
         }
         return sourcemeta::core::JWKSProvider::FetchResult{
             .body = std::string{SIGNED_KEYS}, .max_age = std::nullopt};
-      }};
-  auto now{std::chrono::system_clock::from_time_t(1000000000)};
-  sourcemeta::core::JWKSProvider provider{
-      "https://issuer.test/jwks", fetcher,
+      },
       sourcemeta::core::JWKSProvider::Options{}, [&now] { return now; }};
   const auto token{sourcemeta::core::JWT::from(SIGNED_TOKEN)};
   EXPECT_TRUE(token.has_value());
@@ -608,7 +592,9 @@ TEST(fetcher_recovers_after_exception) {
 
 TEST(fetcher_exception_serves_stale_keys) {
   std::size_t calls{0};
-  const auto fetcher{
+  auto now{std::chrono::system_clock::from_time_t(1000000000)};
+  sourcemeta::core::JWKSProvider provider{
+      "https://issuer.test/jwks",
       [&calls](const std::string_view)
           -> std::optional<sourcemeta::core::JWKSProvider::FetchResult> {
         calls += 1;
@@ -617,10 +603,7 @@ TEST(fetcher_exception_serves_stale_keys) {
               .body = std::string{SIGNED_KEYS}, .max_age = std::nullopt};
         }
         throw std::runtime_error{"transport failure"};
-      }};
-  auto now{std::chrono::system_clock::from_time_t(1000000000)};
-  sourcemeta::core::JWKSProvider provider{
-      "https://issuer.test/jwks", fetcher,
+      },
       sourcemeta::core::JWKSProvider::Options{}, [&now] { return now; }};
   const auto token{sourcemeta::core::JWT::from(SIGNED_TOKEN)};
   EXPECT_TRUE(token.has_value());
@@ -642,15 +625,14 @@ TEST(fetcher_exception_serves_stale_keys) {
 }
 
 TEST(empty_key_set_is_treated_as_failure) {
-  const auto fetcher{
+  auto now{std::chrono::system_clock::from_time_t(1000000000)};
+  sourcemeta::core::JWKSProvider provider{
+      "https://issuer.test/jwks",
       [](const std::string_view)
           -> std::optional<sourcemeta::core::JWKSProvider::FetchResult> {
         return sourcemeta::core::JWKSProvider::FetchResult{
             .body = R"({ "keys": [] })", .max_age = std::nullopt};
-      }};
-  auto now{std::chrono::system_clock::from_time_t(1000000000)};
-  sourcemeta::core::JWKSProvider provider{
-      "https://issuer.test/jwks", fetcher,
+      },
       sourcemeta::core::JWKSProvider::Options{}, [&now] { return now; }};
   const auto token{sourcemeta::core::JWT::from(SIGNED_TOKEN)};
   EXPECT_TRUE(token.has_value());
@@ -664,15 +646,14 @@ TEST(empty_key_set_is_treated_as_failure) {
 // RFC 7517 Section 5 has a key set carry its keys under a required array, so a
 // body that parses as JSON but names no such array is no key set at all
 TEST(a_body_that_is_no_key_set_is_treated_as_failure) {
-  const auto fetcher{
+  auto now{std::chrono::system_clock::from_time_t(1000000000)};
+  sourcemeta::core::JWKSProvider provider{
+      "https://issuer.test/jwks",
       [](const std::string_view)
           -> std::optional<sourcemeta::core::JWKSProvider::FetchResult> {
         return sourcemeta::core::JWKSProvider::FetchResult{
             .body = "[]", .max_age = std::nullopt};
-      }};
-  auto now{std::chrono::system_clock::from_time_t(1000000000)};
-  sourcemeta::core::JWKSProvider provider{
-      "https://issuer.test/jwks", fetcher,
+      },
       sourcemeta::core::JWKSProvider::Options{}, [&now] { return now; }};
   const auto token{sourcemeta::core::JWT::from(SIGNED_TOKEN)};
   EXPECT_TRUE(token.has_value());
@@ -685,16 +666,15 @@ TEST(a_body_that_is_no_key_set_is_treated_as_failure) {
 
 TEST(disallowed_algorithm_denies) {
   std::size_t calls{0};
-  const auto fetcher{
+  auto now{std::chrono::system_clock::from_time_t(1000000000)};
+  sourcemeta::core::JWKSProvider provider{
+      "https://issuer.test/jwks",
       [&calls](const std::string_view)
           -> std::optional<sourcemeta::core::JWKSProvider::FetchResult> {
         calls += 1;
         return sourcemeta::core::JWKSProvider::FetchResult{
             .body = std::string{SIGNED_KEYS}, .max_age = std::nullopt};
-      }};
-  auto now{std::chrono::system_clock::from_time_t(1000000000)};
-  sourcemeta::core::JWKSProvider provider{
-      "https://issuer.test/jwks", fetcher,
+      },
       sourcemeta::core::JWKSProvider::Options{}, [&now] { return now; }};
   const auto token{sourcemeta::core::JWT::from(SIGNED_TOKEN)};
   EXPECT_TRUE(token.has_value());
@@ -712,16 +692,15 @@ TEST(disallowed_algorithm_denies) {
 }
 
 TEST(expired_token_denies) {
-  const auto fetcher{
+  // One second past the token's expiry of 2000000000
+  auto now{std::chrono::system_clock::from_time_t(2000000001)};
+  sourcemeta::core::JWKSProvider provider{
+      "https://issuer.test/jwks",
       [](const std::string_view)
           -> std::optional<sourcemeta::core::JWKSProvider::FetchResult> {
         return sourcemeta::core::JWKSProvider::FetchResult{
             .body = std::string{SIGNED_KEYS}, .max_age = std::nullopt};
-      }};
-  // One second past the token's expiry of 2000000000
-  auto now{std::chrono::system_clock::from_time_t(2000000001)};
-  sourcemeta::core::JWKSProvider provider{
-      "https://issuer.test/jwks", fetcher,
+      },
       sourcemeta::core::JWKSProvider::Options{}, [&now] { return now; }};
   const auto token{sourcemeta::core::JWT::from(SIGNED_TOKEN)};
   EXPECT_TRUE(token.has_value());
@@ -733,15 +712,14 @@ TEST(expired_token_denies) {
 }
 
 TEST(wrong_audience_denies) {
-  const auto fetcher{
+  auto now{std::chrono::system_clock::from_time_t(1000000000)};
+  sourcemeta::core::JWKSProvider provider{
+      "https://issuer.test/jwks",
       [](const std::string_view)
           -> std::optional<sourcemeta::core::JWKSProvider::FetchResult> {
         return sourcemeta::core::JWKSProvider::FetchResult{
             .body = std::string{SIGNED_KEYS}, .max_age = std::nullopt};
-      }};
-  auto now{std::chrono::system_clock::from_time_t(1000000000)};
-  sourcemeta::core::JWKSProvider provider{
-      "https://issuer.test/jwks", fetcher,
+      },
       sourcemeta::core::JWKSProvider::Options{}, [&now] { return now; }};
   const auto token{sourcemeta::core::JWT::from(SIGNED_TOKEN)};
   EXPECT_TRUE(token.has_value());
@@ -754,21 +732,21 @@ TEST(wrong_audience_denies) {
 
 TEST(inverted_lifetime_bounds_stay_well_defined) {
   std::size_t calls{0};
-  const auto fetcher{
-      [&calls](const std::string_view)
-          -> std::optional<sourcemeta::core::JWKSProvider::FetchResult> {
-        calls += 1;
-        return sourcemeta::core::JWKSProvider::FetchResult{
-            .body = std::string{SIGNED_KEYS}, .max_age = std::chrono::hours{1}};
-      }};
   auto now{std::chrono::system_clock::from_time_t(1000000000)};
   // A misconfiguration with the minimum above the maximum must not be undefined
   // behaviour; the minimum wins, so the advertised one hour becomes one day
   sourcemeta::core::JWKSProvider::Options options;
   options.minimum_ttl = std::chrono::hours{24};
   options.maximum_ttl = std::chrono::minutes{5};
-  sourcemeta::core::JWKSProvider provider{"https://issuer.test/jwks", fetcher,
-                                          options, [&now] { return now; }};
+  sourcemeta::core::JWKSProvider provider{
+      "https://issuer.test/jwks",
+      [&calls](const std::string_view)
+          -> std::optional<sourcemeta::core::JWKSProvider::FetchResult> {
+        calls += 1;
+        return sourcemeta::core::JWKSProvider::FetchResult{
+            .body = std::string{SIGNED_KEYS}, .max_age = std::chrono::hours{1}};
+      },
+      options, [&now] { return now; }};
   const auto token{sourcemeta::core::JWT::from(SIGNED_TOKEN)};
   EXPECT_TRUE(token.has_value());
 
@@ -796,16 +774,15 @@ TEST(inverted_lifetime_bounds_stay_well_defined) {
 }
 
 TEST(empty_clock_falls_back_to_the_system_clock) {
-  const auto fetcher{
+  // A default-constructed clock falls back to real time rather than calling an
+  // empty target, so the far-future token verifies instead of throwing
+  sourcemeta::core::JWKSProvider provider{
+      "https://issuer.test/jwks",
       [](const std::string_view)
           -> std::optional<sourcemeta::core::JWKSProvider::FetchResult> {
         return sourcemeta::core::JWKSProvider::FetchResult{
             .body = std::string{SIGNED_KEYS}, .max_age = std::nullopt};
-      }};
-  // A default-constructed clock falls back to real time rather than calling an
-  // empty target, so the far-future token verifies instead of throwing
-  sourcemeta::core::JWKSProvider provider{
-      "https://issuer.test/jwks", fetcher,
+      },
       sourcemeta::core::JWKSProvider::Options{},
       sourcemeta::core::JWKSProvider::Clock{}};
   const auto token{sourcemeta::core::JWT::from(SIGNED_TOKEN)};
@@ -817,15 +794,14 @@ TEST(empty_clock_falls_back_to_the_system_clock) {
 }
 
 TEST(verify_shares_its_resolved_clock_reading) {
-  const auto fetcher{
+  const auto now{std::chrono::system_clock::from_time_t(1000000000)};
+  sourcemeta::core::JWKSProvider provider{
+      "https://issuer.test/jwks",
       [](const std::string_view)
           -> std::optional<sourcemeta::core::JWKSProvider::FetchResult> {
         return sourcemeta::core::JWKSProvider::FetchResult{
             .body = std::string{SIGNED_KEYS}, .max_age = std::nullopt};
-      }};
-  const auto now{std::chrono::system_clock::from_time_t(1000000000)};
-  sourcemeta::core::JWKSProvider provider{
-      "https://issuer.test/jwks", fetcher,
+      },
       sourcemeta::core::JWKSProvider::Options{}, [&now] { return now; }};
   const auto token{sourcemeta::core::JWT::from(SIGNED_TOKEN)};
   EXPECT_TRUE(token.has_value());
@@ -901,14 +877,13 @@ TEST(verify_access_token_still_checks_the_subject) {
 
 TEST(options_constructor_denies_an_unreachable_issuer) {
   std::size_t calls{0};
-  const auto fetcher{
+  sourcemeta::core::JWKSProvider provider{
+      "https://issuer.test/jwks",
       [&calls](const std::string_view)
           -> std::optional<sourcemeta::core::JWKSProvider::FetchResult> {
         calls += 1;
         return std::nullopt;
-      }};
-  sourcemeta::core::JWKSProvider provider{
-      "https://issuer.test/jwks", fetcher,
+      },
       sourcemeta::core::JWKSProvider::Options{}};
   const auto token{sourcemeta::core::JWT::from(SIGNED_TOKEN)};
   EXPECT_TRUE(token.has_value());

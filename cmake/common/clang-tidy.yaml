@@ -16,6 +16,9 @@ Checks:
   # A value that is deliberately discarded says so with the attribute meant
   # for it, rather than with either of the two casts that predate it
   - "custom-avoid-void-cast"
+  # A helper that earns a name earns a function, and one small enough to go
+  # without a name reads better where it is used
+  - "custom-avoid-named-lambda"
   # A by-value parameter is spelled const in the declaration too, so that a
   # declaration reads exactly like the definition below it
   - "-readability-avoid-const-params-in-decls"
@@ -198,6 +201,20 @@ CustomChecks:
     Diagnostic:
       - BindName: "cast"
         Message: "prefer the [[maybe_unused]] attribute over a cast to void"
+        Level: "Warning"
+  - Name: "avoid-named-lambda"
+    Query: |
+      match varDecl(
+        hasAncestor(functionDecl()),
+        hasInitializer(expr(ignoringImplicit(anyOf(
+          lambdaExpr(),
+          initListExpr(has(lambdaExpr())),
+          cxxConstructExpr(has(lambdaExpr()))
+        ))))
+      ).bind("lambda")
+    Diagnostic:
+      - BindName: "lambda"
+        Message: "prefer a free function, or an unnamed lambda where it is used, over one bound to a name"
         Level: "Warning"
 CheckOptions:
   bugprone-empty-catch.IgnoreCatchWithKeywords: "@TODO;@FIXME;expected"

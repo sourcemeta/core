@@ -89,28 +89,29 @@ auto exhausted(const std::string &program, const std::size_t available)
   return correct && restored && capture(program);
 }
 
+auto spawn_refused(const std::string &missing) -> bool {
+  try {
+    const auto output{sourcemeta::core::spawn_and_capture(
+        missing, {"an argument"}, {.standard_input = "input"})};
+    std::cerr << "Missing executable returned a result (exit "
+              << output.exit_code.value_or(-1) << ")\n";
+    return false;
+  } catch (const sourcemeta::core::ProcessProgramNotFoundError &error) {
+    return error.program() == missing;
+  }
+}
+
 auto failed_spawns(const std::string &program) -> bool {
   // Error construction and the platform loader may initialize process-global
   // state on first use. Measure steady-state calls after the same operation.
   const auto missing{program + ".does-not-exist"};
-  auto attempt = [&] -> bool {
-    try {
-      const auto output{sourcemeta::core::spawn_and_capture(
-          missing, {"an argument"}, {.standard_input = "input"})};
-      std::cerr << "Missing executable returned a result (exit "
-                << output.exit_code.value_or(-1) << ")\n";
-      return false;
-    } catch (const sourcemeta::core::ProcessProgramNotFoundError &error) {
-      return error.program() == missing;
-    }
-  };
-  if (!attempt()) {
+  if (!spawn_refused(missing)) {
     return false;
   }
 
   const auto before{sourcemeta::core::process_descriptors()};
   for (unsigned int index = 0; index < 3; ++index) {
-    if (!attempt()) {
+    if (!spawn_refused(missing)) {
       return false;
     }
   }

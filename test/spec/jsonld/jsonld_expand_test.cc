@@ -588,16 +588,6 @@ TEST(graph_value_expanding_to_null_yields_no_element) {
 }
 
 TEST(base_in_remote_context_is_ignored) {
-  const sourcemeta::core::JSONLDResolver resolver =
-      [](const sourcemeta::core::JSON::StringView identifier)
-      -> std::optional<sourcemeta::core::JSON> {
-    if (identifier == "https://example.com/remote-base") {
-      return sourcemeta::core::parse_json(
-          R"({ "@context": { "@base": "http://remote.example/" } })");
-    }
-    return std::nullopt;
-  };
-
   const auto input = sourcemeta::core::parse_json(R"({
     "@context": "https://example.com/remote-base",
     "@id": "relative-node",
@@ -612,7 +602,16 @@ TEST(base_in_remote_context_is_ignored) {
   ])");
 
   EXPECT_EQ(
-      sourcemeta::core::jsonld_expand(input, "http://doc.example/", resolver),
+      sourcemeta::core::jsonld_expand(
+          input, "http://doc.example/",
+          [](const sourcemeta::core::JSON::StringView identifier)
+              -> std::optional<sourcemeta::core::JSON> {
+            if (identifier == "https://example.com/remote-base") {
+              return sourcemeta::core::parse_json(
+                  R"({ "@context": { "@base": "http://remote.example/" } })");
+            }
+            return std::nullopt;
+          }),
       expected);
 }
 
@@ -946,23 +945,6 @@ TEST(context_inside_a_reverse_map_is_allowed) {
 }
 
 TEST(self_referential_scoped_context_is_valid) {
-  const sourcemeta::core::JSONLDResolver resolver =
-      [](const sourcemeta::core::JSON::StringView identifier)
-      -> std::optional<sourcemeta::core::JSON> {
-    if (identifier == "https://example.com/self-scoped") {
-      return sourcemeta::core::parse_json(R"({
-        "@context": {
-          "p": {
-            "@id": "http://example.com/p",
-            "@context": "https://example.com/self-scoped"
-          }
-        }
-      })");
-    }
-
-    return std::nullopt;
-  };
-
   const auto input = sourcemeta::core::parse_json(R"({
     "@context": "https://example.com/self-scoped",
     "p": { "http://example.com/q": "v" }
@@ -976,7 +958,24 @@ TEST(self_referential_scoped_context_is_valid) {
     }
   ])");
 
-  EXPECT_EQ(sourcemeta::core::jsonld_expand(input, "", resolver), expected);
+  EXPECT_EQ(sourcemeta::core::jsonld_expand(
+                input, "",
+                [](const sourcemeta::core::JSON::StringView identifier)
+                    -> std::optional<sourcemeta::core::JSON> {
+                  if (identifier == "https://example.com/self-scoped") {
+                    return sourcemeta::core::parse_json(R"({
+        "@context": {
+          "p": {
+            "@id": "http://example.com/p",
+            "@context": "https://example.com/self-scoped"
+          }
+        }
+      })");
+                  }
+
+                  return std::nullopt;
+                }),
+            expected);
 }
 
 TEST(null_id_term_drops_the_property) {
@@ -1254,13 +1253,6 @@ TEST(reverse_term_with_a_keyword_form_value_is_ignored) {
 
 TEST(remote_context_dereferenced_once) {
   std::size_t invocations{0};
-  const sourcemeta::core::JSONLDResolver resolver =
-      [&invocations](const sourcemeta::core::JSON::StringView)
-      -> std::optional<sourcemeta::core::JSON> {
-    invocations += 1;
-    return sourcemeta::core::parse_json(
-        R"({ "@context": { "name": "https://example.com/name" } })");
-  };
 
   const auto input = sourcemeta::core::parse_json(R"({
     "@context": [
@@ -1276,12 +1268,24 @@ TEST(remote_context_dereferenced_once) {
     }
   ])");
 
-  EXPECT_EQ(sourcemeta::core::jsonld_expand(input, "", resolver), expected);
+  EXPECT_EQ(
+      sourcemeta::core::jsonld_expand(
+          input, "",
+          [&invocations](const sourcemeta::core::JSON::StringView)
+              -> std::optional<sourcemeta::core::JSON> {
+            invocations += 1;
+            return sourcemeta::core::parse_json(
+                R"({ "@context": { "name": "https://example.com/name" } })");
+          }),
+      expected);
   EXPECT_EQ(invocations, 1);
 }
 
 TEST(remote_context_reuse_is_scoped_to_one_expansion) {
   std::size_t invocations{0};
+  // The tally below is shared by every call that follows, which a free
+  // function cannot hold and inlining would copy once per call
+  // NOLINTNEXTLINE(custom-avoid-named-lambda)
   const sourcemeta::core::JSONLDResolver resolver =
       [&invocations](const sourcemeta::core::JSON::StringView)
       -> std::optional<sourcemeta::core::JSON> {
@@ -1417,17 +1421,6 @@ TEST(protected_only_type_keyword_definition) {
 
 TEST(remote_context_reused_across_a_scoped_reference) {
   std::size_t invocations{0};
-  const sourcemeta::core::JSONLDResolver resolver =
-      [&invocations](const sourcemeta::core::JSON::StringView identifier)
-      -> std::optional<sourcemeta::core::JSON> {
-    if (identifier == "https://example.com/shared") {
-      invocations += 1;
-      return sourcemeta::core::parse_json(
-          R"({ "@context": { "p": "https://example.com/p" } })");
-    }
-
-    return std::nullopt;
-  };
 
   const auto input = sourcemeta::core::parse_json(R"({
     "@context": [
@@ -1446,7 +1439,20 @@ TEST(remote_context_reused_across_a_scoped_reference) {
     }
   ])");
 
-  EXPECT_EQ(sourcemeta::core::jsonld_expand(input, "", resolver), expected);
+  EXPECT_EQ(
+      sourcemeta::core::jsonld_expand(
+          input, "",
+          [&invocations](const sourcemeta::core::JSON::StringView identifier)
+              -> std::optional<sourcemeta::core::JSON> {
+            if (identifier == "https://example.com/shared") {
+              invocations += 1;
+              return sourcemeta::core::parse_json(
+                  R"({ "@context": { "p": "https://example.com/p" } })");
+            }
+
+            return std::nullopt;
+          }),
+      expected);
   EXPECT_EQ(invocations, 1);
 }
 
@@ -1694,17 +1700,6 @@ TEST(null_index_map_value) {
 
 TEST(relative_context_resolved_against_base) {
   sourcemeta::core::JSON::String resolved_identifier;
-  const sourcemeta::core::JSONLDResolver resolver =
-      [&resolved_identifier](
-          const sourcemeta::core::JSON::StringView identifier)
-      -> std::optional<sourcemeta::core::JSON> {
-    resolved_identifier = identifier;
-    if (identifier == "https://example.com/dir/context.jsonld") {
-      return sourcemeta::core::parse_json(
-          R"({ "@context": { "p": "http://example.com/p" } })");
-    }
-    return std::nullopt;
-  };
 
   const auto input = sourcemeta::core::parse_json(R"({
     "@context": "context.jsonld",
@@ -1716,7 +1711,17 @@ TEST(relative_context_resolved_against_base) {
   ])");
 
   EXPECT_EQ(sourcemeta::core::jsonld_expand(
-                input, "https://example.com/dir/document.jsonld", resolver),
+                input, "https://example.com/dir/document.jsonld",
+                [&resolved_identifier](
+                    const sourcemeta::core::JSON::StringView identifier)
+                    -> std::optional<sourcemeta::core::JSON> {
+                  resolved_identifier = identifier;
+                  if (identifier == "https://example.com/dir/context.jsonld") {
+                    return sourcemeta::core::parse_json(
+                        R"({ "@context": { "p": "http://example.com/p" } })");
+                  }
+                  return std::nullopt;
+                }),
             expected);
   EXPECT_EQ(resolved_identifier, "https://example.com/dir/context.jsonld");
 }
@@ -1791,17 +1796,6 @@ TEST(unicode_relative_id_resolved_against_base) {
 
 TEST(unicode_remote_context_reference) {
   sourcemeta::core::JSON::String resolved_identifier;
-  const sourcemeta::core::JSONLDResolver resolver =
-      [&resolved_identifier](
-          const sourcemeta::core::JSON::StringView identifier)
-      -> std::optional<sourcemeta::core::JSON> {
-    resolved_identifier = identifier;
-    if (identifier == "https://example.com/ctx-café.jsonld") {
-      return sourcemeta::core::parse_json(
-          R"({ "@context": { "p": "http://example.com/p" } })");
-    }
-    return std::nullopt;
-  };
 
   const auto input = sourcemeta::core::parse_json(R"({
     "@context": "ctx-café.jsonld",
@@ -1812,9 +1806,19 @@ TEST(unicode_remote_context_reference) {
     { "http://example.com/p": [ { "@value": "v" } ] }
   ])");
 
-  EXPECT_EQ(
-      sourcemeta::core::jsonld_expand(input, "https://example.com/", resolver),
-      expected);
+  EXPECT_EQ(sourcemeta::core::jsonld_expand(
+                input, "https://example.com/",
+                [&resolved_identifier](
+                    const sourcemeta::core::JSON::StringView identifier)
+                    -> std::optional<sourcemeta::core::JSON> {
+                  resolved_identifier = identifier;
+                  if (identifier == "https://example.com/ctx-café.jsonld") {
+                    return sourcemeta::core::parse_json(
+                        R"({ "@context": { "p": "http://example.com/p" } })");
+                  }
+                  return std::nullopt;
+                }),
+            expected);
   EXPECT_EQ(resolved_identifier, "https://example.com/ctx-café.jsonld");
 }
 
@@ -1843,16 +1847,6 @@ TEST(local_scoped_context_base_applies) {
 }
 
 TEST(repeated_sibling_remote_references) {
-  const sourcemeta::core::JSONLDResolver resolver =
-      [](const sourcemeta::core::JSON::StringView identifier)
-      -> std::optional<sourcemeta::core::JSON> {
-    if (identifier == "https://example.com/sibling") {
-      return sourcemeta::core::parse_json(
-          R"({ "@context": { "p": "http://example.com/p" } })");
-    }
-    return std::nullopt;
-  };
-
   const auto input = sourcemeta::core::parse_json(R"({
     "@context": [
       "https://example.com/sibling",
@@ -1865,20 +1859,20 @@ TEST(repeated_sibling_remote_references) {
     { "http://example.com/p": [ { "@value": "v" } ] }
   ])");
 
-  EXPECT_EQ(sourcemeta::core::jsonld_expand(input, "", resolver), expected);
+  EXPECT_EQ(sourcemeta::core::jsonld_expand(
+                input, "",
+                [](const sourcemeta::core::JSON::StringView identifier)
+                    -> std::optional<sourcemeta::core::JSON> {
+                  if (identifier == "https://example.com/sibling") {
+                    return sourcemeta::core::parse_json(
+                        R"({ "@context": { "p": "http://example.com/p" } })");
+                  }
+                  return std::nullopt;
+                }),
+            expected);
 }
 
 TEST(local_base_after_remote_context) {
-  const sourcemeta::core::JSONLDResolver resolver =
-      [](const sourcemeta::core::JSON::StringView identifier)
-      -> std::optional<sourcemeta::core::JSON> {
-    if (identifier == "https://example.com/sibling") {
-      return sourcemeta::core::parse_json(
-          R"({ "@context": { "p": "http://example.com/p" } })");
-    }
-    return std::nullopt;
-  };
-
   const auto input = sourcemeta::core::parse_json(R"({
     "@context": [
       "https://example.com/sibling",
@@ -1895,7 +1889,17 @@ TEST(local_base_after_remote_context) {
     }
   ])");
 
-  EXPECT_EQ(sourcemeta::core::jsonld_expand(input, "", resolver), expected);
+  EXPECT_EQ(sourcemeta::core::jsonld_expand(
+                input, "",
+                [](const sourcemeta::core::JSON::StringView identifier)
+                    -> std::optional<sourcemeta::core::JSON> {
+                  if (identifier == "https://example.com/sibling") {
+                    return sourcemeta::core::parse_json(
+                        R"({ "@context": { "p": "http://example.com/p" } })");
+                  }
+                  return std::nullopt;
+                }),
+            expected);
 }
 
 TEST(language_map_direction_uses_term_definition) {
@@ -2146,16 +2150,6 @@ TEST(empty_type_array_preserved_through_alias) {
 
 TEST(remote_context_loaded_once) {
   std::size_t invocations{0};
-  const sourcemeta::core::JSONLDResolver resolver =
-      [&invocations](const sourcemeta::core::JSON::StringView identifier)
-      -> std::optional<sourcemeta::core::JSON> {
-    if (identifier == "https://example.com/shared") {
-      invocations += 1;
-      return sourcemeta::core::parse_json(
-          R"({ "@context": { "p": "http://example.com/p" } })");
-    }
-    return std::nullopt;
-  };
 
   const auto input = sourcemeta::core::parse_json(R"({
     "@context": [
@@ -2174,7 +2168,19 @@ TEST(remote_context_loaded_once) {
     }
   ])");
 
-  EXPECT_EQ(sourcemeta::core::jsonld_expand(input, "", resolver), expected);
+  EXPECT_EQ(
+      sourcemeta::core::jsonld_expand(
+          input, "",
+          [&invocations](const sourcemeta::core::JSON::StringView identifier)
+              -> std::optional<sourcemeta::core::JSON> {
+            if (identifier == "https://example.com/shared") {
+              invocations += 1;
+              return sourcemeta::core::parse_json(
+                  R"({ "@context": { "p": "http://example.com/p" } })");
+            }
+            return std::nullopt;
+          }),
+      expected);
   // A previously dereferenced context is never dereferenced again within one
   // expansion
   EXPECT_EQ(invocations, 1);
@@ -2182,6 +2188,9 @@ TEST(remote_context_loaded_once) {
 
 TEST(remote_context_reuse_keeps_first_document) {
   std::size_t invocations{0};
+  // The tally below is shared by every call that follows, which a free
+  // function cannot hold and inlining would copy once per call
+  // NOLINTNEXTLINE(custom-avoid-named-lambda)
   const sourcemeta::core::JSONLDResolver resolver =
       [&invocations](const sourcemeta::core::JSON::StringView)
       -> std::optional<sourcemeta::core::JSON> {
@@ -2577,20 +2586,6 @@ TEST(included_set_member_expands) {
 
 TEST(query_distinct_contexts_resolve_separately) {
   std::size_t invocations{0};
-  const sourcemeta::core::JSONLDResolver resolver =
-      [&invocations](const sourcemeta::core::JSON::StringView identifier)
-      -> std::optional<sourcemeta::core::JSON> {
-    invocations += 1;
-    if (identifier == "https://example.com/ctx?v=1") {
-      return sourcemeta::core::parse_json(
-          R"({ "@context": { "p": "urn:first" } })");
-    }
-    if (identifier == "https://example.com/ctx?v=2") {
-      return sourcemeta::core::parse_json(
-          R"({ "@context": { "p": "urn:second" } })");
-    }
-    return std::nullopt;
-  };
 
   const auto input = sourcemeta::core::parse_json(R"({
     "@context": [
@@ -2604,7 +2599,23 @@ TEST(query_distinct_contexts_resolve_separately) {
     { "urn:second": [ { "@value": "x" } ] }
   ])");
 
-  EXPECT_EQ(sourcemeta::core::jsonld_expand(input, "", resolver), expected);
+  EXPECT_EQ(
+      sourcemeta::core::jsonld_expand(
+          input, "",
+          [&invocations](const sourcemeta::core::JSON::StringView identifier)
+              -> std::optional<sourcemeta::core::JSON> {
+            invocations += 1;
+            if (identifier == "https://example.com/ctx?v=1") {
+              return sourcemeta::core::parse_json(
+                  R"({ "@context": { "p": "urn:first" } })");
+            }
+            if (identifier == "https://example.com/ctx?v=2") {
+              return sourcemeta::core::parse_json(
+                  R"({ "@context": { "p": "urn:second" } })");
+            }
+            return std::nullopt;
+          }),
+      expected);
   EXPECT_EQ(invocations, 2);
 }
 
@@ -2760,16 +2771,6 @@ TEST(explicit_nested_list_accepted_in_1_1) {
 
 TEST(external_base_keeps_document_context_resolution) {
   std::vector<sourcemeta::core::JSON::String> requests;
-  const sourcemeta::core::JSONLDResolver resolver =
-      [&requests](const sourcemeta::core::JSON::StringView identifier)
-      -> std::optional<sourcemeta::core::JSON> {
-    requests.emplace_back(identifier);
-    if (identifier == "https://document.example/dir/ctx.jsonld") {
-      return sourcemeta::core::parse_json(
-          R"({ "@context": { "name": "urn:name" } })");
-    }
-    return std::nullopt;
-  };
 
   const auto input = sourcemeta::core::parse_json(R"({
     "@context": "ctx.jsonld",
@@ -2789,7 +2790,15 @@ TEST(external_base_keeps_document_context_resolution) {
 
   EXPECT_EQ(sourcemeta::core::jsonld_expand(
                 input, context, "https://document.example/dir/input.jsonld",
-                resolver),
+                [&requests](const sourcemeta::core::JSON::StringView identifier)
+                    -> std::optional<sourcemeta::core::JSON> {
+                  requests.emplace_back(identifier);
+                  if (identifier == "https://document.example/dir/ctx.jsonld") {
+                    return sourcemeta::core::parse_json(
+                        R"({ "@context": { "name": "urn:name" } })");
+                  }
+                  return std::nullopt;
+                }),
             expected);
   EXPECT_EQ(requests.size(), 1);
   EXPECT_EQ(requests.front(), "https://document.example/dir/ctx.jsonld");
@@ -4059,25 +4068,6 @@ TEST(an_import_inside_a_remote_context_reports_against_the_reference) {
   // A context reached by reference already stands in for a document the input
   // does not spell out, so an import nested inside it keeps that reference as
   // what its entries report against rather than naming the import
-  const sourcemeta::core::JSONLDResolver resolver =
-      [](const sourcemeta::core::JSON::StringView identifier)
-      -> std::optional<sourcemeta::core::JSON> {
-    if (identifier == "https://example.com/remote") {
-      return sourcemeta::core::parse_json(R"({
-        "@context": {
-          "@import": "https://example.com/imported",
-          "x": "http://example.com/x"
-        }
-      })");
-    }
-
-    if (identifier == "https://example.com/imported") {
-      return sourcemeta::core::parse_json(
-          R"({ "@context": { "y": "http://example.com/y" } })");
-    }
-
-    return std::nullopt;
-  };
 
   const auto input = sourcemeta::core::parse_json(R"({
     "@context": "https://example.com/remote",
@@ -4092,7 +4082,27 @@ TEST(an_import_inside_a_remote_context_reports_against_the_reference) {
     }
   ])");
 
-  EXPECT_EQ(sourcemeta::core::jsonld_expand(input, "", resolver), expected);
+  EXPECT_EQ(sourcemeta::core::jsonld_expand(
+                input, "",
+                [](const sourcemeta::core::JSON::StringView identifier)
+                    -> std::optional<sourcemeta::core::JSON> {
+                  if (identifier == "https://example.com/remote") {
+                    return sourcemeta::core::parse_json(R"({
+        "@context": {
+          "@import": "https://example.com/imported",
+          "x": "http://example.com/x"
+        }
+      })");
+                  }
+
+                  if (identifier == "https://example.com/imported") {
+                    return sourcemeta::core::parse_json(
+                        R"({ "@context": { "y": "http://example.com/y" } })");
+                  }
+
+                  return std::nullopt;
+                }),
+            expected);
 }
 
 TEST(an_array_among_the_items_of_a_list_flattens_into_it) {
@@ -5081,27 +5091,6 @@ TEST(a_scoped_import_reaching_a_second_document_applies_it) {
   // A scoped context may import another document outright, and a chain that
   // ends is no cycle, so the terms the second document defines apply to the
   // values of the term that imported them
-  const sourcemeta::core::JSONLDResolver resolver =
-      [](const sourcemeta::core::JSON::StringView identifier)
-      -> std::optional<sourcemeta::core::JSON> {
-    if (identifier == "https://example.com/outer") {
-      return sourcemeta::core::parse_json(R"({
-        "@context": {
-          "term": {
-            "@id": "http://example.com/term",
-            "@context": { "@import": "https://example.com/inner" }
-          }
-        }
-      })");
-    }
-
-    if (identifier == "https://example.com/inner") {
-      return sourcemeta::core::parse_json(
-          R"({ "@context": { "other": "http://example.com/other" } })");
-    }
-
-    return std::nullopt;
-  };
 
   const auto input = sourcemeta::core::parse_json(R"({
     "@context": { "@import": "https://example.com/outer" },
@@ -5116,5 +5105,28 @@ TEST(a_scoped_import_reaching_a_second_document_applies_it) {
     }
   ])");
 
-  EXPECT_EQ(sourcemeta::core::jsonld_expand(input, "", resolver), expected);
+  EXPECT_EQ(
+      sourcemeta::core::jsonld_expand(
+          input, "",
+          [](const sourcemeta::core::JSON::StringView identifier)
+              -> std::optional<sourcemeta::core::JSON> {
+            if (identifier == "https://example.com/outer") {
+              return sourcemeta::core::parse_json(R"({
+        "@context": {
+          "term": {
+            "@id": "http://example.com/term",
+            "@context": { "@import": "https://example.com/inner" }
+          }
+        }
+      })");
+            }
+
+            if (identifier == "https://example.com/inner") {
+              return sourcemeta::core::parse_json(
+                  R"({ "@context": { "other": "http://example.com/other" } })");
+            }
+
+            return std::nullopt;
+          }),
+      expected);
 }
