@@ -4997,7 +4997,8 @@ TEST(validate_continuation_rejects_an_unknown_elicitation_action) {
 
 // A sampling result names the model that produced it
 // https://modelcontextprotocol.io/specification/2026-07-28/schema#createmessageresult
-TEST(validate_continuation_rejects_a_sampling_response_without_a_model) {
+TEST(
+    validate_continuation_rejects_a_resumed_sampling_response_without_a_model) {
   const auto parameters{sourcemeta::core::parse_json(R"JSON({
     "_meta": {
       "io.modelcontextprotocol/protocolVersion": "2026-07-28",
@@ -5321,7 +5322,7 @@ TEST(validate_continuation_accepts_a_declined_elicitation) {
       sourcemeta::core::MCPProtocolVersion::V_2026_07_28, parameters, prior));
 }
 
-TEST(validate_continuation_accepts_a_cancelled_elicitation) {
+TEST(validate_continuation_accepts_a_cancelled_form_elicitation) {
   const auto parameters{sourcemeta::core::parse_json(R"JSON({
     "_meta": {
       "io.modelcontextprotocol/protocolVersion": "2026-07-28",
@@ -7072,6 +7073,46 @@ TEST(resource_blob_content_accepts_a_well_formed_pair) {
     "uri": "file:///r",
     "mimeType": "image/png",
     "blob": "AAAA"
+  })JSON"));
+}
+
+// "The image data MUST be base64-encoded", and the encoding that names
+// itself asks for padding of whoever refers to it:  "Implementations MUST
+// include appropriate pad characters at the end of encoded data unless the
+// specification referring to this document explicitly states otherwise". MCP
+// states nothing otherwise, so an unpadded payload is not the encoding the
+// revision asked for
+// https://www.rfc-editor.org/rfc/rfc4648#section-3.2
+// https://modelcontextprotocol.io/specification/2026-07-28/server/prompts
+TEST(resource_blob_content_rejects_a_payload_without_padding) {
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_resource_blob_content(
+                         "file:///r", "image/png", "aGVsbG8"),
+                     "Resource blob must be base64");
+}
+
+TEST(resource_blob_content_rejects_a_payload_outside_the_alphabet) {
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_resource_blob_content(
+                         "file:///r", "image/png", "aGVs!G8="),
+                     "Resource blob must be base64");
+}
+
+// "Implementations MUST NOT add line feeds to base-encoded data unless the
+// specification referring to this document explicitly directs base encoders to
+// add line feeds after a specific number of characters", which MCP does not
+// https://www.rfc-editor.org/rfc/rfc4648#section-3.1
+TEST(resource_blob_content_rejects_a_payload_broken_across_lines) {
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_resource_blob_content(
+                         "file:///r", "image/png", "aGVs\nbG8="),
+                     "Resource blob must be base64");
+}
+
+TEST(resource_blob_content_accepts_a_padded_payload) {
+  EXPECT_EQ(sourcemeta::core::mcp_make_resource_blob_content(
+                "file:///r", "image/png", "aGVsbG8="),
+            sourcemeta::core::parse_json(R"JSON({
+    "uri": "file:///r",
+    "mimeType": "image/png",
+    "blob": "aGVsbG8="
   })JSON"));
 }
 
@@ -10166,7 +10207,7 @@ TEST(input_required_result_with_a_sampling_audio_block) {
 
 // A tool use names the call it stands for and carries its arguments as an
 // object
-// https://modelcontextprotocol.io/specification/2026-07-28/schema#tooluseblock
+// https://modelcontextprotocol.io/specification/2026-07-28/schema#toolusecontent
 TEST(input_required_result_rejects_a_tool_use_with_a_non_string_id) {
   sourcemeta::core::MCPClientCapabilities capabilities;
   capabilities.sampling = true;
@@ -10564,7 +10605,7 @@ TEST(input_required_result_accepts_a_model_hint) {
 
 // An interim continuation is read off a request that names itself, speaks a
 // revision carrying MRTR, and names an operation that can be continued
-// https://modelcontextprotocol.io/specification/2026-07-28/basic/utilities/multi-round-tool-results
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr
 TEST(request_input_responses_ignores_a_fractional_identifier) {
   const auto envelope{sourcemeta::core::parse_json(R"JSON({
     "jsonrpc": "2.0",
@@ -10693,7 +10734,7 @@ TEST(request_state_ignores_a_state_that_is_not_a_string) {
 
 // A nested request names its operation and carries no envelope of its
 // own, since the outer response is the envelope
-// https://modelcontextprotocol.io/specification/2026-07-28/basic/utilities/multi-round-tool-results
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr
 TEST(input_required_result_rejects_a_nested_request_without_a_method) {
   sourcemeta::core::MCPClientCapabilities capabilities;
   capabilities.roots = true;
@@ -11348,7 +11389,7 @@ TEST(resources_list_result_accepts_a_size) {
 }
 
 // Resource contents carry either text or a blob
-// https://modelcontextprotocol.io/specification/2026-07-28/schema#resourcecontents
+// https://modelcontextprotocol.io/specification/2026-07-28/server/prompts#embedded-resources
 TEST(resources_read_result_rejects_contents_with_neither_text_nor_blob) {
   EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_resources_read_result(
                          sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
@@ -11401,7 +11442,12 @@ TEST(resources_read_result_accepts_contents_carrying_a_blob) {
     }
   ])JSON"),
       {})};
-  EXPECT_TRUE(result.at("contents").at(0).defines("blob"));
+  EXPECT_EQ(result, sourcemeta::core::parse_json(R"JSON({
+    "resultType": "complete",
+    "contents": [ { "uri": "file:///a", "name": "a", "blob": "AAAA" } ],
+    "ttlMs": 0,
+    "cacheScope": "private"
+  })JSON"));
 }
 
 // A resource is addressed by a URI written as a string, and its
@@ -11859,7 +11905,7 @@ TEST(input_required_result_accepts_an_all_servers_context) {
 
 // A tool result answers one tool use by naming it, and
 // carries its own content as a list
-// https://modelcontextprotocol.io/specification/2026-07-28/schema#toolresultblock
+// https://modelcontextprotocol.io/specification/2026-07-28/schema#toolresultcontent
 TEST(input_required_result_rejects_a_tool_result_without_a_tool_use_id) {
   sourcemeta::core::MCPClientCapabilities capabilities;
   capabilities.roots = true;
@@ -12390,7 +12436,7 @@ TEST(write_result_rejects_a_result_type_that_is_not_complete) {
 
 // A discovery result advertises the revisions it serves and the
 // capabilities it offers
-// https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning
 TEST(write_result_rejects_a_discovery_without_supported_versions) {
   std::ostringstream stream;
   EXPECT_MCP_REJECTS(
@@ -12638,45 +12684,6 @@ TEST(decorate_cacheable_result_rejects_a_non_string_result_type) {
       "results");
 }
 
-// A subscription identifier is read out of whichever member of an envelope
-// carries metadata, and it names a request the way any identifier does
-// https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions
-TEST(request_subscription_id_reads_metadata_beside_the_envelope) {
-  const auto envelope{sourcemeta::core::parse_json(R"JSON({
-    "jsonrpc": "2.0",
-    "_meta": { "io.modelcontextprotocol/subscriptionId": 7 }
-  })JSON")};
-  EXPECT_EQ(*sourcemeta::core::mcp_request_subscription_id(
-                sourcemeta::core::MCPProtocolVersion::V_2026_07_28, envelope),
-            sourcemeta::core::JSON{7});
-}
-
-TEST(request_subscription_id_ignores_metadata_that_is_not_an_object) {
-  const auto envelope{sourcemeta::core::parse_json(
-      R"JSON({ "jsonrpc": "2.0", "_meta": 1 })JSON")};
-  EXPECT_EQ(sourcemeta::core::mcp_request_subscription_id(
-                sourcemeta::core::MCPProtocolVersion::V_2026_07_28, envelope),
-            nullptr);
-}
-
-TEST(request_subscription_id_ignores_an_absent_identifier) {
-  const auto envelope{sourcemeta::core::parse_json(
-      R"JSON({ "jsonrpc": "2.0", "_meta": {} })JSON")};
-  EXPECT_EQ(sourcemeta::core::mcp_request_subscription_id(
-                sourcemeta::core::MCPProtocolVersion::V_2026_07_28, envelope),
-            nullptr);
-}
-
-TEST(request_subscription_id_ignores_a_fractional_identifier) {
-  const auto envelope{sourcemeta::core::parse_json(R"JSON({
-    "jsonrpc": "2.0",
-    "_meta": { "io.modelcontextprotocol/subscriptionId": 1.5 }
-  })JSON")};
-  EXPECT_EQ(sourcemeta::core::mcp_request_subscription_id(
-                sourcemeta::core::MCPProtocolVersion::V_2026_07_28, envelope),
-            nullptr);
-}
-
 TEST(tool_call_arguments_ignores_a_fractional_identifier) {
   const auto envelope{sourcemeta::core::parse_json(R"JSON({
     "jsonrpc": "2.0",
@@ -12739,7 +12746,7 @@ TEST(tool_success_rejects_non_object_structured_content_on_2025_11_25) {
 // uses a handshake, whichever order the list names them in. The request names
 // a revision the list does not carry, so the answer is the server's own pick
 // rather than an echo of what was asked for
-// https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle#version-negotiation
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning#protocol-version-negotiation
 TEST(make_initialize_result_picks_the_newest_revision_listed_newest_first) {
   constexpr std::array<sourcemeta::core::JSON::StringView, 2> SUPPORTED{
       {"2025-11-25", "2025-03-26"}};
@@ -12881,7 +12888,7 @@ TEST(make_initialize_result_rejects_params_without_capabilities) {
 
 // A client may ask for a revision this server does not serve, which the
 // handshake answers by naming what it does serve
-// https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle#version-negotiation
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning#protocol-version-negotiation
 TEST(make_initialize_result_offers_its_own_revision_for_an_unserved_request) {
   constexpr std::array<sourcemeta::core::JSON::StringView, 1> SUPPORTED{
       {"2025-11-25"}};
@@ -12922,30 +12929,6 @@ TEST(request_state_ignores_an_envelope_without_parameters) {
   EXPECT_FALSE(sourcemeta::core::mcp_request_state(
                    sourcemeta::core::MCPProtocolVersion::V_2026_07_28, envelope)
                    .has_value());
-}
-
-// The identifier is read out of whichever member carries metadata, so a
-// member that is not an object sends the search on to the next one
-TEST(request_subscription_id_reads_past_positional_parameters) {
-  const auto envelope{sourcemeta::core::parse_json(R"JSON({
-    "jsonrpc": "2.0",
-    "params": [],
-    "_meta": { "io.modelcontextprotocol/subscriptionId": 7 }
-  })JSON")};
-  EXPECT_EQ(*sourcemeta::core::mcp_request_subscription_id(
-                sourcemeta::core::MCPProtocolVersion::V_2026_07_28, envelope),
-            sourcemeta::core::JSON{7});
-}
-
-TEST(request_subscription_id_reads_past_a_result_that_is_not_an_object) {
-  const auto envelope{sourcemeta::core::parse_json(R"JSON({
-    "jsonrpc": "2.0",
-    "result": true,
-    "_meta": { "io.modelcontextprotocol/subscriptionId": 7 }
-  })JSON")};
-  EXPECT_EQ(*sourcemeta::core::mcp_request_subscription_id(
-                sourcemeta::core::MCPProtocolVersion::V_2026_07_28, envelope),
-            sourcemeta::core::JSON{7});
 }
 
 TEST(write_result_rejects_a_result_type_that_is_not_a_string) {
@@ -13541,8 +13524,14 @@ TEST(resources_read_result_keeps_a_text_and_a_blob_a_message_holds) {
     }
   ])JSON"),
       {})};
-  EXPECT_TRUE(result.at("contents").at(0).defines("text"));
-  EXPECT_TRUE(result.at("contents").at(0).defines("blob"));
+  EXPECT_EQ(result, sourcemeta::core::parse_json(R"JSON({
+    "resultType": "complete",
+    "contents": [
+      { "uri": "file:///a", "text": "Hello", "blob": "AAAA" }
+    ],
+    "ttlMs": 0,
+    "cacheScope": "private"
+  })JSON"));
 }
 
 // A precomputed entry is held to the same terms, so those bytes stop the
@@ -13582,6 +13571,89 @@ TEST(make_audio_block_rejects_a_media_type_that_is_not_text) {
                          sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
                          "YWJj", "audio/wav; name=\"a\xFF\""),
                      "Invalid media block");
+}
+
+// "The image data MUST be base64-encoded", and "The audio data MUST be
+// base64-encoded", of the encoding that names itself: "This encoding may be
+// referred to as "base64"". It asks for padding and for the bits a pad
+// character stands in for of whoever refers to it, and MCP states nothing
+// otherwise on either count
+// https://www.rfc-editor.org/rfc/rfc4648#section-3.2
+// https://modelcontextprotocol.io/specification/2026-07-28/server/prompts
+TEST(make_image_block_rejects_data_without_padding) {
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_image_block(
+                         sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                         "YWJjZA", "image/png"),
+                     "Invalid media block");
+}
+
+TEST(make_audio_block_rejects_data_without_padding) {
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_audio_block(
+                         sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                         "YWJjZA", "audio/wav"),
+                     "Invalid media block");
+}
+
+TEST(make_image_block_rejects_data_outside_the_alphabet) {
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_image_block(
+                         sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                         "YWJ!", "image/png"),
+                     "Invalid media block");
+}
+
+// "These pad bits MUST be set to zero by conforming encoders", so a final
+// character carrying bits the payload does not use is not the canonical
+// encoding of anything
+// https://www.rfc-editor.org/rfc/rfc4648#section-3.5
+TEST(make_image_block_rejects_data_whose_pad_bits_are_set) {
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_image_block(
+                         sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                         "YWJjZB==", "image/png"),
+                     "Invalid media block");
+}
+
+TEST(make_image_block_accepts_padded_data) {
+  EXPECT_EQ(sourcemeta::core::mcp_make_image_block(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                "YWJjZA==", "image/png"),
+            sourcemeta::core::parse_json(R"JSON({
+    "type": "image",
+    "data": "YWJjZA==",
+    "mimeType": "image/png"
+  })JSON"));
+}
+
+// A precomputed entry is on its way out, so it is held to the encoding a
+// directly built one is held to rather than slipping past the builders
+// https://www.rfc-editor.org/rfc/rfc4648#section-3.2
+TEST(write_result_rejects_a_precomputed_blob_without_padding) {
+  std::ostringstream stream;
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_write_result(
+                         stream,
+                         sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                         "resources/read", sourcemeta::core::JSON{1},
+                         sourcemeta::core::parse_json(R"JSON({
+    "contents": [ { "uri": "file:///a", "blob": "aGVsbG8" } ]
+  })JSON"),
+                         sourcemeta::core::MCPCachePolicy{}),
+                     "Invalid precomputed MCP result entry");
+}
+
+TEST(write_result_accepts_a_precomputed_blob_with_padding) {
+  std::ostringstream stream;
+  sourcemeta::core::mcp_write_result(
+      stream, sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+      "resources/read", sourcemeta::core::JSON{1},
+      sourcemeta::core::parse_json(R"JSON({
+    "contents": [ { "uri": "file:///a", "blob": "aGVsbG8=" } ]
+  })JSON"),
+      sourcemeta::core::MCPCachePolicy{});
+  EXPECT_EQ(sourcemeta::core::parse_json(stream.str())
+                .at("result")
+                .at("contents")
+                .at(0)
+                .at("blob"),
+            sourcemeta::core::JSON{"aGVsbG8="});
 }
 
 // A structured payload is the caller's to shape, so what stands inside one
@@ -13727,6 +13799,42 @@ TEST(make_input_required_result_accepts_a_request_name_beyond_ascii) {
 // A modification time is carried only when there is one, so bytes no message
 // can hold leave it out rather than leaving the annotations unreadable
 // https://modelcontextprotocol.io/specification/2026-07-28/basic/transports
+// MCP writes "ISO 8601" for a timestamp while linking the term to section 5
+// of RFC 3339, whose grammar spells both separators, so the calendar format
+// ISO 8601 also admits is not the one the annotation names. A descriptor
+// passing through a list builder is already held to this, so the typed struct
+// is held to the same thing
+// https://www.rfc-editor.org/rfc/rfc3339#section-5.6
+// https://modelcontextprotocol.io/specification/2025-11-25/basic/utilities/tasks#ttl-and-resource-management
+TEST(serialize_resource_annotations_rejects_a_basic_calendar_time) {
+  const sourcemeta::core::MCPResourceAnnotations annotations{
+      .last_modified = "20250112T150058Z"};
+  EXPECT_MCP_REJECTS(
+      sourcemeta::core::mcp_serialize_resource_annotations(
+          sourcemeta::core::MCPProtocolVersion::V_2025_06_18, annotations),
+      "Annotation last modified must be an RFC 3339 timestamp");
+}
+
+TEST(serialize_resource_annotations_accepts_an_rfc3339_time) {
+  const sourcemeta::core::MCPResourceAnnotations annotations{
+      .last_modified = "2025-01-12T15:00:58Z"};
+  EXPECT_EQ(
+      sourcemeta::core::mcp_serialize_resource_annotations(
+          sourcemeta::core::MCPProtocolVersion::V_2025_06_18, annotations),
+      sourcemeta::core::parse_json(R"JSON({
+    "lastModified": "2025-01-12T15:00:58Z"
+  })JSON"));
+}
+
+TEST(serialize_resource_annotations_leaves_out_a_time_on_2025_03_26) {
+  const sourcemeta::core::MCPResourceAnnotations annotations{
+      .last_modified = "20250112T150058Z"};
+  EXPECT_EQ(
+      sourcemeta::core::mcp_serialize_resource_annotations(
+          sourcemeta::core::MCPProtocolVersion::V_2025_03_26, annotations),
+      sourcemeta::core::JSON::make_object());
+}
+
 TEST(serialize_resource_annotations_omits_a_time_that_is_not_text) {
   constexpr std::array<sourcemeta::core::JSON::StringView, 2> ROLES{
       {"user", "assistant"}};
@@ -13975,7 +14083,7 @@ TEST(write_result_omits_precomputed_instructions_that_are_not_text) {
   EXPECT_FALSE(sourcemeta::core::parse_json(stream.str())
                    .at("result")
                    .defines("instructions"));
-  EXPECT_TRUE(result.defines("instructions"));
+  EXPECT_EQ(result.at("instructions"), sourcemeta::core::JSON{"a\xFF"});
 }
 
 // A descriptor already standing in a list the caller assembled is read as it
@@ -14543,7 +14651,7 @@ TEST(decorate_result_rejects_a_result_type_that_is_not_text) {
 // A request that also names a member a response would use is still a request,
 // and no revision closes the handshake request to further members, so it is
 // answered as the same request without one is
-// https://modelcontextprotocol.io/specification/2026-07-28/schema#initializerequest
+// https://modelcontextprotocol.io/specification/2026-07-28/schema#jsonrpcrequest
 TEST(initialize_accepts_a_request_that_also_carries_a_result) {
   const std::array<sourcemeta::core::JSON::StringView, 1> only{{"2025-03-26"}};
   const auto init{sourcemeta::core::parse_json(

@@ -1088,7 +1088,7 @@ TEST(parse_client_capabilities_roots_list_changed_of_any_type_on_2026_07_28) {
 
 // A capability the revision does not define holds whatever a caller put there,
 // so the snapshot a round trip keeps goes back out as it came in
-// https://modelcontextprotocol.io/specification/2026-07-28/basic/index#capabilities
+// https://modelcontextprotocol.io/specification/2026-07-28/schema#clientcapabilities
 TEST(serialize_client_capabilities_keeps_a_sampling_setting_that_is_not_text) {
   auto custom{sourcemeta::core::JSON::make_object()};
   custom.assign("setting", sourcemeta::core::JSON{"a\xFF"});

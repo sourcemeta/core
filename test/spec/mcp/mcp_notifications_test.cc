@@ -1183,6 +1183,55 @@ TEST(make_notification_progress_rejects_a_foreign_token_on_2026_07_28) {
       "Progress must echo the current request's token");
 }
 
+// The transport states the same scope for progress that the logging page
+// states for a log message, and names both together: "Request-scoped
+// notifications like notifications/progress and notifications/message are
+// not delivered on the listen stream, they flow only on the response stream
+// of the request they relate to"
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http#receiving-messages
+TEST(make_notification_progress_rejects_a_subscription_argument) {
+  const auto parameters{sourcemeta::core::parse_json(R"JSON({
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {},
+      "progressToken": 7
+    }
+  })JSON")};
+  const auto context{
+      sourcemeta::core::mcp_validate_request_parameters(parameters)};
+  const sourcemeta::core::JSON subscription{3};
+  EXPECT_MCP_REJECTS(
+      sourcemeta::core::mcp_make_notification(
+          sourcemeta::core::MCPProtocolVersion::V_2026_07_28, true,
+          "notifications/progress",
+          sourcemeta::core::parse_json(
+              R"JSON({ "progressToken": 7, "progress": 1 })JSON"),
+          subscription, nullptr, &context.second.value()),
+      "Progress cannot be sent on a subscription stream");
+}
+
+TEST(make_notification_progress_rejects_a_subscription_in_metadata) {
+  const auto parameters{sourcemeta::core::parse_json(R"JSON({
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {},
+      "progressToken": 7
+    }
+  })JSON")};
+  const auto context{
+      sourcemeta::core::mcp_validate_request_parameters(parameters)};
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_notification(
+                         sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                         true, "notifications/progress",
+                         sourcemeta::core::parse_json(R"JSON({
+    "progressToken": 7,
+    "progress": 1,
+    "_meta": { "io.modelcontextprotocol/subscriptionId": 3 }
+  })JSON"),
+                         std::nullopt, nullptr, &context.second.value()),
+                     "Progress cannot be sent on a subscription stream");
+}
+
 TEST(make_notification_progress_rejects_a_request_that_did_not_opt_in) {
   const auto parameters{sourcemeta::core::parse_json(R"JSON({
     "_meta": {
@@ -2379,7 +2428,7 @@ TEST(make_notification_rejects_an_update_with_no_subscriptions_requested) {
 // RFC 9110 aside, the progress specification bounds neither value: "The
 // progress and the total values MAY be floating point". A number too wide for
 // a binary64 is still a number the notification may carry
-// https://modelcontextprotocol.io/specification/2026-07-28/basic/utilities/progress
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/progress
 TEST(make_notification_progress_accepts_a_number_wider_than_binary64) {
   auto parameters{sourcemeta::core::JSON::make_object()};
   parameters.assign("progressToken", sourcemeta::core::JSON{0});
@@ -2483,7 +2532,7 @@ TEST(validate_continuation_rejects_a_prior_request_with_a_non_string_method) {
 }
 
 // Every input response is an object carrying the answer to one request
-// https://modelcontextprotocol.io/specification/2026-07-28/basic/utilities/multi-round-tool-results
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr
 TEST(validate_continuation_rejects_a_response_that_is_not_an_object) {
   const auto parameters{sourcemeta::core::parse_json(R"JSON({
     "_meta": {
@@ -2935,7 +2984,7 @@ TEST(make_notification_progress_omits_a_message_that_is_not_text) {
 
 // A description leaving the notification shifts what the parameters hold, so
 // the fields the revision requires are read where they stand once it has gone
-// https://modelcontextprotocol.io/specification/2026-07-28/basic/utilities/progress
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/progress
 TEST(make_notification_progress_omits_a_leading_message_that_is_not_text) {
   auto parameters{sourcemeta::core::JSON::make_object()};
   parameters.assign("message", sourcemeta::core::JSON{"a\xFF"});
@@ -3315,7 +3364,7 @@ TEST(make_notification_keeps_members_the_method_does_not_name) {
 
 // Neither field is bounded, so a number wider or finer than a binary64 could
 // stand in for is reported as the number it was given
-// https://modelcontextprotocol.io/specification/2026-07-28/basic/utilities/progress
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/progress
 TEST(make_notification_progress_keeps_numbers_beyond_binary64) {
   const auto parameters{sourcemeta::core::parse_json(R"JSON({
     "progressToken": 0,

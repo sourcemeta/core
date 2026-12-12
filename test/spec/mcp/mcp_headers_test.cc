@@ -5255,7 +5255,7 @@ TEST(validate_request_meta_rejects_a_non_string_log_level) {
 
 // JSON-RPC also admits positional parameters, which MCP does not, so an array
 // names no subject
-// https://modelcontextprotocol.io/specification/2026-07-28/schema#request
+// https://modelcontextprotocol.io/specification/2026-07-28/schema#requestparams
 TEST(request_name_from_body_rejects_positional_parameters) {
   const auto envelope{sourcemeta::core::parse_json(R"JSON({
     "jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": []
