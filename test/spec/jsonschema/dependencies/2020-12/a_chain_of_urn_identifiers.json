@@ -53,5 +53,15 @@
   "fetched": [
     "urn:example:middle",
     "urn:example:leaf"
+  ],
+  "events": [
+    { "type": "account", "uri": "urn:example:entry" },
+    { "type": "fetch", "uri": "urn:example:middle" },
+    { "type": "report", "uri": "urn:example:middle" },
+    { "type": "account", "uri": "urn:example:middle" },
+    { "type": "fetch", "uri": "urn:example:leaf" },
+    { "type": "report", "uri": "urn:example:leaf" },
+    { "type": "account", "uri": "urn:example:leaf" },
+    { "type": "report", "uri": "urn:example:entry" }
   ]
 }

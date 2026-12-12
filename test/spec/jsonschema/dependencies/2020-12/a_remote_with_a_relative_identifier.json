@@ -38,5 +38,13 @@
   "fetched": [
     "https://www.sourcemeta.com/dir/entry.json",
     "https://www.sourcemeta.com/dir/other.json"
+  ],
+  "events": [
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/dir/entry.json" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/dir/entry.json" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/dir/entry.json" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/dir/other.json" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/dir/other.json" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/dir/other.json" }
   ]
 }

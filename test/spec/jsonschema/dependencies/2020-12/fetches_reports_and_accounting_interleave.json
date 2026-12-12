@@ -1,0 +1,72 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://www.sourcemeta.com/entry",
+    "$defs": {
+      "one": { "$ref": "https://www.sourcemeta.com/alpha" },
+      "two": { "$ref": "https://www.sourcemeta.com/beta" }
+    }
+  },
+  "resolver": {
+    "https://www.sourcemeta.com/alpha": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://www.sourcemeta.com/alpha",
+      "items": { "$ref": "https://www.sourcemeta.com/gamma" }
+    },
+    "https://www.sourcemeta.com/beta": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://www.sourcemeta.com/beta",
+      "type": "string"
+    },
+    "https://www.sourcemeta.com/gamma": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://www.sourcemeta.com/gamma",
+      "type": "integer"
+    }
+  },
+  "accounted": [],
+  "accountedReported": [
+    "https://www.sourcemeta.com/entry",
+    "https://www.sourcemeta.com/alpha",
+    "https://www.sourcemeta.com/beta",
+    "https://www.sourcemeta.com/gamma"
+  ],
+  "dependencies": [
+    {
+      "origin": "https://www.sourcemeta.com/entry",
+      "pointer": "/$defs/one/$ref",
+      "destination": "https://www.sourcemeta.com/alpha",
+      "resolved": true
+    },
+    {
+      "origin": "https://www.sourcemeta.com/entry",
+      "pointer": "/$defs/two/$ref",
+      "destination": "https://www.sourcemeta.com/beta",
+      "resolved": true
+    },
+    {
+      "origin": "https://www.sourcemeta.com/alpha",
+      "pointer": "/items/$ref",
+      "destination": "https://www.sourcemeta.com/gamma",
+      "resolved": true
+    }
+  ],
+  "locations": 7,
+  "fetched": [
+    "https://www.sourcemeta.com/alpha",
+    "https://www.sourcemeta.com/beta",
+    "https://www.sourcemeta.com/gamma"
+  ],
+  "events": [
+    { "type": "account", "uri": "https://www.sourcemeta.com/entry" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/alpha" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/alpha" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/alpha" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/beta" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/beta" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/beta" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/gamma" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/gamma" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/gamma" }
+  ]
+}

@@ -60,5 +60,17 @@
     "https://www.sourcemeta.com/aaa-consumer",
     "https://www.sourcemeta.com/zzz-host",
     "https://www.sourcemeta.com/r"
+  ],
+  "events": [
+    { "type": "account", "uri": "https://www.sourcemeta.com/entry" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/aaa-consumer" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/aaa-consumer" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/aaa-consumer" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/zzz-host" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/zzz-host" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/zzz-host" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/r" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/r" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/r" }
   ]
 }

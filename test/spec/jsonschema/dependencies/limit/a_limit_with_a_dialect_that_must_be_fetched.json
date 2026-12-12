@@ -47,5 +47,14 @@
   "fetched": [
     "https://www.sourcemeta.com/custom-meta",
     "https://www.sourcemeta.com/leaf"
+  ],
+  "events": [
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/custom-meta" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/entry" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/custom-meta" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/custom-meta" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/leaf" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/leaf" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/leaf" }
   ]
 }

@@ -44,5 +44,15 @@
   "fetched": [
     "https://www.sourcemeta.com/mirror-metaschema",
     "https://www.sourcemeta.com/leaf"
+  ],
+  "events": [
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/mirror-metaschema" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/entry" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/mirror-metaschema" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/mirror-metaschema" },
+    { "type": "account", "uri": "https://json-schema.org/draft/2020-12/schema" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/leaf" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/leaf" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/leaf" }
   ]
 }

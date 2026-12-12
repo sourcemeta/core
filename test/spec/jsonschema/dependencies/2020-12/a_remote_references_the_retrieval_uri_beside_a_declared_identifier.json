@@ -35,5 +35,13 @@
   "locations": 3,
   "fetched": [
     "https://www.sourcemeta.com/b"
+  ],
+  "events": [
+    { "type": "account", "uri": "https://www.sourcemeta.com/retrieved.json" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/declared" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/b" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/b" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/b" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/retrieved.json" }
   ]
 }

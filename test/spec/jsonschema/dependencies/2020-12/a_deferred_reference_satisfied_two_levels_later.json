@@ -86,5 +86,23 @@
     "https://www.sourcemeta.com/bbb-bridge",
     "https://www.sourcemeta.com/deep",
     "https://www.sourcemeta.com/zzz-host"
+  ],
+  "events": [
+    { "type": "account", "uri": "https://www.sourcemeta.com/entry" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/hub" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/hub" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/hub" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/aaa-consumer" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/aaa-consumer" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/aaa-consumer" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/bbb-bridge" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/bbb-bridge" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/bbb-bridge" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/deep" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/zzz-host" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/zzz-host" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/zzz-host" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/deep" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/deep" }
   ]
 }

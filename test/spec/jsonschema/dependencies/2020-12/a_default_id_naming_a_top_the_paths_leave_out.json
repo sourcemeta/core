@@ -27,5 +27,10 @@
   "locations": 1,
   "fetched": [
     "https://www.sourcemeta.com/named"
+  ],
+  "events": [
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/named" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/named" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/named" }
   ]
 }

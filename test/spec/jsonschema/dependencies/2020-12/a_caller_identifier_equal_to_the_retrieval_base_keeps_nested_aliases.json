@@ -23,5 +23,11 @@
   ],
   "dependencies": [],
   "locations": 8,
-  "fetched": []
+  "fetched": [],
+  "events": [
+    { "type": "account", "uri": "https://www.example.com/entry" },
+    { "type": "account", "uri": "https://www.example.com/child" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/child" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/entry" }
+  ]
 }

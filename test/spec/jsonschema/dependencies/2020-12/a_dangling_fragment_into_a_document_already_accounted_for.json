@@ -53,5 +53,15 @@
   "fetched": [
     "https://www.sourcemeta.com/aaa-target",
     "https://www.sourcemeta.com/bbb-other"
+  ],
+  "events": [
+    { "type": "account", "uri": "https://www.sourcemeta.com/entry" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/aaa-target" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/aaa-target" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/aaa-target" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/bbb-other" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/bbb-other" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/bbb-other" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/aaa-target" }
   ]
 }

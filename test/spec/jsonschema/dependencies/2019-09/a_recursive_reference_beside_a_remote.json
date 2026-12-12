@@ -33,5 +33,11 @@
   "locations": 5,
   "fetched": [
     "https://www.sourcemeta.com/target"
+  ],
+  "events": [
+    { "type": "account", "uri": "https://www.sourcemeta.com/entry" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/target" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/target" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/target" }
   ]
 }

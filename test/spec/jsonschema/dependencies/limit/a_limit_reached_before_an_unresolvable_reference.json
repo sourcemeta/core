@@ -49,6 +49,13 @@
     "https://www.sourcemeta.com/aaa-ghost",
     "https://www.sourcemeta.com/zzz-wide"
   ],
+  "events": [
+    { "type": "account", "uri": "https://www.sourcemeta.com/entry" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/aaa-ghost" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/zzz-wide" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/zzz-wide" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/zzz-wide" }
+  ],
   "error": {
     "type": "SchemaFrameLimitError",
     "message": "The schema exceeds the maximum number of frame locations",

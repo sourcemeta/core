@@ -18,6 +18,10 @@
   "fetched": [
     "https://www.sourcemeta.com/named"
   ],
+  "events": [
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/named" },
+    { "type": "unresolved", "uri": "https://www.sourcemeta.com/named", "pointer": "/selected/$ref" }
+  ],
   "error": {
     "type": "SchemaResolutionError",
     "message": "Could not resolve the reference to an external schema",

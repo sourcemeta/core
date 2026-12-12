@@ -24,5 +24,10 @@
   "locations": 2,
   "fetched": [
     "https://www.sourcemeta.com/bare"
+  ],
+  "events": [
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/bare" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/bare" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/bare" }
   ]
 }

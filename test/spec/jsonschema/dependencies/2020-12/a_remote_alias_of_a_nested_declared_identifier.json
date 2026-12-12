@@ -40,6 +40,15 @@
     "https://www.sourcemeta.com/dir/fetched.json",
     "https://www.sourcemeta.com/dir/deep/inner.json"
   ],
+  "events": [
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/dir/fetched.json" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/dir/fetched.json" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/dir/fetched.json" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/dir/deep/inner.json" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/dir/sub/declared.json" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/dir/sub/deep/inner.json" },
+    { "type": "unresolved", "uri": "https://www.sourcemeta.com/dir/deep/inner.json", "pointer": "/properties/two/$ref" }
+  ],
   "error": {
     "type": "SchemaResolutionError",
     "message": "Could not resolve the reference to an external schema",

@@ -9,5 +9,8 @@
   "locations": 1,
   "fetched": [
     "https://json-schema.org/draft/2020-12/sche%6da"
+  ],
+  "events": [
+    { "type": "fetch", "uri": "https://json-schema.org/draft/2020-12/sche%6da" }
   ]
 }

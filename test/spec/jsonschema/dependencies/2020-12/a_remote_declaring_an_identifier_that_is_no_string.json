@@ -29,6 +29,12 @@
   "fetched": [
     "https://www.sourcemeta.com/invalid-id"
   ],
+  "events": [
+    { "type": "account", "uri": "https://www.sourcemeta.com/entry" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/invalid-id" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/invalid-id" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/invalid-id" }
+  ],
   "error": {
     "type": "SchemaKeywordError",
     "message": "The schema identifier is invalid",

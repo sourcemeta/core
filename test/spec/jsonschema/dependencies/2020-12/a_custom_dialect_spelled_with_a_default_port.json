@@ -32,5 +32,12 @@
   "fetched": [
     "https://www.sourcemeta.com:443/custom-metaschema",
     "https://www.sourcemeta.com/custom-metaschema"
+  ],
+  "events": [
+    { "type": "fetch", "uri": "https://www.sourcemeta.com:443/custom-metaschema" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/custom-metaschema" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/entry" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/custom-metaschema" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/custom-metaschema" }
   ]
 }

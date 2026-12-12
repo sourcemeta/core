@@ -10,6 +10,9 @@
   ],
   "dependencies": [],
   "fetched": [],
+  "events": [
+    { "type": "account", "uri": "https://www.example.com/entry" }
+  ],
   "error": {
     "type": "SchemaReferenceError",
     "message": "Could not resolve schema reference",

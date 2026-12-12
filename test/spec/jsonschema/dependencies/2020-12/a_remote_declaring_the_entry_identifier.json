@@ -40,5 +40,14 @@
   "fetched": [
     "https://www.sourcemeta.com/a",
     "https://www.sourcemeta.com/c"
+  ],
+  "events": [
+    { "type": "account", "uri": "https://www.sourcemeta.com/entry" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/a" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/a" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/a" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/c" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/c" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/c" }
   ]
 }

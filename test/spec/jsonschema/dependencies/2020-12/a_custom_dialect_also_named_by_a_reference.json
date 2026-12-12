@@ -37,5 +37,12 @@
   "locations": 2,
   "fetched": [
     "https://www.sourcemeta.com/custom-meta"
+  ],
+  "events": [
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/custom-meta" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/entry" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/custom-meta" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/custom-meta" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/custom-meta" }
   ]
 }

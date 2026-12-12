@@ -47,5 +47,11 @@
   "locations": 2,
   "fetched": [
     "https://www.sourcemeta.com/leaf"
+  ],
+  "events": [
+    { "type": "account", "uri": "https://www.sourcemeta.com/openapi.json" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/leaf" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/leaf" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/leaf" }
   ]
 }

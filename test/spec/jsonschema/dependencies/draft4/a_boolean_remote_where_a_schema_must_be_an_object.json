@@ -22,5 +22,8 @@
   "dependencies": [],
   "fetched": [
     "https://www.sourcemeta.com/no"
+  ],
+  "events": [
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/no" }
   ]
 }

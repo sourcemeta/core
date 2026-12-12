@@ -32,6 +32,12 @@
     "https://example.com/b",
     "https://example.com/meta"
   ],
+  "events": [
+    { "type": "account", "uri": "https://example.com/entry" },
+    { "type": "account", "uri": "https://example.com/meta" },
+    { "type": "fetch", "uri": "https://example.com/b" },
+    { "type": "fetch", "uri": "https://example.com/meta" }
+  ],
   "error": {
     "type": "SchemaReferenceError",
     "message": "The JSON document is not a valid JSON Schema",

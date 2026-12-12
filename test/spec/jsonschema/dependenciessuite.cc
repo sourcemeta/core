@@ -9,7 +9,6 @@
 #include <filesystem>  // std::filesystem
 #include <iostream>    // std::cerr
 #include <limits>      // std::numeric_limits
-#include <memory>      // std::shared_ptr, std::make_shared
 #include <optional>    // std::optional
 #include <sstream>     // std::ostringstream
 #include <string>      // std::string
@@ -27,7 +26,7 @@ const std::vector<std::string> KNOWN_KEYS{
     "defaultId",    "defaultBase", "paths",
     "maxLocations", "accounted",   "accountedReported",
     "dependencies", "locations",   "fetched",
-    "error"};
+    "events",       "error"};
 
 // Every exception that analysis throws, named after the class itself so that
 // a fixture states which one it means rather than leaving the runner to guess
@@ -47,17 +46,38 @@ const std::vector<std::string> KNOWN_ERROR_KEYS{
 const std::vector<std::string> KNOWN_DEPENDENCY_KEYS{"origin", "pointer",
                                                      "destination", "resolved"};
 
+// Every kind of event the walk lets a caller observe, and every key an entry
+// of the log declares
+const std::vector<std::string> KNOWN_EVENT_TYPES{"fetch", "report", "account",
+                                                 "unresolved"};
+
+const std::vector<std::string> KNOWN_EVENT_KEYS{"type", "uri"};
+
+// Where a reference sits is said of one that nothing came to answer for and of
+// nothing else: the edges that were reported say it already, and a fetch or an
+// accounting names a document rather than a place in one. The entry of a
+// reported edge spells this one the same way, while the error that ends
+// analysis calls it the location it reached
+const std::vector<std::string> KNOWN_UNRESOLVED_EVENT_KEYS{"type", "uri",
+                                                           "pointer"};
+
 // NOLINTEND(cert-err58-cpp,bugprone-throwing-static-initialization)
 
 // The interface counts locations in an unsigned integer, so a fixture may name
 // one past the signed maximum, which the parser keeps as an arbitrary
-// precision decimal rather than as an integer
+// precision decimal rather than as an integer. Asking whether such a decimal
+// fits that count takes a whole number to begin with
 auto is_count(const sourcemeta::core::JSON &value) -> bool {
   if (value.is_integer()) {
     return value.to_integer() >= 0;
   }
 
-  return value.is_decimal() && value.to_decimal().is_uint64();
+  if (!value.is_decimal()) {
+    return false;
+  }
+
+  const auto &decimal{value.to_decimal()};
+  return decimal.is_integral() && decimal.is_uint64();
 }
 
 auto to_count(const sourcemeta::core::JSON &value) -> std::uint64_t {
@@ -70,27 +90,63 @@ auto to_count(const sourcemeta::core::JSON &value) -> std::uint64_t {
 
 using Asked = std::vector<sourcemeta::core::JSON::String>;
 
-// Every document the walk asked the resolver for, answered or not, in order
-// and with repeats. One the walk already holds never arrives here, so this is
-// what a caller paying per fetch is charged for rather than every question the
-// walk asked itself, and a question nothing answers is charged for too.
-// Official meta-schemas are left out, as framing reads those whatever the walk
-// does
-auto make_resolver(const sourcemeta::core::JSON &test,
-                   const std::shared_ptr<Asked> &asked)
-    -> sourcemeta::core::SchemaResolver {
+// What one run of a fixture let the caller observe. The documents the walk
+// asked the resolver for come first, answered or not, in order and with
+// repeats: one the walk already holds never arrives there, so that is what a
+// caller paying per fetch is charged for rather than every question the walk
+// asked itself, and a question nothing answers is charged for too. Official
+// meta-schemas stay out of it, as framing reads those whatever the walk does
+//
+// Each of the three lists is ordered within itself, but nothing ties them to
+// each other: a walk that fetched every sibling before reporting any, or that
+// accounted for a document before reporting it, would satisfy all three at
+// once. The log of events is what says how they interleave, and the only place
+// a reference that nothing came to answer for can be read at all
+struct Log {
+  Asked asked;
+  sourcemeta::core::JSON reported{sourcemeta::core::JSON::make_array()};
+  sourcemeta::core::JSON accounted{sourcemeta::core::JSON::make_array()};
+  sourcemeta::core::JSON events{sourcemeta::core::JSON::make_array()};
+};
+
+auto note_event(Log &log, const std::string_view type,
+                const std::string_view uri,
+                const sourcemeta::core::WeakPointer *pointer = nullptr)
+    -> void {
+  auto event{sourcemeta::core::JSON::make_object()};
+  event.assign("type", sourcemeta::core::JSON{type});
+  event.assign("uri", sourcemeta::core::JSON{uri});
+  if (pointer != nullptr) {
+    event.assign("pointer",
+                 sourcemeta::core::JSON{sourcemeta::core::to_string(*pointer)});
+  }
+
+  log.events.push_back(std::move(event));
+}
+
+// A resolver hands an answer back either as a reference to a schema that
+// outlives the call or as one it owns, and a fixture names documents that the
+// registry holds for as long as the run does, so which of the two arms an
+// answer takes is the runner's to say rather than the fixture's
+auto make_resolver(const sourcemeta::core::JSON &test, Log *log,
+                   const bool owned) -> sourcemeta::core::SchemaResolver {
   const auto registry{test.defines("resolver")
                           ? test.at("resolver")
                           : sourcemeta::core::JSON::make_object()};
-  return [registry, asked](const std::string_view identifier)
+  return [registry, log, owned](const std::string_view identifier)
              -> sourcemeta::core::SchemaResolverResult {
-    if (asked != nullptr && !sourcemeta::core::schema_is_official(identifier)) {
-      asked->emplace_back(identifier);
+    if (log != nullptr && !sourcemeta::core::schema_is_official(identifier)) {
+      log->asked.emplace_back(identifier);
+      note_event(*log, "fetch", identifier);
     }
 
     const auto *match{
         registry.try_at(sourcemeta::core::JSON::String{identifier})};
     if (match != nullptr) {
+      if (owned) {
+        return sourcemeta::core::JSON{*match};
+      }
+
       return *match;
     }
 
@@ -202,17 +258,24 @@ auto make_options(const Inputs &inputs)
 auto collect(const sourcemeta::core::JSON &schema,
              const sourcemeta::core::SchemaResolver &resolver,
              const sourcemeta::core::SchemaResolver &unlogged,
-             const Inputs &inputs, sourcemeta::core::JSON &result,
-             sourcemeta::core::JSON &accounted) -> std::uint64_t {
+             const Inputs &inputs, Log &log) -> std::uint64_t {
   auto options{make_options(inputs)};
   options.accounted_callback =
-      [&accounted](const std::string_view identifier) -> void {
-    accounted.push_back(sourcemeta::core::JSON{identifier});
+      [&log](const std::string_view identifier) -> void {
+    log.accounted.push_back(sourcemeta::core::JSON{identifier});
+    note_event(log, "account", identifier);
+  };
+
+  // Analysis lets go of a reference that nothing came to answer for as it
+  // unwinds, and the error it ends with names one of them and nothing of the
+  // rest, so the log is where a fixture gets to say there were others
+  options.unresolved = [&log](const auto &dependency) -> void {
+    note_event(log, "unresolved", dependency.destination, &dependency.pointer);
   };
 
   return sourcemeta::core::schema_dependencies(
       schema, sourcemeta::core::schema_walker, resolver,
-      [&unlogged, &result](const auto &dependency) -> void {
+      [&unlogged, &log](const auto &dependency) -> void {
         // What answers to the destination is handed over alongside it, so a
         // fixture never has to repeat the document it already registered
         if (dependency.document != nullptr) {
@@ -231,7 +294,8 @@ auto collect(const sourcemeta::core::JSON &schema,
         entry.assign("resolved",
                      sourcemeta::core::JSON{dependency.document != nullptr});
 
-        result.push_back(std::move(entry));
+        log.reported.push_back(std::move(entry));
+        note_event(log, "report", dependency.destination);
       },
       options);
 }
@@ -240,6 +304,7 @@ auto collect(const sourcemeta::core::JSON &schema,
 // to say either what analysis reports or how it fails but never both, and an
 // error has to carry the fields that the class it names actually has
 auto check_shape(const sourcemeta::core::JSON &test) -> void {
+  EXPECT_TRUE(test.is_object());
   for (const auto &entry : test.as_object()) {
     EXPECT_TRUE(std::ranges::find(KNOWN_KEYS, entry.first) !=
                 KNOWN_KEYS.cend());
@@ -259,6 +324,12 @@ auto check_shape(const sourcemeta::core::JSON &test) -> void {
   }
   if (test.defines("locations")) {
     EXPECT_TRUE(is_count(test.at("locations")));
+  }
+
+  // The allowance a fixture names is read into that same count, so one that is
+  // no whole number within range is refused here rather than where it is read
+  if (test.defines("maxLocations")) {
+    EXPECT_TRUE(is_count(test.at("maxLocations")));
   }
 
   EXPECT_TRUE(test.defines("fetched"));
@@ -286,6 +357,28 @@ auto check_shape(const sourcemeta::core::JSON &test) -> void {
     }
   }
 
+  // What the walk let the caller observe, in the order it observed it, which
+  // is what the three lists above cannot say between them
+  EXPECT_TRUE(test.defines("events"));
+  const auto &events{test.at("events")};
+  EXPECT_TRUE(events.is_array());
+  for (const auto &event : events.as_array()) {
+    EXPECT_TRUE(event.is_object());
+    EXPECT_TRUE(event.defines("type"));
+    EXPECT_TRUE(event.at("type").is_string());
+    const auto &type{event.at("type").to_string()};
+    EXPECT_TRUE(std::ranges::find(KNOWN_EVENT_TYPES, type) !=
+                KNOWN_EVENT_TYPES.cend());
+
+    const auto &keys{type == "unresolved" ? KNOWN_UNRESOLVED_EVENT_KEYS
+                                          : KNOWN_EVENT_KEYS};
+    EXPECT_EQ(event.size(), keys.size());
+    for (const auto &entry : event.as_object()) {
+      EXPECT_TRUE(std::ranges::find(keys, entry.first) != keys.cend());
+      EXPECT_TRUE(entry.second.is_string());
+    }
+  }
+
   if (!test.defines("error")) {
     return;
   }
@@ -297,6 +390,10 @@ auto check_shape(const sourcemeta::core::JSON &test) -> void {
                 KNOWN_ERROR_KEYS.cend());
   }
 
+  // The class an error names is what says which of its fields the runner goes
+  // on to read, so reading that name comes before reading any of them
+  EXPECT_TRUE(error.defines("type"));
+  EXPECT_TRUE(error.at("type").is_string());
   const auto &type{error.at("type").to_string()};
   EXPECT_TRUE(std::ranges::find(KNOWN_ERROR_TYPES, type) !=
               KNOWN_ERROR_TYPES.cend());
@@ -311,6 +408,10 @@ auto check_shape(const sourcemeta::core::JSON &test) -> void {
   EXPECT_EQ(error.defines("limit"), type == "SchemaFrameLimitError");
   EXPECT_EQ(error.defines("keyword"), type == "SchemaKeywordError");
   EXPECT_EQ(error.defines("value"), type == "SchemaKeywordError");
+
+  if (error.defines("limit")) {
+    EXPECT_TRUE(is_count(error.at("limit")));
+  }
 }
 
 // Where a reference led to a refusal, the error names where that reference
@@ -334,15 +435,14 @@ auto check_error(const sourcemeta::core::JSON &schema,
                  const sourcemeta::core::SchemaResolver &resolver,
                  const sourcemeta::core::SchemaResolver &unlogged,
                  const Inputs &inputs, const sourcemeta::core::JSON &expected,
-                 sourcemeta::core::JSON &reported,
-                 sourcemeta::core::JSON &accounted) -> void {
+                 Log &log) -> void {
   const auto &type{expected.at("type").to_string()};
   const auto &message{expected.at("message").to_string()};
 
   if (type == "SchemaRelativeMetaschemaResolutionError") {
     try {
       [[maybe_unused]] const auto locations{
-          collect(schema, resolver, unlogged, inputs, reported, accounted)};
+          collect(schema, resolver, unlogged, inputs, log)};
       FAIL();
     } catch (const sourcemeta::core::SchemaRelativeMetaschemaResolutionError
                  &error) {
@@ -354,7 +454,7 @@ auto check_error(const sourcemeta::core::JSON &schema,
   } else if (type == "SchemaResolutionError") {
     try {
       [[maybe_unused]] const auto locations{
-          collect(schema, resolver, unlogged, inputs, reported, accounted)};
+          collect(schema, resolver, unlogged, inputs, log)};
       FAIL();
     } catch (
         const sourcemeta::core::SchemaRelativeMetaschemaResolutionError &) {
@@ -368,7 +468,7 @@ auto check_error(const sourcemeta::core::JSON &schema,
   } else if (type == "SchemaReferenceError") {
     try {
       [[maybe_unused]] const auto locations{
-          collect(schema, resolver, unlogged, inputs, reported, accounted)};
+          collect(schema, resolver, unlogged, inputs, log)};
       FAIL();
     } catch (const sourcemeta::core::SchemaReferenceError &error) {
       EXPECT_STREQ(error.what(), message.c_str());
@@ -379,7 +479,7 @@ auto check_error(const sourcemeta::core::JSON &schema,
   } else if (type == "SchemaKeywordError") {
     try {
       [[maybe_unused]] const auto locations{
-          collect(schema, resolver, unlogged, inputs, reported, accounted)};
+          collect(schema, resolver, unlogged, inputs, log)};
       FAIL();
     } catch (const sourcemeta::core::SchemaKeywordError &error) {
       EXPECT_STREQ(error.what(), message.c_str());
@@ -389,7 +489,7 @@ auto check_error(const sourcemeta::core::JSON &schema,
   } else if (type == "SchemaUnknownBaseDialectError") {
     try {
       [[maybe_unused]] const auto locations{
-          collect(schema, resolver, unlogged, inputs, reported, accounted)};
+          collect(schema, resolver, unlogged, inputs, log)};
       FAIL();
     } catch (const sourcemeta::core::SchemaUnknownBaseDialectError &error) {
       EXPECT_STREQ(error.what(), message.c_str());
@@ -397,7 +497,7 @@ auto check_error(const sourcemeta::core::JSON &schema,
   } else {
     try {
       [[maybe_unused]] const auto locations{
-          collect(schema, resolver, unlogged, inputs, reported, accounted)};
+          collect(schema, resolver, unlogged, inputs, log)};
       FAIL();
     } catch (const sourcemeta::core::SchemaFrameLimitError &error) {
       EXPECT_STREQ(error.what(), message.c_str());
@@ -406,25 +506,21 @@ auto check_error(const sourcemeta::core::JSON &schema,
   }
 }
 
-auto run_dependencies_test(const sourcemeta::core::JSON &test) -> void {
-  check_shape(test);
-
-  const auto asked{std::make_shared<Asked>()};
-  const auto resolver{make_resolver(test, asked)};
-  const auto unlogged{make_resolver(test, nullptr)};
+auto run_dependencies_case(const sourcemeta::core::JSON &test, const bool owned)
+    -> void {
+  Log log;
+  const auto resolver{make_resolver(test, &log, owned)};
+  const auto unlogged{make_resolver(test, nullptr, owned)};
   const auto inputs{make_inputs(test)};
-
-  auto reported{sourcemeta::core::JSON::make_array()};
-  auto accounted{sourcemeta::core::JSON::make_array()};
 
   if (test.defines("error")) {
     check_error(test.at("schema"), resolver, unlogged, inputs, test.at("error"),
-                reported, accounted);
-    EXPECT_EQ(reported, test.at("dependencies"));
+                log);
+    EXPECT_EQ(log.reported, test.at("dependencies"));
   } else {
-    const auto locations{collect(test.at("schema"), resolver, unlogged, inputs,
-                                 reported, accounted)};
-    EXPECT_EQ(reported, test.at("dependencies"));
+    const auto locations{
+        collect(test.at("schema"), resolver, unlogged, inputs, log)};
+    EXPECT_EQ(log.reported, test.at("dependencies"));
     EXPECT_EQ(locations, to_count(test.at("locations")));
   }
 
@@ -432,7 +528,7 @@ auto run_dependencies_test(const sourcemeta::core::JSON &test) -> void {
   // to be able to trust, so every fixture pins it, including the ones that
   // say how far the walk got before it threw
   auto actual{sourcemeta::core::JSON::make_array()};
-  for (const auto &identifier : *asked) {
+  for (const auto &identifier : log.asked) {
     actual.push_back(sourcemeta::core::JSON{identifier});
   }
 
@@ -441,7 +537,26 @@ auto run_dependencies_test(const sourcemeta::core::JSON &test) -> void {
   // Whatever analysis came to account for is what a caller stitching several
   // documents into one span answers the predicate above from, so every
   // fixture pins it alongside what the walk asked for
-  EXPECT_EQ(accounted, test.at("accountedReported"));
+  EXPECT_EQ(log.accounted, test.at("accountedReported"));
+
+  // Which of the three each event belongs to, and the order within each of
+  // them, is what the lists above say. The log says how they interleave, and
+  // it is the only place a reference that nothing came to answer for is said
+  // at all
+  EXPECT_EQ(log.events, test.at("events"));
+}
+
+auto run_dependencies_test(const sourcemeta::core::JSON &test) -> void {
+  check_shape(test);
+
+  // The documents a fixture names are ones the registry holds for as long as
+  // the run does, so a fixture left to itself only ever reaches the arm of an
+  // answer that is a reference to a schema elsewhere. Running every one of
+  // them a second time with the same answers handed over as schemas of the
+  // resolver's own is what reaches the other arm, and what analysis made of
+  // them cannot depend on which arm they arrived through
+  run_dependencies_case(test, false);
+  run_dependencies_case(test, true);
 }
 
 auto register_tests(const std::filesystem::path &directory) -> std::size_t {

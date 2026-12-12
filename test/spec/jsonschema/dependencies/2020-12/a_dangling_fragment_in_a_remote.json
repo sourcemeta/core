@@ -27,6 +27,11 @@
   "fetched": [
     "https://www.sourcemeta.com/dangling"
   ],
+  "events": [
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/dangling" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/dangling" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/dangling" }
+  ],
   "error": {
     "type": "SchemaReferenceError",
     "message": "Could not resolve schema reference",

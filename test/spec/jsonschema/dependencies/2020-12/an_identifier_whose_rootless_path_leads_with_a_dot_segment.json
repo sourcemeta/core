@@ -34,5 +34,11 @@
   "locations": 4,
   "fetched": [
     "https://www.sourcemeta.com/remote"
+  ],
+  "events": [
+    { "type": "account", "uri": "urn:entry" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/remote" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/remote" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/remote" }
   ]
 }

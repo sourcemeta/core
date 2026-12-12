@@ -79,5 +79,21 @@
     "https://www.sourcemeta.com/sibling-b",
     "https://www.sourcemeta.com/shared",
     "https://www.sourcemeta.com/deep"
+  ],
+  "events": [
+    { "type": "account", "uri": "https://www.example.com/" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/sibling-a" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/sibling-a" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/sibling-a" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/sibling-b" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/sibling-b" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/sibling-b" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/shared" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/shared" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/shared" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/shared" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/deep" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/deep" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/deep" }
   ]
 }

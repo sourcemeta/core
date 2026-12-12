@@ -23,5 +23,10 @@
   "locations": 2,
   "fetched": [
     "https://www.sourcemeta.com/yes"
+  ],
+  "events": [
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/yes" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/yes" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/yes" }
   ]
 }

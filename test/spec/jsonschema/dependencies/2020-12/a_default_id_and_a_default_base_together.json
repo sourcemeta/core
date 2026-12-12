@@ -36,5 +36,12 @@
   "locations": 5,
   "fetched": [
     "https://www.sourcemeta.com/declared/sub/leaf"
+  ],
+  "events": [
+    { "type": "account", "uri": "https://www.sourcemeta.com/retrieved/doc.json" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/declared/me.json" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/declared/sub/leaf" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/declared/sub/leaf" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/declared/sub/leaf" }
   ]
 }

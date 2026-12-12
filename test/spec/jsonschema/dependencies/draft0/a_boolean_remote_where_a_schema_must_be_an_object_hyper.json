@@ -17,6 +17,9 @@
   "fetched": [
     "https://www.sourcemeta.com/no"
   ],
+  "events": [
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/no" }
+  ],
   "error": {
     "type": "SchemaReferenceError",
     "message": "The JSON document is not a valid JSON Schema",

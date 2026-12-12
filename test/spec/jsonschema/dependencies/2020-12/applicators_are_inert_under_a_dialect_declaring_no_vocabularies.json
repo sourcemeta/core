@@ -61,5 +61,13 @@
   "locations": 2,
   "fetched": [
     "https://www.sourcemeta.com/meta"
+  ],
+  "events": [
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/meta" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/entry" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/meta" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/meta" },
+    { "type": "report", "uri": "https://json-schema.org/draft/2020-12/schema" },
+    { "type": "account", "uri": "https://json-schema.org/draft/2020-12/schema" }
   ]
 }

@@ -65,6 +65,17 @@
     "https://www.sourcemeta.com/three",
     "https://www.sourcemeta.com/one"
   ],
+  "events": [
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/two" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/two" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/two" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/three" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/three" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/three" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/one" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/one" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/one" }
+  ],
   "error": {
     "type": "SchemaFrameLimitError",
     "message": "The schema exceeds the maximum number of frame locations",

@@ -10,5 +10,8 @@
   ],
   "dependencies": [],
   "locations": 1,
-  "fetched": []
+  "fetched": [],
+  "events": [
+    { "type": "account", "uri": "https://www.sourcemeta.com/entry" }
+  ]
 }

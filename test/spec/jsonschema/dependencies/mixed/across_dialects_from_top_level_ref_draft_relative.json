@@ -17,6 +17,10 @@
   "fetched": [
     "test-4"
   ],
+  "events": [
+    { "type": "fetch", "uri": "test-4" },
+    { "type": "unresolved", "uri": "test-4", "pointer": "/$ref" }
+  ],
   "error": {
     "type": "SchemaResolutionError",
     "message": "Could not resolve the reference to an external schema",

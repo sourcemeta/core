@@ -18,6 +18,10 @@
     "https://www.sourcemeta.com/a",
     "relative-meta"
   ],
+  "events": [
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/a" },
+    { "type": "fetch", "uri": "relative-meta" }
+  ],
   "error": {
     "type": "SchemaReferenceError",
     "message": "The JSON document is not a valid JSON Schema",

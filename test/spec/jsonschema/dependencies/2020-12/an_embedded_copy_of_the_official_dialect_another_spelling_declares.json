@@ -14,5 +14,8 @@
   ],
   "dependencies": [],
   "locations": 3,
-  "fetched": []
+  "fetched": [],
+  "events": [
+    { "type": "account", "uri": "https://json-schema.org/draft/2020-12/schema" }
+  ]
 }

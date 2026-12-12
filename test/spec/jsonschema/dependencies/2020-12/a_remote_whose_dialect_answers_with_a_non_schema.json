@@ -24,6 +24,11 @@
     "https://www.sourcemeta.com/remote",
     "https://www.sourcemeta.com/custom"
   ],
+  "events": [
+    { "type": "account", "uri": "https://www.sourcemeta.com/entry" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/remote" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/custom" }
+  ],
   "error": {
     "type": "SchemaReferenceError",
     "message": "The JSON document is not a valid JSON Schema",

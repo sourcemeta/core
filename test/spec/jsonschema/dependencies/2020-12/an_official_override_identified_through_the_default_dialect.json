@@ -34,5 +34,11 @@
     }
   ],
   "locations": 3,
-  "fetched": []
+  "fetched": [],
+  "events": [
+    { "type": "report", "uri": "http://json-schema.org/draft-04/schema" },
+    { "type": "account", "uri": "http://json-schema.org/draft-04/schema" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/alias" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/alias" }
+  ]
 }

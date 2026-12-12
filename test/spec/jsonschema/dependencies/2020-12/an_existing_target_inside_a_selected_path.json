@@ -16,5 +16,8 @@
   ],
   "dependencies": [],
   "locations": 2,
-  "fetched": []
+  "fetched": [],
+  "events": [
+    { "type": "account", "uri": "https://example.com/doc" }
+  ]
 }
