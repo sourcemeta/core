@@ -31,9 +31,12 @@
 # the caller settles before the call, or where two hundred and fifty six
 # successive derived nonces all fall outside the curve order. The derivation
 # runs the message through HMAC, so arranging that second case means choosing
-# a key and a message whose derived nonces land in a window of two to the
-# minus thirty two, two hundred and fifty six times over. The whole sequence
-# of candidates follows from the key and the message through the generator, so
+# a key and a message whose derived nonces fall outside the order that many
+# times over. The window is at its widest on P-256, at two to the minus thirty
+# two, where P-384 asks for two to the minus one hundred and ninety four and
+# P-521 for two to the minus two hundred and sixty two, so the figures here
+# take P-256 and bound what the other two ask. The whole sequence of
+# candidates follows from the key and the message through the generator, so
 # each refusal asked for multiplies the search by that window again. The first
 # alone costs the thirty two bits it asks for, and all of them together stand
 # at two to the eight thousand one hundred and ninety two. The refusal is real
@@ -61,13 +64,14 @@ crypto_sign_other.cc crypto_sign_other.cc:_ZN10sourcemeta4core12_GLOBAL__N_134ec
 # here is the bound the loop gives up at and the refusal after it, which
 # together need two hundred and fifty six candidates refused in a row. A
 # candidate is turned away where the curve order leaves no room for it, which
-# for P-256 is a window of two to the minus thirty two, and a message landing
-# in it is only expensive to find. Every candidate after that one follows from
-# the same key and message through the generator, so reaching the bound means
-# controlling each of them in turn, which multiplies the search by that window
-# every time and stands at two to the eight thousand one hundred and ninety
-# two for all of them. The draw, and the judgement of what it produced, are
-# held in functions beside it that this suite reaches, so they stay measured.
-# The loop itself is left measured nowhere, as a bound a loop gives up at
-# cannot be lifted out of the loop that reaches it.
+# on P-256 is a window of two to the minus thirty two and the widest of the
+# three curves this signs for, and a message landing in it is only expensive
+# to find. Every candidate after that one follows from the same key and
+# message through the generator, so reaching the bound means controlling each
+# of them in turn, which multiplies the search by that window every time and
+# stands at two to the eight thousand one hundred and ninety two on that
+# curve, higher again on P-384 and P-521. The draw, and the judgement of what
+# it produced, are held in functions beside it that this suite reaches, so
+# they stay measured. The loop itself is left measured nowhere, as a bound a
+# loop gives up at cannot be lifted out of the loop that reaches it.
 crypto_sign_other.cc crypto_sign_other.cc:_ZN10sourcemeta4core12_GLOBAL__N_135ecdsa_signature_over_derived_nonces
