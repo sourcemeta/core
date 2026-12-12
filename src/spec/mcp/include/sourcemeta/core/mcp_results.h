@@ -150,7 +150,7 @@ struct MCPResourceAnnotations {
   /// @see
   /// https://modelcontextprotocol.io/specification/2026-07-28/schema#annotations
   std::optional<double> priority = std::nullopt;
-  /// Optional timestamp string. The caller supplies a valid ISO 8601 timestamp.
+  /// Optional timestamp string. The caller supplies an RFC 3339 timestamp.
   JSON::StringView last_modified = {};
 };
 

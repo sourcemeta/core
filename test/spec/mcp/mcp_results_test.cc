@@ -3655,6 +3655,75 @@ TEST(input_required_result_rejects_a_resource_link_sampling_message) {
                      "Invalid or unsupported nested input requests");
 }
 
+// The nested requests a server composes here are ones it sends, so the data it
+// puts in a sampled image block is held to the encoding the revision asks for
+// https://modelcontextprotocol.io/specification/2026-07-28/server/prompts
+TEST(input_required_result_rejects_sampled_image_data_without_padding) {
+  sourcemeta::core::MCPClientCapabilities capabilities;
+  capabilities.roots = true;
+  capabilities.sampling = true;
+  capabilities.sampling_tools = true;
+  capabilities.elicitation = true;
+  capabilities.elicitation_url = true;
+  capabilities.elicitation_form = true;
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_input_required_response(
+                         sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                         "tools/call", sourcemeta::core::JSON{0},
+                         sourcemeta::core::parse_json(R"JSON({
+    "r": {
+      "method": "sampling/createMessage",
+      "params": {
+        "maxTokens": 10,
+        "messages": [
+          {
+            "role": "user",
+            "content": {
+              "type": "image",
+              "data": "aGVsbG8",
+              "mimeType": "image/png"
+            }
+          }
+        ]
+      }
+    }
+  })JSON"),
+                         std::nullopt, capabilities),
+                     "Invalid or unsupported nested input requests");
+}
+
+TEST(input_required_result_accepts_sampled_image_data_with_padding) {
+  sourcemeta::core::MCPClientCapabilities capabilities;
+  capabilities.roots = true;
+  capabilities.sampling = true;
+  capabilities.sampling_tools = true;
+  capabilities.elicitation = true;
+  capabilities.elicitation_url = true;
+  capabilities.elicitation_form = true;
+  const auto result{sourcemeta::core::mcp_make_input_required_response(
+      sourcemeta::core::MCPProtocolVersion::V_2026_07_28, "tools/call",
+      sourcemeta::core::JSON{0}, sourcemeta::core::parse_json(R"JSON({
+    "r": {
+      "method": "sampling/createMessage",
+      "params": {
+        "maxTokens": 10,
+        "messages": [
+          {
+            "role": "user",
+            "content": {
+              "type": "image",
+              "data": "aGVsbG8=",
+              "mimeType": "image/png"
+            }
+          }
+        ]
+      }
+    }
+  })JSON"),
+      std::nullopt, capabilities)};
+  EXPECT_EQ(result.at("result").at("resultType"),
+            sourcemeta::core::JSON{"input_required"});
+}
+
 TEST(input_required_result_rejects_a_non_numeric_temperature) {
   sourcemeta::core::MCPClientCapabilities capabilities;
   capabilities.roots = true;
@@ -4851,6 +4920,37 @@ TEST(validate_continuation_accepts_loose_formats_from_a_peer) {
           "data": "AAAA",
           "mimeType": "not a media type",
           "annotations": { "lastModified": "yesterday" }
+        }
+      }
+    }
+  })JSON")};
+  const auto prior{sourcemeta::core::parse_json(R"JSON({
+    "sample": { "method": "sampling/createMessage" }
+  })JSON")};
+  EXPECT_TRUE(sourcemeta::core::mcp_validate_continuation(
+      sourcemeta::core::MCPProtocolVersion::V_2026_07_28, parameters, prior,
+      "state"));
+}
+
+// The encoding rule binds whoever puts data in a message, so a sampled block
+// coming back from a peer is read as the text it is and an unpadded payload is
+// still a valid continuation
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/index#general-fields
+TEST(validate_continuation_accepts_unpadded_sampled_data_from_a_peer) {
+  const auto parameters{sourcemeta::core::parse_json(R"JSON({
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {}
+    },
+    "requestState": "state",
+    "inputResponses": {
+      "sample": {
+        "role": "assistant",
+        "model": "model",
+        "content": {
+          "type": "image",
+          "data": "aGVsbG8",
+          "mimeType": "image/png"
         }
       }
     }
