@@ -221,21 +221,23 @@ auto encode_ecdsa_signature(const std::string_view der,
     return std::nullopt;
   }
 
-  const auto r{sourcemeta::core::der_read(sequence->content)};
-  if (!r.has_value() || r->tag != 0x02) {
+  const auto first_half{sourcemeta::core::der_read(sequence->content)};
+  if (!first_half.has_value() || first_half->tag != 0x02) {
     return std::nullopt;
   }
 
-  const auto s{sourcemeta::core::der_read(r->rest)};
-  if (!s.has_value() || s->tag != 0x02) {
+  const auto second_half{sourcemeta::core::der_read(first_half->rest)};
+  if (!second_half.has_value() || second_half->tag != 0x02) {
     return std::nullopt;
   }
 
   std::string raw;
   raw.append(sourcemeta::core::pad_left(
-      sourcemeta::core::strip_left(r->content, '\x00'), field_bytes, '\x00'));
+      sourcemeta::core::strip_left(first_half->content, '\x00'), field_bytes,
+      '\x00'));
   raw.append(sourcemeta::core::pad_left(
-      sourcemeta::core::strip_left(s->content, '\x00'), field_bytes, '\x00'));
+      sourcemeta::core::strip_left(second_half->content, '\x00'), field_bytes,
+      '\x00'));
   return raw;
 }
 

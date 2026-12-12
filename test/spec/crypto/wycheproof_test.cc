@@ -376,18 +376,19 @@ auto register_eddsa_tests(const std::filesystem::path &path,
 // under encryption. An invalid vector must be rejected outright, never
 // decrypted to some other value, so that an authentication failure cannot be
 // masked by a wrong plaintext
-auto check_aes_gcm(const std::string_view key, const std::string_view iv,
+auto check_aes_gcm(const std::string_view key,
+                   const std::string_view initialization_vector,
                    const std::string_view associated_data,
                    const std::string_view ciphertext,
                    const std::string_view tag, const std::string_view plaintext,
                    const bool expected) -> void {
-  const auto opened{sourcemeta::core::aes_gcm_decrypt(key, iv, associated_data,
-                                                      ciphertext, tag)};
+  const auto opened{sourcemeta::core::aes_gcm_decrypt(
+      key, initialization_vector, associated_data, ciphertext, tag)};
   if (expected) {
     EXPECT_TRUE(opened.has_value());
     EXPECT_EQ(opened.value(), plaintext);
-    const auto sealed{
-        sourcemeta::core::aes_gcm_encrypt(key, iv, associated_data, plaintext)};
+    const auto sealed{sourcemeta::core::aes_gcm_encrypt(
+        key, initialization_vector, associated_data, plaintext)};
     EXPECT_TRUE(sealed.has_value());
     EXPECT_EQ(sealed.value().ciphertext(), ciphertext);
     EXPECT_EQ(sealed.value().tag(), tag);
@@ -418,7 +419,8 @@ auto register_aes_gcm_tests(const std::filesystem::path &path,
 
       const auto key{
           sourcemeta::core::hex_to_bytes(test.at("key").to_string())};
-      const auto iv{sourcemeta::core::hex_to_bytes(test.at("iv").to_string())};
+      const auto initialization_vector{
+          sourcemeta::core::hex_to_bytes(test.at("iv").to_string())};
       const auto associated_data{
           sourcemeta::core::hex_to_bytes(test.at("aad").to_string())};
       const auto message{
@@ -427,20 +429,22 @@ auto register_aes_gcm_tests(const std::filesystem::path &path,
           sourcemeta::core::hex_to_bytes(test.at("ct").to_string())};
       const auto tag{
           sourcemeta::core::hex_to_bytes(test.at("tag").to_string())};
-      if (!key.has_value() || !iv.has_value() || !associated_data.has_value() ||
-          !message.has_value() || !ciphertext.has_value() || !tag.has_value()) {
+      if (!key.has_value() || !initialization_vector.has_value() ||
+          !associated_data.has_value() || !message.has_value() ||
+          !ciphertext.has_value() || !tag.has_value()) {
         continue;
       }
 
       register_case(suite_name,
                     stem + "_tc" + std::to_string(test.at("tcId").to_integer()),
-                    [key = key.value(), iv = iv.value(),
+                    [key = key.value(),
+                     initialization_vector = initialization_vector.value(),
                      associated_data = associated_data.value(),
                      ciphertext = ciphertext.value(), tag = tag.value(),
                      plaintext = message.value(),
                      expected = (result == "valid")] {
-                      check_aes_gcm(key, iv, associated_data, ciphertext, tag,
-                                    plaintext, expected);
+                      check_aes_gcm(key, initialization_vector, associated_data,
+                                    ciphertext, tag, plaintext, expected);
                     });
     }
   }
@@ -450,19 +454,20 @@ auto register_aes_gcm_tests(const std::filesystem::path &path,
 // under encryption. An invalid vector must be rejected outright, never
 // decrypted to some other value, so that an authentication failure cannot be
 // masked by a wrong plaintext
-auto check_aes_cbc_hmac(const std::string_view key, const std::string_view iv,
+auto check_aes_cbc_hmac(const std::string_view key,
+                        const std::string_view initialization_vector,
                         const std::string_view associated_data,
                         const std::string_view ciphertext,
                         const std::string_view tag,
                         const std::string_view plaintext, const bool expected)
     -> void {
   const auto opened{sourcemeta::core::aes_cbc_hmac_decrypt(
-      key, iv, associated_data, ciphertext, tag)};
+      key, initialization_vector, associated_data, ciphertext, tag)};
   if (expected) {
     EXPECT_TRUE(opened.has_value());
     EXPECT_EQ(opened.value(), plaintext);
     const auto sealed{sourcemeta::core::aes_cbc_hmac_encrypt(
-        key, iv, associated_data, plaintext)};
+        key, initialization_vector, associated_data, plaintext)};
     EXPECT_TRUE(sealed.has_value());
     EXPECT_EQ(sealed.value().ciphertext(), ciphertext);
     EXPECT_EQ(sealed.value().tag(), tag);
@@ -492,7 +497,8 @@ auto register_aes_cbc_hmac_tests(const std::filesystem::path &path,
 
       const auto key{
           sourcemeta::core::hex_to_bytes(test.at("key").to_string())};
-      const auto iv{sourcemeta::core::hex_to_bytes(test.at("iv").to_string())};
+      const auto initialization_vector{
+          sourcemeta::core::hex_to_bytes(test.at("iv").to_string())};
       const auto associated_data{
           sourcemeta::core::hex_to_bytes(test.at("aad").to_string())};
       const auto message{
@@ -501,21 +507,23 @@ auto register_aes_cbc_hmac_tests(const std::filesystem::path &path,
           sourcemeta::core::hex_to_bytes(test.at("ct").to_string())};
       const auto tag{
           sourcemeta::core::hex_to_bytes(test.at("tag").to_string())};
-      if (!key.has_value() || !iv.has_value() || !associated_data.has_value() ||
-          !message.has_value() || !ciphertext.has_value() || !tag.has_value()) {
+      if (!key.has_value() || !initialization_vector.has_value() ||
+          !associated_data.has_value() || !message.has_value() ||
+          !ciphertext.has_value() || !tag.has_value()) {
         continue;
       }
 
-      register_case(suite_name,
-                    stem + "_tc" + std::to_string(test.at("tcId").to_integer()),
-                    [key = key.value(), iv = iv.value(),
-                     associated_data = associated_data.value(),
-                     ciphertext = ciphertext.value(), tag = tag.value(),
-                     plaintext = message.value(),
-                     expected = (result == "valid")] {
-                      check_aes_cbc_hmac(key, iv, associated_data, ciphertext,
-                                         tag, plaintext, expected);
-                    });
+      register_case(
+          suite_name,
+          stem + "_tc" + std::to_string(test.at("tcId").to_integer()),
+          [key = key.value(),
+           initialization_vector = initialization_vector.value(),
+           associated_data = associated_data.value(),
+           ciphertext = ciphertext.value(), tag = tag.value(),
+           plaintext = message.value(), expected = (result == "valid")] {
+            check_aes_cbc_hmac(key, initialization_vector, associated_data,
+                               ciphertext, tag, plaintext, expected);
+          });
     }
   }
 }

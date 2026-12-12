@@ -44,22 +44,24 @@ constexpr std::string_view P384_COORDINATE_Y{
     "b941e926ead50d193eae772510b2baca2cf0866eb438938b4c38a2b7f124fae4"
     "9c698ac2524b3e4ded5d1098d0e5fac5"};
 
-auto p256_private_key(const std::string_view scalar, const std::string_view x,
-                      const std::string_view y)
+auto p256_private_key(const std::string_view scalar,
+                      const std::string_view coordinate_x,
+                      const std::string_view coordinate_y)
     -> std::optional<sourcemeta::core::PrivateKey> {
   return sourcemeta::core::make_ec_private_key(
       sourcemeta::core::EllipticCurve::P256,
       sourcemeta::core::hex_to_bytes(scalar).value(),
-      sourcemeta::core::hex_to_bytes(x).value(),
-      sourcemeta::core::hex_to_bytes(y).value());
+      sourcemeta::core::hex_to_bytes(coordinate_x).value(),
+      sourcemeta::core::hex_to_bytes(coordinate_y).value());
 }
 
-auto p256_public_key(const std::string_view x, const std::string_view y)
+auto p256_public_key(const std::string_view coordinate_x,
+                     const std::string_view coordinate_y)
     -> std::optional<sourcemeta::core::PublicKey> {
   return sourcemeta::core::make_ec_public_key(
       sourcemeta::core::EllipticCurve::P256,
-      sourcemeta::core::hex_to_bytes(x).value(),
-      sourcemeta::core::hex_to_bytes(y).value());
+      sourcemeta::core::hex_to_bytes(coordinate_x).value(),
+      sourcemeta::core::hex_to_bytes(coordinate_y).value());
 }
 } // namespace
 

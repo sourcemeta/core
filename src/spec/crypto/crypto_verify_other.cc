@@ -283,14 +283,16 @@ auto verify_ecdsa(const EllipticCurve curve, const SignatureHashFunction hash,
     return false;
   }
 
-  const auto r{bignum_from_bytes<CURVE_BIGNUM_CAPACITY>(
+  const auto first_half{bignum_from_bytes<CURVE_BIGNUM_CAPACITY>(
       signature.substr(0, field_bytes))};
-  const auto s{
+  const auto second_half{
       bignum_from_bytes<CURVE_BIGNUM_CAPACITY>(signature.substr(field_bytes))};
 
   // FIPS 186-5 Section 6.4.2 step 1: both integers must lie in [1, n - 1]
-  if (bignum_is_zero(r) || bignum_compare(r, parameters.order) >= 0 ||
-      bignum_is_zero(s) || bignum_compare(s, parameters.order) >= 0) {
+  if (bignum_is_zero(first_half) ||
+      bignum_compare(first_half, parameters.order) >= 0 ||
+      bignum_is_zero(second_half) ||
+      bignum_compare(second_half, parameters.order) >= 0) {
     return false;
   }
 
@@ -311,10 +313,12 @@ auto verify_ecdsa(const EllipticCurve curve, const SignatureHashFunction hash,
 
   const auto order_bits{bignum_bit_length(parameters.order)};
   const auto digest_integer{digest_to_integer(hash, message, order_bits)};
-  const auto s_inverse{bignum_mod_inverse(s, parameters.order)};
-  const auto u1{
-      bignum_mod_multiply(digest_integer, s_inverse, parameters.order)};
-  const auto u2{bignum_mod_multiply(r, s_inverse, parameters.order)};
+  const auto second_half_inverse{
+      bignum_mod_inverse(second_half, parameters.order)};
+  const auto generator_scalar{bignum_mod_multiply(
+      digest_integer, second_half_inverse, parameters.order)};
+  const auto public_key_scalar{
+      bignum_mod_multiply(first_half, second_half_inverse, parameters.order)};
 
   const JacobianPoint generator{.x = parameters.generator_x,
                                 .y = parameters.generator_y,
@@ -323,7 +327,8 @@ auto verify_ecdsa(const EllipticCurve curve, const SignatureHashFunction hash,
       .x = public_x,
       .y = public_y,
       .z = bignum_from_u64<CURVE_BIGNUM_CAPACITY>(1)};
-  const auto point{point_double_scalar_multiply(u1, generator, u2, public_point,
+  const auto point{point_double_scalar_multiply(generator_scalar, generator,
+                                                public_key_scalar, public_point,
                                                 parameters)};
 
   // FIPS 186-5 Section 6.4.2 step 6: reject when the combination is the point
@@ -333,10 +338,10 @@ auto verify_ecdsa(const EllipticCurve curve, const SignatureHashFunction hash,
   }
 
   // FIPS 186-5 Section 6.4.2 step 9: the signature is valid when the affine x
-  // coordinate, reduced modulo the order, equals r
+  // coordinate, reduced modulo the order, equals the first half
   auto candidate{point_affine_x(point, parameters)};
   bignum_reduce(candidate, parameters.order);
-  return bignum_compare(candidate, r) == 0;
+  return bignum_compare(candidate, first_half) == 0;
 }
 
 } // namespace
