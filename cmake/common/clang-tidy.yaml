@@ -205,7 +205,6 @@ CustomChecks:
   - Name: "avoid-named-lambda"
     Query: |
       match varDecl(
-        hasAncestor(functionDecl()),
         hasInitializer(expr(ignoringImplicit(anyOf(
           lambdaExpr(),
           initListExpr(has(lambdaExpr())),

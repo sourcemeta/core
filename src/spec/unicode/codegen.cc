@@ -560,24 +560,23 @@ auto emit_row(std::ostream &stream, const std::span<const T> items,
   }
 }
 
-constexpr auto EMIT_DECIMAL{[](std::ostream &stream, const auto value) {
-  stream << static_cast<std::uint64_t>(value);
-}};
+auto emit_decimal(std::ostream &stream, const std::uint64_t value) -> void {
+  stream << value;
+}
 
-constexpr auto EMIT_HEX{[](std::ostream &stream, const auto value) {
-  stream << "0x" << std::hex << std::uppercase
-         << static_cast<std::uint64_t>(value) << std::dec;
-}};
+auto emit_hex(std::ostream &stream, const std::uint64_t value) -> void {
+  stream << "0x" << std::hex << std::uppercase << value << std::dec;
+}
 
 auto emit_property(std::ostream &stream, const std::string_view prefix,
                    const TwoStageTable &table) -> void {
   stream << "constexpr std::uint16_t " << prefix << "_STAGE1["
          << table.stage1.size() << "] = {\n";
-  emit_row<std::uint16_t>(stream, table.stage1, 16, EMIT_DECIMAL);
+  emit_row<std::uint16_t>(stream, table.stage1, 16, emit_decimal);
   stream << "};\n\n";
   stream << "constexpr std::uint8_t " << prefix << "_STAGE2["
          << table.stage2.size() << "] = {\n";
-  emit_row<std::uint8_t>(stream, table.stage2, 16, EMIT_DECIMAL);
+  emit_row<std::uint8_t>(stream, table.stage2, 16, emit_decimal);
   stream << "};\n\n";
 }
 
@@ -585,15 +584,15 @@ auto emit_mapping(std::ostream &stream, const std::string_view prefix,
                   const MappingTable &table) -> void {
   stream << "constexpr char32_t " << prefix << "_BLOB[" << table.blob.size()
          << "] = {\n";
-  emit_row<char32_t>(stream, table.blob, 8, EMIT_HEX);
+  emit_row<char32_t>(stream, table.blob, 8, emit_hex);
   stream << "};\n\n";
   stream << "constexpr std::uint16_t " << prefix << "_STAGE1["
          << table.stage1.size() << "] = {\n";
-  emit_row<std::uint16_t>(stream, table.stage1, 16, EMIT_DECIMAL);
+  emit_row<std::uint16_t>(stream, table.stage1, 16, emit_decimal);
   stream << "};\n\n";
   stream << "constexpr std::uint16_t " << prefix << "_STAGE2["
          << table.stage2.size() << "] = {\n";
-  emit_row<std::uint16_t>(stream, table.stage2, 16, EMIT_DECIMAL);
+  emit_row<std::uint16_t>(stream, table.stage2, 16, emit_decimal);
   stream << "};\n\n";
 }
 
