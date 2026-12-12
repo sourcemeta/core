@@ -1123,8 +1123,8 @@ TEST(line_writer_no_newline_ordering) {
 
 TEST(line_writer_hunk_bypasses_stream_formatting) {
   std::string original;
-  for (std::size_t i = 1; i <= 1500; ++i) {
-    original += "line " + std::to_string(i) + "\n";
+  for (std::size_t line = 1; line <= 1500; ++line) {
+    original += "line " + std::to_string(line) + "\n";
   }
   std::string modified = original;
   modified.insert(modified.find("line 1500\n"), "inserted line\n");

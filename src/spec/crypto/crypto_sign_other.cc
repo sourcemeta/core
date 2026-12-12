@@ -248,35 +248,37 @@ auto ecdsa_signature_for_nonce(const CurveBignum &nonce,
   // instead ends in failure where the nonce came from its own deterministic
   // procedure, that procedure yielding the same nonce again, where advancing
   // the generator state the way RFC 6979 does yields a different one
-  auto r{point_affine_x_constant_time(point, parameters)};
-  bignum_reduce(r, parameters.order);
-  if (bignum_is_zero(r)) {
+  auto first_half{point_affine_x_constant_time(point, parameters)};
+  bignum_reduce(first_half, parameters.order);
+  if (bignum_is_zero(first_half)) {
     return std::nullopt;
   }
 
   // s = k^-1 (z + r * d) mod n, evaluated over the constant-time field
   // arithmetic modulo the order. The nonce inverse and every partial sum that
   // mixes in the private scalar d carry secret material, so each is wiped
-  // before returning; the resulting r and s are the public signature
+  // before returning; the resulting two halves are the public signature
   const auto order_field{barrett_context(parameters.order)};
   auto nonce_inverse{field_inverse_ct(nonce, order_field)};
   const SecureBignumScope nonce_inverse_scope{nonce_inverse};
   auto private_reduced{barrett_reduce(private_scalar, order_field)};
   const SecureBignumScope private_reduced_scope{private_reduced};
-  auto private_product{field_mod_multiply_ct(r, private_reduced, order_field)};
+  auto private_product{
+      field_mod_multiply_ct(first_half, private_reduced, order_field)};
   const SecureBignumScope private_product_scope{private_product};
   const auto digest_reduced{barrett_reduce(digest_integer, order_field)};
   auto shifted_digest{
       field_add_ct(digest_reduced, private_product, order_field)};
   const SecureBignumScope shifted_digest_scope{shifted_digest};
-  auto s{field_mod_multiply_ct(nonce_inverse, shifted_digest, order_field)};
-  bignum_normalize(s);
-  if (bignum_is_zero(s)) {
+  auto second_half{
+      field_mod_multiply_ct(nonce_inverse, shifted_digest, order_field)};
+  bignum_normalize(second_half);
+  if (bignum_is_zero(second_half)) {
     return std::nullopt;
   }
 
-  std::string signature{bignum_to_bytes(r, field_bytes)};
-  signature.append(bignum_to_bytes(s, field_bytes));
+  std::string signature{bignum_to_bytes(first_half, field_bytes)};
+  signature.append(bignum_to_bytes(second_half, field_bytes));
   return signature;
 }
 

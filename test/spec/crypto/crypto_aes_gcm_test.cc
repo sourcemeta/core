@@ -22,7 +22,7 @@ static const std::string KEY_192{
         "000102030405060708090a0b0c0d0e0f1011121314151617")
         .value()};
 
-static const std::string IV{
+static const std::string INITIALIZATION_VECTOR{
     sourcemeta::core::hex_to_bytes("101112131415161718191a1b").value()};
 // NOLINTEND(cert-err58-cpp,bugprone-throwing-static-initialization)
 
@@ -122,13 +122,13 @@ TEST(aes_256_gcm_unseal_rejects_a_short_input) {
 TEST(aes_gcm_round_trips_with_a_128_bit_key) {
   const std::string_view plaintext{"a secret session cookie payload"};
   const auto result{sourcemeta::core::aes_gcm_encrypt(
-      KEY_128, IV, ASSOCIATED_DATA, plaintext)};
+      KEY_128, INITIALIZATION_VECTOR, ASSOCIATED_DATA, plaintext)};
   EXPECT_TRUE(result.has_value());
   EXPECT_EQ(result.value().ciphertext().size(), plaintext.size());
   EXPECT_EQ(result.value().tag().size(), TAG_SIZE);
   const auto opened{sourcemeta::core::aes_gcm_decrypt(
-      KEY_128, IV, ASSOCIATED_DATA, result.value().ciphertext(),
-      result.value().tag())};
+      KEY_128, INITIALIZATION_VECTOR, ASSOCIATED_DATA,
+      result.value().ciphertext(), result.value().tag())};
   EXPECT_TRUE(opened.has_value());
   EXPECT_EQ(opened.value(), plaintext);
 }
@@ -136,26 +136,26 @@ TEST(aes_gcm_round_trips_with_a_128_bit_key) {
 TEST(aes_gcm_round_trips_with_a_192_bit_key) {
   const std::string_view plaintext{"a secret session cookie payload"};
   const auto result{sourcemeta::core::aes_gcm_encrypt(
-      KEY_192, IV, ASSOCIATED_DATA, plaintext)};
+      KEY_192, INITIALIZATION_VECTOR, ASSOCIATED_DATA, plaintext)};
   EXPECT_TRUE(result.has_value());
   EXPECT_EQ(result.value().ciphertext().size(), plaintext.size());
   EXPECT_EQ(result.value().tag().size(), TAG_SIZE);
   const auto opened{sourcemeta::core::aes_gcm_decrypt(
-      KEY_192, IV, ASSOCIATED_DATA, result.value().ciphertext(),
-      result.value().tag())};
+      KEY_192, INITIALIZATION_VECTOR, ASSOCIATED_DATA,
+      result.value().ciphertext(), result.value().tag())};
   EXPECT_TRUE(opened.has_value());
   EXPECT_EQ(opened.value(), plaintext);
 }
 
 TEST(aes_gcm_round_trips_with_a_256_bit_key) {
   const std::string_view plaintext{"a secret session cookie payload"};
-  const auto result{
-      sourcemeta::core::aes_gcm_encrypt(KEY, IV, ASSOCIATED_DATA, plaintext)};
+  const auto result{sourcemeta::core::aes_gcm_encrypt(
+      KEY, INITIALIZATION_VECTOR, ASSOCIATED_DATA, plaintext)};
   EXPECT_TRUE(result.has_value());
   EXPECT_EQ(result.value().ciphertext().size(), plaintext.size());
   EXPECT_EQ(result.value().tag().size(), TAG_SIZE);
   const auto opened{sourcemeta::core::aes_gcm_decrypt(
-      KEY, IV, ASSOCIATED_DATA, result.value().ciphertext(),
+      KEY, INITIALIZATION_VECTOR, ASSOCIATED_DATA, result.value().ciphertext(),
       result.value().tag())};
   EXPECT_TRUE(opened.has_value());
   EXPECT_EQ(opened.value(), plaintext);
@@ -163,24 +163,24 @@ TEST(aes_gcm_round_trips_with_a_256_bit_key) {
 
 TEST(aes_gcm_round_trips_across_block_boundaries) {
   const std::string plaintext(100, 'z');
-  const auto result{
-      sourcemeta::core::aes_gcm_encrypt(KEY, IV, ASSOCIATED_DATA, plaintext)};
+  const auto result{sourcemeta::core::aes_gcm_encrypt(
+      KEY, INITIALIZATION_VECTOR, ASSOCIATED_DATA, plaintext)};
   EXPECT_TRUE(result.has_value());
   const auto opened{sourcemeta::core::aes_gcm_decrypt(
-      KEY, IV, ASSOCIATED_DATA, result.value().ciphertext(),
+      KEY, INITIALIZATION_VECTOR, ASSOCIATED_DATA, result.value().ciphertext(),
       result.value().tag())};
   EXPECT_TRUE(opened.has_value());
   EXPECT_EQ(opened.value(), plaintext);
 }
 
 TEST(aes_gcm_round_trips_an_empty_plaintext) {
-  const auto result{
-      sourcemeta::core::aes_gcm_encrypt(KEY, IV, ASSOCIATED_DATA, "")};
+  const auto result{sourcemeta::core::aes_gcm_encrypt(
+      KEY, INITIALIZATION_VECTOR, ASSOCIATED_DATA, "")};
   EXPECT_TRUE(result.has_value());
   EXPECT_EQ(result.value().ciphertext().size(), std::string::size_type{0});
   EXPECT_EQ(result.value().tag().size(), TAG_SIZE);
   const auto opened{sourcemeta::core::aes_gcm_decrypt(
-      KEY, IV, ASSOCIATED_DATA, result.value().ciphertext(),
+      KEY, INITIALIZATION_VECTOR, ASSOCIATED_DATA, result.value().ciphertext(),
       result.value().tag())};
   EXPECT_TRUE(opened.has_value());
   EXPECT_EQ(opened.value(), "");
@@ -188,10 +188,12 @@ TEST(aes_gcm_round_trips_an_empty_plaintext) {
 
 TEST(aes_gcm_round_trips_empty_associated_data) {
   const std::string_view plaintext{"payload without associated data"};
-  const auto result{sourcemeta::core::aes_gcm_encrypt(KEY, IV, "", plaintext)};
+  const auto result{sourcemeta::core::aes_gcm_encrypt(
+      KEY, INITIALIZATION_VECTOR, "", plaintext)};
   EXPECT_TRUE(result.has_value());
   const auto opened{sourcemeta::core::aes_gcm_decrypt(
-      KEY, IV, "", result.value().ciphertext(), result.value().tag())};
+      KEY, INITIALIZATION_VECTOR, "", result.value().ciphertext(),
+      result.value().tag())};
   EXPECT_TRUE(opened.has_value());
   EXPECT_EQ(opened.value(), plaintext);
 }
@@ -199,10 +201,10 @@ TEST(aes_gcm_round_trips_empty_associated_data) {
 TEST(aes_gcm_encrypt_is_deterministic_for_the_same_inputs) {
   // Unlike the self-sealing helper, this primitive takes the initialization
   // vector from the caller, so the same inputs produce the same output
-  const auto first{
-      sourcemeta::core::aes_gcm_encrypt(KEY, IV, ASSOCIATED_DATA, "identical")};
-  const auto second{
-      sourcemeta::core::aes_gcm_encrypt(KEY, IV, ASSOCIATED_DATA, "identical")};
+  const auto first{sourcemeta::core::aes_gcm_encrypt(
+      KEY, INITIALIZATION_VECTOR, ASSOCIATED_DATA, "identical")};
+  const auto second{sourcemeta::core::aes_gcm_encrypt(
+      KEY, INITIALIZATION_VECTOR, ASSOCIATED_DATA, "identical")};
   EXPECT_TRUE(first.has_value());
   EXPECT_TRUE(second.has_value());
   EXPECT_EQ(first.value().ciphertext(), second.value().ciphertext());
@@ -210,49 +212,52 @@ TEST(aes_gcm_encrypt_is_deterministic_for_the_same_inputs) {
 }
 
 TEST(aes_gcm_decrypt_rejects_different_associated_data) {
-  const auto result{
-      sourcemeta::core::aes_gcm_encrypt(KEY, IV, ASSOCIATED_DATA, "hello")};
+  const auto result{sourcemeta::core::aes_gcm_encrypt(
+      KEY, INITIALIZATION_VECTOR, ASSOCIATED_DATA, "hello")};
   const auto opened{sourcemeta::core::aes_gcm_decrypt(
-      KEY, IV, "different-header", result.value().ciphertext(),
-      result.value().tag())};
+      KEY, INITIALIZATION_VECTOR, "different-header",
+      result.value().ciphertext(), result.value().tag())};
   EXPECT_FALSE(opened.has_value());
 }
 
 TEST(aes_gcm_decrypt_rejects_a_tampered_tag) {
-  auto result{
-      sourcemeta::core::aes_gcm_encrypt(KEY, IV, ASSOCIATED_DATA, "hello")
-          .value()};
+  auto result{sourcemeta::core::aes_gcm_encrypt(KEY, INITIALIZATION_VECTOR,
+                                                ASSOCIATED_DATA, "hello")
+                  .value()};
   // The tag is the final sixteen bytes of the buffer
   result.data.back() = static_cast<char>(result.data.back() ^ 0x01);
   EXPECT_FALSE(sourcemeta::core::aes_gcm_decrypt(
-                   KEY, IV, ASSOCIATED_DATA, result.ciphertext(), result.tag())
+                   KEY, INITIALIZATION_VECTOR, ASSOCIATED_DATA,
+                   result.ciphertext(), result.tag())
                    .has_value());
 }
 
 TEST(aes_gcm_decrypt_rejects_a_tampered_ciphertext) {
-  auto result{sourcemeta::core::aes_gcm_encrypt(KEY, IV, ASSOCIATED_DATA,
+  auto result{sourcemeta::core::aes_gcm_encrypt(KEY, INITIALIZATION_VECTOR,
+                                                ASSOCIATED_DATA,
                                                 "a longer payload here")
                   .value()};
   // The first byte of the buffer is the first ciphertext byte
   result.data[0] = static_cast<char>(result.data[0] ^ 0x01);
   EXPECT_FALSE(sourcemeta::core::aes_gcm_decrypt(
-                   KEY, IV, ASSOCIATED_DATA, result.ciphertext(), result.tag())
+                   KEY, INITIALIZATION_VECTOR, ASSOCIATED_DATA,
+                   result.ciphertext(), result.tag())
                    .has_value());
 }
 
 TEST(aes_gcm_decrypt_rejects_a_different_key) {
-  const auto result{
-      sourcemeta::core::aes_gcm_encrypt(KEY, IV, ASSOCIATED_DATA, "hello")};
-  EXPECT_FALSE(sourcemeta::core::aes_gcm_decrypt(KEY_128, IV, ASSOCIATED_DATA,
-                                                 result.value().ciphertext(),
-                                                 result.value().tag())
+  const auto result{sourcemeta::core::aes_gcm_encrypt(
+      KEY, INITIALIZATION_VECTOR, ASSOCIATED_DATA, "hello")};
+  EXPECT_FALSE(sourcemeta::core::aes_gcm_decrypt(
+                   KEY_128, INITIALIZATION_VECTOR, ASSOCIATED_DATA,
+                   result.value().ciphertext(), result.value().tag())
                    .has_value());
 }
 
 TEST(aes_gcm_encrypt_rejects_a_wrong_size_key) {
-  EXPECT_FALSE(
-      sourcemeta::core::aes_gcm_encrypt(std::string(20, '\x00'), IV, "", "x")
-          .has_value());
+  EXPECT_FALSE(sourcemeta::core::aes_gcm_encrypt(std::string(20, '\x00'),
+                                                 INITIALIZATION_VECTOR, "", "x")
+                   .has_value());
 }
 
 TEST(aes_gcm_encrypt_rejects_a_wrong_size_iv) {
@@ -262,23 +267,26 @@ TEST(aes_gcm_encrypt_rejects_a_wrong_size_iv) {
 }
 
 TEST(aes_gcm_decrypt_rejects_a_wrong_size_tag) {
-  const auto result{sourcemeta::core::aes_gcm_encrypt(KEY, IV, "", "hello")};
-  EXPECT_FALSE(sourcemeta::core::aes_gcm_decrypt(KEY, IV, "",
+  const auto result{sourcemeta::core::aes_gcm_encrypt(
+      KEY, INITIALIZATION_VECTOR, "", "hello")};
+  EXPECT_FALSE(sourcemeta::core::aes_gcm_decrypt(KEY, INITIALIZATION_VECTOR, "",
                                                  result.value().ciphertext(),
                                                  std::string(15, '\x00'))
                    .has_value());
 }
 
 TEST(aes_gcm_decrypt_rejects_a_wrong_size_key) {
-  const auto result{sourcemeta::core::aes_gcm_encrypt(KEY, IV, "", "hello")};
+  const auto result{sourcemeta::core::aes_gcm_encrypt(
+      KEY, INITIALIZATION_VECTOR, "", "hello")};
   EXPECT_FALSE(sourcemeta::core::aes_gcm_decrypt(
-                   std::string(20, '\x00'), IV, "", result.value().ciphertext(),
-                   result.value().tag())
+                   std::string(20, '\x00'), INITIALIZATION_VECTOR, "",
+                   result.value().ciphertext(), result.value().tag())
                    .has_value());
 }
 
 TEST(aes_gcm_decrypt_rejects_a_wrong_size_iv) {
-  const auto result{sourcemeta::core::aes_gcm_encrypt(KEY, IV, "", "hello")};
+  const auto result{sourcemeta::core::aes_gcm_encrypt(
+      KEY, INITIALIZATION_VECTOR, "", "hello")};
   EXPECT_FALSE(sourcemeta::core::aes_gcm_decrypt(
                    KEY, std::string(16, '\x00'), "",
                    result.value().ciphertext(), result.value().tag())
@@ -304,28 +312,29 @@ TEST(aes_256_gcm_round_trips_past_a_counter_byte_carry) {
 // only be tightened, so a caller working on input it does not trust can turn
 // away a plaintext or an associated data longer than it is willing to process
 TEST(aes_gcm_encrypt_refuses_a_plaintext_past_a_tightened_bound) {
-  EXPECT_FALSE(
-      sourcemeta::core::aes_gcm_encrypt(KEY, IV, "", "hello", std::uint32_t{4})
-          .has_value());
+  EXPECT_FALSE(sourcemeta::core::aes_gcm_encrypt(KEY, INITIALIZATION_VECTOR, "",
+                                                 "hello", std::uint32_t{4})
+                   .has_value());
 }
 
 TEST(aes_gcm_encrypt_refuses_associated_data_past_a_tightened_bound) {
-  EXPECT_FALSE(
-      sourcemeta::core::aes_gcm_encrypt(KEY, IV, "hello", "", std::uint32_t{4})
-          .has_value());
+  EXPECT_FALSE(sourcemeta::core::aes_gcm_encrypt(KEY, INITIALIZATION_VECTOR,
+                                                 "hello", "", std::uint32_t{4})
+                   .has_value());
 }
 
 TEST(aes_gcm_encrypt_accepts_an_input_within_a_tightened_bound) {
-  EXPECT_TRUE(
-      sourcemeta::core::aes_gcm_encrypt(KEY, IV, "", "hello", std::uint32_t{5})
-          .has_value());
+  EXPECT_TRUE(sourcemeta::core::aes_gcm_encrypt(KEY, INITIALIZATION_VECTOR, "",
+                                                "hello", std::uint32_t{5})
+                  .has_value());
 }
 
 TEST(aes_gcm_decrypt_refuses_a_ciphertext_past_a_tightened_bound) {
-  const auto result{sourcemeta::core::aes_gcm_encrypt(KEY, IV, "", "hello")};
+  const auto result{sourcemeta::core::aes_gcm_encrypt(
+      KEY, INITIALIZATION_VECTOR, "", "hello")};
   EXPECT_TRUE(result.has_value());
   EXPECT_FALSE(sourcemeta::core::aes_gcm_decrypt(
-                   KEY, IV, "", result.value().ciphertext(),
+                   KEY, INITIALIZATION_VECTOR, "", result.value().ciphertext(),
                    result.value().tag(), std::uint32_t{4})
                    .has_value());
 }
@@ -333,12 +342,14 @@ TEST(aes_gcm_decrypt_refuses_a_ciphertext_past_a_tightened_bound) {
 // A two octet plaintext leaves a ciphertext within the bound, so the associated
 // data is the only thing past it
 TEST(aes_gcm_decrypt_refuses_associated_data_past_a_tightened_bound) {
-  const auto result{sourcemeta::core::aes_gcm_encrypt(KEY, IV, "hello", "hi")};
+  const auto result{sourcemeta::core::aes_gcm_encrypt(
+      KEY, INITIALIZATION_VECTOR, "hello", "hi")};
   EXPECT_TRUE(result.has_value());
-  EXPECT_FALSE(sourcemeta::core::aes_gcm_decrypt(
-                   KEY, IV, "hello", result.value().ciphertext(),
-                   result.value().tag(), std::uint32_t{4})
-                   .has_value());
+  EXPECT_FALSE(
+      sourcemeta::core::aes_gcm_decrypt(KEY, INITIALIZATION_VECTOR, "hello",
+                                        result.value().ciphertext(),
+                                        result.value().tag(), std::uint32_t{4})
+          .has_value());
 }
 
 // The self-contained pair answers to the same ceiling as the primitives it is

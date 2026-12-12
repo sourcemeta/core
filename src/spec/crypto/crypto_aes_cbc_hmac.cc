@@ -42,17 +42,17 @@ auto associated_data_length_block(const std::size_t associated_data_size)
 // and the length block, truncated to the tag length that the variant defines
 auto authentication_tag(const std::size_t tag_length,
                         const std::string_view mac_key,
-                        const std::string_view iv,
+                        const std::string_view initialization_vector,
                         const std::string_view associated_data,
                         const std::string_view ciphertext) -> std::string {
   const auto length_block{associated_data_length_block(associated_data.size())};
   // The MAC input is the associated data, the initialization vector, the
   // ciphertext, and the length block concatenated (RFC 7518 Section 5.2.2.1)
   std::string message;
-  message.reserve(associated_data.size() + iv.size() + ciphertext.size() +
-                  length_block.size());
+  message.reserve(associated_data.size() + initialization_vector.size() +
+                  ciphertext.size() + length_block.size());
   message.append(associated_data);
-  message.append(iv);
+  message.append(initialization_vector);
   message.append(ciphertext);
   message.append(length_block);
   if (tag_length == 16) {
@@ -72,7 +72,8 @@ auto authentication_tag(const std::size_t tag_length,
 }
 } // namespace
 
-auto aes_cbc_hmac_encrypt(const std::string_view key, const std::string_view iv,
+auto aes_cbc_hmac_encrypt(const std::string_view key,
+                          const std::string_view initialization_vector,
                           const std::string_view associated_data,
                           const std::string_view plaintext,
                           const std::uint32_t maximum_input_bytes)
@@ -85,8 +86,9 @@ auto aes_cbc_hmac_encrypt(const std::string_view key, const std::string_view iv,
   // length no buffer could back
   const auto bound{
       std::min(maximum_input_bytes, AES_CBC_HMAC_MAXIMUM_INPUT_BYTES)};
-  if (!is_valid_key_size(key.size()) || iv.size() != IV_BYTES ||
-      bound < BLOCK_BYTES || plaintext.size() > bound - BLOCK_BYTES ||
+  if (!is_valid_key_size(key.size()) ||
+      initialization_vector.size() != IV_BYTES || bound < BLOCK_BYTES ||
+      plaintext.size() > bound - BLOCK_BYTES ||
       associated_data.size() > bound) {
     return std::nullopt;
   }
@@ -101,20 +103,22 @@ auto aes_cbc_hmac_encrypt(const std::string_view key, const std::string_view iv,
   std::string padded{plaintext};
   padded.append(padding, static_cast<char>(padding));
 
-  auto ciphertext{aes_cbc_encrypt(encryption_key, iv, padded)};
+  auto ciphertext{
+      aes_cbc_encrypt(encryption_key, initialization_vector, padded)};
   if (!ciphertext.has_value()) {
     return std::nullopt;
   }
 
-  const auto tag{authentication_tag(half, mac_key, iv, associated_data,
-                                    ciphertext.value())};
+  const auto tag{authentication_tag(half, mac_key, initialization_vector,
+                                    associated_data, ciphertext.value())};
   AESCBCHMACCiphertext result{.data = std::move(ciphertext).value(),
                               .tag_length = half};
   result.data.append(tag);
   return result;
 }
 
-auto aes_cbc_hmac_decrypt(const std::string_view key, const std::string_view iv,
+auto aes_cbc_hmac_decrypt(const std::string_view key,
+                          const std::string_view initialization_vector,
                           const std::string_view associated_data,
                           const std::string_view ciphertext,
                           const std::string_view tag,
@@ -123,10 +127,10 @@ auto aes_cbc_hmac_decrypt(const std::string_view key, const std::string_view iv,
   const auto half{key.size() / 2};
   const auto bound{
       std::min(maximum_input_bytes, AES_CBC_HMAC_MAXIMUM_INPUT_BYTES)};
-  if (!is_valid_key_size(key.size()) || iv.size() != IV_BYTES ||
-      tag.size() != half || ciphertext.empty() ||
-      ciphertext.size() % BLOCK_BYTES != 0 || ciphertext.size() > bound ||
-      associated_data.size() > bound) {
+  if (!is_valid_key_size(key.size()) ||
+      initialization_vector.size() != IV_BYTES || tag.size() != half ||
+      ciphertext.empty() || ciphertext.size() % BLOCK_BYTES != 0 ||
+      ciphertext.size() > bound || associated_data.size() > bound) {
     return std::nullopt;
   }
 
@@ -135,13 +139,14 @@ auto aes_cbc_hmac_decrypt(const std::string_view key, const std::string_view iv,
 
   // Verify the tag before, and independent of, decrypting so a padding oracle
   // is never reachable (encrypt-then-MAC)
-  const auto expected{
-      authentication_tag(half, mac_key, iv, associated_data, ciphertext)};
+  const auto expected{authentication_tag(half, mac_key, initialization_vector,
+                                         associated_data, ciphertext)};
   if (!secure_equals(expected, tag)) {
     return std::nullopt;
   }
 
-  auto padded{aes_cbc_decrypt(encryption_key, iv, ciphertext)};
+  auto padded{
+      aes_cbc_decrypt(encryption_key, initialization_vector, ciphertext)};
   if (!padded.has_value()) {
     return std::nullopt;
   }

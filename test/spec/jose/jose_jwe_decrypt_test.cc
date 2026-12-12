@@ -42,9 +42,10 @@ auto seal_gcm(const sourcemeta::core::JSON &header,
   std::ostringstream stream;
   sourcemeta::core::stringify(header, stream);
   const auto protected_header{sourcemeta::core::base64url_encode(stream.str())};
-  const std::string iv(12, 'v');
+  const std::string initialization_vector(12, 'v');
   const auto sealed{sourcemeta::core::aes_gcm_encrypt(
-      content_key, iv, protected_header, AUTHENTICATED_PLAINTEXT)};
+      content_key, initialization_vector, protected_header,
+      AUTHENTICATED_PLAINTEXT)};
   if (!sealed.has_value()) {
     return std::nullopt;
   }
@@ -52,7 +53,7 @@ auto seal_gcm(const sourcemeta::core::JSON &header,
   return sourcemeta::core::JWE::from(
       protected_header + "." +
       sourcemeta::core::base64url_encode(encrypted_key) + "." +
-      sourcemeta::core::base64url_encode(iv) + "." +
+      sourcemeta::core::base64url_encode(initialization_vector) + "." +
       sourcemeta::core::base64url_encode(sealed->ciphertext()) + "." +
       sourcemeta::core::base64url_encode(sealed->tag()));
 }
