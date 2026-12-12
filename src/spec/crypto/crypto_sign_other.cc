@@ -290,6 +290,26 @@ auto ecdsa_concatenated_signature(const CurveBignum &first_half,
   return signature;
 }
 
+// The pair two usable halves answer with, and no value where either came out
+// zero, which FIPS 186-5 Section 6.4.1 draws another candidate over. Both
+// tests run whatever the first of them answers, as the halves are derived from
+// a secret nonce. The judgement is held apart from the one on the nonce
+// candidate below, which a message can bring about, since neither half can be
+// brought to zero at all
+auto ecdsa_signature_over_usable_halves(const CurveBignum &first_half,
+                                        const CurveBignum &second_half,
+                                        const std::size_t field_bytes)
+    -> std::optional<std::string> {
+  const auto unusable_signature{
+      static_cast<unsigned>(bignum_is_zero(first_half)) |
+      static_cast<unsigned>(bignum_is_zero(second_half))};
+  if (unusable_signature != 0) {
+    return std::nullopt;
+  }
+
+  return ecdsa_concatenated_signature(first_half, second_half, field_bytes);
+}
+
 // The signature for one nonce candidate (FIPS 186-5 Section 6.4.1), returning
 // no value when the candidate must be rejected and a fresh one drawn. The
 // arithmetic the rejections guard, and the pair they answer with, are held in
@@ -319,14 +339,8 @@ auto ecdsa_signature_for_nonce(const CurveBignum &nonce,
   // carrying it drops out, so both are taken before either is judged
   const auto second_half{ecdsa_s_for_nonce(nonce, first_half, digest_integer,
                                            private_scalar, parameters)};
-  const auto unusable_signature{
-      static_cast<unsigned>(bignum_is_zero(first_half)) |
-      static_cast<unsigned>(bignum_is_zero(second_half))};
-  if (unusable_signature != 0) {
-    return std::nullopt;
-  }
-
-  return ecdsa_concatenated_signature(first_half, second_half, field_bytes);
+  return ecdsa_signature_over_usable_halves(first_half, second_half,
+                                            field_bytes);
 }
 
 // RFC 6979 Section 3.2 step h, sub-step 2 draws enough generator output to
