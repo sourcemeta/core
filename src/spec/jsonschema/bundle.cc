@@ -1373,8 +1373,6 @@ auto fragment_is_there(const JSON &document, const std::string_view destination)
   return try_get(document, pointer.value()) != nullptr;
 }
 
-// One reference the document does not already answer, which may bring a
-// whole remote schema in with it
 // Whether the place the fragment names is really there. Where the document
 // that answers is still in hand it is asked now, which both holds the fragment
 // against what came back and saves reading the finished document all over
@@ -1401,6 +1399,8 @@ auto settle_fragment(const JSON::String &destination,
   }
 }
 
+// One reference the document does not already answer, which may bring a
+// whole remote schema in with it
 auto expand_unresolved_reference(
     const WeakPointer &pointer, const SchemaFrame::Reference &reference,
     BundleState &state, const SchemaWalker &walker,
