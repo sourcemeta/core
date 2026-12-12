@@ -30,5 +30,11 @@
   "locations": 5,
   "fetched": [
     "https://www.sourcemeta.com/anchored"
+  ],
+  "events": [
+    { "type": "account", "uri": "https://www.sourcemeta.com/entry" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/anchored" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/anchored" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/anchored" }
   ]
 }

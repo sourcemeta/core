@@ -12,6 +12,7 @@
   "accountedReported": [],
   "dependencies": [],
   "fetched": [],
+  "events": [],
   "error": {
     "type": "SchemaReferenceError",
     "message": "Could not resolve schema reference",

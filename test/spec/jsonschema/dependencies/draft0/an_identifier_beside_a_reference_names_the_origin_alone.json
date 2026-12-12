@@ -22,5 +22,10 @@
   "locations": 1,
   "fetched": [
     "http://www.example.com/leaf"
+  ],
+  "events": [
+    { "type": "fetch", "uri": "http://www.example.com/leaf" },
+    { "type": "report", "uri": "http://www.example.com/leaf" },
+    { "type": "account", "uri": "http://www.example.com/leaf" }
   ]
 }

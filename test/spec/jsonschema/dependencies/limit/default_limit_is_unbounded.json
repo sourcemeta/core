@@ -51,5 +51,16 @@
     "https://www.sourcemeta.com/chain-1",
     "https://www.sourcemeta.com/chain-2",
     "https://www.sourcemeta.com/chain-3"
+  ],
+  "events": [
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/chain-1" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/chain-1" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/chain-1" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/chain-2" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/chain-2" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/chain-2" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/chain-3" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/chain-3" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/chain-3" }
   ]
 }

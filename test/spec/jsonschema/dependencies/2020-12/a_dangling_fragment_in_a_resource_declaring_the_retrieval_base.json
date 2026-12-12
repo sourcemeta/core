@@ -18,6 +18,9 @@
   ],
   "dependencies": [],
   "fetched": [],
+  "events": [
+    { "type": "account", "uri": "https://www.sourcemeta.com/doc" }
+  ],
   "error": {
     "type": "SchemaReferenceError",
     "message": "Could not resolve schema reference",

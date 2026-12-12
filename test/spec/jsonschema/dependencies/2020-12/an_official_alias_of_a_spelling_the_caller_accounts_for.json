@@ -24,5 +24,10 @@
     }
   ],
   "locations": 2,
-  "fetched": []
+  "fetched": [],
+  "events": [
+    { "type": "account", "uri": "https://www.sourcemeta.com/entry" },
+    { "type": "report", "uri": "https://json-schema.org/draft-07/schema" },
+    { "type": "account", "uri": "https://json-schema.org/draft-07/schema" }
+  ]
 }

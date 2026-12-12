@@ -48,5 +48,12 @@
   "locations": 5,
   "fetched": [
     "https://www.sourcemeta.com/nested/leaf"
+  ],
+  "events": [
+    { "type": "account", "uri": "https://www.sourcemeta.com/openapi.json" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/nested/outer" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/nested/leaf" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/nested/leaf" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/nested/leaf" }
   ]
 }

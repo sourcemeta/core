@@ -25,6 +25,10 @@
   "fetched": [
     "test-1"
   ],
+  "events": [
+    { "type": "fetch", "uri": "test-1" },
+    { "type": "unresolved", "uri": "test-1", "pointer": "/components/schemas/Pet/$ref" }
+  ],
   "error": {
     "type": "SchemaResolutionError",
     "message": "Could not resolve the reference to an external schema",

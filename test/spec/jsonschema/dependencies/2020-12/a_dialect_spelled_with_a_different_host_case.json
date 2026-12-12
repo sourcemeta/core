@@ -30,5 +30,12 @@
   "fetched": [
     "https://JSON-Schema.ORG/draft/2020-12/schema",
     "https://www.sourcemeta.com/test-1"
+  ],
+  "events": [
+    { "type": "fetch", "uri": "https://JSON-Schema.ORG/draft/2020-12/schema" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/entry" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/test-1" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/test-1" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/test-1" }
   ]
 }

@@ -36,5 +36,11 @@
   "locations": 3,
   "fetched": [
     "http://www.example.com/target"
+  ],
+  "events": [
+    { "type": "account", "uri": "http://www.example.com/entry" },
+    { "type": "fetch", "uri": "http://www.example.com/target" },
+    { "type": "report", "uri": "http://www.example.com/target" },
+    { "type": "account", "uri": "http://www.example.com/target" }
   ]
 }

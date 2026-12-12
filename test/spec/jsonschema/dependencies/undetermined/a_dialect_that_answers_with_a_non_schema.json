@@ -12,6 +12,9 @@
   "fetched": [
     "https://www.sourcemeta.com/custom"
   ],
+  "events": [
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/custom" }
+  ],
   "error": {
     "type": "SchemaUnknownBaseDialectError",
     "message": "Could not determine the base dialect of the schema"

@@ -30,5 +30,13 @@
   ],
   "dependencies": [],
   "locations": 17,
-  "fetched": []
+  "fetched": [],
+  "events": [
+    { "type": "account", "uri": "https://www.sourcemeta.com/child" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/caller" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/leaf" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/nested/child" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/nested/declared" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/nested/leaf" }
+  ]
 }

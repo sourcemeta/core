@@ -1,0 +1,57 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://www.sourcemeta.com/entry",
+    "items": { "$ref": "https://www.sourcemeta.com/retrieval" }
+  },
+  "resolver": {
+    "https://www.sourcemeta.com/retrieval": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://www.sourcemeta.com/declared",
+      "items": { "$ref": "https://www.sourcemeta.com/leaf" }
+    },
+    "https://www.sourcemeta.com/leaf": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://www.sourcemeta.com/leaf",
+      "type": "string"
+    }
+  },
+  "accounted": [
+    "https://www.sourcemeta.com/declared"
+  ],
+  "accountedReported": [
+    "https://www.sourcemeta.com/entry",
+    "https://www.sourcemeta.com/retrieval",
+    "https://www.sourcemeta.com/declared",
+    "https://www.sourcemeta.com/leaf"
+  ],
+  "dependencies": [
+    {
+      "origin": "https://www.sourcemeta.com/entry",
+      "pointer": "/items/$ref",
+      "destination": "https://www.sourcemeta.com/retrieval",
+      "resolved": true
+    },
+    {
+      "origin": "https://www.sourcemeta.com/retrieval",
+      "pointer": "/items/$ref",
+      "destination": "https://www.sourcemeta.com/leaf",
+      "resolved": true
+    }
+  ],
+  "locations": 7,
+  "fetched": [
+    "https://www.sourcemeta.com/retrieval",
+    "https://www.sourcemeta.com/leaf"
+  ],
+  "events": [
+    { "type": "account", "uri": "https://www.sourcemeta.com/entry" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/retrieval" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/retrieval" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/retrieval" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/declared" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/leaf" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/leaf" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/leaf" }
+  ]
+}

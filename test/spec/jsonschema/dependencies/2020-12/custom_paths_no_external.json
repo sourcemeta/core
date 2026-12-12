@@ -26,5 +26,8 @@
   ],
   "dependencies": [],
   "locations": 4,
-  "fetched": []
+  "fetched": [],
+  "events": [
+    { "type": "account", "uri": "https://www.sourcemeta.com/schema" }
+  ]
 }

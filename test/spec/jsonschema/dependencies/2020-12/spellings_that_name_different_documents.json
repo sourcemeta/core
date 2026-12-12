@@ -95,5 +95,23 @@
     "https://www.sourcemeta.com/t?",
     "https://user@www.sourcemeta.com/t",
     "https://www.sourcemeta.com/t"
+  ],
+  "events": [
+    { "type": "account", "uri": "https://www.sourcemeta.com/entry" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/A" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/A" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/A" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/a" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/a" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/a" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/t?" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/t?" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/t?" },
+    { "type": "fetch", "uri": "https://user@www.sourcemeta.com/t" },
+    { "type": "report", "uri": "https://user@www.sourcemeta.com/t" },
+    { "type": "account", "uri": "https://user@www.sourcemeta.com/t" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/t" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/t" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/t" }
   ]
 }

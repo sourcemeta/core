@@ -39,5 +39,14 @@
     "https://www.sourcemeta.com/mirror",
     "https://www.sourcemeta.com/leaf"
   ],
+  "events": [
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/mirror" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/mirror" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/mirror" },
+    { "type": "account", "uri": "https://json-schema.org/draft/2020-12/schema" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/leaf" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/leaf" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/leaf" }
+  ],
   "locations": 6
 }

@@ -1,0 +1,36 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://www.sourcemeta.com/entry",
+    "items": {
+      "$ref": "http://json-schema.org/draft-06/schema"
+    }
+  },
+  "resolver": {
+    "http://json-schema.org/draft-06/schema": true
+  },
+  "defaultDialect": "https://www.sourcemeta.com/unanswered-dialect",
+  "accounted": [],
+  "accountedReported": [
+    "https://www.sourcemeta.com/entry",
+    "http://json-schema.org/draft-06/schema"
+  ],
+  "dependencies": [
+    {
+      "origin": "https://www.sourcemeta.com/entry",
+      "pointer": "/items/$ref",
+      "destination": "http://json-schema.org/draft-06/schema",
+      "resolved": true
+    }
+  ],
+  "locations": 2,
+  "fetched": [
+    "https://www.sourcemeta.com/unanswered-dialect"
+  ],
+  "events": [
+    { "type": "account", "uri": "https://www.sourcemeta.com/entry" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/unanswered-dialect" },
+    { "type": "report", "uri": "http://json-schema.org/draft-06/schema" },
+    { "type": "account", "uri": "http://json-schema.org/draft-06/schema" }
+  ]
+}

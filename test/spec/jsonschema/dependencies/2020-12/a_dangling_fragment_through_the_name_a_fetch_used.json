@@ -32,6 +32,13 @@
   "fetched": [
     "https://www.example.com/fetched"
   ],
+  "events": [
+    { "type": "account", "uri": "https://www.example.com/entry" },
+    { "type": "fetch", "uri": "https://www.example.com/fetched" },
+    { "type": "report", "uri": "https://www.example.com/fetched" },
+    { "type": "account", "uri": "https://www.example.com/fetched" },
+    { "type": "account", "uri": "https://www.example.com/declared" }
+  ],
   "error": {
     "type": "SchemaReferenceError",
     "message": "Could not resolve schema reference",

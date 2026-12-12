@@ -58,5 +58,14 @@
   "locations": 6,
   "fetched": [
     "https://www.sourcemeta.com/t"
+  ],
+  "events": [
+    { "type": "account", "uri": "https://www.sourcemeta.com/entry" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/t" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/t" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/t" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/t" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/t" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/t" }
   ]
 }

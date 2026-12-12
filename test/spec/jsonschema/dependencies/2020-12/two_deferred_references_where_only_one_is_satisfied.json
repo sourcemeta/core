@@ -68,6 +68,20 @@
     "https://www.sourcemeta.com/ghost",
     "https://www.sourcemeta.com/present"
   ],
+  "events": [
+    { "type": "account", "uri": "https://www.sourcemeta.com/entry" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/aaa-consumer" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/aaa-consumer" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/aaa-consumer" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/zzz-host" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/zzz-host" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/zzz-host" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/ghost" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/present" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/present" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/present" },
+    { "type": "unresolved", "uri": "https://www.sourcemeta.com/ghost", "pointer": "/allOf/0/$ref" }
+  ],
   "error": {
     "type": "SchemaResolutionError",
     "message": "Could not resolve the reference to an external schema",

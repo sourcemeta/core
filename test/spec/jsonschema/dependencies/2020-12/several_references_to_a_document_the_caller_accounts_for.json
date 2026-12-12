@@ -52,5 +52,11 @@
     }
   ],
   "locations": 4,
-  "fetched": []
+  "fetched": [],
+  "events": [
+    { "type": "account", "uri": "https://www.sourcemeta.com/entry" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/leaf" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/leaf" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/leaf" }
+  ]
 }

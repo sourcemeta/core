@@ -31,6 +31,10 @@
   "fetched": [
     "leaf"
   ],
+  "events": [
+    { "type": "fetch", "uri": "leaf" },
+    { "type": "unresolved", "uri": "leaf", "pointer": "/components/schemas/Outer/$defs/Inner/$ref" }
+  ],
   "error": {
     "type": "SchemaResolutionError",
     "message": "Could not resolve the reference to an external schema",

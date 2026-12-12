@@ -1,0 +1,29 @@
+{
+  "schema": {
+    "selected": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://example.com/doc",
+      "type": "string",
+      "$ref": "#/selected/type"
+    }
+  },
+  "paths": [
+    "/selected"
+  ],
+  "defaultBase": "https://example.com/doc",
+  "accounted": [],
+  "accountedReported": [
+    "https://example.com/doc"
+  ],
+  "dependencies": [],
+  "fetched": [],
+  "events": [
+    { "type": "account", "uri": "https://example.com/doc" }
+  ],
+  "error": {
+    "type": "SchemaReferenceError",
+    "message": "Could not resolve schema reference",
+    "identifier": "https://example.com/doc#/selected/type",
+    "location": "/selected/$ref"
+  }
+}

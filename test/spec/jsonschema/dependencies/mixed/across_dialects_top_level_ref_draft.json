@@ -42,5 +42,14 @@
   "fetched": [
     "https://www.sourcemeta.com/test-3-top-level-ref",
     "https://www.sourcemeta.com/test-4"
+  ],
+  "events": [
+    { "type": "account", "uri": "https://www.example.com/" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/test-3-top-level-ref" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/test-3-top-level-ref" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/test-3-top-level-ref" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/test-4" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/test-4" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/test-4" }
   ]
 }

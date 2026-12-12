@@ -40,5 +40,13 @@
   "locations": 3,
   "fetched": [
     "https://example.com/leaf"
+  ],
+  "events": [
+    { "type": "account", "uri": "https://www.example.com/entry" },
+    { "type": "fetch", "uri": "https://example.com/leaf" },
+    { "type": "report", "uri": "https://example.com/leaf" },
+    { "type": "account", "uri": "https://example.com/leaf" },
+    { "type": "report", "uri": "http://json-schema.org/draft-07/schema" },
+    { "type": "account", "uri": "http://json-schema.org/draft-07/schema" }
   ]
 }

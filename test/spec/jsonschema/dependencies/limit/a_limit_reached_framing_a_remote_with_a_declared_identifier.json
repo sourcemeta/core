@@ -30,6 +30,12 @@
   "fetched": [
     "https://www.sourcemeta.com/alias"
   ],
+  "events": [
+    { "type": "account", "uri": "https://www.sourcemeta.com/entry" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/alias" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/alias" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/alias" }
+  ],
   "error": {
     "type": "SchemaFrameLimitError",
     "message": "The schema exceeds the maximum number of frame locations",

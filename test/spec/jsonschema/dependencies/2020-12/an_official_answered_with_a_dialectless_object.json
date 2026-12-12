@@ -17,6 +17,9 @@
   ],
   "dependencies": [],
   "fetched": [],
+  "events": [
+    { "type": "account", "uri": "https://www.sourcemeta.com/entry" }
+  ],
   "error": {
     "type": "SchemaReferenceError",
     "message": "The JSON document is not a valid JSON Schema",

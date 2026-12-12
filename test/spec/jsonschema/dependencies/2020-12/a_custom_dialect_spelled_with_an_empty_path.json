@@ -32,5 +32,12 @@
   "fetched": [
     "https://custom.sourcemeta.com",
     "https://custom.sourcemeta.com/"
+  ],
+  "events": [
+    { "type": "fetch", "uri": "https://custom.sourcemeta.com" },
+    { "type": "fetch", "uri": "https://custom.sourcemeta.com/" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/entry" },
+    { "type": "report", "uri": "https://custom.sourcemeta.com/" },
+    { "type": "account", "uri": "https://custom.sourcemeta.com/" }
   ]
 }

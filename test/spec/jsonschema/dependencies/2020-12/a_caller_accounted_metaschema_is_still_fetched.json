@@ -46,5 +46,13 @@
   "fetched": [
     "https://www.sourcemeta.com/remote",
     "https://www.sourcemeta.com/custom-meta"
+  ],
+  "events": [
+    { "type": "account", "uri": "https://www.sourcemeta.com/entry" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/remote" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/custom-meta" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/remote" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/remote" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/custom-meta" }
   ]
 }

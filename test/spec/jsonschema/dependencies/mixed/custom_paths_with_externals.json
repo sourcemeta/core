@@ -73,5 +73,17 @@
     "https://www.sourcemeta.com/test-2",
     "https://www.sourcemeta.com/test-3",
     "https://www.sourcemeta.com/test-4"
+  ],
+  "events": [
+    { "type": "account", "uri": "https://www.sourcemeta.com/schema" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/test-2" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/test-2" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/test-2" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/test-3" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/test-3" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/test-3" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/test-4" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/test-4" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/test-4" }
   ]
 }

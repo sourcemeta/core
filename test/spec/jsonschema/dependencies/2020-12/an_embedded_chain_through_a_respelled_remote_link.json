@@ -33,5 +33,13 @@
   "fetched": [
     "https://WWW.SOURCEMETA.COM/meta/b",
     "https://www.sourcemeta.com/meta/b"
+  ],
+  "events": [
+    { "type": "fetch", "uri": "https://WWW.SOURCEMETA.COM/meta/b" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/meta/b" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/entry" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/meta/a" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/meta/b" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/meta/b" }
   ]
 }

@@ -15,6 +15,7 @@
   "accountedReported": [],
   "dependencies": [],
   "fetched": [],
+  "events": [],
   "error": {
     "type": "SchemaFrameLimitError",
     "message": "The schema exceeds the maximum number of frame locations",

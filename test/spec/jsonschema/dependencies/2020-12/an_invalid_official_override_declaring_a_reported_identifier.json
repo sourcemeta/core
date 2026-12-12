@@ -1,0 +1,51 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://www.sourcemeta.com/entry",
+    "contains": {
+      "$ref": "https://www.sourcemeta.com/remote"
+    },
+    "items": {
+      "$ref": "http://json-schema.org/draft-07/schema"
+    }
+  },
+  "resolver": {
+    "https://www.sourcemeta.com/remote": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://www.sourcemeta.com/remote",
+      "type": "string"
+    },
+    "http://json-schema.org/draft-07/schema": {
+      "$schema": 42,
+      "$id": "https://www.sourcemeta.com/remote"
+    }
+  },
+  "accounted": [],
+  "accountedReported": [
+    "https://www.sourcemeta.com/entry",
+    "https://www.sourcemeta.com/remote"
+  ],
+  "dependencies": [
+    {
+      "origin": "https://www.sourcemeta.com/entry",
+      "pointer": "/contains/$ref",
+      "destination": "https://www.sourcemeta.com/remote",
+      "resolved": true
+    }
+  ],
+  "fetched": [
+    "https://www.sourcemeta.com/remote"
+  ],
+  "events": [
+    { "type": "account", "uri": "https://www.sourcemeta.com/entry" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/remote" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/remote" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/remote" }
+  ],
+  "error": {
+    "type": "SchemaReferenceError",
+    "message": "The JSON document is not a valid JSON Schema",
+    "identifier": "http://json-schema.org/draft-07/schema",
+    "location": "/items/$ref"
+  }
+}

@@ -19,6 +19,12 @@
   "fetched": [
     "https://www.sourcemeta.com/missing"
   ],
+  "events": [
+    { "type": "account", "uri": "https://www.sourcemeta.com/entry" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/missing" },
+    { "type": "unresolved", "uri": "https://www.sourcemeta.com/missing", "pointer": "/properties/one/$ref" },
+    { "type": "unresolved", "uri": "https://www.sourcemeta.com/missing", "pointer": "/properties/two/$ref" }
+  ],
   "error": {
     "type": "SchemaResolutionError",
     "message": "Could not resolve the reference to an external schema",

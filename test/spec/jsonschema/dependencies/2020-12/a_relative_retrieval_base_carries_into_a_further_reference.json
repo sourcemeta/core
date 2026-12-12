@@ -1,0 +1,45 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$ref": "dir/a.json"
+  },
+  "resolver": {
+    "dir/a.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$ref": "b.json"
+    },
+    "dir/b.json": true
+  },
+  "accounted": [],
+  "accountedReported": [
+    "dir/a.json",
+    "dir/b.json"
+  ],
+  "dependencies": [
+    {
+      "origin": "",
+      "pointer": "/$ref",
+      "destination": "dir/a.json",
+      "resolved": true
+    },
+    {
+      "origin": "dir/a.json",
+      "pointer": "/$ref",
+      "destination": "dir/b.json",
+      "resolved": true
+    }
+  ],
+  "locations": 2,
+  "fetched": [
+    "dir/a.json",
+    "dir/b.json"
+  ],
+  "events": [
+    { "type": "fetch", "uri": "dir/a.json" },
+    { "type": "report", "uri": "dir/a.json" },
+    { "type": "account", "uri": "dir/a.json" },
+    { "type": "fetch", "uri": "dir/b.json" },
+    { "type": "report", "uri": "dir/b.json" },
+    { "type": "account", "uri": "dir/b.json" }
+  ]
+}

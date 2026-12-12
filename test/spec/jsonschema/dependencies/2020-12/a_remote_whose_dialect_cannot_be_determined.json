@@ -22,6 +22,10 @@
     "https://www.sourcemeta.com/a",
     "https://www.sourcemeta.com/self"
   ],
+  "events": [
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/a" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/self" }
+  ],
   "error": {
     "type": "SchemaReferenceError",
     "message": "The JSON document is not a valid JSON Schema",

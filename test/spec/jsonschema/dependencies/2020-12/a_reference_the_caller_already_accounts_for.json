@@ -25,5 +25,8 @@
     }
   ],
   "locations": 2,
-  "fetched": []
+  "fetched": [],
+  "events": [
+    { "type": "report", "uri": "https://www.sourcemeta.com/leaf" }
+  ]
 }

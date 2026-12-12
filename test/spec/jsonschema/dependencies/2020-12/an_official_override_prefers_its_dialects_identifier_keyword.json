@@ -43,5 +43,13 @@
   "locations": 3,
   "fetched": [
     "https://www.sourcemeta.com/decoy"
+  ],
+  "events": [
+    { "type": "account", "uri": "https://www.sourcemeta.com/entry" },
+    { "type": "report", "uri": "http://json-schema.org/draft-04/schema" },
+    { "type": "account", "uri": "http://json-schema.org/draft-04/schema" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/decoy" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/decoy" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/decoy" }
   ]
 }

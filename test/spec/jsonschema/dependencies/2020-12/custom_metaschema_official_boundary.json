@@ -63,5 +63,17 @@
   "locations": 5,
   "fetched": [
     "https://www.sourcemeta.com/custom-metaschema"
+  ],
+  "events": [
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/custom-metaschema" },
+    { "type": "account", "uri": "https://www.example.com/" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/custom-metaschema" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/custom-metaschema" },
+    { "type": "report", "uri": "https://json-schema.org/draft/2020-12/meta/core" },
+    { "type": "account", "uri": "https://json-schema.org/draft/2020-12/meta/core" },
+    { "type": "report", "uri": "https://json-schema.org/draft/2020-12/meta/applicator" },
+    { "type": "account", "uri": "https://json-schema.org/draft/2020-12/meta/applicator" },
+    { "type": "report", "uri": "https://json-schema.org/draft/2020-12/meta/validation" },
+    { "type": "account", "uri": "https://json-schema.org/draft/2020-12/meta/validation" }
   ]
 }

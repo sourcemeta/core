@@ -22,5 +22,9 @@
   ],
   "dependencies": [],
   "locations": 3,
-  "fetched": []
+  "fetched": [],
+  "events": [
+    { "type": "account", "uri": "https://example.com/meta" },
+    { "type": "account", "uri": "https://example.com/schema" }
+  ]
 }

@@ -31,6 +31,13 @@
     "https://www.sourcemeta.com/remote",
     "https://www.sourcemeta.com/sibling"
   ],
+  "events": [
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/remote" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/remote" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/remote" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/sibling" },
+    { "type": "unresolved", "uri": "https://www.sourcemeta.com/sibling", "pointer": "/properties/loop/$ref" }
+  ],
   "error": {
     "type": "SchemaResolutionError",
     "message": "Could not resolve the reference to an external schema",

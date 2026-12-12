@@ -291,6 +291,7 @@
   "accountedReported": [],
   "dependencies": [],
   "fetched": [],
+  "events": [],
   "error": {
     "type": "SchemaUnknownBaseDialectError",
     "message": "Could not determine the base dialect of the schema"

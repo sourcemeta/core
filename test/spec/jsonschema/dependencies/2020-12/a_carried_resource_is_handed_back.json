@@ -35,5 +35,12 @@
   "locations": 5,
   "fetched": [
     "https://www.sourcemeta.com/carrier"
+  ],
+  "events": [
+    { "type": "account", "uri": "https://www.sourcemeta.com/entry" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/carrier" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/carrier" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/carrier" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/held" }
   ]
 }

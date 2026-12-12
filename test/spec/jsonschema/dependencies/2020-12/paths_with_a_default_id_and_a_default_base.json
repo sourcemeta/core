@@ -42,5 +42,11 @@
   "locations": 2,
   "fetched": [
     "https://www.sourcemeta.com/retrieved/test-1"
+  ],
+  "events": [
+    { "type": "account", "uri": "https://www.sourcemeta.com/retrieved/doc.json" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/retrieved/test-1" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/retrieved/test-1" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/retrieved/test-1" }
   ]
 }

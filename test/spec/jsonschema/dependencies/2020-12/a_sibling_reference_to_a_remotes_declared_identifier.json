@@ -1,0 +1,55 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://www.sourcemeta.com/entry",
+    "properties": {
+      "first": {
+        "$ref": "https://www.sourcemeta.com/alias"
+      },
+      "second": {
+        "$ref": "https://www.sourcemeta.com/declared"
+      }
+    }
+  },
+  "resolver": {
+    "https://www.sourcemeta.com/alias": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://www.sourcemeta.com/declared",
+      "type": "string"
+    }
+  },
+  "accounted": [],
+  "accountedReported": [
+    "https://www.sourcemeta.com/entry",
+    "https://www.sourcemeta.com/alias",
+    "https://www.sourcemeta.com/declared"
+  ],
+  "dependencies": [
+    {
+      "origin": "https://www.sourcemeta.com/entry",
+      "pointer": "/properties/first/$ref",
+      "destination": "https://www.sourcemeta.com/alias",
+      "resolved": true
+    },
+    {
+      "origin": "https://www.sourcemeta.com/entry",
+      "pointer": "/properties/second/$ref",
+      "destination": "https://www.sourcemeta.com/declared",
+      "resolved": false
+    }
+  ],
+  "locations": 5,
+  "fetched": [
+    "https://www.sourcemeta.com/alias",
+    "https://www.sourcemeta.com/declared"
+  ],
+  "events": [
+    { "type": "account", "uri": "https://www.sourcemeta.com/entry" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/alias" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/alias" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/alias" },
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/declared" },
+    { "type": "account", "uri": "https://www.sourcemeta.com/declared" },
+    { "type": "report", "uri": "https://www.sourcemeta.com/declared" }
+  ]
+}

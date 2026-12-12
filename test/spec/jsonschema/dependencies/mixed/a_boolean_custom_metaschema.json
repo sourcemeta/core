@@ -13,6 +13,9 @@
   "fetched": [
     "https://www.sourcemeta.com/boolean-dialect"
   ],
+  "events": [
+    { "type": "fetch", "uri": "https://www.sourcemeta.com/boolean-dialect" }
+  ],
   "error": {
     "type": "SchemaUnknownBaseDialectError",
     "message": "Could not determine the base dialect of the schema"

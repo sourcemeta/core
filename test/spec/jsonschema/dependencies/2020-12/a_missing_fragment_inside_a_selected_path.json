@@ -15,6 +15,9 @@
   ],
   "dependencies": [],
   "fetched": [],
+  "events": [
+    { "type": "account", "uri": "https://example.com/a" }
+  ],
   "error": {
     "type": "SchemaReferenceError",
     "message": "Could not resolve schema reference",
