@@ -514,6 +514,9 @@ TEST(parse_file_stream_multi_document_with_callback) {
                                           "multi_document_objects.yaml")};
   sourcemeta::core::JSON output{nullptr};
   std::size_t events{0};
+  // The tally below is shared by every call that follows, which a free
+  // function cannot hold and inlining would copy once per call
+  // NOLINTNEXTLINE(custom-avoid-named-lambda)
   const auto callback{
       [&events](const sourcemeta::core::JSON::ParsePhase,
                 const sourcemeta::core::JSON::Type, const std::uint64_t,
@@ -583,6 +586,9 @@ TEST(parse_stream_multi_document_with_roundtrip_and_callback) {
                                           "multi_document_objects.yaml")};
   sourcemeta::core::JSON output{nullptr};
   std::size_t events{0};
+  // The tally below is shared by every call that follows, which a free
+  // function cannot hold and inlining would copy once per call
+  // NOLINTNEXTLINE(custom-avoid-named-lambda)
   const auto callback{
       [&events](const sourcemeta::core::JSON::ParsePhase,
                 const sourcemeta::core::JSON::Type, const std::uint64_t,

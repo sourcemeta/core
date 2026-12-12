@@ -2536,22 +2536,21 @@ TEST(self_referencing_metaschema) {
     "$id": "https://example.com/self"
   })JSON");
 
-  const auto resolver = [&document](std::string_view identifier)
-      -> sourcemeta::core::SchemaResolverResult {
-    if (identifier == "https://example.com/self") {
-      // The value outlives this call and goes back by reference, so there is
-      // no move to be had
-      // NOLINTNEXTLINE(performance-no-automatic-move)
-      return document;
-    }
-
-    return sourcemeta::core::schema_resolver(identifier);
-  };
-
   try {
     [[maybe_unused]] const sourcemeta::core::SchemaFrame frame{
         sourcemeta::core::SchemaFrame::Mode::References, document,
-        sourcemeta::core::schema_walker, resolver};
+        sourcemeta::core::schema_walker,
+        [&document](std::string_view identifier)
+            -> sourcemeta::core::SchemaResolverResult {
+          if (identifier == "https://example.com/self") {
+            // The value outlives this call and goes back by reference, so there
+            // is no move to be had
+            // NOLINTNEXTLINE(performance-no-automatic-move)
+            return document;
+          }
+
+          return sourcemeta::core::schema_resolver(identifier);
+        }};
     FAIL();
   } catch (const sourcemeta::core::SchemaUnknownBaseDialectError &error) {
     EXPECT_STREQ(error.what(),
@@ -2570,28 +2569,27 @@ TEST(indirect_metaschema_cycle) {
     "$id": "https://example.com/b"
   })JSON");
 
-  const auto resolver = [&document, &other](std::string_view identifier)
-      -> sourcemeta::core::SchemaResolverResult {
-    if (identifier == "https://example.com/a") {
-      // The value outlives this call and goes back by reference, so there is
-      // no move to be had
-      // NOLINTNEXTLINE(performance-no-automatic-move)
-      return document;
-    }
-    if (identifier == "https://example.com/b") {
-      // The value outlives this call and goes back by reference, so there is
-      // no move to be had
-      // NOLINTNEXTLINE(performance-no-automatic-move)
-      return other;
-    }
-
-    return sourcemeta::core::schema_resolver(identifier);
-  };
-
   try {
     [[maybe_unused]] const sourcemeta::core::SchemaFrame frame{
         sourcemeta::core::SchemaFrame::Mode::References, document,
-        sourcemeta::core::schema_walker, resolver};
+        sourcemeta::core::schema_walker,
+        [&document, &other](std::string_view identifier)
+            -> sourcemeta::core::SchemaResolverResult {
+          if (identifier == "https://example.com/a") {
+            // The value outlives this call and goes back by reference, so there
+            // is no move to be had
+            // NOLINTNEXTLINE(performance-no-automatic-move)
+            return document;
+          }
+          if (identifier == "https://example.com/b") {
+            // The value outlives this call and goes back by reference, so there
+            // is no move to be had
+            // NOLINTNEXTLINE(performance-no-automatic-move)
+            return other;
+          }
+
+          return sourcemeta::core::schema_resolver(identifier);
+        }};
     FAIL();
   } catch (const sourcemeta::core::SchemaUnknownBaseDialectError &error) {
     EXPECT_STREQ(error.what(),
@@ -3689,22 +3687,21 @@ TEST(dialect_that_resolves_without_reading_as_a_uri) {
     }
   })JSON");
 
-  const auto resolver = [&metaschema](std::string_view identifier)
-      -> sourcemeta::core::SchemaResolverResult {
-    if (identifier == "http://[") {
-      // The value outlives this call and goes back by reference, so there is
-      // no move to be had
-      // NOLINTNEXTLINE(performance-no-automatic-move)
-      return metaschema;
-    }
-
-    return sourcemeta::core::schema_resolver(identifier);
-  };
-
   try {
     [[maybe_unused]] const sourcemeta::core::SchemaFrame frame{
         sourcemeta::core::SchemaFrame::Mode::References, document,
-        sourcemeta::core::schema_walker, resolver};
+        sourcemeta::core::schema_walker,
+        [&metaschema](std::string_view identifier)
+            -> sourcemeta::core::SchemaResolverResult {
+          if (identifier == "http://[") {
+            // The value outlives this call and goes back by reference, so there
+            // is no move to be had
+            // NOLINTNEXTLINE(performance-no-automatic-move)
+            return metaschema;
+          }
+
+          return sourcemeta::core::schema_resolver(identifier);
+        }};
     FAIL();
   } catch (const sourcemeta::core::SchemaKeywordError &error) {
     EXPECT_STREQ(error.what(), "The dialect is not a valid URI");

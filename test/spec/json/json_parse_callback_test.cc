@@ -391,13 +391,13 @@ TEST(read_json_stub_bigint) {
 // is parsed into a temporary and only moved out on success.
 TEST(trailing_content_leaves_output_untouched) {
   sourcemeta::core::JSON output{"sentinel"};
-  const auto callback =
-      [](const sourcemeta::core::JSON::ParsePhase,
-         const sourcemeta::core::JSON::Type, const std::uint64_t,
-         const std::uint64_t, const sourcemeta::core::JSON::ParseContext,
-         const std::size_t, const sourcemeta::core::JSON::String &) {};
   try {
-    sourcemeta::core::parse_json("1 x", output, callback);
+    sourcemeta::core::parse_json(
+        "1 x", output,
+        [](const sourcemeta::core::JSON::ParsePhase,
+           const sourcemeta::core::JSON::Type, const std::uint64_t,
+           const std::uint64_t, const sourcemeta::core::JSON::ParseContext,
+           const std::size_t, const sourcemeta::core::JSON::String &) {});
     FAIL();
   } catch (const sourcemeta::core::JSONParseError &) {
     EXPECT_TRUE(output.is_string());

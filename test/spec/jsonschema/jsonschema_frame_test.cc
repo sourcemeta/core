@@ -3354,21 +3354,19 @@ TEST(a_dialect_named_through_a_percent_encoded_pointer_fragment) {
     }
   })JSON");
 
-  const auto resolver{[&metaschema](const std::string_view identifier)
-                          -> sourcemeta::core::SchemaResolverResult {
-    if (identifier == "https://example.com/schema#/$defs/a%3Ab") {
-      // The value outlives this call and goes back by reference, so there is
-      // no move to be had
-      // NOLINTNEXTLINE(performance-no-automatic-move)
-      return metaschema;
-    }
-
-    return sourcemeta::core::schema_resolver(identifier);
-  }};
-
   const sourcemeta::core::SchemaFrame frame{
       sourcemeta::core::SchemaFrame::Mode::Pointers, document,
-      sourcemeta::core::schema_walker, resolver};
+      sourcemeta::core::schema_walker,
+      [&metaschema](const std::string_view identifier)
+          -> sourcemeta::core::SchemaResolverResult {
+        if (identifier == "https://example.com/schema#/$defs/a%3Ab") {
+          // The value outlives this call and goes back by reference, so there
+          // is no move to be had NOLINTNEXTLINE(performance-no-automatic-move)
+          return metaschema;
+        }
+
+        return sourcemeta::core::schema_resolver(identifier);
+      }};
 
   const sourcemeta::core::Pointer origin{"$schema"};
   const auto reference{

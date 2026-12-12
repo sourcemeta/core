@@ -408,12 +408,11 @@ TEST(expansion_is_unchanged_without_a_callback) {
   })");
 
   const auto without{sourcemeta::core::jsonld_expand(input)};
-  const sourcemeta::core::JSONLDExpandDropCallback callback =
+  const auto with{sourcemeta::core::jsonld_expand(
+      input, "", {}, sourcemeta::core::JSONLDVersion::V1_1,
       [](const sourcemeta::core::JSONLDExpandDropReason,
          const sourcemeta::core::WeakPointer &,
-         const sourcemeta::core::JSON &) -> void {};
-  const auto with{sourcemeta::core::jsonld_expand(
-      input, "", {}, sourcemeta::core::JSONLDVersion::V1_1, callback)};
+         const sourcemeta::core::JSON &) -> void {})};
 
   EXPECT_EQ(with, without);
 }
