@@ -2953,8 +2953,12 @@ TEST(a_property_scoped_remote_context_resolves_beside_its_document) {
                     -> std::optional<sourcemeta::core::JSON> {
                   if (identifier == "http://example.com/ctx/outer.jsonld") {
                     return sourcemeta::core::parse_json(R"({
-        "@context": { "p": { "@id": "http://e/p", "@context": "nested.jsonld" } }
-      })");
+                      "@context": {
+                        "p": {
+                          "@id": "http://e/p", "@context": "nested.jsonld"
+                        }
+                      }
+                    })");
                   }
                   if (identifier == "http://example.com/ctx/nested.jsonld") {
                     return sourcemeta::core::parse_json(
@@ -2986,8 +2990,13 @@ TEST(a_property_scoped_remote_context_ignores_the_caller_base) {
                     -> std::optional<sourcemeta::core::JSON> {
                   if (identifier == "http://example.com/ctx/outer.jsonld") {
                     return sourcemeta::core::parse_json(R"({
-        "@context": { "p": { "@id": "http://e/p", "@context": "nested.jsonld" } }
-      })");
+                      "@context": {
+                        "p": {
+                          "@id": "http://e/p",
+                          "@context": "nested.jsonld"
+                        }
+                      }
+                    })");
                   }
                   if (identifier == "http://example.com/ctx/nested.jsonld") {
                     return sourcemeta::core::parse_json(
@@ -3021,8 +3030,13 @@ TEST(a_type_scoped_remote_context_resolves_beside_its_document) {
                     -> std::optional<sourcemeta::core::JSON> {
                   if (identifier == "http://example.com/ctx/typed.jsonld") {
                     return sourcemeta::core::parse_json(R"({
-        "@context": { "T": { "@id": "http://e/T", "@context": "nested.jsonld" } }
-      })");
+                      "@context": {
+                        "T": {
+                          "@id": "http://e/T",
+                          "@context": "nested.jsonld"
+                        }
+                      }
+                    })");
                   }
                   if (identifier == "http://example.com/ctx/nested.jsonld") {
                     return sourcemeta::core::parse_json(

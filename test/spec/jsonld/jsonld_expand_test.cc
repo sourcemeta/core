@@ -964,13 +964,13 @@ TEST(self_referential_scoped_context_is_valid) {
                     -> std::optional<sourcemeta::core::JSON> {
                   if (identifier == "https://example.com/self-scoped") {
                     return sourcemeta::core::parse_json(R"({
-        "@context": {
-          "p": {
-            "@id": "http://example.com/p",
-            "@context": "https://example.com/self-scoped"
-          }
-        }
-      })");
+                      "@context": {
+                        "p": {
+                          "@id": "http://example.com/p",
+                          "@context": "https://example.com/self-scoped"
+                        }
+                      }
+                    })");
                   }
 
                   return std::nullopt;
@@ -4088,11 +4088,11 @@ TEST(an_import_inside_a_remote_context_reports_against_the_reference) {
                     -> std::optional<sourcemeta::core::JSON> {
                   if (identifier == "https://example.com/remote") {
                     return sourcemeta::core::parse_json(R"({
-        "@context": {
-          "@import": "https://example.com/imported",
-          "x": "http://example.com/x"
-        }
-      })");
+                      "@context": {
+                        "@import": "https://example.com/imported",
+                        "x": "http://example.com/x"
+                      }
+                    })");
                   }
 
                   if (identifier == "https://example.com/imported") {
@@ -5112,13 +5112,15 @@ TEST(a_scoped_import_reaching_a_second_document_applies_it) {
               -> std::optional<sourcemeta::core::JSON> {
             if (identifier == "https://example.com/outer") {
               return sourcemeta::core::parse_json(R"({
-        "@context": {
-          "term": {
-            "@id": "http://example.com/term",
-            "@context": { "@import": "https://example.com/inner" }
-          }
-        }
-      })");
+                "@context": {
+                  "term": {
+                    "@id": "http://example.com/term",
+                    "@context": {
+                      "@import": "https://example.com/inner"
+                    }
+                  }
+                }
+              })");
             }
 
             if (identifier == "https://example.com/inner") {

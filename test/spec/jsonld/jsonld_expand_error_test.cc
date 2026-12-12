@@ -3832,13 +3832,15 @@ TEST(context_overflow_on_a_self_importing_scoped_context) {
               -> std::optional<sourcemeta::core::JSON> {
             if (identifier == "https://example.com/self") {
               return sourcemeta::core::parse_json(R"({
-        "@context": {
-          "term": {
-            "@id": "http://example.com/term",
-            "@context": { "@import": "https://example.com/self" }
-          }
-        }
-      })");
+                "@context": {
+                  "term": {
+                    "@id": "http://example.com/term",
+                    "@context": {
+                      "@import": "https://example.com/self"
+                    }
+                  }
+                }
+              })");
             }
 
             return std::nullopt;
@@ -3905,10 +3907,13 @@ TEST(context_overflow_on_a_chain_of_distinct_scoped_imports) {
             auto next{sourcemeta::core::JSON::String{identifier}};
             next += 'x';
             auto document{sourcemeta::core::parse_json(R"({
-      "@context": {
-        "term": { "@id": "http://example.com/term", "@context": {} }
-      }
-    })")};
+              "@context": {
+                "term": {
+                  "@id": "http://example.com/term",
+                  "@context": {}
+                }
+              }
+            })")};
             document.at("@context")
                 .at("term")
                 .at("@context")
@@ -3937,13 +3942,15 @@ TEST(context_overflow_on_a_scoped_import_of_the_loading_reference) {
               -> std::optional<sourcemeta::core::JSON> {
             if (identifier == "https://example.com/loading") {
               return sourcemeta::core::parse_json(R"({
-        "@context": {
-          "term": {
-            "@id": "http://example.com/term",
-            "@context": { "@import": "https://example.com/loading" }
-          }
-        }
-      })");
+                "@context": {
+                  "term": {
+                    "@id": "http://example.com/term",
+                    "@context": {
+                      "@import": "https://example.com/loading"
+                    }
+                  }
+                }
+              })");
             }
 
             return std::nullopt;
