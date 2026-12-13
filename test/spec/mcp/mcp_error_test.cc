@@ -1843,7 +1843,7 @@ TEST(make_error_accepts_url_elicitation_required_on_2025_11_25) {
 // What a caller attaches to an error is the caller's to shape, so the general
 // builder forwards it as it arrives even where its members share the names a
 // specialized builder reads
-// https://modelcontextprotocol.io/specification/2026-07-28/basic/index#error-objects
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/index#error-responses
 TEST(make_error_keeps_opaque_data_under_a_header_mismatch_code) {
   const sourcemeta::core::JSON identifier{1};
   auto data{sourcemeta::core::JSON::make_object()};
@@ -1970,7 +1970,7 @@ TEST(make_error_missing_required_capability_builder_rejects_a_scalar_set) {
 
 // The capabilities an error names are the caller's to describe, so a setting
 // the revision does not define reaches the response as it arrived
-// https://modelcontextprotocol.io/specification/2026-07-28/basic/index#capabilities
+// https://modelcontextprotocol.io/specification/2026-07-28/schema#clientcapabilities
 TEST(make_error_missing_required_capability_keeps_a_setting_not_text) {
   const sourcemeta::core::JSON identifier{"x"};
   auto custom{sourcemeta::core::JSON::make_object()};
