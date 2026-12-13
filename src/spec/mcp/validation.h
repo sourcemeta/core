@@ -150,14 +150,14 @@ optional_fields(const JSON &value,
 // https://modelcontextprotocol.io/specification/2026-07-28/basic/index#json-schema-usage
 // https://modelcontextprotocol.io/specification/2026-07-28/basic/index#general-fields
 
-// "Should be an ISO 8601 formatted string (e.g., "2025-01-12T15:00:58Z")".
-// Where MCP pins that term it pins it to section 5 of RFC 3339, which it does
-// for the task timestamps rather than for this member, so the narrower profile
-// is the one reading the term gives rather than the wider calendar formats ISO
-// 8601 also admits. The grammar there spells out both the date separator and
-// the time one, which rules out the basic calendar form and leaves exactly the
-// form the example is written in. The descriptor paths already read it that
-// way, so holding every surface to it keeps one reading of the term
+// "Should be an ISO 8601 formatted string (e.g., "2025-01-12T15:00:58Z")". The
+// revision attaches no requirement to this member and narrows the term no
+// further for it, so refusing a wider form on the way out is this module's
+// policy rather than a reading of the term. What recommends that policy is that
+// section 5 of RFC 3339 is the only profile MCP ever pins the term to, doing so
+// for the task timestamps, that its grammar spells out both the date separator
+// and the time one and so admits exactly the form this member's own example is
+// written in, and that the descriptor paths already refuse anything else
 // https://www.rfc-editor.org/rfc/rfc3339#section-5.6
 // https://modelcontextprotocol.io/specification/2025-11-25/schema#annotations-lastmodified
 // https://modelcontextprotocol.io/specification/2025-11-25/basic/utilities/tasks#ttl-and-resource-management
