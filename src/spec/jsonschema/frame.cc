@@ -2264,10 +2264,13 @@ SchemaFrame::SchemaFrame(const Mode mode, const sourcemeta::core::JSON &root,
   // and there are two readings of that worth telling apart, both of which
   // come out of this one pass.
   //
-  // The first never asks the document to carry a dialect this library already
-  // comes with, as naming one of those asks nothing of whoever reads it. Any
-  // other dialect counts like every other destination, because a reader that
-  // does not have it cannot tell what the schema means without fetching it.
+  // The first never asks the document to carry a dialect the JSON Schema
+  // organisation released, as every reader of those specifications is expected
+  // to know them already. Any other dialect counts like every other
+  // destination, this library shipping a copy included, because shipping one
+  // speaks for whoever holds this library rather than for whoever reads the
+  // document, and a reader that does not have it cannot tell what the schema
+  // means without fetching it.
   //
   // The second sets dialects aside altogether, which is what a caller that
   // only resolves references between schemas needs to know, as the dialect is
@@ -2292,7 +2295,7 @@ SchemaFrame::SchemaFrame(const Mode mode, const sourcemeta::core::JSON &root,
     if (reference.first.second.back().to_property() == "$schema") {
       this->cache_->standalone =
           this->cache_->standalone &&
-          sourcemeta::core::schema_is_known(reference.second.destination);
+          sourcemeta::core::schema_is_official(reference.second.destination);
       continue;
     }
 

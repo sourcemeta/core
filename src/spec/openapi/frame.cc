@@ -772,6 +772,10 @@ struct OpenAPIFrame::Internal {
   // Canonicalising means this no longer borrows from what the caller passed
   JSON::String base;
   bool standalone;
+  // Whether the description is held in full, which is a question about the
+  // documents it reaches for rather than about the dialects its schemas are
+  // written against
+  bool standalone_ignoring_metaschemas;
   OpenAPIFrame::Locations locations;
   OpenAPIFrame::References references;
   std::vector<OpenAPIOperation> operations;
@@ -938,6 +942,9 @@ OpenAPIFrame::OpenAPIFrame(const JSON &document, const SchemaWalker &walker,
   // same
   this->internal_->standalone = every_reference_lands && every_mapping_lands &&
                                 this->internal_->schemas->standalone();
+  this->internal_->standalone_ignoring_metaschemas =
+      every_reference_lands && every_mapping_lands &&
+      this->internal_->schemas->standalone_ignoring_metaschemas();
 
   // Section 4.3.3 has resolving a Link Object `operationId` require "parsing
   // all referenced documents prior to determining an `operationId` to be
@@ -951,7 +958,7 @@ OpenAPIFrame::OpenAPIFrame(const JSON &document, const SchemaWalker &walker,
   // OpenAPI Description (OAD)", and Section 3.1 makes that scope the entry
   // document "and any/all of its referenced documents", so what this one
   // carries is no measure of it
-  if (this->internal_->standalone && !walk.referenced) {
+  if (this->internal_->standalone_ignoring_metaschemas && !walk.referenced) {
     sourcemeta::core::openapi_check_operation_id_links(
         walk, this->internal_->locations);
   }
@@ -963,9 +970,9 @@ OpenAPIFrame::OpenAPIFrame(const JSON &document, const SchemaWalker &walker,
   // it names "MUST exist in the API description" and Appendix G.3 tables every
   // connection a reader may resolve from the entry document instead without
   // listing this one
-  sourcemeta::core::openapi_check_tag_parents(walk, this->internal_->locations,
-                                              this->internal_->standalone &&
-                                                  !walk.referenced);
+  sourcemeta::core::openapi_check_tag_parents(
+      walk, this->internal_->locations,
+      this->internal_->standalone_ignoring_metaschemas && !walk.referenced);
 }
 
 OpenAPIFrame::~OpenAPIFrame() = default;
@@ -984,6 +991,10 @@ auto OpenAPIFrame::base() const noexcept -> JSON::StringView {
 
 auto OpenAPIFrame::standalone() const noexcept -> bool {
   return this->internal_->standalone;
+}
+
+auto OpenAPIFrame::standalone_ignoring_metaschemas() const noexcept -> bool {
+  return this->internal_->standalone_ignoring_metaschemas;
 }
 
 auto OpenAPIFrame::schemas() const noexcept -> const SchemaFrame & {
