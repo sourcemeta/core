@@ -652,6 +652,25 @@ TEST(make_error_request_meta_invalid_envelope) {
   })JSON"));
 }
 
+// Which refusal a request's stateless metadata earns is settled by what went
+// wrong with it, so an identifier no response can echo leaves that refusal
+// where it stood and goes unreported instead of naming a different one, since
+// "JSON-RPC messages MUST be UTF-8 encoded"
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/transports
+TEST(make_error_request_meta_invalid_envelope_with_an_identifier_not_text) {
+  const sourcemeta::core::JSON identifier{"a\xFF"};
+  constexpr std::array<sourcemeta::core::JSON::StringView, 1> SUPPORTED{
+      {"2026-07-28"}};
+  EXPECT_EQ(sourcemeta::core::mcp_make_error_request_meta(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28, &identifier,
+                sourcemeta::core::MCPRequestMetaStatus::InvalidEnvelope, "",
+                SUPPORTED),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "error": { "code": -32600, "message": "Invalid Request" }
+  })JSON"));
+}
+
 TEST(make_error_request_meta_invalid_meta_key) {
   const sourcemeta::core::JSON identifier{1};
   constexpr std::array<sourcemeta::core::JSON::StringView, 1> SUPPORTED{
@@ -1930,8 +1949,17 @@ TEST(request_metadata_accepts_tracing_whitespace_and_escapes) {
       "baggage",
       sourcemeta::core::JSON{
           "\tuser=alice;property=value,region=us%20east,path=%2f%2F\t"});
-  EXPECT_TRUE(sourcemeta::core::mcp_validate_request_parameters(value)
-                  .second.has_value());
+  const auto parsed{sourcemeta::core::mcp_validate_request_parameters(value)};
+  EXPECT_EQ(parsed.first, sourcemeta::core::MCPRequestMetaStatus::Valid);
+  EXPECT_TRUE(parsed.second.has_value());
+  EXPECT_EQ(parsed.second->protocol_version,
+            sourcemeta::core::MCPProtocolVersion::V_2026_07_28);
+  EXPECT_EQ(&parsed.second->meta_object, &value.at("_meta"));
+  EXPECT_EQ(parsed.second->client_capabilities,
+            sourcemeta::core::parse_json(R"JSON({})JSON"));
+  EXPECT_FALSE(parsed.second->client_info.has_value());
+  EXPECT_FALSE(parsed.second->log_level.has_value());
+  EXPECT_EQ(parsed.second->progress_token, nullptr);
 }
 
 // A tracestate that does not parse must not decide the outcome for a
@@ -1950,8 +1978,17 @@ TEST(a_malformed_tracestate_does_not_discard_a_valid_traceparent) {
       sourcemeta::core::JSON{
           "00-0123456789abcdef0123456789abcdef-0123456789abcdef-01"});
   value.at("_meta").assign("tracestate", sourcemeta::core::JSON{"UPPER=value"});
-  EXPECT_TRUE(sourcemeta::core::mcp_validate_request_parameters(value)
-                  .second.has_value());
+  const auto parsed{sourcemeta::core::mcp_validate_request_parameters(value)};
+  EXPECT_EQ(parsed.first, sourcemeta::core::MCPRequestMetaStatus::Valid);
+  EXPECT_TRUE(parsed.second.has_value());
+  EXPECT_EQ(parsed.second->protocol_version,
+            sourcemeta::core::MCPProtocolVersion::V_2026_07_28);
+  EXPECT_EQ(&parsed.second->meta_object, &value.at("_meta"));
+  EXPECT_EQ(parsed.second->client_capabilities,
+            sourcemeta::core::parse_json(R"JSON({})JSON"));
+  EXPECT_FALSE(parsed.second->client_info.has_value());
+  EXPECT_FALSE(parsed.second->log_level.has_value());
+  EXPECT_EQ(parsed.second->progress_token, nullptr);
 }
 
 // A malformed traceparent ends the walk on its own terms, and the grammar
@@ -2543,11 +2580,23 @@ TEST(name_header_rejects_bad_base64) {
     }
   })JSON")};
   value.at("params").assign("name", sourcemeta::core::JSON{"café"});
-  EXPECT_TRUE(sourcemeta::core::mcp_validate_request_headers(
-                  sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
-                  "2026-07-28", "tools/call", "=?base64?!!!!?=", value,
-                  SUPPORTED)
-                  .has_value());
+  EXPECT_EQ(sourcemeta::core::mcp_validate_request_headers(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                "2026-07-28", "tools/call", "=?base64?!!!!?=", value, SUPPORTED)
+                .value(),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "error": {
+      "code": -32020,
+      "message": "Header mismatch",
+      "data": {
+        "header": "Mcp-Name",
+        "headerValue": "=?base64?!!!!?=",
+        "bodyValue": "café"
+      }
+    }
+  })JSON"));
 }
 
 TEST(name_header_rejects_invalid_utf8) {
@@ -2565,11 +2614,23 @@ TEST(name_header_rejects_invalid_utf8) {
     }
   })JSON")};
   value.at("params").assign("name", sourcemeta::core::JSON{"café"});
-  EXPECT_TRUE(sourcemeta::core::mcp_validate_request_headers(
-                  sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
-                  "2026-07-28", "tools/call", "=?base64?/w==?=", value,
-                  SUPPORTED)
-                  .has_value());
+  EXPECT_EQ(sourcemeta::core::mcp_validate_request_headers(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                "2026-07-28", "tools/call", "=?base64?/w==?=", value, SUPPORTED)
+                .value(),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "error": {
+      "code": -32020,
+      "message": "Header mismatch",
+      "data": {
+        "header": "Mcp-Name",
+        "headerValue": "=?base64?/w==?=",
+        "bodyValue": "café"
+      }
+    }
+  })JSON"));
 }
 
 TEST(name_header_rejects_leading_space) {
@@ -2587,10 +2648,23 @@ TEST(name_header_rejects_leading_space) {
     }
   })JSON")};
   value.at("params").assign("name", sourcemeta::core::JSON{"café"});
-  EXPECT_TRUE(sourcemeta::core::mcp_validate_request_headers(
-                  sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
-                  "2026-07-28", "tools/call", " café", value, SUPPORTED)
-                  .has_value());
+  EXPECT_EQ(sourcemeta::core::mcp_validate_request_headers(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                "2026-07-28", "tools/call", " café", value, SUPPORTED)
+                .value(),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "error": {
+      "code": -32020,
+      "message": "Header mismatch",
+      "data": {
+        "header": "Mcp-Name",
+        "headerValue": " café",
+        "bodyValue": "café"
+      }
+    }
+  })JSON"));
 }
 
 TEST(name_header_rejects_non_ascii) {
@@ -2608,10 +2682,23 @@ TEST(name_header_rejects_non_ascii) {
     }
   })JSON")};
   value.at("params").assign("name", sourcemeta::core::JSON{"café"});
-  EXPECT_TRUE(sourcemeta::core::mcp_validate_request_headers(
-                  sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
-                  "2026-07-28", "tools/call", "café", value, SUPPORTED)
-                  .has_value());
+  EXPECT_EQ(sourcemeta::core::mcp_validate_request_headers(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                "2026-07-28", "tools/call", "café", value, SUPPORTED)
+                .value(),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "error": {
+      "code": -32020,
+      "message": "Header mismatch",
+      "data": {
+        "header": "Mcp-Name",
+        "headerValue": "café",
+        "bodyValue": "café"
+      }
+    }
+  })JSON"));
 }
 
 TEST(name_header_rejects_newline) {
@@ -2629,10 +2716,23 @@ TEST(name_header_rejects_newline) {
     }
   })JSON")};
   value.at("params").assign("name", sourcemeta::core::JSON{"café"});
-  EXPECT_TRUE(sourcemeta::core::mcp_validate_request_headers(
-                  sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
-                  "2026-07-28", "tools/call", "cafe\n", value, SUPPORTED)
-                  .has_value());
+  EXPECT_EQ(sourcemeta::core::mcp_validate_request_headers(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                "2026-07-28", "tools/call", "cafe\n", value, SUPPORTED)
+                .value(),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "error": {
+      "code": -32020,
+      "message": "Header mismatch",
+      "data": {
+        "header": "Mcp-Name",
+        "headerValue": "cafe\n",
+        "bodyValue": "café"
+      }
+    }
+  })JSON"));
 }
 
 TEST(encoded_name_header_roundtrip_base64_marker) {
@@ -3152,6 +3252,47 @@ TEST(validate_request_headers_rejects_a_method_header_disagreement) {
         "header": "Mcp-Method",
         "headerValue": "tools/list",
         "bodyValue": "tools/call"
+      }
+    }
+  })JSON"));
+}
+
+// A method header disagreeing with the method a body names is already turned
+// down, and what reports that disagreement is the refusal already making it
+// rather than a check standing in front of it. "JSON-RPC messages MUST be
+// UTF-8 encoded", so the body's own bytes are left out of that report where
+// they spell no text, which is what a value handed to it among its arguments
+// earns rather than a report turned down
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/transports
+TEST(validate_request_headers_rejects_a_method_header_disagreement_not_text) {
+  constexpr std::array<sourcemeta::core::JSON::StringView, 4> SUPPORTED{
+      {"2025-03-26", "2025-06-18", "2025-11-25", "2026-07-28"}};
+  auto envelope{sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 42,
+    "method": "tools/call",
+    "params": {
+      "_meta": {
+        "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+        "io.modelcontextprotocol/clientCapabilities": {}
+      },
+      "name": "calculator"
+    }
+  })JSON")};
+  envelope.assign("method", sourcemeta::core::JSON{"tools/call\xFF"});
+  EXPECT_EQ(sourcemeta::core::mcp_validate_request_headers(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                "2026-07-28", "tools/call", "calculator", envelope, SUPPORTED)
+                .value(),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 42,
+    "error": {
+      "code": -32020,
+      "message": "Header mismatch",
+      "data": {
+        "header": "Mcp-Method",
+        "headerValue": "tools/call"
       }
     }
   })JSON"));
@@ -3783,6 +3924,40 @@ TEST(request_meta_validation_rejects_an_empty_metadata_key) {
             sourcemeta::core::MCPRequestMetaStatus::InvalidMetaKey);
 }
 
+// The revision names the metadata keys it reserves and says of those that
+// "implementations MUST NOT make assumptions about values at these keys",
+// while a key outside that set belongs to an extension where "the keys are
+// specified in the extension's documentation", so what the sender put under
+// one is read by nothing here and arrives as it stands
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/index#_meta
+TEST(request_meta_validation_keeps_sender_defined_values_that_are_not_text) {
+  auto envelope{sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools/list",
+    "params": {
+      "_meta": {
+        "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+        "io.modelcontextprotocol/clientCapabilities": {},
+        "com.example/y": {}
+      }
+    }
+  })JSON")};
+  envelope.at("params").at("_meta").assign("com.example/x",
+                                           sourcemeta::core::JSON{"a\xFF"});
+  envelope.at("params")
+      .at("_meta")
+      .at("com.example/y")
+      .assign("inner", sourcemeta::core::JSON{"a\xFF"});
+  const auto [status,
+              meta]{sourcemeta::core::mcp_validate_request_meta(envelope)};
+  EXPECT_EQ(status, sourcemeta::core::MCPRequestMetaStatus::Valid);
+  EXPECT_EQ(meta->meta_object.at("com.example/x"),
+            sourcemeta::core::JSON{"a\xFF"});
+  EXPECT_EQ(meta->meta_object.at("com.example/y").at("inner"),
+            sourcemeta::core::JSON{"a\xFF"});
+}
+
 // A value that cannot travel in a header as it stands is carried base64
 // encoded between the markers, so what the comparison sees is what the
 // encoding spells out rather than the encoded form itself
@@ -3814,10 +3989,23 @@ TEST(parameter_string_rejects_an_encoded_value_that_is_not_base64) {
                              sourcemeta::core::JSON::StringView>,
                    1>
       views{{{"Mcp-Param-Value", "=?base64?!!!!?="}}};
-  EXPECT_TRUE(sourcemeta::core::mcp_validate_parameter_headers(
-                  sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
-                  sourcemeta::core::JSON{0}, descriptors, arguments, views)
-                  .has_value());
+  EXPECT_EQ(sourcemeta::core::mcp_validate_parameter_headers(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                sourcemeta::core::JSON{0}, descriptors, arguments, views)
+                .value(),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "error": {
+      "code": -32020,
+      "message": "Header mismatch",
+      "data": {
+        "header": "Mcp-Param-Value",
+        "headerValue": "=?base64?!!!!?=",
+        "bodyValue": "hello"
+      }
+    }
+  })JSON"));
 }
 
 // A header value carrying a byte no header may hold says nothing the
@@ -3833,10 +4021,23 @@ TEST(parameter_string_rejects_a_value_with_a_forbidden_byte) {
                              sourcemeta::core::JSON::StringView>,
                    1>
       views{{{"Mcp-Param-Value", "hel\x01lo"}}};
-  EXPECT_TRUE(sourcemeta::core::mcp_validate_parameter_headers(
-                  sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
-                  sourcemeta::core::JSON{0}, descriptors, arguments, views)
-                  .has_value());
+  EXPECT_EQ(sourcemeta::core::mcp_validate_parameter_headers(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                sourcemeta::core::JSON{0}, descriptors, arguments, views)
+                .value(),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "error": {
+      "code": -32020,
+      "message": "Header mismatch",
+      "data": {
+        "header": "Mcp-Param-Value",
+        "headerValue": "hel\u0001lo",
+        "bodyValue": "hello"
+      }
+    }
+  })JSON"));
 }
 
 // A resource operation names what it acts on through its uri, so one whose
@@ -3874,11 +4075,15 @@ TEST(legacy_headers_reject_a_protocol_version_with_a_forbidden_byte) {
   EXPECT_EQ(sourcemeta::core::mcp_validate_request_headers(
                 sourcemeta::core::MCPProtocolVersion::V_2025_03_26,
                 "2025-\x01-26", "ignored", "ignored", envelope, SUPPORTED)
-                .value()
-                .at("error")
-                .at("message")
-                .to_string(),
-            "Invalid protocol version header");
+                .value(),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "error": {
+      "code": -32600,
+      "message": "Invalid protocol version header"
+    }
+  })JSON"));
 }
 
 // A revision the server knows is still the wrong one to name once a session
@@ -3891,11 +4096,15 @@ TEST(legacy_headers_reject_a_protocol_version_other_than_the_session_one) {
   EXPECT_EQ(sourcemeta::core::mcp_validate_request_headers(
                 sourcemeta::core::MCPProtocolVersion::V_2025_03_26,
                 "2025-06-18", "ignored", "ignored", envelope, SUPPORTED)
-                .value()
-                .at("error")
-                .at("message")
-                .to_string(),
-            "Protocol version disagrees with session");
+                .value(),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "error": {
+      "code": -32600,
+      "message": "Protocol version disagrees with session"
+    }
+  })JSON"));
 }
 
 // The name a request routes on travels in its own header, which a duplicate
@@ -3922,11 +4131,15 @@ TEST(validate_request_headers_reject_a_duplicate_name_header) {
   EXPECT_EQ(sourcemeta::core::mcp_validate_request_headers(
                 sourcemeta::core::MCPProtocolVersion::V_2026_07_28, headers,
                 envelope, SUPPORTED)
-                .value()
-                .at("error")
-                .at("message")
-                .to_string(),
-            "Duplicate routing header");
+                .value(),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "error": {
+      "code": -32020,
+      "message": "Duplicate routing header"
+    }
+  })JSON"));
 }
 
 // Before the routing headers existed, naming the protocol twice was a
@@ -3956,23 +4169,33 @@ TEST(
 // body have been held to each other
 TEST(validate_request_headers_reject_a_version_the_session_does_not_speak) {
   constexpr std::array<sourcemeta::core::JSON::StringView, 2> SUPPORTED{
-      {"2024-01-01", "2026-07-28"}};
+      {"2025-11-25", "2026-07-28"}};
   const auto envelope{sourcemeta::core::parse_json(R"JSON({
     "jsonrpc": "2.0", "id": 0, "method": "tools/list",
     "params": {
       "_meta": {
-        "io.modelcontextprotocol/protocolVersion": "2024-01-01",
+        "io.modelcontextprotocol/protocolVersion": "2025-11-25",
         "io.modelcontextprotocol/clientCapabilities": {}
       }
     }
   })JSON")};
   EXPECT_EQ(sourcemeta::core::mcp_validate_request_headers(
                 sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
-                "2024-01-01", "tools/list", std::nullopt, envelope, SUPPORTED)
-                .value()
-                .at("error")
-                .at("code"),
-            sourcemeta::core::JSON{-32020});
+                "2025-11-25", "tools/list", std::nullopt, envelope, SUPPORTED)
+                .value(),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "error": {
+      "code": -32020,
+      "message": "Header mismatch",
+      "data": {
+        "header": "MCP-Protocol-Version",
+        "headerValue": "2025-11-25",
+        "bodyValue": "2026-07-28"
+      }
+    }
+  })JSON"));
 }
 
 // The arguments a call mirrors into headers are the object the call was made
@@ -3986,11 +4209,15 @@ TEST(parameter_headers_reject_arguments_that_are_not_an_object) {
                 sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
                 sourcemeta::core::JSON{0}, descriptors,
                 sourcemeta::core::JSON{42}, {})
-                .value()
-                .at("error")
-                .at("message")
-                .to_string(),
-            "Invalid tool arguments");
+                .value(),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "error": {
+      "code": -32602,
+      "message": "Invalid tool arguments"
+    }
+  })JSON"));
 }
 
 // A nested parameter is reached by walking the path it names, which stops at
@@ -4021,10 +4248,22 @@ TEST(parameter_headers_reject_a_header_for_an_absent_parameter) {
                              sourcemeta::core::JSON::StringView>,
                    1>
       views{{{"Mcp-Param-Value", "anything"}}};
-  EXPECT_TRUE(sourcemeta::core::mcp_validate_parameter_headers(
-                  sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
-                  sourcemeta::core::JSON{0}, descriptors, arguments, views)
-                  .has_value());
+  EXPECT_EQ(sourcemeta::core::mcp_validate_parameter_headers(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                sourcemeta::core::JSON{0}, descriptors, arguments, views)
+                .value(),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "error": {
+      "code": -32020,
+      "message": "Header mismatch: unexpected header provided",
+      "data": {
+        "header": "Mcp-Param-Value",
+        "headerValue": "anything"
+      }
+    }
+  })JSON"));
 }
 
 // An integer parameter is mirrored as the number it is, so a header that
@@ -4040,10 +4279,23 @@ TEST(parameter_integer_rejects_a_header_that_is_not_a_number) {
                              sourcemeta::core::JSON::StringView>,
                    1>
       views{{{"Mcp-Param-Value", "forty two"}}};
-  EXPECT_TRUE(sourcemeta::core::mcp_validate_parameter_headers(
-                  sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
-                  sourcemeta::core::JSON{0}, descriptors, arguments, views)
-                  .has_value());
+  EXPECT_EQ(sourcemeta::core::mcp_validate_parameter_headers(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                sourcemeta::core::JSON{0}, descriptors, arguments, views)
+                .value(),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "error": {
+      "code": -32020,
+      "message": "Header mismatch",
+      "data": {
+        "header": "Mcp-Param-Value",
+        "headerValue": "forty two",
+        "bodyValue": "42"
+      }
+    }
+  })JSON"));
 }
 
 TEST(parameter_headers_index_accepts_mixed_case_names) {
@@ -4386,11 +4638,15 @@ TEST(parameter_headers_index_rejects_duplicate_matching_names) {
   EXPECT_EQ(sourcemeta::core::mcp_validate_parameter_headers(
                 sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
                 sourcemeta::core::JSON{0}, parameters, arguments, headers)
-                .value()
-                .at("error")
-                .at("message")
-                .to_string(),
-            "Duplicate parameter header");
+                .value(),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "error": {
+      "code": -32020,
+      "message": "Duplicate parameter header"
+    }
+  })JSON"));
 }
 
 TEST(parameter_headers_index_rejects_wrong_argument_type) {
@@ -4458,11 +4714,15 @@ TEST(parameter_headers_index_rejects_wrong_argument_type) {
   EXPECT_EQ(sourcemeta::core::mcp_validate_parameter_headers(
                 sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
                 sourcemeta::core::JSON{0}, parameters, arguments, headers)
-                .value()
-                .at("error")
-                .at("message")
-                .to_string(),
-            "Invalid mirrored argument");
+                .value(),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "error": {
+      "code": -32602,
+      "message": "Invalid mirrored argument"
+    }
+  })JSON"));
 }
 
 TEST(parameter_headers_index_accepts_safe_integral_decimal) {
@@ -4598,11 +4858,15 @@ TEST(parameter_headers_index_rejects_unsafe_integer) {
   EXPECT_EQ(sourcemeta::core::mcp_validate_parameter_headers(
                 sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
                 sourcemeta::core::JSON{0}, parameters, arguments, headers)
-                .value()
-                .at("error")
-                .at("message")
-                .to_string(),
-            "Invalid mirrored argument");
+                .value(),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "error": {
+      "code": -32602,
+      "message": "Invalid mirrored argument"
+    }
+  })JSON"));
 }
 
 TEST(parameter_headers_index_rejects_duplicate_descriptor_names) {
@@ -4863,10 +5127,23 @@ TEST(parameter_header_round_trip_rejects_changed_body) {
   const auto changed{sourcemeta::core::parse_json(R"JSON({
     "value": "changed"
   })JSON")};
-  EXPECT_TRUE(sourcemeta::core::mcp_validate_parameter_headers(
-                  sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
-                  sourcemeta::core::JSON{1}, descriptors, changed, views)
-                  .has_value());
+  EXPECT_EQ(sourcemeta::core::mcp_validate_parameter_headers(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                sourcemeta::core::JSON{1}, descriptors, changed, views)
+                .value(),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+      "code": -32020,
+      "message": "Header mismatch",
+      "data": {
+        "header": "Mcp-Param-value",
+        "headerValue": "original",
+        "bodyValue": "changed"
+      }
+    }
+  })JSON"));
 }
 
 // An empty value carries nothing an intermediary could fold or strip, so it
@@ -4965,10 +5242,23 @@ TEST(parameter_string_rejects_an_encoded_value_that_is_not_utf8) {
                              sourcemeta::core::JSON::StringView>,
                    1>
       views{{{"Mcp-Param-Value", "=?base64?wIA=?="}}};
-  EXPECT_TRUE(sourcemeta::core::mcp_validate_parameter_headers(
-                  sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
-                  sourcemeta::core::JSON{0}, descriptors, arguments, views)
-                  .has_value());
+  EXPECT_EQ(sourcemeta::core::mcp_validate_parameter_headers(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                sourcemeta::core::JSON{0}, descriptors, arguments, views)
+                .value(),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "error": {
+      "code": -32020,
+      "message": "Header mismatch",
+      "data": {
+        "header": "Mcp-Param-Value",
+        "headerValue": "=?base64?wIA=?=",
+        "bodyValue": "hello"
+      }
+    }
+  })JSON"));
 }
 
 // An argument the caller declared as mirrored has to arrive with its header,
@@ -4981,10 +5271,23 @@ TEST(parameter_string_rejects_an_argument_with_no_header_at_all) {
         .type = sourcemeta::core::JSON::Type::String}}};
   auto arguments{sourcemeta::core::JSON::make_object()};
   arguments.assign("value", sourcemeta::core::JSON{"hello"});
-  EXPECT_TRUE(sourcemeta::core::mcp_validate_parameter_headers(
-                  sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
-                  sourcemeta::core::JSON{0}, descriptors, arguments, {})
-                  .has_value());
+  EXPECT_EQ(sourcemeta::core::mcp_validate_parameter_headers(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                sourcemeta::core::JSON{0}, descriptors, arguments, {})
+                .value(),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "error": {
+      "code": -32020,
+      "message": "Header mismatch",
+      "data": {
+        "header": "Mcp-Param-Value",
+        "headerValue": "",
+        "bodyValue": "hello"
+      }
+    }
+  })JSON"));
 }
 
 // A header that reads as JSON yet names no number cannot mirror an integer
@@ -5000,10 +5303,23 @@ TEST(parameter_integer_rejects_a_header_naming_null) {
                              sourcemeta::core::JSON::StringView>,
                    1>
       views{{{"Mcp-Param-Value", "null"}}};
-  EXPECT_TRUE(sourcemeta::core::mcp_validate_parameter_headers(
-                  sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
-                  sourcemeta::core::JSON{0}, descriptors, arguments, views)
-                  .has_value());
+  EXPECT_EQ(sourcemeta::core::mcp_validate_parameter_headers(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                sourcemeta::core::JSON{0}, descriptors, arguments, views)
+                .value(),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "error": {
+      "code": -32020,
+      "message": "Header mismatch",
+      "data": {
+        "header": "Mcp-Param-Value",
+        "headerValue": "null",
+        "bodyValue": "7"
+      }
+    }
+  })JSON"));
 }
 
 TEST(parameter_integer_rejects_a_header_naming_another_number) {
@@ -5017,10 +5333,23 @@ TEST(parameter_integer_rejects_a_header_naming_another_number) {
                              sourcemeta::core::JSON::StringView>,
                    1>
       views{{{"Mcp-Param-Value", "8"}}};
-  EXPECT_TRUE(sourcemeta::core::mcp_validate_parameter_headers(
-                  sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
-                  sourcemeta::core::JSON{0}, descriptors, arguments, views)
-                  .has_value());
+  EXPECT_EQ(sourcemeta::core::mcp_validate_parameter_headers(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                sourcemeta::core::JSON{0}, descriptors, arguments, views)
+                .value(),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "error": {
+      "code": -32020,
+      "message": "Header mismatch",
+      "data": {
+        "header": "Mcp-Param-Value",
+        "headerValue": "8",
+        "bodyValue": "7"
+      }
+    }
+  })JSON"));
 }
 
 TEST(parameter_integer_accepts_a_header_naming_the_same_number) {
@@ -5161,6 +5490,150 @@ TEST(parameter_many_parameters_and_headers_take_the_index) {
                    sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
                    sourcemeta::core::JSON{0}, descriptors, arguments, views)
                    .has_value());
+}
+
+TEST(parameter_headers_index_reports_a_header_past_its_entries) {
+  const std::array<sourcemeta::core::MCPHeaderParameter, 9> descriptors{
+      {{.name = "A",
+        .path = {"a"},
+        .type = sourcemeta::core::JSON::Type::String},
+       {.name = "B",
+        .path = {"b"},
+        .type = sourcemeta::core::JSON::Type::String},
+       {.name = "C",
+        .path = {"c"},
+        .type = sourcemeta::core::JSON::Type::String},
+       {.name = "D",
+        .path = {"d"},
+        .type = sourcemeta::core::JSON::Type::String},
+       {.name = "E",
+        .path = {"e"},
+        .type = sourcemeta::core::JSON::Type::String},
+       {.name = "F",
+        .path = {"f"},
+        .type = sourcemeta::core::JSON::Type::String},
+       {.name = "G",
+        .path = {"g"},
+        .type = sourcemeta::core::JSON::Type::String},
+       {.name = "H",
+        .path = {"h"},
+        .type = sourcemeta::core::JSON::Type::String},
+       {.name = "I",
+        .path = {"i"},
+        .type = sourcemeta::core::JSON::Type::String}}};
+  auto arguments{sourcemeta::core::JSON::make_object()};
+  arguments.assign("c", sourcemeta::core::JSON{"three"});
+  arguments.assign("e", sourcemeta::core::JSON{"five"});
+  arguments.assign("i", sourcemeta::core::JSON{"nine"});
+  const std::array<std::pair<sourcemeta::core::JSON::StringView,
+                             sourcemeta::core::JSON::StringView>,
+                   17>
+      views{{{"Mcp-Param-C", "three"},
+             {"Mcp-Param-E", "five"},
+             {"Accept", "application/json"},
+             {"Accept-Encoding", "gzip"},
+             {"Accept-Language", "en"},
+             {"Cache-Control", "no-store"},
+             {"Connection", "keep-alive"},
+             {"Content-Length", "2"},
+             {"Content-Type", "application/json"},
+             {"Date", "Thu, 01 Jan 1970 00:00:00 GMT"},
+             {"Host", "example.com"},
+             {"Origin", "https://example.com"},
+             {"Pragma", "no-cache"},
+             {"Referer", "https://example.com/"},
+             {"TE", "trailers"},
+             {"Upgrade-Insecure-Requests", "1"},
+             {"User-Agent", "test"}}};
+  EXPECT_EQ(sourcemeta::core::mcp_validate_parameter_headers(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                sourcemeta::core::JSON{0}, descriptors, arguments, views)
+                .value(),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "error": {
+      "code": -32020,
+      "message": "Header mismatch",
+      "data": {
+        "header": "Mcp-Param-I",
+        "headerValue": "",
+        "bodyValue": "nine"
+      }
+    }
+  })JSON"));
+}
+
+TEST(parameter_headers_index_reports_a_header_between_its_entries) {
+  const std::array<sourcemeta::core::MCPHeaderParameter, 9> descriptors{
+      {{.name = "A",
+        .path = {"a"},
+        .type = sourcemeta::core::JSON::Type::String},
+       {.name = "B",
+        .path = {"b"},
+        .type = sourcemeta::core::JSON::Type::String},
+       {.name = "C",
+        .path = {"c"},
+        .type = sourcemeta::core::JSON::Type::String},
+       {.name = "D",
+        .path = {"d"},
+        .type = sourcemeta::core::JSON::Type::String},
+       {.name = "E",
+        .path = {"e"},
+        .type = sourcemeta::core::JSON::Type::String},
+       {.name = "F",
+        .path = {"f"},
+        .type = sourcemeta::core::JSON::Type::String},
+       {.name = "G",
+        .path = {"g"},
+        .type = sourcemeta::core::JSON::Type::String},
+       {.name = "H",
+        .path = {"h"},
+        .type = sourcemeta::core::JSON::Type::String},
+       {.name = "I",
+        .path = {"i"},
+        .type = sourcemeta::core::JSON::Type::String}}};
+  auto arguments{sourcemeta::core::JSON::make_object()};
+  arguments.assign("c", sourcemeta::core::JSON{"three"});
+  arguments.assign("d", sourcemeta::core::JSON{"four"});
+  arguments.assign("e", sourcemeta::core::JSON{"five"});
+  const std::array<std::pair<sourcemeta::core::JSON::StringView,
+                             sourcemeta::core::JSON::StringView>,
+                   17>
+      views{{{"Mcp-Param-C", "three"},
+             {"Mcp-Param-E", "five"},
+             {"Accept", "application/json"},
+             {"Accept-Encoding", "gzip"},
+             {"Accept-Language", "en"},
+             {"Cache-Control", "no-store"},
+             {"Connection", "keep-alive"},
+             {"Content-Length", "2"},
+             {"Content-Type", "application/json"},
+             {"Date", "Thu, 01 Jan 1970 00:00:00 GMT"},
+             {"Host", "example.com"},
+             {"Origin", "https://example.com"},
+             {"Pragma", "no-cache"},
+             {"Referer", "https://example.com/"},
+             {"TE", "trailers"},
+             {"Upgrade-Insecure-Requests", "1"},
+             {"User-Agent", "test"}}};
+  EXPECT_EQ(sourcemeta::core::mcp_validate_parameter_headers(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                sourcemeta::core::JSON{0}, descriptors, arguments, views)
+                .value(),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "error": {
+      "code": -32020,
+      "message": "Header mismatch",
+      "data": {
+        "header": "Mcp-Param-D",
+        "headerValue": "",
+        "bodyValue": "four"
+      }
+    }
+  })JSON"));
 }
 
 // A request envelope names the protocol, the operation and the request it
@@ -5325,10 +5798,18 @@ TEST(request_headers_reject_a_non_string_jsonrpc) {
       {"2026-07-28"}};
   const auto envelope{sourcemeta::core::parse_json(
       R"JSON({ "jsonrpc": 2, "id": 0, "method": "tools/list" })JSON")};
-  EXPECT_TRUE(sourcemeta::core::mcp_validate_request_headers(
-                  sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
-                  "2026-07-28", "tools/list", std::nullopt, envelope, SUPPORTED)
-                  .has_value());
+  EXPECT_EQ(sourcemeta::core::mcp_validate_request_headers(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                "2026-07-28", "tools/list", std::nullopt, envelope, SUPPORTED)
+                .value(),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "error": {
+      "code": -32600,
+      "message": "Invalid Request"
+    }
+  })JSON"));
 }
 
 TEST(request_headers_reject_another_jsonrpc_revision) {
@@ -5336,10 +5817,18 @@ TEST(request_headers_reject_another_jsonrpc_revision) {
       {"2026-07-28"}};
   const auto envelope{sourcemeta::core::parse_json(
       R"JSON({ "jsonrpc": "1.0", "id": 0, "method": "tools/list" })JSON")};
-  EXPECT_TRUE(sourcemeta::core::mcp_validate_request_headers(
-                  sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
-                  "2026-07-28", "tools/list", std::nullopt, envelope, SUPPORTED)
-                  .has_value());
+  EXPECT_EQ(sourcemeta::core::mcp_validate_request_headers(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                "2026-07-28", "tools/list", std::nullopt, envelope, SUPPORTED)
+                .value(),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "error": {
+      "code": -32600,
+      "message": "Invalid Request"
+    }
+  })JSON"));
 }
 
 TEST(request_headers_reject_a_non_string_method) {
@@ -5347,10 +5836,18 @@ TEST(request_headers_reject_a_non_string_method) {
       {"2026-07-28"}};
   const auto envelope{sourcemeta::core::parse_json(
       R"JSON({ "jsonrpc": "2.0", "id": 0, "method": 7 })JSON")};
-  EXPECT_TRUE(sourcemeta::core::mcp_validate_request_headers(
-                  sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
-                  "2026-07-28", "tools/list", std::nullopt, envelope, SUPPORTED)
-                  .has_value());
+  EXPECT_EQ(sourcemeta::core::mcp_validate_request_headers(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                "2026-07-28", "tools/list", std::nullopt, envelope, SUPPORTED)
+                .value(),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "error": {
+      "code": -32600,
+      "message": "Invalid Request"
+    }
+  })JSON"));
 }
 
 TEST(request_headers_reject_an_envelope_carrying_a_result) {
@@ -5359,10 +5856,18 @@ TEST(request_headers_reject_an_envelope_carrying_a_result) {
   const auto envelope{sourcemeta::core::parse_json(R"JSON({
     "jsonrpc": "2.0", "id": 0, "method": "tools/list", "result": {}
   })JSON")};
-  EXPECT_TRUE(sourcemeta::core::mcp_validate_request_headers(
-                  sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
-                  "2026-07-28", "tools/list", std::nullopt, envelope, SUPPORTED)
-                  .has_value());
+  EXPECT_EQ(sourcemeta::core::mcp_validate_request_headers(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                "2026-07-28", "tools/list", std::nullopt, envelope, SUPPORTED)
+                .value(),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "error": {
+      "code": -32600,
+      "message": "Invalid Request"
+    }
+  })JSON"));
 }
 
 TEST(request_headers_reject_an_envelope_carrying_an_error) {
@@ -5371,10 +5876,18 @@ TEST(request_headers_reject_an_envelope_carrying_an_error) {
   const auto envelope{sourcemeta::core::parse_json(R"JSON({
     "jsonrpc": "2.0", "id": 0, "method": "tools/list", "error": {}
   })JSON")};
-  EXPECT_TRUE(sourcemeta::core::mcp_validate_request_headers(
-                  sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
-                  "2026-07-28", "tools/list", std::nullopt, envelope, SUPPORTED)
-                  .has_value());
+  EXPECT_EQ(sourcemeta::core::mcp_validate_request_headers(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                "2026-07-28", "tools/list", std::nullopt, envelope, SUPPORTED)
+                .value(),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "error": {
+      "code": -32600,
+      "message": "Invalid Request"
+    }
+  })JSON"));
 }
 
 // Metadata that is not an object makes the parameters themselves invalid,
@@ -5391,10 +5904,15 @@ TEST(request_headers_reject_metadata_that_is_not_an_object) {
   EXPECT_EQ(sourcemeta::core::mcp_validate_request_headers(
                 sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
                 "2026-07-28", "tools/list", std::nullopt, envelope, SUPPORTED)
-                .value()
-                .at("error")
-                .at("message"),
-            sourcemeta::core::JSON{"Invalid params"});
+                .value(),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "error": {
+      "code": -32602,
+      "message": "Invalid params"
+    }
+  })JSON"));
 }
 
 TEST(request_headers_reject_a_non_string_body_protocol_version) {
@@ -5408,10 +5926,18 @@ TEST(request_headers_reject_a_non_string_body_protocol_version) {
       "_meta": { "io.modelcontextprotocol/protocolVersion": 1 }
     }
   })JSON")};
-  EXPECT_TRUE(sourcemeta::core::mcp_validate_request_headers(
-                  sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
-                  "2026-07-28", "tools/list", std::nullopt, envelope, SUPPORTED)
-                  .has_value());
+  EXPECT_EQ(sourcemeta::core::mcp_validate_request_headers(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                "2026-07-28", "tools/list", std::nullopt, envelope, SUPPORTED)
+                .value(),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "error": {
+      "code": -32602,
+      "message": "Invalid params: missing or malformed protocol metadata"
+    }
+  })JSON"));
 }
 
 // A routing header carries a field value, so one that is not a plain one is
@@ -5430,11 +5956,18 @@ TEST(request_headers_reject_a_malformed_protocol_version_header) {
       }
     }
   })JSON")};
-  EXPECT_TRUE(sourcemeta::core::mcp_validate_request_headers(
-                  sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
-                  " 2026-07-28", "tools/list", std::nullopt, envelope,
-                  SUPPORTED)
-                  .has_value());
+  EXPECT_EQ(sourcemeta::core::mcp_validate_request_headers(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                " 2026-07-28", "tools/list", std::nullopt, envelope, SUPPORTED)
+                .value(),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "error": {
+      "code": -32020,
+      "message": "Missing or malformed MCP-Protocol-Version"
+    }
+  })JSON"));
 }
 
 TEST(request_headers_reject_a_malformed_method_header) {
@@ -5451,11 +5984,18 @@ TEST(request_headers_reject_a_malformed_method_header) {
       }
     }
   })JSON")};
-  EXPECT_TRUE(sourcemeta::core::mcp_validate_request_headers(
-                  sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
-                  "2026-07-28", " tools/list", std::nullopt, envelope,
-                  SUPPORTED)
-                  .has_value());
+  EXPECT_EQ(sourcemeta::core::mcp_validate_request_headers(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                "2026-07-28", " tools/list", std::nullopt, envelope, SUPPORTED)
+                .value(),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "error": {
+      "code": -32020,
+      "message": "Missing or malformed Mcp-Method"
+    }
+  })JSON"));
 }
 
 // A header the routing does not claim is left where it is
@@ -5512,10 +6052,14 @@ TEST(request_headers_reject_a_named_notification_without_parameters) {
   EXPECT_EQ(sourcemeta::core::mcp_validate_request_headers(
                 sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
                 "2026-07-28", "tools/call", "tool", envelope, SUPPORTED)
-                .value()
-                .at("error")
-                .at("message"),
-            sourcemeta::core::JSON{"Invalid params"});
+                .value(),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "error": {
+      "code": -32602,
+      "message": "Invalid params"
+    }
+  })JSON"));
 }
 
 TEST(request_headers_reject_a_named_request_without_a_name) {
@@ -5535,10 +6079,15 @@ TEST(request_headers_reject_a_named_request_without_a_name) {
   EXPECT_EQ(sourcemeta::core::mcp_validate_request_headers(
                 sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
                 "2026-07-28", "tools/call", "tool", envelope, SUPPORTED)
-                .value()
-                .at("error")
-                .at("message"),
-            sourcemeta::core::JSON{"Invalid params"});
+                .value(),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "error": {
+      "code": -32602,
+      "message": "Invalid params"
+    }
+  })JSON"));
 }
 
 // An encoded header is compared by what it decodes to, so one that decodes to
@@ -5558,11 +6107,24 @@ TEST(request_headers_reject_an_encoded_name_naming_something_else) {
       }
     }
   })JSON")};
-  EXPECT_TRUE(sourcemeta::core::mcp_validate_request_headers(
-                  sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
-                  "2026-07-28", "tools/call", "=?base64?dG9vbA==?=", envelope,
-                  SUPPORTED)
-                  .has_value());
+  EXPECT_EQ(sourcemeta::core::mcp_validate_request_headers(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                "2026-07-28", "tools/call", "=?base64?dG9vbA==?=", envelope,
+                SUPPORTED)
+                .value(),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "error": {
+      "code": -32020,
+      "message": "Header mismatch",
+      "data": {
+        "header": "Mcp-Name",
+        "headerValue": "=?base64?dG9vbA==?=",
+        "bodyValue": "other"
+      }
+    }
+  })JSON"));
 }
 
 // A name that is not a plain field value cannot be carried by a plain header,
@@ -5582,10 +6144,23 @@ TEST(request_headers_reject_a_plain_header_for_a_padded_name) {
       }
     }
   })JSON")};
-  EXPECT_TRUE(sourcemeta::core::mcp_validate_request_headers(
-                  sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
-                  "2026-07-28", "tools/call", "tool", envelope, SUPPORTED)
-                  .has_value());
+  EXPECT_EQ(sourcemeta::core::mcp_validate_request_headers(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                "2026-07-28", "tools/call", "tool", envelope, SUPPORTED)
+                .value(),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "error": {
+      "code": -32020,
+      "message": "Header mismatch",
+      "data": {
+        "header": "Mcp-Name",
+        "headerValue": "tool",
+        "bodyValue": " tool"
+      }
+    }
+  })JSON"));
 }
 
 // A request whose bytes are not text named no version to refuse, so the reply
@@ -5598,16 +6173,19 @@ TEST(make_error_request_meta_reports_a_requested_version_that_is_not_text) {
   const sourcemeta::core::JSON identifier{1};
   constexpr std::array<sourcemeta::core::JSON::StringView, 1> SUPPORTED{
       {"2026-07-28"}};
-  const auto response{sourcemeta::core::mcp_make_error_request_meta(
-      sourcemeta::core::MCPProtocolVersion::V_2026_07_28, &identifier,
-      sourcemeta::core::MCPRequestMetaStatus::UnsupportedProtocolVersion,
-      "a\xFF", SUPPORTED)};
-  EXPECT_EQ(response.at("jsonrpc"), sourcemeta::core::JSON{"2.0"});
-  EXPECT_EQ(response.at("id"), identifier);
-  EXPECT_EQ(response.at("error").at("code"), sourcemeta::core::JSON{-32602});
-  EXPECT_FALSE(response.at("error").defines("data"));
-  EXPECT_EQ(response.at("error").at("message").to_string().find('\xFF'),
-            sourcemeta::core::JSON::String::npos);
+  EXPECT_EQ(
+      sourcemeta::core::mcp_make_error_request_meta(
+          sourcemeta::core::MCPProtocolVersion::V_2026_07_28, &identifier,
+          sourcemeta::core::MCPRequestMetaStatus::UnsupportedProtocolVersion,
+          "a\xFF", SUPPORTED),
+      sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+      "code": -32602,
+      "message": "Invalid params: malformed metadata field"
+    }
+  })JSON"));
 }
 
 // The reply for a body that disagrees with its header is the one this check
@@ -5750,7 +6328,7 @@ TEST(validate_request_headers_omits_an_identifier_that_is_not_text) {
   envelope.assign("id", sourcemeta::core::JSON{"a\xFF"});
   EXPECT_EQ(sourcemeta::core::mcp_validate_request_headers(
                 sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
-                "2026-07-28", std::nullopt, std::nullopt, envelope, SUPPORTED)
+                "2026-07-28", "tools/list", std::nullopt, envelope, SUPPORTED)
                 .value(),
             sourcemeta::core::parse_json(R"JSON({
     "jsonrpc": "2.0",
@@ -5810,10 +6388,19 @@ TEST(validate_request_headers_keeps_a_name_header_that_is_text) {
   const auto outcome{sourcemeta::core::mcp_validate_request_headers(
       sourcemeta::core::MCPProtocolVersion::V_2026_07_28, "2026-07-28",
       "tools/call", "caf\xC3\xA9", envelope, SUPPORTED)};
-  EXPECT_TRUE(outcome.has_value());
-  EXPECT_EQ(
-      outcome.value().at("error").at("data").at("headerValue").to_string(),
-      "caf\xC3\xA9");
+  EXPECT_EQ(outcome.value(), sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 42,
+    "error": {
+      "code": -32020,
+      "message": "Header mismatch",
+      "data": {
+        "header": "Mcp-Name",
+        "headerValue": "café",
+        "bodyValue": "calculator"
+      }
+    }
+  })JSON"));
 }
 
 TEST(validate_request_headers_omits_a_body_value_that_is_not_text) {
@@ -5926,6 +6513,60 @@ TEST(validate_parameter_headers_mismatch_outranks_an_argument_not_text) {
   })JSON"));
 }
 
+// A descriptor names its argument by a path, and a path of several components
+// names one no differently than a path of one does, so an argument the
+// comparison cannot say reaches the reply this check already gives at whatever
+// depth it was named
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/transports
+TEST(validate_parameter_headers_mismatch_outranks_a_nested_argument_not_text) {
+  const std::array<sourcemeta::core::MCPHeaderParameter, 1> descriptors{
+      {{.name = "Note",
+        .path = {"outer", "value"},
+        .type = sourcemeta::core::JSON::Type::String}}};
+  auto arguments{
+      sourcemeta::core::parse_json(R"JSON({ "outer": { "value": "" } })JSON")};
+  arguments.at("outer").assign("value", sourcemeta::core::JSON{"a\xFF"});
+  const std::vector<std::pair<sourcemeta::core::JSON::StringView,
+                              sourcemeta::core::JSON::StringView>>
+      absent{};
+  EXPECT_EQ(sourcemeta::core::mcp_validate_parameter_headers(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                sourcemeta::core::JSON{0}, descriptors, arguments, absent)
+                .value(),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "error": {
+      "code": -32020,
+      "message": "Header mismatch",
+      "data": {
+        "header": "Mcp-Param-Note",
+        "headerValue": ""
+      }
+    }
+  })JSON"));
+  const std::vector<std::pair<sourcemeta::core::JSON::StringView,
+                              sourcemeta::core::JSON::StringView>>
+      differing_nested{{"Mcp-Param-Note", "other"}};
+  EXPECT_EQ(sourcemeta::core::mcp_validate_parameter_headers(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                sourcemeta::core::JSON{0}, descriptors, arguments,
+                differing_nested)
+                .value(),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "error": {
+      "code": -32020,
+      "message": "Header mismatch",
+      "data": {
+        "header": "Mcp-Param-Note",
+        "headerValue": "other"
+      }
+    }
+  })JSON"));
+}
+
 // A header value travels as text, which the module already holds it to, so a
 // mirrored argument carrying bytes no header can hold turns the build down
 // rather than dropping a header the server is told to expect
@@ -5987,6 +6628,68 @@ TEST(request_meta_validation_keeps_a_client_website_that_is_not_a_uri) {
   EXPECT_EQ(meta->client_info->website_url, "not a uri");
 }
 
+// What a peer puts at a site is the peer's to decide, but it reaches a reader
+// as the text the schema says it is, so bytes that are no text at all leave
+// the client information unreadable and the request is turned down over them
+// https://modelcontextprotocol.io/specification/2026-07-28/schema#implementation
+TEST(request_meta_validation_refuses_a_client_website_no_message_holds) {
+  auto envelope{sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools/call",
+    "params": {
+      "_meta": {
+        "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+        "io.modelcontextprotocol/clientCapabilities": { "roots": {} },
+        "io.modelcontextprotocol/clientInfo": {
+          "name": "ExampleClient",
+          "version": "1.0.0",
+          "description": "An example"
+        }
+      }
+    }
+  })JSON")};
+  envelope.at("params")
+      .at("_meta")
+      .at("io.modelcontextprotocol/clientInfo")
+      .assign("websiteUrl", sourcemeta::core::JSON{"https://x\xFF"});
+  const auto [status,
+              meta]{sourcemeta::core::mcp_validate_request_meta(envelope)};
+  EXPECT_EQ(status, sourcemeta::core::MCPRequestMetaStatus::InvalidClientInfo);
+  EXPECT_FALSE(meta.has_value());
+}
+
+// A site beyond ASCII is text as much as an ASCII one is, so a peer that sends
+// one is answered rather than turned down
+// https://modelcontextprotocol.io/specification/2026-07-28/schema#implementation
+TEST(request_meta_validation_keeps_a_client_website_beyond_ascii) {
+  const auto envelope{sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools/call",
+    "params": {
+      "_meta": {
+        "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+        "io.modelcontextprotocol/clientCapabilities": { "roots": {} },
+        "io.modelcontextprotocol/clientInfo": {
+          "name": "ExampleClient",
+          "version": "1.0.0",
+          "description": "An example",
+          "websiteUrl": "https://café.example.com"
+        }
+      }
+    }
+  })JSON")};
+  const auto [status,
+              meta]{sourcemeta::core::mcp_validate_request_meta(envelope)};
+  EXPECT_EQ(status, sourcemeta::core::MCPRequestMetaStatus::Valid);
+  EXPECT_EQ(meta->client_info->name, "ExampleClient");
+  EXPECT_EQ(meta->client_info->version, "1.0.0");
+  EXPECT_TRUE(meta->client_info->title.empty());
+  EXPECT_EQ(meta->client_info->description, "An example");
+  EXPECT_EQ(meta->client_info->website_url, "https://café.example.com");
+}
+
 // The type a descriptor names is asked of the value that is there, so bytes no
 // header can hold do not excuse an argument from it
 TEST(make_parameter_headers_rejects_a_string_where_a_number_is_named) {
@@ -5995,7 +6698,7 @@ TEST(make_parameter_headers_rejects_a_string_where_a_number_is_named) {
         .path = {"number"},
         .type = sourcemeta::core::JSON::Type::Integer}}};
   auto arguments{sourcemeta::core::JSON::make_object()};
-  arguments.assign("number", sourcemeta::core::JSON{"a\xFF"});
+  arguments.assign("number", sourcemeta::core::JSON{"1"});
   EXPECT_MCP_REJECTS(
       sourcemeta::core::mcp_make_parameter_headers(descriptors, arguments),
       "Invalid mirrored argument type or unsafe integer");

@@ -12,6 +12,7 @@
 #include <optional>  // std::optional, std::nullopt
 #include <stdexcept> // std::invalid_argument
 #include <string>    // std::string
+#include <utility>   // std::move
 
 TEST(code_resource_not_found) {
   EXPECT_EQ(sourcemeta::core::MCP_CODE_RESOURCE_NOT_FOUND,
@@ -1187,6 +1188,21 @@ TEST(make_error_rejects_a_message_that_is_not_text) {
       "An error message must be text");
 }
 
+// The error that turns a version down names the version it refused, so a
+// version whose bytes are not text leaves this error with nothing to say
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/index#error-codes
+TEST(
+    make_error_unsupported_protocol_version_rejects_a_requested_version_that_is_not_text) {
+  const sourcemeta::core::JSON identifier{1};
+  constexpr std::array<sourcemeta::core::JSON::StringView, 1> SUPPORTED{
+      {"2026-07-28"}};
+  EXPECT_MCP_REJECTS(
+      sourcemeta::core::mcp_make_error_unsupported_protocol_version(
+          sourcemeta::core::MCPProtocolVersion::V_2026_07_28, &identifier,
+          "a\xFF", SUPPORTED),
+      "The requested protocol version must be text");
+}
+
 // An identifier reaches a response as the bytes a caller handed over, and a
 // response is a message that must be text, so bytes that are not leave nothing
 // readable to echo
@@ -1851,13 +1867,17 @@ TEST(make_error_keeps_opaque_data_under_a_header_mismatch_code) {
   data.assign("headerValue", sourcemeta::core::JSON{"a\xFF"});
   data.assign("bodyValue", sourcemeta::core::JSON{"a\xFF"});
   data.assign("nested", sourcemeta::core::JSON{data});
+  auto expected{sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": { "code": -32020, "message": "Header mismatch" }
+  })JSON")};
+  expected.at("error").assign("data", sourcemeta::core::JSON{data});
   EXPECT_EQ(sourcemeta::core::mcp_make_error(
                 sourcemeta::core::MCPProtocolVersion::V_2026_07_28, &identifier,
                 sourcemeta::core::MCP_CODE_HEADER_MISMATCH, "Header mismatch",
-                data)
-                .at("error")
-                .at("data"),
-            data);
+                data),
+            expected);
 }
 
 TEST(make_error_keeps_opaque_members_beside_a_required_capability) {
@@ -1931,6 +1951,28 @@ TEST(make_error_keeps_opaque_members_beside_the_ones_it_models) {
             expected);
 }
 
+// The revision says of this member only that "The value of this member is
+// defined by the sender", and names it no type, so what the sender put there
+// goes out as it arrived however its bytes spell, unlike the message beside
+// it, which every revision asks to be a string
+// https://modelcontextprotocol.io/specification/2026-07-28/schema#error
+TEST(make_error_keeps_sender_defined_data_that_is_not_an_object) {
+  const sourcemeta::core::JSON identifier{1};
+  auto expected{sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+      "code": -32000,
+      "message": "Server error"
+    }
+  })JSON")};
+  expected.at("error").assign("data", sourcemeta::core::JSON{"a\xFF"});
+  EXPECT_EQ(sourcemeta::core::mcp_make_error(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28, &identifier,
+                -32000, "Server error", sourcemeta::core::JSON{"a\xFF"}),
+            expected);
+}
+
 TEST(make_error_missing_required_capability_builder_rejects_a_list_set) {
   const sourcemeta::core::JSON identifier{1};
   EXPECT_MCP_REJECTS(
@@ -1979,10 +2021,48 @@ TEST(make_error_missing_required_capability_keeps_a_setting_not_text) {
   sampling.assign("custom", std::move(custom));
   auto required{sourcemeta::core::JSON::make_object()};
   required.assign("sampling", std::move(sampling));
-  const auto error{sourcemeta::core::mcp_make_error_missing_required_capability(
-      sourcemeta::core::MCPProtocolVersion::V_2026_07_28, &identifier, required,
-      "Sampling is required")};
-  EXPECT_EQ(error.at("error").at("data").at("requiredCapabilities"), required);
+  auto expected{sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": "x",
+    "error": {
+      "code": -32021,
+      "message": "Sampling is required",
+      "data": {}
+    }
+  })JSON")};
+  expected.at("error").at("data").assign("requiredCapabilities",
+                                         sourcemeta::core::JSON{required});
+  EXPECT_EQ(sourcemeta::core::mcp_make_error_missing_required_capability(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28, &identifier,
+                required, "Sampling is required"),
+            expected);
+}
+
+// What an experimental capability is called is the caller's to choose, so the
+// capabilities an error names reach the response under the names they arrived
+// with
+// https://modelcontextprotocol.io/specification/2026-07-28/schema#clientcapabilities
+TEST(make_error_missing_required_capability_keeps_an_experimental_name) {
+  const sourcemeta::core::JSON identifier{"x"};
+  auto experimental{sourcemeta::core::JSON::make_object()};
+  experimental.assign("cust\xFFom", sourcemeta::core::JSON::make_object());
+  auto required{sourcemeta::core::JSON::make_object()};
+  required.assign("experimental", std::move(experimental));
+  auto expected{sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": "x",
+    "error": {
+      "code": -32021,
+      "message": "An experimental capability is required",
+      "data": {}
+    }
+  })JSON")};
+  expected.at("error").at("data").assign("requiredCapabilities",
+                                         sourcemeta::core::JSON{required});
+  EXPECT_EQ(sourcemeta::core::mcp_make_error_missing_required_capability(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28, &identifier,
+                required, "An experimental capability is required"),
+            expected);
 }
 
 // The list a client picks its next attempt from can only name revisions this
