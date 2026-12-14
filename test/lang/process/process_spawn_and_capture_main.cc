@@ -15,7 +15,10 @@
 #include <stdlib.h> // _environ
 #else
 #include <csignal> // std::raise, SIGKILL
-// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
+// POSIX.1-2024 XSH 3 exec requires this variable to be declared by the user to
+// be used directly, so it stays even where an implementation extension of its
+// own declares it
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables,readability-redundant-declaration)
 extern char **environ;
 #endif
 

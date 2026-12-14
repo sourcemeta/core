@@ -2643,6 +2643,9 @@ auto bundle_internal(JSON &document, const SchemaWalker &walker,
 // more than one kind of limit error it could be, so what was raised travels
 // rather than its type
 struct ForeignLimitError : public std::exception {
+  // Only one of the standard libraries this builds against gives this a move
+  // constructor, so taking it by value would copy on the other one
+  // NOLINTNEXTLINE(modernize-pass-by-value)
   explicit ForeignLimitError(const std::exception_ptr &value) : error{value} {
   }
 

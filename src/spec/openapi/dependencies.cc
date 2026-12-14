@@ -58,6 +58,9 @@ auto is_description(const JSON &document) -> bool {
 // that one is its business rather than this walk's, so such an error travels
 // wrapped to pass through the conversions below untouched
 struct ForeignLimitError : public std::exception {
+  // Only one of the standard libraries this builds against gives this a move
+  // constructor, so taking it by value would copy on the other one
+  // NOLINTNEXTLINE(modernize-pass-by-value)
   explicit ForeignLimitError(const std::exception_ptr &value) : error{value} {
   }
 
