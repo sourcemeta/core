@@ -2651,6 +2651,7 @@ auto SchemaFrame::has_references_through(
 auto SchemaFrame::has_references_through(
     const sourcemeta::core::WeakPointer &pointer,
     const sourcemeta::core::WeakPointer::Token &tail) const -> bool {
+  assert(tail.is_property());
   for (const auto &reference : this->references_) {
     assert(!reference.first.second.empty());
     assert(reference.first.second.back().is_property());
@@ -2659,14 +2660,15 @@ auto SchemaFrame::has_references_through(
       const auto match{this->locations_.find(
           {reference.first.first, reference.second.destination})};
       if (match != this->locations_.cend() &&
-          match->second.pointer.starts_with(pointer, tail)) {
+          match->second.pointer.starts_with(pointer, tail.to_property())) {
         return true;
       }
     } else {
       for (const auto &location : this->locations_) {
         if ((location.second.type == LocationType::Anchor &&
              location.first.first == SchemaReferenceType::Dynamic &&
-             location.second.pointer.starts_with(pointer, tail)) &&
+             location.second.pointer.starts_with(pointer,
+                                                 tail.to_property())) &&
             reference_seeks_anchor(reference.second, location.first.second)) {
           return true;
         }
