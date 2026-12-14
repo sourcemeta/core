@@ -10,6 +10,46 @@ TEST(exact_beats_every_wildcard) {
             "text/plain");
 }
 
+// RFC 9110 §5.6.6: "parameter = parameter-name "=" parameter-value", so a name
+// that no equals sign follows is not a parameter at all. Matching reads one as
+// a name carrying an empty value rather than turning the whole range down
+TEST(a_name_that_no_equals_sign_follows_is_matched) {
+  const std::array<std::string_view, 1> ranges{{"text/plain;flag"}};
+  EXPECT_EQ(sourcemeta::core::http_match_media_range("text/plain;flag", ranges),
+            "text/plain;flag");
+}
+
+TEST(a_separator_that_no_parameter_follows_is_ignored) {
+  const std::array<std::string_view, 1> ranges{{"text/plain;format=flowed;"}};
+  EXPECT_EQ(sourcemeta::core::http_match_media_range("text/plain;format=flowed",
+                                                     ranges),
+            "text/plain;format=flowed;");
+}
+
+TEST(a_candidate_separator_that_no_parameter_follows_is_ignored) {
+  const std::array<std::string_view, 1> ranges{{"text/plain;format=flowed"}};
+  EXPECT_EQ(sourcemeta::core::http_match_media_range(
+                "text/plain;format=flowed;", ranges),
+            "text/plain;format=flowed");
+}
+
+// RFC 9110 §5.6.4 closes a quoted-string with a double quote that no backslash
+// quotes, so a value whose last octet is a backslash carries no closing quote,
+// and the octets it does carry are compared as they stand
+TEST(a_range_value_ending_in_a_backslash_does_not_match) {
+  const std::string_view dangling{R"(text/plain;p="a\")"};
+  const std::string_view candidate{R"(text/plain;p="ab")"};
+  const std::array<std::string_view, 1> ranges{{dangling}};
+  EXPECT_EQ(sourcemeta::core::http_match_media_range(candidate, ranges), "");
+}
+
+TEST(a_candidate_value_ending_in_a_backslash_does_not_match) {
+  const std::string_view dangling{R"(text/plain;p="a\")"};
+  const std::string_view range{R"(text/plain;p="ab")"};
+  const std::array<std::string_view, 1> ranges{{range}};
+  EXPECT_EQ(sourcemeta::core::http_match_media_range(dangling, ranges), "");
+}
+
 TEST(subtype_wildcard_beats_full_wildcard) {
   const std::array<std::string_view, 2> ranges{{"*/*", "text/*"}};
   EXPECT_EQ(sourcemeta::core::http_match_media_range("text/plain", ranges),

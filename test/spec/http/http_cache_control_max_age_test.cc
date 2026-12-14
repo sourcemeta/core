@@ -10,6 +10,15 @@ TEST(single_directive) {
   EXPECT_EQ(result.value(), std::chrono::seconds{600});
 }
 
+// RFC 9110 §5.6.1.2: "A recipient MUST parse and ignore a reasonable number
+// of empty list elements", and the padding after the last separator leaves one
+TEST(trailing_separator_and_padding) {
+  const auto result{
+      sourcemeta::core::http_cache_control_max_age("max-age=600, ")};
+  EXPECT_TRUE(result.has_value());
+  EXPECT_EQ(result.value(), std::chrono::seconds{600});
+}
+
 TEST(zero) {
   const auto result{sourcemeta::core::http_cache_control_max_age("max-age=0")};
   EXPECT_TRUE(result.has_value());

@@ -8,6 +8,14 @@ TEST(empty_header_returns_identity) {
   EXPECT_EQ(result.value(), sourcemeta::core::HTTPContentEncoding::Identity);
 }
 
+// An entry that carries parameters and no content coding names none
+TEST(an_entry_carrying_only_parameters_is_ignored) {
+  const auto result{sourcemeta::core::http_negotiate_encoding(
+      ";q=1, gzip", sourcemeta::core::HTTPContentEncoding::GZIP)};
+  EXPECT_TRUE(result.has_value());
+  EXPECT_EQ(result.value(), sourcemeta::core::HTTPContentEncoding::GZIP);
+}
+
 TEST(gzip_only_returns_gzip) {
   const auto result{sourcemeta::core::http_negotiate_encoding(
       "gzip", sourcemeta::core::HTTPContentEncoding::GZIP)};

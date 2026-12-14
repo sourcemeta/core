@@ -6,6 +6,22 @@
 #include <utility>     // std::pair
 #include <vector>      // std::vector
 
+namespace {
+
+// One visitor stands for every case the callback overload is put through, so
+// the walk is instantiated once rather than once per test, and the reference
+// it holds survives the copy the walk takes
+struct Flatten {
+  std::string &flat;
+
+  auto operator()(const std::string_view key,
+                  const std::string_view value) const -> void {
+    this->flat += std::string{key} + "=" + std::string{value} + ";";
+  }
+};
+
+} // namespace
+
 TEST(the_example_from_the_specification) {
   std::vector<std::pair<std::string_view, std::string_view>> members;
   EXPECT_TRUE(sourcemeta::core::http_parse_tracestate(
@@ -80,19 +96,22 @@ TEST(a_duplicate_key_visits_nothing) {
 
 TEST(the_callback_overload_reports_each_member) {
   std::string flat;
-  EXPECT_TRUE(sourcemeta::core::http_parse_tracestate(
-      "rojo=1,congo=2", [&flat](const auto key, const auto value) {
-        flat += std::string{key} + "=" + std::string{value} + ";";
-      }));
+  EXPECT_TRUE(
+      sourcemeta::core::http_parse_tracestate("rojo=1,congo=2", Flatten{flat}));
+  EXPECT_EQ(flat, "rojo=1;congo=2;");
+}
+
+TEST(the_callback_overload_skips_an_empty_member) {
+  std::string flat;
+  EXPECT_TRUE(sourcemeta::core::http_parse_tracestate("rojo=1 , , congo=2",
+                                                      Flatten{flat}));
   EXPECT_EQ(flat, "rojo=1;congo=2;");
 }
 
 TEST(the_callback_overload_is_not_invoked_on_failure) {
   std::string flat;
-  EXPECT_FALSE(sourcemeta::core::http_parse_tracestate(
-      "foobarbaz", [&flat](const auto key, const auto value) {
-        flat += std::string{key} + "=" + std::string{value} + ";";
-      }));
+  EXPECT_FALSE(
+      sourcemeta::core::http_parse_tracestate("foobarbaz", Flatten{flat}));
   EXPECT_TRUE(flat.empty());
 }
 
@@ -107,6 +126,14 @@ TEST(the_members_borrow_the_input) {
   EXPECT_EQ(members.at(0).second.data(), value.data() + 5);
 }
 
+// A malformed field value is refused before anything is collected, as the
+// callback overload the container one is written over already settles
+TEST(the_container_overload_collects_nothing_on_failure) {
+  std::vector<std::pair<std::string_view, std::string_view>> members;
+  EXPECT_FALSE(sourcemeta::core::http_parse_tracestate("foobarbaz", members));
+  EXPECT_TRUE(members.empty());
+}
+
 // The constraint admits any container that can take the two views, so an
 // owning one is instantiated too
 TEST(the_members_collect_into_an_owning_container) {
@@ -116,4 +143,16 @@ TEST(the_members_collect_into_an_owning_container) {
   EXPECT_EQ(members.size(), 2);
   EXPECT_EQ(members.at(0).first, "rojo");
   EXPECT_EQ(members.at(1).second, "2");
+}
+
+TEST(an_owning_container_skips_an_empty_member_and_refuses_a_malformed_value) {
+  std::vector<std::pair<std::string, std::string>> members;
+  EXPECT_TRUE(
+      sourcemeta::core::http_parse_tracestate("rojo=1 , , congo=2", members));
+  EXPECT_EQ(members.size(), 2);
+  EXPECT_EQ(members.at(0).first, "rojo");
+  EXPECT_EQ(members.at(1).first, "congo");
+  members.clear();
+  EXPECT_FALSE(sourcemeta::core::http_parse_tracestate("foobarbaz", members));
+  EXPECT_TRUE(members.empty());
 }

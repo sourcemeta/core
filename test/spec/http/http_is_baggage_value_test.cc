@@ -56,11 +56,13 @@ TEST_TABLE(
      .expected = true},
 
     // The grammar's own comment lists what the octet ranges leave out, and the
-    // double quote and the backslash are two of them
+    // double quote, the comma, the semicolon and the backslash are four of them
     // https://www.w3.org/TR/baggage/#definition
     {.name = "a_double_quote_is_rejected",
      .value = "say\"what",
      .expected = false},
+    {.name = "a_comma_is_rejected", .value = "a,b", .expected = false},
+    {.name = "a_semicolon_is_rejected", .value = "a;b", .expected = false},
     {.name = "a_backslash_is_rejected",
      .value = "back\\slash",
      .expected = false},

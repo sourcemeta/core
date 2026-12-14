@@ -320,6 +320,25 @@ TEST(same_site_none_with_secure_is_valid) {
        .same_site = sourcemeta::core::HTTPCookieSameSite::None}));
 }
 
+// The underlying type is fixed, so every one of its values is a value of the
+// mode, and the ones no enumerator names are written out as none. Refusing
+// them without the secure attribute is what keeps the check and the writing
+// from disagreeing
+TEST(an_unnamed_same_site_mode_without_secure_is_invalid) {
+  EXPECT_FALSE(sourcemeta::core::http_cookie_valid(
+      {.name = "a",
+       .value = "b",
+       .same_site = static_cast<sourcemeta::core::HTTPCookieSameSite>(3)}));
+}
+
+TEST(an_unnamed_same_site_mode_with_secure_is_valid) {
+  EXPECT_TRUE(sourcemeta::core::http_cookie_valid(
+      {.name = "a",
+       .value = "b",
+       .secure = true,
+       .same_site = static_cast<sourcemeta::core::HTTPCookieSameSite>(3)}));
+}
+
 TEST(same_site_lax_without_secure_is_valid) {
   EXPECT_TRUE(sourcemeta::core::http_cookie_valid(
       {.name = "a",

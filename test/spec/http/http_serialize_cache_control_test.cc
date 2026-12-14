@@ -80,7 +80,14 @@ TEST(cache_control_refuses_a_negative_shared_max_age) {
                    .has_value());
 }
 
-// RFC 9111 §5.2.2.10: s-maxage overrides max-age for a shared cache
+// RFC 9111 §5.2.2.10: s-maxage overrides max-age for a shared cache, and it
+// may be the only directive a response carries
+TEST(cache_control_shared_max_age_alone) {
+  EXPECT_EQ(sourcemeta::core::http_serialize_cache_control(
+                {.shared_max_age = std::chrono::seconds{120}}),
+            "s-maxage=120");
+}
+
 TEST(cache_control_shared_max_age) {
   EXPECT_EQ(sourcemeta::core::http_serialize_cache_control(
                 {.visibility = sourcemeta::core::HTTPCacheVisibility::Public,
@@ -145,6 +152,15 @@ TEST(cache_control_refuses_a_field_name_that_is_not_a_token) {
                    .has_value());
 }
 
+TEST(cache_control_refuses_a_private_field_name_that_is_not_a_token) {
+  const std::array<std::string_view, 1> fields{{"Set Cookie"}};
+  EXPECT_FALSE(
+      sourcemeta::core::http_serialize_cache_control(
+          {.visibility = sourcemeta::core::HTTPCacheVisibility::Private,
+           .private_fields = fields})
+          .has_value());
+}
+
 TEST(cache_control_refuses_a_field_name_carrying_a_quote) {
   const std::array<std::string_view, 1> fields{{"a\"b"}};
   EXPECT_FALSE(sourcemeta::core::http_serialize_cache_control(
@@ -172,6 +188,38 @@ TEST(cache_control_every_valueless_directive) {
                  .immutable = true}),
             "public, max-age=1, no-cache, must-revalidate, proxy-revalidate, "
             "must-understand, no-transform, immutable");
+}
+
+// Each of the valueless directives names a response on its own, which is the
+// only shape in which the one that stands last in the header is the one
+// deciding that a directive was named at all
+TEST(cache_control_must_revalidate_alone) {
+  EXPECT_EQ(
+      sourcemeta::core::http_serialize_cache_control({.must_revalidate = true}),
+      "must-revalidate");
+}
+
+TEST(cache_control_proxy_revalidate_alone) {
+  EXPECT_EQ(sourcemeta::core::http_serialize_cache_control(
+                {.proxy_revalidate = true}),
+            "proxy-revalidate");
+}
+
+TEST(cache_control_must_understand_alone) {
+  EXPECT_EQ(
+      sourcemeta::core::http_serialize_cache_control({.must_understand = true}),
+      "must-understand");
+}
+
+TEST(cache_control_no_transform_alone) {
+  EXPECT_EQ(
+      sourcemeta::core::http_serialize_cache_control({.no_transform = true}),
+      "no-transform");
+}
+
+TEST(cache_control_immutable_alone) {
+  EXPECT_EQ(sourcemeta::core::http_serialize_cache_control({.immutable = true}),
+            "immutable");
 }
 
 // RFC 9111 §5.2.2.3: "A response that contains the must-understand directive

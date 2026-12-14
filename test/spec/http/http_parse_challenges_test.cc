@@ -72,6 +72,42 @@ TEST(parse_challenges_bare_scheme_alone) {
   EXPECT_FALSE(challenges.at(0).token68.has_value());
 }
 
+// RFC 9110 §11.3: "challenge = auth-scheme [ 1*SP ( token68 / #auth-param ) ]",
+// where the repetition admits none, so a scheme that nothing but padding
+// follows still names a challenge
+TEST(parse_challenges_bare_scheme_with_trailing_whitespace) {
+  Challenges challenges;
+  EXPECT_TRUE(sourcemeta::core::http_parse_challenges("Bearer ", challenges));
+  EXPECT_EQ(challenges.size(), static_cast<std::size_t>(1));
+  EXPECT_EQ(challenges.at(0).scheme, "Bearer");
+  EXPECT_TRUE(challenges.at(0).parameters.empty());
+  EXPECT_FALSE(challenges.at(0).token68.has_value());
+}
+
+TEST(parse_challenges_bare_scheme_with_whitespace_before_the_separator) {
+  Challenges challenges;
+  EXPECT_TRUE(sourcemeta::core::http_parse_challenges(
+      "Bearer , Basic realm=\"b\"", challenges));
+  EXPECT_EQ(challenges.size(), static_cast<std::size_t>(2));
+  EXPECT_EQ(challenges.at(0).scheme, "Bearer");
+  EXPECT_TRUE(challenges.at(0).parameters.empty());
+  EXPECT_EQ(challenges.at(1).scheme, "Basic");
+  EXPECT_EQ(challenges.at(1).parameters.at(0).second, "b");
+}
+
+// A token that no equals sign follows opens the next challenge, and the end of
+// the field is as much a place for one to open as a separator is
+TEST(parse_challenges_bare_scheme_closing_the_field) {
+  Challenges challenges;
+  EXPECT_TRUE(sourcemeta::core::http_parse_challenges(
+      "Bearer realm=\"a\", Basic", challenges));
+  EXPECT_EQ(challenges.size(), static_cast<std::size_t>(2));
+  EXPECT_EQ(challenges.at(0).scheme, "Bearer");
+  EXPECT_EQ(challenges.at(0).parameters.at(0).second, "a");
+  EXPECT_EQ(challenges.at(1).scheme, "Basic");
+  EXPECT_TRUE(challenges.at(1).parameters.empty());
+}
+
 // RFC 9110 §11.2: token68 ends in optional "=" padding, which has to be told
 // apart from the equals sign that opens a parameter value
 TEST(parse_challenges_token68) {
