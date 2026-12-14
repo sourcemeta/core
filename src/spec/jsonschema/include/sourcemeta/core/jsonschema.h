@@ -105,8 +105,11 @@ auto schema_is_official(const std::string_view identifier) noexcept -> bool;
 /// serves it. A reader that resolves references between schemas but leaves
 /// dialects as it found them owes nothing for any dialect at all, and
 /// sourcemeta::core::SchemaFrame::standalone_ignoring_metaschemas is the
-/// reading that serves that one. The three part company on exactly the
-/// dialects that other specifications publish
+/// reading that serves that one. Each of the three excuses more than the one
+/// before it, from the official dialects, to every dialect this build ships,
+/// to every dialect a document can name. So the first parts company with the
+/// others on a dialect that another specification publishes, and the last
+/// parts company with them on a dialect that nothing ships at all
 SOURCEMETA_CORE_JSONSCHEMA_EXPORT
 auto schema_reference_is_dependency(
     const sourcemeta::core::WeakPointer &pointer,
