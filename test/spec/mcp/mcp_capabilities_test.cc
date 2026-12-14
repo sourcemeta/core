@@ -339,6 +339,57 @@ TEST(serialize_client_capabilities_experimental) {
           R"JSON({ "experimental": { "custom": {} } })JSON"));
 }
 
+// An experimental capability is not a closed set and no revision says what one
+// carries, so a snapshot of it goes back out as it came in
+// https://modelcontextprotocol.io/specification/2026-07-28/schema#clientcapabilities
+TEST(
+    serialize_client_capabilities_keeps_an_experimental_setting_that_is_not_text) {
+  auto custom{sourcemeta::core::JSON::make_object()};
+  custom.assign("setting", sourcemeta::core::JSON{"a\xFF"});
+  auto experimental{sourcemeta::core::JSON::make_object()};
+  experimental.assign("custom", std::move(custom));
+  sourcemeta::core::MCPClientCapabilities capabilities;
+  capabilities.experimental = experimental;
+  auto expected{sourcemeta::core::JSON::make_object()};
+  expected.assign("experimental", std::move(experimental));
+  EXPECT_EQ(
+      sourcemeta::core::mcp_serialize_client_capabilities(
+          sourcemeta::core::MCPProtocolVersion::V_2026_07_28, capabilities),
+      expected);
+}
+
+// What an experimental capability is called is as much the caller's as what it
+// holds, since no revision names one, so a snapshot keeps the name it was
+// given rather than being asked whether a message could carry it
+// https://modelcontextprotocol.io/specification/2026-07-28/schema#clientcapabilities
+TEST(
+    serialize_client_capabilities_keeps_an_experimental_name_that_is_not_text) {
+  auto experimental{sourcemeta::core::JSON::make_object()};
+  experimental.assign("cust\xFFom", sourcemeta::core::JSON::make_object());
+  sourcemeta::core::MCPClientCapabilities capabilities;
+  capabilities.experimental = experimental;
+  auto expected{sourcemeta::core::JSON::make_object()};
+  expected.assign("experimental", std::move(experimental));
+  EXPECT_EQ(
+      sourcemeta::core::mcp_serialize_client_capabilities(
+          sourcemeta::core::MCPProtocolVersion::V_2026_07_28, capabilities),
+      expected);
+}
+
+TEST(
+    serialize_server_capabilities_keeps_an_experimental_name_that_is_not_text) {
+  auto experimental{sourcemeta::core::JSON::make_object()};
+  experimental.assign("cust\xFFom", sourcemeta::core::JSON::make_object());
+  sourcemeta::core::MCPServerCapabilities capabilities;
+  capabilities.experimental = experimental;
+  auto expected{sourcemeta::core::JSON::make_object()};
+  expected.assign("experimental", std::move(experimental));
+  EXPECT_EQ(
+      sourcemeta::core::mcp_serialize_server_capabilities(
+          sourcemeta::core::MCPProtocolVersion::V_2026_07_28, capabilities),
+      expected);
+}
+
 TEST(serialize_client_capabilities_preserves_opaque_roots_settings) {
   auto capabilities{sourcemeta::core::mcp_parse_client_capabilities(
       sourcemeta::core::MCPProtocolVersion::V_2025_11_25,
@@ -1115,4 +1166,28 @@ TEST(serialize_server_capabilities_keeps_a_tools_setting_that_is_not_text) {
       sourcemeta::core::mcp_serialize_server_capabilities(
           sourcemeta::core::MCPProtocolVersion::V_2026_07_28, capabilities),
       source);
+}
+
+// A capability no revision names is the caller's to name as much as to fill,
+// so the snapshot a parse keeps holds the name it was handed rather than
+// being asked whether a message could carry it
+// https://modelcontextprotocol.io/specification/2026-07-28/schema#clientcapabilities
+TEST(parse_client_capabilities_keeps_an_unknown_capability_that_is_not_text) {
+  auto custom{sourcemeta::core::JSON::make_object()};
+  custom.assign("setting", sourcemeta::core::JSON{"a\xFF"});
+  auto source{sourcemeta::core::JSON::make_object()};
+  source.assign("cust\xFFom", std::move(custom));
+  const auto capabilities{sourcemeta::core::mcp_parse_client_capabilities(
+      sourcemeta::core::MCPProtocolVersion::V_2026_07_28, source)};
+  EXPECT_EQ(capabilities.source.value(), source);
+}
+
+TEST(parse_server_capabilities_keeps_an_unknown_capability_that_is_not_text) {
+  auto custom{sourcemeta::core::JSON::make_object()};
+  custom.assign("setting", sourcemeta::core::JSON{"a\xFF"});
+  auto source{sourcemeta::core::JSON::make_object()};
+  source.assign("cust\xFFom", std::move(custom));
+  const auto capabilities{sourcemeta::core::mcp_parse_server_capabilities(
+      sourcemeta::core::MCPProtocolVersion::V_2026_07_28, source)};
+  EXPECT_EQ(capabilities.source.value(), source);
 }

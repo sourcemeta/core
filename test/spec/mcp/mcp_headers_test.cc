@@ -652,6 +652,25 @@ TEST(make_error_request_meta_invalid_envelope) {
   })JSON"));
 }
 
+// Which refusal a request's stateless metadata earns is settled by what went
+// wrong with it, so an identifier no response can echo leaves that refusal
+// where it stood and goes unreported instead of naming a different one, since
+// "JSON-RPC messages MUST be UTF-8 encoded"
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/transports
+TEST(make_error_request_meta_invalid_envelope_with_an_identifier_not_text) {
+  const sourcemeta::core::JSON identifier{"a\xFF"};
+  constexpr std::array<sourcemeta::core::JSON::StringView, 1> SUPPORTED{
+      {"2026-07-28"}};
+  EXPECT_EQ(sourcemeta::core::mcp_make_error_request_meta(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28, &identifier,
+                sourcemeta::core::MCPRequestMetaStatus::InvalidEnvelope, "",
+                SUPPORTED),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "error": { "code": -32600, "message": "Invalid Request" }
+  })JSON"));
+}
+
 TEST(make_error_request_meta_invalid_meta_key) {
   const sourcemeta::core::JSON identifier{1};
   constexpr std::array<sourcemeta::core::JSON::StringView, 1> SUPPORTED{
@@ -3157,6 +3176,47 @@ TEST(validate_request_headers_rejects_a_method_header_disagreement) {
   })JSON"));
 }
 
+// A method header disagreeing with the method a body names is already turned
+// down, and what reports that disagreement is the refusal already making it
+// rather than a check standing in front of it. "JSON-RPC messages MUST be
+// UTF-8 encoded", so the body's own bytes are left out of that report where
+// they spell no text, which is what a value handed to it among its arguments
+// earns rather than a report turned down
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/transports
+TEST(validate_request_headers_rejects_a_method_header_disagreement_not_text) {
+  constexpr std::array<sourcemeta::core::JSON::StringView, 4> SUPPORTED{
+      {"2025-03-26", "2025-06-18", "2025-11-25", "2026-07-28"}};
+  auto envelope{sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 42,
+    "method": "tools/call",
+    "params": {
+      "_meta": {
+        "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+        "io.modelcontextprotocol/clientCapabilities": {}
+      },
+      "name": "calculator"
+    }
+  })JSON")};
+  envelope.assign("method", sourcemeta::core::JSON{"tools/call\xFF"});
+  EXPECT_EQ(sourcemeta::core::mcp_validate_request_headers(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                "2026-07-28", "tools/call", "calculator", envelope, SUPPORTED)
+                .value(),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 42,
+    "error": {
+      "code": -32020,
+      "message": "Header mismatch",
+      "data": {
+        "header": "Mcp-Method",
+        "headerValue": "tools/call"
+      }
+    }
+  })JSON"));
+}
+
 TEST(validate_request_headers_rejects_a_name_header_disagreement) {
   constexpr std::array<sourcemeta::core::JSON::StringView, 4> SUPPORTED{
       {"2025-03-26", "2025-06-18", "2025-11-25", "2026-07-28"}};
@@ -3781,6 +3841,40 @@ TEST(request_meta_validation_rejects_an_empty_metadata_key) {
   })JSON")};
   EXPECT_EQ(sourcemeta::core::mcp_validate_request_meta(envelope).first,
             sourcemeta::core::MCPRequestMetaStatus::InvalidMetaKey);
+}
+
+// The revision names the metadata keys it reserves and says of those that
+// "implementations MUST NOT make assumptions about values at these keys",
+// while a key outside that set belongs to an extension where "the keys are
+// specified in the extension's documentation", so what the sender put under
+// one is read by nothing here and arrives as it stands
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/index#_meta
+TEST(request_meta_validation_keeps_sender_defined_values_that_are_not_text) {
+  auto envelope{sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools/list",
+    "params": {
+      "_meta": {
+        "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+        "io.modelcontextprotocol/clientCapabilities": {},
+        "com.example/y": {}
+      }
+    }
+  })JSON")};
+  envelope.at("params").at("_meta").assign("com.example/x",
+                                           sourcemeta::core::JSON{"a\xFF"});
+  envelope.at("params")
+      .at("_meta")
+      .at("com.example/y")
+      .assign("inner", sourcemeta::core::JSON{"a\xFF"});
+  const auto [status,
+              meta]{sourcemeta::core::mcp_validate_request_meta(envelope)};
+  EXPECT_EQ(status, sourcemeta::core::MCPRequestMetaStatus::Valid);
+  EXPECT_EQ(meta->meta_object.at("com.example/x"),
+            sourcemeta::core::JSON{"a\xFF"});
+  EXPECT_EQ(meta->meta_object.at("com.example/y").at("inner"),
+            sourcemeta::core::JSON{"a\xFF"});
 }
 
 // A value that cannot travel in a header as it stands is carried base64
@@ -5163,6 +5257,150 @@ TEST(parameter_many_parameters_and_headers_take_the_index) {
                    .has_value());
 }
 
+TEST(parameter_headers_index_reports_a_header_past_its_entries) {
+  const std::array<sourcemeta::core::MCPHeaderParameter, 9> descriptors{
+      {{.name = "A",
+        .path = {"a"},
+        .type = sourcemeta::core::JSON::Type::String},
+       {.name = "B",
+        .path = {"b"},
+        .type = sourcemeta::core::JSON::Type::String},
+       {.name = "C",
+        .path = {"c"},
+        .type = sourcemeta::core::JSON::Type::String},
+       {.name = "D",
+        .path = {"d"},
+        .type = sourcemeta::core::JSON::Type::String},
+       {.name = "E",
+        .path = {"e"},
+        .type = sourcemeta::core::JSON::Type::String},
+       {.name = "F",
+        .path = {"f"},
+        .type = sourcemeta::core::JSON::Type::String},
+       {.name = "G",
+        .path = {"g"},
+        .type = sourcemeta::core::JSON::Type::String},
+       {.name = "H",
+        .path = {"h"},
+        .type = sourcemeta::core::JSON::Type::String},
+       {.name = "I",
+        .path = {"i"},
+        .type = sourcemeta::core::JSON::Type::String}}};
+  auto arguments{sourcemeta::core::JSON::make_object()};
+  arguments.assign("c", sourcemeta::core::JSON{"three"});
+  arguments.assign("e", sourcemeta::core::JSON{"five"});
+  arguments.assign("i", sourcemeta::core::JSON{"nine"});
+  const std::array<std::pair<sourcemeta::core::JSON::StringView,
+                             sourcemeta::core::JSON::StringView>,
+                   17>
+      views{{{"Mcp-Param-C", "three"},
+             {"Mcp-Param-E", "five"},
+             {"Accept", "application/json"},
+             {"Accept-Encoding", "gzip"},
+             {"Accept-Language", "en"},
+             {"Cache-Control", "no-store"},
+             {"Connection", "keep-alive"},
+             {"Content-Length", "2"},
+             {"Content-Type", "application/json"},
+             {"Date", "Thu, 01 Jan 1970 00:00:00 GMT"},
+             {"Host", "example.com"},
+             {"Origin", "https://example.com"},
+             {"Pragma", "no-cache"},
+             {"Referer", "https://example.com/"},
+             {"TE", "trailers"},
+             {"Upgrade-Insecure-Requests", "1"},
+             {"User-Agent", "test"}}};
+  EXPECT_EQ(sourcemeta::core::mcp_validate_parameter_headers(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                sourcemeta::core::JSON{0}, descriptors, arguments, views)
+                .value(),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "error": {
+      "code": -32020,
+      "message": "Header mismatch",
+      "data": {
+        "header": "Mcp-Param-I",
+        "headerValue": "",
+        "bodyValue": "nine"
+      }
+    }
+  })JSON"));
+}
+
+TEST(parameter_headers_index_reports_a_header_between_its_entries) {
+  const std::array<sourcemeta::core::MCPHeaderParameter, 9> descriptors{
+      {{.name = "A",
+        .path = {"a"},
+        .type = sourcemeta::core::JSON::Type::String},
+       {.name = "B",
+        .path = {"b"},
+        .type = sourcemeta::core::JSON::Type::String},
+       {.name = "C",
+        .path = {"c"},
+        .type = sourcemeta::core::JSON::Type::String},
+       {.name = "D",
+        .path = {"d"},
+        .type = sourcemeta::core::JSON::Type::String},
+       {.name = "E",
+        .path = {"e"},
+        .type = sourcemeta::core::JSON::Type::String},
+       {.name = "F",
+        .path = {"f"},
+        .type = sourcemeta::core::JSON::Type::String},
+       {.name = "G",
+        .path = {"g"},
+        .type = sourcemeta::core::JSON::Type::String},
+       {.name = "H",
+        .path = {"h"},
+        .type = sourcemeta::core::JSON::Type::String},
+       {.name = "I",
+        .path = {"i"},
+        .type = sourcemeta::core::JSON::Type::String}}};
+  auto arguments{sourcemeta::core::JSON::make_object()};
+  arguments.assign("c", sourcemeta::core::JSON{"three"});
+  arguments.assign("d", sourcemeta::core::JSON{"four"});
+  arguments.assign("e", sourcemeta::core::JSON{"five"});
+  const std::array<std::pair<sourcemeta::core::JSON::StringView,
+                             sourcemeta::core::JSON::StringView>,
+                   17>
+      views{{{"Mcp-Param-C", "three"},
+             {"Mcp-Param-E", "five"},
+             {"Accept", "application/json"},
+             {"Accept-Encoding", "gzip"},
+             {"Accept-Language", "en"},
+             {"Cache-Control", "no-store"},
+             {"Connection", "keep-alive"},
+             {"Content-Length", "2"},
+             {"Content-Type", "application/json"},
+             {"Date", "Thu, 01 Jan 1970 00:00:00 GMT"},
+             {"Host", "example.com"},
+             {"Origin", "https://example.com"},
+             {"Pragma", "no-cache"},
+             {"Referer", "https://example.com/"},
+             {"TE", "trailers"},
+             {"Upgrade-Insecure-Requests", "1"},
+             {"User-Agent", "test"}}};
+  EXPECT_EQ(sourcemeta::core::mcp_validate_parameter_headers(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                sourcemeta::core::JSON{0}, descriptors, arguments, views)
+                .value(),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "error": {
+      "code": -32020,
+      "message": "Header mismatch",
+      "data": {
+        "header": "Mcp-Param-D",
+        "headerValue": "",
+        "bodyValue": "four"
+      }
+    }
+  })JSON"));
+}
+
 // A request envelope names the protocol, the operation and the request it
 // answers for, so each of those missing or misshapen leaves no envelope to
 // read metadata out of
@@ -5926,6 +6164,60 @@ TEST(validate_parameter_headers_mismatch_outranks_an_argument_not_text) {
   })JSON"));
 }
 
+// A descriptor names its argument by a path, and a path of several components
+// names one no differently than a path of one does, so an argument the
+// comparison cannot say reaches the reply this check already gives at whatever
+// depth it was named
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/transports
+TEST(validate_parameter_headers_mismatch_outranks_a_nested_argument_not_text) {
+  const std::array<sourcemeta::core::MCPHeaderParameter, 1> descriptors{
+      {{.name = "Note",
+        .path = {"outer", "value"},
+        .type = sourcemeta::core::JSON::Type::String}}};
+  auto arguments{
+      sourcemeta::core::parse_json(R"JSON({ "outer": { "value": "" } })JSON")};
+  arguments.at("outer").assign("value", sourcemeta::core::JSON{"a\xFF"});
+  const std::vector<std::pair<sourcemeta::core::JSON::StringView,
+                              sourcemeta::core::JSON::StringView>>
+      absent{};
+  EXPECT_EQ(sourcemeta::core::mcp_validate_parameter_headers(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                sourcemeta::core::JSON{0}, descriptors, arguments, absent)
+                .value(),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "error": {
+      "code": -32020,
+      "message": "Header mismatch",
+      "data": {
+        "header": "Mcp-Param-Note",
+        "headerValue": ""
+      }
+    }
+  })JSON"));
+  const std::vector<std::pair<sourcemeta::core::JSON::StringView,
+                              sourcemeta::core::JSON::StringView>>
+      differing_nested{{"Mcp-Param-Note", "other"}};
+  EXPECT_EQ(sourcemeta::core::mcp_validate_parameter_headers(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                sourcemeta::core::JSON{0}, descriptors, arguments,
+                differing_nested)
+                .value(),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "error": {
+      "code": -32020,
+      "message": "Header mismatch",
+      "data": {
+        "header": "Mcp-Param-Note",
+        "headerValue": "other"
+      }
+    }
+  })JSON"));
+}
+
 // A header value travels as text, which the module already holds it to, so a
 // mirrored argument carrying bytes no header can hold turns the build down
 // rather than dropping a header the server is told to expect
@@ -5985,6 +6277,68 @@ TEST(request_meta_validation_keeps_a_client_website_that_is_not_a_uri) {
   EXPECT_TRUE(meta->client_info->title.empty());
   EXPECT_EQ(meta->client_info->description, "An example");
   EXPECT_EQ(meta->client_info->website_url, "not a uri");
+}
+
+// What a peer puts at a site is the peer's to decide, but it reaches a reader
+// as the text the schema says it is, so bytes that are no text at all leave
+// the client information unreadable and the request is turned down over them
+// https://modelcontextprotocol.io/specification/2026-07-28/schema#implementation
+TEST(request_meta_validation_refuses_a_client_website_no_message_holds) {
+  auto envelope{sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools/call",
+    "params": {
+      "_meta": {
+        "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+        "io.modelcontextprotocol/clientCapabilities": { "roots": {} },
+        "io.modelcontextprotocol/clientInfo": {
+          "name": "ExampleClient",
+          "version": "1.0.0",
+          "description": "An example"
+        }
+      }
+    }
+  })JSON")};
+  envelope.at("params")
+      .at("_meta")
+      .at("io.modelcontextprotocol/clientInfo")
+      .assign("websiteUrl", sourcemeta::core::JSON{"https://x\xFF"});
+  const auto [status,
+              meta]{sourcemeta::core::mcp_validate_request_meta(envelope)};
+  EXPECT_EQ(status, sourcemeta::core::MCPRequestMetaStatus::InvalidClientInfo);
+  EXPECT_FALSE(meta.has_value());
+}
+
+// A site beyond ASCII is text as much as an ASCII one is, so a peer that sends
+// one is answered rather than turned down
+// https://modelcontextprotocol.io/specification/2026-07-28/schema#implementation
+TEST(request_meta_validation_keeps_a_client_website_beyond_ascii) {
+  const auto envelope{sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools/call",
+    "params": {
+      "_meta": {
+        "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+        "io.modelcontextprotocol/clientCapabilities": { "roots": {} },
+        "io.modelcontextprotocol/clientInfo": {
+          "name": "ExampleClient",
+          "version": "1.0.0",
+          "description": "An example",
+          "websiteUrl": "https://café.example.com"
+        }
+      }
+    }
+  })JSON")};
+  const auto [status,
+              meta]{sourcemeta::core::mcp_validate_request_meta(envelope)};
+  EXPECT_EQ(status, sourcemeta::core::MCPRequestMetaStatus::Valid);
+  EXPECT_EQ(meta->client_info->name, "ExampleClient");
+  EXPECT_EQ(meta->client_info->version, "1.0.0");
+  EXPECT_TRUE(meta->client_info->title.empty());
+  EXPECT_EQ(meta->client_info->description, "An example");
+  EXPECT_EQ(meta->client_info->website_url, "https://café.example.com");
 }
 
 // The type a descriptor names is asked of the value that is there, so bytes no

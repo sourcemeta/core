@@ -306,6 +306,22 @@ TEST(make_subscription_acknowledged_notification_with_string_identifier) {
   })JSON"));
 }
 
+// The acknowledgement is the list of what the subscription carries, so a
+// resource dropped from it would report a subscription the client never got,
+// which leaves the notification nothing to send
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/transports
+TEST(
+    make_subscription_acknowledged_notification_rejects_an_unreadable_resource) {
+  sourcemeta::core::MCPSubscriptionFilter filter;
+  filter.resource_subscriptions =
+      std::vector<sourcemeta::core::JSON::StringView>{"file:///a\xFF"};
+  EXPECT_MCP_REJECTS(
+      sourcemeta::core::mcp_make_subscription_acknowledged_notification(
+          sourcemeta::core::MCPProtocolVersion::V_2026_07_28, "sub-42", filter,
+          filter),
+      "Invalid acknowledged resource");
+}
+
 TEST(make_subscription_acknowledged_notification_with_integer_identifier) {
   sourcemeta::core::MCPSubscriptionFilter filter;
   filter.prompts_list_changed = true;
@@ -804,6 +820,21 @@ TEST(make_notification_rejects_non_object_metadata) {
                      "Invalid notification parameters");
 }
 
+// Bytes no message can hold leave a member out where the notification reports
+// that member only when there is something to report, which metadata named as
+// an object is not, so a value of another type carrying them is read by the
+// check that names the type
+TEST(make_notification_rejects_metadata_of_bytes_no_message_holds) {
+  auto parameters{
+      sourcemeta::core::parse_json(R"JSON({ "requestId": 1 })JSON")};
+  parameters.assign("_meta", sourcemeta::core::JSON{"a\xFF"});
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_notification(
+                         sourcemeta::core::MCPProtocolVersion::V_2025_11_25,
+                         false, "notifications/cancelled",
+                         std::move(parameters), std::nullopt),
+                     "Invalid notification parameters");
+}
+
 TEST(make_notification_rejects_malformed_metadata_key_on_2026_07_28) {
   EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_notification(
                          sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
@@ -1152,6 +1183,57 @@ TEST(make_notification_progress_without_total_and_message) {
   })JSON"));
 }
 
+// Progress has carried "An optional message describing the current progress"
+// since well before the revisions that mirror their metadata, so a readable
+// description reaches the peer on those earlier revisions too rather than
+// being dropped as though the member arrived later than it did
+// https://modelcontextprotocol.io/specification/2025-03-26/basic/utilities/progress
+TEST(make_notification_progress_keeps_a_message_on_2025_03_26) {
+  EXPECT_EQ(sourcemeta::core::mcp_make_notification(
+                sourcemeta::core::MCPProtocolVersion::V_2025_03_26, false,
+                "notifications/progress",
+                sourcemeta::core::parse_json(
+                    R"JSON({
+                      "progressToken": "token",
+                      "progress": 0.5,
+                      "message": "working"
+                    })JSON"),
+                std::nullopt),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "method": "notifications/progress",
+    "params": {
+      "progressToken": "token",
+      "progress": 0.5,
+      "message": "working"
+    }
+  })JSON"));
+}
+
+// The revision after it says the same of the same member
+// https://modelcontextprotocol.io/specification/2025-06-18/schema#progressnotification
+TEST(make_notification_progress_keeps_a_message_on_2025_06_18) {
+  EXPECT_EQ(sourcemeta::core::mcp_make_notification(
+                sourcemeta::core::MCPProtocolVersion::V_2025_06_18, false,
+                "notifications/progress",
+                sourcemeta::core::parse_json(
+                    R"JSON({
+                      "progressToken": "token",
+                      "progress": 0.5,
+                      "message": "working"
+                    })JSON"),
+                std::nullopt),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "method": "notifications/progress",
+    "params": {
+      "progressToken": "token",
+      "progress": 0.5,
+      "message": "working"
+    }
+  })JSON"));
+}
+
 TEST(make_notification_progress_requires_the_request_context_on_2026_07_28) {
   EXPECT_MCP_REJECTS(
       sourcemeta::core::mcp_make_notification(
@@ -1311,6 +1393,22 @@ TEST(make_notification_progress_rejects_a_non_numeric_total) {
                      "Invalid progress notification");
 }
 
+// "The progress and the total values MAY be floating point" names both as
+// numbers, so a total holding bytes no message can hold is a value of another
+// type rather than a description the notification leaves out, and it reaches
+// the check that names the type
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/progress
+TEST(make_notification_progress_rejects_a_total_of_bytes_no_message_holds) {
+  auto parameters{sourcemeta::core::parse_json(
+      R"JSON({ "progressToken": 0, "progress": 1 })JSON")};
+  parameters.assign("total", sourcemeta::core::JSON{"a\xFF"});
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_notification(
+                         sourcemeta::core::MCPProtocolVersion::V_2025_11_25,
+                         true, "notifications/progress", std::move(parameters),
+                         std::nullopt),
+                     "Invalid progress notification");
+}
+
 TEST(make_notification_progress_rejects_a_non_string_message) {
   EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_notification(
                          sourcemeta::core::MCPProtocolVersion::V_2025_11_25,
@@ -1321,6 +1419,21 @@ TEST(make_notification_progress_rejects_a_non_string_message) {
                                "progress": 1,
                                "message": 2
                              })JSON"),
+                         std::nullopt),
+                     "Invalid progress notification");
+}
+
+TEST(make_notification_progress_rejects_a_message_list_that_is_not_text) {
+  auto message{sourcemeta::core::JSON::make_array()};
+  message.push_back(sourcemeta::core::JSON{"a\xFF"});
+  auto parameters{sourcemeta::core::parse_json(R"JSON({
+    "progressToken": 0,
+    "progress": 1
+  })JSON")};
+  parameters.assign("message", std::move(message));
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_notification(
+                         sourcemeta::core::MCPProtocolVersion::V_2025_11_25,
+                         true, "notifications/progress", std::move(parameters),
                          std::nullopt),
                      "Invalid progress notification");
 }
@@ -1390,6 +1503,19 @@ TEST(make_notification_message_rejects_a_non_string_logger) {
               R"JSON({ "level": "info", "logger": 1, "data": null })JSON"),
           std::nullopt),
       "Invalid logging notification");
+}
+
+TEST(make_notification_message_rejects_a_logger_list_that_is_not_text) {
+  auto logger{sourcemeta::core::JSON::make_array()};
+  logger.push_back(sourcemeta::core::JSON{"a\xFF"});
+  auto parameters{sourcemeta::core::parse_json(
+      R"JSON({ "level": "info", "data": null })JSON")};
+  parameters.assign("logger", std::move(logger));
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_notification(
+                         sourcemeta::core::MCPProtocolVersion::V_2025_11_25,
+                         true, "notifications/message", std::move(parameters),
+                         std::nullopt),
+                     "Invalid logging notification");
 }
 
 // Logging in 2026-07-28 is opted into per request through the log level in
@@ -1602,6 +1728,68 @@ TEST(validate_continuation_rejects_a_structured_elicitation_answer) {
       std::nullopt));
 }
 
+// What a form asks for is the caller's to name, so an answer to one is read as
+// the value it arrives as and asked only for a shape the answer may take
+// https://modelcontextprotocol.io/specification/2026-07-28/client/elicitation
+TEST(validate_continuation_keeps_a_form_value_whose_bytes_are_not_text) {
+  auto parameters{sourcemeta::core::parse_json(R"JSON({
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {}
+    },
+    "inputResponses": {
+      "form": { "action": "accept", "content": {} }
+    }
+  })JSON")};
+  parameters.at("inputResponses")
+      .at("form")
+      .at("content")
+      .assign("value", sourcemeta::core::JSON{"a\xFF"});
+  const auto prior{sourcemeta::core::parse_json(R"JSON({
+    "form": {
+      "method": "elicitation/create",
+      "params": { "mode": "form", "message": "ask" }
+    }
+  })JSON")};
+  EXPECT_TRUE(sourcemeta::core::mcp_validate_continuation(
+      sourcemeta::core::MCPProtocolVersion::V_2026_07_28, parameters, prior));
+  EXPECT_TRUE(sourcemeta::core::mcp_validate_continuation(
+      sourcemeta::core::MCPProtocolVersion::V_2026_07_28, parameters, prior,
+      std::nullopt));
+}
+
+// A form answer may name several choices at once, and each of them is the
+// caller's own value read as it arrives
+// https://modelcontextprotocol.io/specification/2026-07-28/client/elicitation
+TEST(validate_continuation_keeps_a_form_choice_whose_bytes_are_not_text) {
+  auto parameters{sourcemeta::core::parse_json(R"JSON({
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {}
+    },
+    "inputResponses": {
+      "form": { "action": "accept", "content": {} }
+    }
+  })JSON")};
+  auto choices{sourcemeta::core::JSON::make_array()};
+  choices.push_back(sourcemeta::core::JSON{"a\xFF"});
+  parameters.at("inputResponses")
+      .at("form")
+      .at("content")
+      .assign("choices", std::move(choices));
+  const auto prior{sourcemeta::core::parse_json(R"JSON({
+    "form": {
+      "method": "elicitation/create",
+      "params": { "mode": "form", "message": "ask" }
+    }
+  })JSON")};
+  EXPECT_TRUE(sourcemeta::core::mcp_validate_continuation(
+      sourcemeta::core::MCPProtocolVersion::V_2026_07_28, parameters, prior));
+  EXPECT_TRUE(sourcemeta::core::mcp_validate_continuation(
+      sourcemeta::core::MCPProtocolVersion::V_2026_07_28, parameters, prior,
+      std::nullopt));
+}
+
 // Only the three operations that may ask for input have an answer to read, so
 // anything else has no answer to be held against
 TEST(validate_continuation_rejects_a_response_to_an_unknown_request) {
@@ -1649,6 +1837,138 @@ TEST(validate_continuation_accepts_a_received_resource_link) {
   })JSON")};
   const auto prior{sourcemeta::core::parse_json(R"JSON({
     "s": { "method": "sampling/createMessage" }
+  })JSON")};
+  EXPECT_TRUE(sourcemeta::core::mcp_validate_continuation(
+      sourcemeta::core::MCPProtocolVersion::V_2026_07_28, parameters, prior,
+      std::nullopt));
+}
+
+// Contents carry what they hold in either of two members and a message carries
+// whichever of them is there, so each one a peer sent is asked on its own
+// whether a message can carry it rather than one of them answering for the
+// other
+// https://modelcontextprotocol.io/specification/2026-07-28/schema#blobresourcecontents
+TEST(validate_continuation_rejects_a_received_resource_text_that_is_not_text) {
+  const auto prior{sourcemeta::core::parse_json(R"JSON({
+    "s": { "method": "sampling/createMessage" }
+  })JSON")};
+  auto parameters{sourcemeta::core::parse_json(R"JSON({
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {}
+    },
+    "inputResponses": {
+      "s": {
+        "role": "assistant",
+        "model": "m",
+        "content": {
+          "type": "tool_result",
+          "toolUseId": "t",
+          "content": [
+            {
+              "type": "resource",
+              "resource": {
+                "uri": "file:///a",
+                "mimeType": "text/plain",
+                "text": "Hello",
+                "blob": "blob"
+              }
+            }
+          ]
+        }
+      }
+    }
+  })JSON")};
+  parameters.at("inputResponses")
+      .at("s")
+      .at("content")
+      .at("content")
+      .at(0)
+      .at("resource")
+      .assign("text", sourcemeta::core::JSON{"a\xFF"});
+  EXPECT_FALSE(sourcemeta::core::mcp_validate_continuation(
+      sourcemeta::core::MCPProtocolVersion::V_2026_07_28, parameters, prior,
+      std::nullopt));
+}
+
+TEST(validate_continuation_rejects_a_received_resource_blob_that_is_not_text) {
+  const auto prior{sourcemeta::core::parse_json(R"JSON({
+    "s": { "method": "sampling/createMessage" }
+  })JSON")};
+  auto parameters{sourcemeta::core::parse_json(R"JSON({
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {}
+    },
+    "inputResponses": {
+      "s": {
+        "role": "assistant",
+        "model": "m",
+        "content": {
+          "type": "tool_result",
+          "toolUseId": "t",
+          "content": [
+            {
+              "type": "resource",
+              "resource": {
+                "uri": "file:///a",
+                "mimeType": "text/plain",
+                "text": "Hello",
+                "blob": "blob"
+              }
+            }
+          ]
+        }
+      }
+    }
+  })JSON")};
+  parameters.at("inputResponses")
+      .at("s")
+      .at("content")
+      .at("content")
+      .at(0)
+      .at("resource")
+      .assign("blob", sourcemeta::core::JSON{"a\xFF"});
+  EXPECT_FALSE(sourcemeta::core::mcp_validate_continuation(
+      sourcemeta::core::MCPProtocolVersion::V_2026_07_28, parameters, prior,
+      std::nullopt));
+}
+
+// A blob this module writes carries the encoding the revision names for it,
+// while one arriving from a peer is read as the text it is, so contents a
+// client sent are taken with both members as they stand
+// https://modelcontextprotocol.io/specification/2026-07-28/schema#blobresourcecontents
+TEST(
+    validate_continuation_accepts_a_received_resource_blob_that_is_not_base64) {
+  const auto prior{sourcemeta::core::parse_json(R"JSON({
+    "s": { "method": "sampling/createMessage" }
+  })JSON")};
+  auto parameters{sourcemeta::core::parse_json(R"JSON({
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {}
+    },
+    "inputResponses": {
+      "s": {
+        "role": "assistant",
+        "model": "m",
+        "content": {
+          "type": "tool_result",
+          "toolUseId": "t",
+          "content": [
+            {
+              "type": "resource",
+              "resource": {
+                "uri": "file:///a",
+                "mimeType": "text/plain",
+                "text": "Hello",
+                "blob": "not base64 at all"
+              }
+            }
+          ]
+        }
+      }
+    }
   })JSON")};
   EXPECT_TRUE(sourcemeta::core::mcp_validate_continuation(
       sourcemeta::core::MCPProtocolVersion::V_2026_07_28, parameters, prior,
@@ -2856,6 +3176,35 @@ TEST(validate_continuation_rejects_a_sampling_response_without_content) {
       std::nullopt));
 }
 
+// "JSON-RPC messages MUST be UTF-8 encoded" holds of what a peer sends as
+// much as of what this library builds, so content arriving from one is asked
+// to be text whichever direction it travelled
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/transports
+TEST(validate_continuation_rejects_received_text_that_is_not_text) {
+  auto parameters{sourcemeta::core::parse_json(R"JSON({
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {}
+    },
+    "inputResponses": {
+      "s": {
+        "role": "assistant",
+        "model": "m",
+        "content": { "type": "text", "text": "x" }
+      }
+    }
+  })JSON")};
+  parameters.at("inputResponses")
+      .at("s")
+      .at("content")
+      .assign("text", sourcemeta::core::JSON{"a\xFF"});
+  const auto prior{sourcemeta::core::parse_json(
+      R"JSON({ "s": { "method": "sampling/createMessage" } })JSON")};
+  EXPECT_FALSE(sourcemeta::core::mcp_validate_continuation(
+      sourcemeta::core::MCPProtocolVersion::V_2026_07_28, parameters, prior,
+      std::nullopt));
+}
+
 TEST(validate_continuation_rejects_a_sampling_response_without_a_model) {
   const auto parameters{sourcemeta::core::parse_json(R"JSON({
     "_meta": {
@@ -2949,6 +3298,38 @@ TEST(make_notification_server_cancellation_omits_a_reason_standing_first) {
       "_meta": { "io.modelcontextprotocol/subscriptionId": "listen" }
     }
   })JSON"));
+}
+
+// What a member leaves out is a value of the type the method names for it, so
+// a member of another type is still there for the check that names the type to
+// turn down
+// https://modelcontextprotocol.io/specification/2025-11-25/schema#cancellednotificationparams
+TEST(make_notification_cancellation_rejects_a_reason_of_the_wrong_type) {
+  auto reason{sourcemeta::core::JSON::make_array()};
+  reason.push_back(sourcemeta::core::JSON{"shutting down"});
+  auto parameters{sourcemeta::core::parse_json(R"JSON({
+    "requestId": 1
+  })JSON")};
+  parameters.assign("reason", std::move(reason));
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_notification(
+                         sourcemeta::core::MCPProtocolVersion::V_2025_11_25,
+                         false, "notifications/cancelled",
+                         std::move(parameters), std::nullopt),
+                     "Invalid cancellation notification");
+}
+
+TEST(make_notification_cancellation_rejects_a_reason_list_that_is_not_text) {
+  auto reason{sourcemeta::core::JSON::make_array()};
+  reason.push_back(sourcemeta::core::JSON{"a\xFF"});
+  auto parameters{sourcemeta::core::parse_json(R"JSON({
+    "requestId": 1
+  })JSON")};
+  parameters.assign("reason", std::move(reason));
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_notification(
+                         sourcemeta::core::MCPProtocolVersion::V_2025_11_25,
+                         false, "notifications/cancelled",
+                         std::move(parameters), std::nullopt),
+                     "Invalid cancellation notification");
 }
 
 // The notification names the elicitation that finished in a member the
@@ -3076,6 +3457,173 @@ TEST(validate_continuation_accepts_received_media_data_that_is_not_base64) {
       std::nullopt));
 }
 
+// "JSON-RPC messages MUST be UTF-8 encoded" holds of what a peer sends, so a
+// payload arriving from one is asked to be text even where the encoding it
+// carries on the way out is not asked of it
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/transports
+TEST(validate_continuation_rejects_received_media_data_that_is_not_text) {
+  auto parameters{sourcemeta::core::parse_json(R"JSON({
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {}
+    },
+    "inputResponses": {
+      "s": {
+        "role": "assistant",
+        "model": "m",
+        "content": {
+          "type": "audio",
+          "data": "binary?",
+          "mimeType": "audio/wav"
+        }
+      }
+    }
+  })JSON")};
+  parameters.at("inputResponses")
+      .at("s")
+      .at("content")
+      .assign("data", sourcemeta::core::JSON{"a\xFF"});
+  const auto prior{sourcemeta::core::parse_json(R"JSON({
+    "s": { "method": "sampling/createMessage" }
+  })JSON")};
+  EXPECT_FALSE(sourcemeta::core::mcp_validate_continuation(
+      sourcemeta::core::MCPProtocolVersion::V_2026_07_28, parameters, prior,
+      std::nullopt));
+}
+
+// What a media type names is a format, and a value arriving from a peer is
+// asked for the format only where the module already holds that one to it,
+// which leaves a received media type asked to be text
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/transports
+TEST(validate_continuation_rejects_a_received_audio_media_type_not_text) {
+  auto parameters{sourcemeta::core::parse_json(R"JSON({
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {}
+    },
+    "inputResponses": {
+      "s": {
+        "role": "assistant",
+        "model": "m",
+        "content": {
+          "type": "audio",
+          "data": "binary?",
+          "mimeType": "audio/wav"
+        }
+      }
+    }
+  })JSON")};
+  parameters.at("inputResponses")
+      .at("s")
+      .at("content")
+      .assign("mimeType", sourcemeta::core::JSON{"audio/wav\xFF"});
+  const auto prior{sourcemeta::core::parse_json(R"JSON({
+    "s": { "method": "sampling/createMessage" }
+  })JSON")};
+  EXPECT_FALSE(sourcemeta::core::mcp_validate_continuation(
+      sourcemeta::core::MCPProtocolVersion::V_2026_07_28, parameters, prior,
+      std::nullopt));
+}
+
+TEST(validate_continuation_rejects_a_received_image_media_type_not_text) {
+  auto parameters{sourcemeta::core::parse_json(R"JSON({
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {}
+    },
+    "inputResponses": {
+      "s": {
+        "role": "assistant",
+        "model": "m",
+        "content": {
+          "type": "image",
+          "data": "binary?",
+          "mimeType": "image/png"
+        }
+      }
+    }
+  })JSON")};
+  parameters.at("inputResponses")
+      .at("s")
+      .at("content")
+      .assign("mimeType", sourcemeta::core::JSON{"image/png\xFF"});
+  const auto prior{sourcemeta::core::parse_json(R"JSON({
+    "s": { "method": "sampling/createMessage" }
+  })JSON")};
+  EXPECT_FALSE(sourcemeta::core::mcp_validate_continuation(
+      sourcemeta::core::MCPProtocolVersion::V_2026_07_28, parameters, prior,
+      std::nullopt));
+}
+
+// A descriptor a peer sends names its media type the same way a block does, so
+// the same bytes leave the continuation nothing to read there either
+TEST(validate_continuation_rejects_a_received_link_media_type_not_text) {
+  auto parameters{sourcemeta::core::parse_json(R"JSON({
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {}
+    },
+    "inputResponses": {
+      "s": {
+        "role": "assistant",
+        "model": "m",
+        "content": {
+          "type": "tool_result",
+          "toolUseId": "t",
+          "content": [
+            {
+              "type": "resource_link",
+              "uri": "file:///a",
+              "name": "a",
+              "mimeType": "text/plain"
+            }
+          ]
+        }
+      }
+    }
+  })JSON")};
+  parameters.at("inputResponses")
+      .at("s")
+      .at("content")
+      .at("content")
+      .at(0)
+      .assign("mimeType", sourcemeta::core::JSON{"text/plain\xFF"});
+  const auto prior{sourcemeta::core::parse_json(R"JSON({
+    "s": { "method": "sampling/createMessage" }
+  })JSON")};
+  EXPECT_FALSE(sourcemeta::core::mcp_validate_continuation(
+      sourcemeta::core::MCPProtocolVersion::V_2026_07_28, parameters, prior,
+      std::nullopt));
+}
+
+// Text is all a received media type is asked for, so one a message can hold
+// stands however far it is from a format and however far beyond ASCII it goes
+TEST(validate_continuation_accepts_a_received_block_with_a_loose_media_type) {
+  const auto parameters{sourcemeta::core::parse_json(R"JSON({
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {}
+    },
+    "inputResponses": {
+      "s": {
+        "role": "assistant",
+        "model": "m",
+        "content": {
+          "type": "image",
+          "data": "binary?",
+          "mimeType": "caf\u00e9"
+        }
+      }
+    }
+  })JSON")};
+  const auto prior{sourcemeta::core::parse_json(R"JSON({
+    "s": { "method": "sampling/createMessage" }
+  })JSON")};
+  EXPECT_TRUE(sourcemeta::core::mcp_validate_continuation(
+      sourcemeta::core::MCPProtocolVersion::V_2026_07_28, parameters, prior,
+      std::nullopt));
+}
+
 TEST(validate_continuation_accepts_a_received_blob_that_is_not_base64) {
   const auto parameters{sourcemeta::core::parse_json(R"JSON({
     "_meta": {
@@ -3110,6 +3658,51 @@ TEST(validate_continuation_accepts_a_received_blob_that_is_not_base64) {
       std::nullopt));
 }
 
+// The same holds of a payload reached through a result a tool returned, since
+// "JSON-RPC messages MUST be UTF-8 encoded" says nothing of how deeply the
+// bytes sit in the message
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/transports
+TEST(validate_continuation_rejects_a_received_blob_that_is_not_text) {
+  auto parameters{sourcemeta::core::parse_json(R"JSON({
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {}
+    },
+    "inputResponses": {
+      "s": {
+        "role": "assistant",
+        "model": "m",
+        "content": {
+          "type": "tool_result",
+          "toolUseId": "t",
+          "content": [
+            {
+              "type": "resource",
+              "resource": {
+                "uri": "file:///a",
+                "blob": "binary?"
+              }
+            }
+          ]
+        }
+      }
+    }
+  })JSON")};
+  parameters.at("inputResponses")
+      .at("s")
+      .at("content")
+      .at("content")
+      .at(0)
+      .at("resource")
+      .assign("blob", sourcemeta::core::JSON{"a\xFF"});
+  const auto prior{sourcemeta::core::parse_json(R"JSON({
+    "s": { "method": "sampling/createMessage" }
+  })JSON")};
+  EXPECT_FALSE(sourcemeta::core::mcp_validate_continuation(
+      sourcemeta::core::MCPProtocolVersion::V_2026_07_28, parameters, prior,
+      std::nullopt));
+}
+
 // The parameters a notification goes out with carry metadata of their own,
 // and the revision that states the format of a key name asks it of every
 // metadata member it describes
@@ -3120,6 +3713,20 @@ TEST(make_notification_rejects_a_malformed_metadata_key_on_2025_11_25) {
                          false, "notifications/roots/list_changed",
                          sourcemeta::core::parse_json(
                              R"JSON({ "_meta": { "invalid key": 1 } })JSON"),
+                         std::nullopt),
+                     "Invalid notification metadata");
+}
+
+TEST(make_notification_reports_a_metadata_key_once_the_progress_is_sound) {
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_notification(
+                         sourcemeta::core::MCPProtocolVersion::V_2025_11_25,
+                         false, "notifications/progress",
+                         sourcemeta::core::parse_json(
+                             R"JSON({
+                               "progressToken": 1,
+                               "progress": 1,
+                               "_meta": { "invalid key": 1 }
+                             })JSON"),
                          std::nullopt),
                      "Invalid notification metadata");
 }
@@ -3254,6 +3861,31 @@ TEST(make_notification_replaces_a_subscription_its_metadata_left_unnamed) {
                 sourcemeta::core::parse_json(R"JSON({
             "_meta": { "io.modelcontextprotocol/subscriptionId": null }
           })JSON"),
+                sourcemeta::core::JSON{5}, &acknowledged),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "method": "notifications/tools/list_changed",
+    "params": {
+      "_meta": { "io.modelcontextprotocol/subscriptionId": 5 }
+    }
+  })JSON"));
+}
+
+// The explicit identifier is the one the notification goes out naming, so what
+// the caller's metadata said under that key is replaced rather than read, and
+// bytes no message carries in a value being discarded leave nothing to refuse
+TEST(
+    make_notification_replaces_a_subscription_the_wire_could_not_have_carried) {
+  sourcemeta::core::MCPSubscriptionFilter acknowledged;
+  acknowledged.tools_list_changed = true;
+  auto parameters{sourcemeta::core::parse_json(R"JSON({
+    "_meta": { "io.modelcontextprotocol/subscriptionId": "" }
+  })JSON")};
+  parameters.at("_meta").assign("io.modelcontextprotocol/subscriptionId",
+                                sourcemeta::core::JSON{"a\xFF"});
+  EXPECT_EQ(sourcemeta::core::mcp_make_notification(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28, true,
+                "notifications/tools/list_changed", std::move(parameters),
                 sourcemeta::core::JSON{5}, &acknowledged),
             sourcemeta::core::parse_json(R"JSON({
     "jsonrpc": "2.0",
@@ -3410,6 +4042,35 @@ TEST(parse_subscription_filter_keeps_an_entry_that_names_no_locator) {
       "notifications": { "resourceSubscriptions": [ "relative/path" ] }
     }
   })JSON"));
+}
+
+// What a client asks to be told about is read as the client sent it, and the
+// format checks apply to what this module builds rather than to what arrives,
+// so an entry carrying bytes no message can hold is still read as it arrived
+// https://modelcontextprotocol.io/specification/2026-07-28/schema#subscriptionfilter
+TEST(parse_subscription_filter_keeps_an_entry_a_message_could_not_carry) {
+  // The parsed filter borrows the resource URIs from the parameters, so the
+  // parameters outlive it here
+  auto parameters{sourcemeta::core::parse_json(R"JSON({
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {}
+    },
+    "notifications": {
+      "resourceSubscriptions": []
+    }
+  })JSON")};
+  parameters.at("notifications")
+      .at("resourceSubscriptions")
+      .push_back(sourcemeta::core::JSON{"file:///a\xFF"});
+  const auto filter{sourcemeta::core::mcp_parse_subscription_filter(
+      sourcemeta::core::MCPProtocolVersion::V_2026_07_28, parameters)};
+  EXPECT_TRUE(filter.has_value());
+  EXPECT_FALSE(filter->tools_list_changed.has_value());
+  EXPECT_FALSE(filter->prompts_list_changed.has_value());
+  EXPECT_FALSE(filter->resources_list_changed.has_value());
+  EXPECT_EQ(filter->resource_subscriptions,
+            std::vector<sourcemeta::core::JSON::StringView>{"file:///a\xFF"});
 }
 
 TEST(request_subscription_id_ignores_a_fractional_identifier) {

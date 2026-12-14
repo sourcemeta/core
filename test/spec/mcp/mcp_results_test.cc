@@ -883,6 +883,47 @@ TEST(make_initialize_result_falls_back_to_2025_11_25_on_unknown_version) {
             "2025-11-25");
 }
 
+// A version a peer asks for that is no text at all names no revision, so it is
+// answered the way any other unnamed one is: "the server MUST respond with
+// another protocol version it supports", which "SHOULD be the latest version
+// supported by the server", and that reply carries none of those bytes
+// https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle
+TEST(make_initialize_result_falls_back_on_a_version_no_message_holds) {
+  constexpr std::array<sourcemeta::core::JSON::StringView, 4> SUPPORTED{
+      {"2025-03-26", "2025-06-18", "2025-11-25", "2026-07-28"}};
+  auto request{sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "initialize",
+    "params": {
+      "capabilities": {},
+      "clientInfo": { "name": "client", "version": "1" }
+    }
+  })JSON")};
+  request.at("params").assign("protocolVersion",
+                              sourcemeta::core::JSON{"2026-07-28\xFF"});
+  const sourcemeta::core::MCPServerCapabilities capabilities;
+  const sourcemeta::core::MCPImplementation server{.name = "srv",
+                                                   .version = "1.0.0",
+                                                   .title = {},
+                                                   .description = {},
+                                                   .website_url = {}};
+  const auto envelope{sourcemeta::core::mcp_make_initialize_response(
+      request, capabilities, server, SUPPORTED)};
+  EXPECT_EQ(envelope, sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "protocolVersion": "2025-11-25",
+      "capabilities": {},
+      "serverInfo": {
+        "name": "srv",
+        "version": "1.0.0"
+      }
+    }
+  })JSON"));
+}
+
 TEST(make_initialize_result_returns_invalid_request_when_missing_params) {
   constexpr std::array<sourcemeta::core::JSON::StringView, 4> SUPPORTED{
       {"2025-03-26", "2025-06-18", "2025-11-25", "2026-07-28"}};
@@ -1230,6 +1271,22 @@ TEST(decorate_result_2026_07_28) {
                 sourcemeta::core::parse_json(R"JSON({ "status": "ok" })JSON")),
             sourcemeta::core::parse_json(
                 R"JSON({ "status": "ok", "resultType": "complete" })JSON"));
+}
+
+// The revision names this member on the discovery result alone, and this call
+// is told no operation to place it against, so what a call told the operation
+// would leave out stays standing where the caller put it
+// https://modelcontextprotocol.io/specification/2026-07-28/schema#listtoolsresult
+TEST(decorate_result_keeps_guidance_it_is_told_no_operation_for) {
+  auto result{sourcemeta::core::parse_json(R"JSON({ "tools": [] })JSON")};
+  result.assign("instructions", sourcemeta::core::JSON{"a\xFF"});
+  auto expected{sourcemeta::core::parse_json(R"JSON({ "tools": [] })JSON")};
+  expected.assign("instructions", sourcemeta::core::JSON{"a\xFF"});
+  expected.assign("resultType", sourcemeta::core::JSON{"complete"});
+  EXPECT_EQ(sourcemeta::core::mcp_decorate_result(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                std::move(result)),
+            expected);
 }
 
 TEST(decorate_result_with_full_server_information) {
@@ -1904,6 +1961,21 @@ TEST(request_name_from_body_prefers_uri_for_resources_read) {
 TEST(decorate_result_rejects_non_object_meta) {
   auto result{sourcemeta::core::parse_json(
       R"JSON({ "resultType": "complete", "_meta": "invalid" })JSON")};
+  const auto before{result};
+  EXPECT_MCP_REJECTS(
+      result = sourcemeta::core::mcp_decorate_result(
+          sourcemeta::core::MCPProtocolVersion::V_2026_07_28, result),
+      "MCP result _meta must be an object");
+  EXPECT_EQ(result, before);
+}
+
+// Metadata a result carries is named an object, so bytes no message can hold
+// inside a value of another type leave the result where it stood rather than
+// leaving the member out of it
+TEST(decorate_result_rejects_meta_of_bytes_no_message_holds) {
+  auto result{
+      sourcemeta::core::parse_json(R"JSON({ "resultType": "complete" })JSON")};
+  result.assign("_meta", sourcemeta::core::JSON{"a\xFF"});
   const auto before{result};
   EXPECT_MCP_REJECTS(
       result = sourcemeta::core::mcp_decorate_result(
@@ -5026,6 +5098,32 @@ TEST(validate_continuation_rejects_a_different_state_token) {
       "different"));
 }
 
+// A continuation is read for the members it names and the token it echoes,
+// and neither reading holds a peer's value to the format this module writes,
+// so a token carrying bytes no message can hold is still a continuation and
+// still the one an expected token selects
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr
+TEST(validate_continuation_accepts_a_state_a_message_could_not_carry) {
+  auto parameters{sourcemeta::core::parse_json(R"JSON({
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {}
+    },
+    "inputResponses": {
+      "roots": { "roots": [ { "uri": "file:///workspace" } ] }
+    }
+  })JSON")};
+  parameters.assign("requestState", sourcemeta::core::JSON{"token\xFF"});
+  const auto prior{sourcemeta::core::parse_json(R"JSON({
+    "roots": { "method": "roots/list" }
+  })JSON")};
+  EXPECT_TRUE(sourcemeta::core::mcp_validate_continuation(
+      sourcemeta::core::MCPProtocolVersion::V_2026_07_28, parameters, prior));
+  EXPECT_TRUE(sourcemeta::core::mcp_validate_continuation(
+      sourcemeta::core::MCPProtocolVersion::V_2026_07_28, parameters, prior,
+      "token\xFF"));
+}
+
 TEST(validate_continuation_rejects_2025_11_25) {
   const auto parameters{sourcemeta::core::parse_json(R"JSON({
     "_meta": {
@@ -6490,6 +6588,22 @@ TEST(make_resource_rejects_an_unknown_icon_theme) {
                      "Invalid descriptor icons");
 }
 
+// An icon names its source as "A standard URI pointing to an icon resource"
+// and the revision holds that member to the uri format, while a message
+// carrying it "MUST be UTF-8 encoded", so bytes no URI spells leave the
+// descriptor unable to report the icon it was handed
+// https://modelcontextprotocol.io/specification/2026-07-28/schema#icon
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/transports
+TEST(make_resource_rejects_an_icon_source_that_is_not_text) {
+  auto icons{sourcemeta::core::parse_json(R"JSON([ {} ])JSON")};
+  icons.at(0).assign("src", sourcemeta::core::JSON{"a\xFF"});
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_resource(
+                         sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                         "file:///a", "a", "text/plain", "", std::nullopt,
+                         std::nullopt, {.title = {}, .icons = &icons}),
+                     "Invalid descriptor icons");
+}
+
 // The writer emits the JSON-RPC envelope for one of the six cacheable
 // operations, decorated for the revision it serves
 // https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/caching#cacheable-results
@@ -6597,6 +6711,32 @@ TEST(write_result_supports_aliased_method) {
       "\"public\"}}");
 }
 
+// The cache hints are the members decoration replaces, so an operation read
+// out of one of them has to outlive that member for the write to still know
+// which operation it is writing
+TEST(write_result_supports_a_method_aliased_into_a_replaced_cache_hint) {
+  std::ostringstream stream;
+  auto result{sourcemeta::core::parse_json(R"JSON({
+    "cacheScope": "server/discover",
+    "resultType": "complete",
+    "ttlMs": 1,
+    "supportedVersions": [ "2026-07-28" ],
+    "capabilities": {}
+  })JSON")};
+  result.assign("instructions", sourcemeta::core::JSON{"a\xFF"});
+  const sourcemeta::core::JSON::StringView method_view{
+      result.at("cacheScope").to_string()};
+  sourcemeta::core::mcp_write_result(
+      stream, sourcemeta::core::MCPProtocolVersion::V_2026_07_28, method_view,
+      sourcemeta::core::JSON{1}, std::move(result),
+      sourcemeta::core::MCPCachePolicy{
+          .ttl_ms = 99, .scope = sourcemeta::core::MCPCacheScope::Public});
+  EXPECT_EQ(stream.str(),
+            "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"cacheScope\":"
+            "\"public\",\"resultType\":\"complete\",\"ttlMs\":99,"
+            "\"supportedVersions\":[\"2026-07-28\"],\"capabilities\":{}}}");
+}
+
 TEST(write_result_supports_aliased_server_info) {
   std::ostringstream stream;
   auto result{sourcemeta::core::parse_json(
@@ -6628,6 +6768,47 @@ TEST(write_result_lvalue_rejects_invalid_identifier_before_copy) {
           sourcemeta::core::MCPCachePolicy{
               .ttl_ms = 123, .scope = sourcemeta::core::MCPCacheScope::Public}),
       "Invalid MCP identifier");
+}
+
+TEST(write_result_rejects_an_identifier_that_is_not_text) {
+  std::ostringstream stream;
+  EXPECT_MCP_REJECTS(
+      sourcemeta::core::mcp_write_result(
+          stream, sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+          "tools/list", sourcemeta::core::JSON{"a\xFF"},
+          sourcemeta::core::parse_json(R"JSON({ "tools": [] })JSON"),
+          sourcemeta::core::MCPCachePolicy{
+              .ttl_ms = 123, .scope = sourcemeta::core::MCPCacheScope::Public}),
+      "Invalid MCP identifier");
+  EXPECT_TRUE(stream.str().empty());
+}
+
+TEST(write_result_lvalue_rejects_an_identifier_that_is_not_text) {
+  std::ostringstream stream;
+  const auto result{sourcemeta::core::parse_json(R"JSON({ "tools": [] })JSON")};
+  EXPECT_MCP_REJECTS(
+      sourcemeta::core::mcp_write_result(
+          stream, sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+          "tools/list", sourcemeta::core::JSON{"a\xFF"}, result,
+          sourcemeta::core::MCPCachePolicy{
+              .ttl_ms = 123, .scope = sourcemeta::core::MCPCacheScope::Public}),
+      "Invalid MCP identifier");
+  EXPECT_TRUE(stream.str().empty());
+}
+
+TEST(write_result_keeps_an_identifier_beyond_ascii) {
+  std::ostringstream stream;
+  sourcemeta::core::mcp_write_result(
+      stream, sourcemeta::core::MCPProtocolVersion::V_2026_07_28, "tools/list",
+      sourcemeta::core::JSON{"caf\xC3\xA9"},
+      sourcemeta::core::parse_json(R"JSON({ "tools": [] })JSON"),
+      sourcemeta::core::MCPCachePolicy{
+          .ttl_ms = 123, .scope = sourcemeta::core::MCPCacheScope::Public});
+  EXPECT_EQ(
+      stream.str(),
+      "{\"jsonrpc\":\"2.0\",\"id\":\"caf\xC3\xA9\",\"result\":{\"tools\":[],"
+      "\"resultType\":\"complete\",\"ttlMs\":123,\"cacheScope\":"
+      "\"public\"}}");
 }
 
 TEST(write_result_prompts_list_2026_07_28) {
@@ -7174,6 +7355,19 @@ TEST(resource_blob_content_accepts_a_well_formed_pair) {
     "mimeType": "image/png",
     "blob": "AAAA"
   })JSON"));
+}
+
+TEST(resources_read_result_rejects_a_blob_that_is_not_base64) {
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_resources_read_result(
+                         sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                         sourcemeta::core::parse_json(R"JSON([
+    {
+      "uri": "file:///a",
+      "blob": "binary?"
+    }
+  ])JSON"),
+                         {}),
+                     "Invalid MCP resource contents entry");
 }
 
 // "The image data MUST be base64-encoded", and the encoding that names
@@ -9327,6 +9521,25 @@ TEST(write_result_server_discover_rejects_non_string_instructions) {
       "Invalid discovery instructions");
 }
 
+TEST(
+    write_result_server_discover_rejects_an_instructions_list_that_is_not_text) {
+  std::ostringstream stream;
+  auto instructions{sourcemeta::core::JSON::make_array()};
+  instructions.push_back(sourcemeta::core::JSON{"a\xFF"});
+  auto result{sourcemeta::core::parse_json(R"JSON({
+    "supportedVersions": [ "2026-07-28" ],
+    "capabilities": {}
+  })JSON")};
+  result.assign("instructions", std::move(instructions));
+  EXPECT_MCP_REJECTS(
+      sourcemeta::core::mcp_write_result(
+          stream, sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+          "server/discover", sourcemeta::core::JSON{1}, std::move(result),
+          sourcemeta::core::MCPCachePolicy{
+              .ttl_ms = 0, .scope = sourcemeta::core::MCPCacheScope::Private}),
+      "Invalid discovery instructions");
+}
+
 // The arguments of a tool call are read only off a tool call, so an envelope
 // with no usable identifier and one naming another operation both answer with
 // nothing
@@ -9428,6 +9641,39 @@ TEST(make_initialize_result_rejects_a_server_icon_without_a_source) {
   })JSON")};
   const auto icons{sourcemeta::core::parse_json(
       R"JSON([ { "mimeType": "image/png" } ])JSON")};
+  const sourcemeta::core::MCPServerCapabilities capabilities;
+  const sourcemeta::core::MCPImplementation server{.name = "srv",
+                                                   .version = "1.0.0",
+                                                   .title = {},
+                                                   .description = {},
+                                                   .website_url = {},
+                                                   .icons = &icons};
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_initialize_response(
+                         request, capabilities, server, SUPPORTED),
+                     "Invalid MCP implementation information");
+}
+
+// The same holds of the icons a handshake reports for the server it describes,
+// since the member they sit in is one the message carries rather than one it
+// leaves to the peer that reads it
+// https://modelcontextprotocol.io/specification/2026-07-28/schema#icon
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/transports
+TEST(make_initialize_result_rejects_a_server_icon_source_that_is_not_text) {
+  constexpr std::array<sourcemeta::core::JSON::StringView, 1> SUPPORTED{
+      {"2025-11-25"}};
+  const auto request{sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "initialize",
+    "params": {
+      "protocolVersion": "2025-11-25",
+      "clientInfo": { "name": "client", "version": "1.0.0" },
+      "capabilities": {}
+    }
+  })JSON")};
+  auto icons{sourcemeta::core::parse_json(
+      R"JSON([ { "mimeType": "image/png" } ])JSON")};
+  icons.at(0).assign("src", sourcemeta::core::JSON{"a\xFF"});
   const sourcemeta::core::MCPServerCapabilities capabilities;
   const sourcemeta::core::MCPImplementation server{.name = "srv",
                                                    .version = "1.0.0",
@@ -12259,6 +12505,47 @@ TEST(make_initialize_result_rejects_a_non_string_client_website_url) {
             sourcemeta::core::JSON{"Invalid params"});
 }
 
+// A site carrying bytes no text holds leaves the client information
+// unreadable, so the handshake answers it the way it answers any parameters it
+// cannot read
+// https://modelcontextprotocol.io/specification/2025-11-25/schema#implementation
+TEST(make_initialize_result_rejects_a_client_website_url_no_message_holds) {
+  constexpr std::array<sourcemeta::core::JSON::StringView, 1> SUPPORTED{
+      {"2025-11-25"}};
+  auto request{sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "initialize",
+    "params": {
+      "protocolVersion": "2025-11-25",
+      "capabilities": {},
+      "clientInfo": {
+        "name": "c",
+        "version": "1"
+      }
+    }
+  })JSON")};
+  request.at("params")
+      .at("clientInfo")
+      .assign("websiteUrl", sourcemeta::core::JSON{"https://x\xFF"});
+  const sourcemeta::core::MCPServerCapabilities capabilities;
+  const sourcemeta::core::MCPImplementation server{.name = "srv",
+                                                   .version = "1.0.0",
+                                                   .title = {},
+                                                   .description = {},
+                                                   .website_url = {}};
+  EXPECT_EQ(sourcemeta::core::mcp_make_initialize_response(
+                request, capabilities, server, SUPPORTED),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+      "code": -32602,
+      "message": "Invalid params"
+    }
+  })JSON"));
+}
+
 // A received icon is asked only to carry strings, which a media
 // type that is not one does not
 TEST(make_initialize_result_rejects_a_non_string_client_icon_media_type) {
@@ -12756,6 +13043,31 @@ TEST(decorate_result_leaves_a_legacy_revision_undecorated) {
       sourcemeta::core::MCPProtocolVersion::V_2025_11_25,
       sourcemeta::core::parse_json(R"JSON({ "tools": [] })JSON"), server)};
   EXPECT_EQ(result, sourcemeta::core::parse_json(R"JSON({ "tools": [] })JSON"));
+}
+
+// The cache hints arrive with the one revision that describes them, so a
+// result going out under an earlier one is handed back as it stands rather
+// than held to anything that decoration asks
+// https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/caching#cacheable-results
+// A legacy revision has nothing to decorate, so the result goes back as it
+// came, including a member the operation it belongs to never describes
+TEST(decorate_cacheable_result_passes_a_legacy_read_through_untouched) {
+  const auto result{sourcemeta::core::parse_json(
+      R"JSON({ "contents": [], "nextCursor": false })JSON")};
+  const sourcemeta::core::MCPCachePolicy policy{
+      .ttl_ms = 0, .scope = sourcemeta::core::MCPCacheScope::Private};
+  EXPECT_EQ(sourcemeta::core::mcp_decorate_cacheable_result(
+                sourcemeta::core::MCPProtocolVersion::V_2025_03_26, result,
+                policy, "resources/read"),
+            result);
+  EXPECT_EQ(sourcemeta::core::mcp_decorate_cacheable_result(
+                sourcemeta::core::MCPProtocolVersion::V_2025_06_18, result,
+                policy, "resources/read"),
+            result);
+  EXPECT_EQ(sourcemeta::core::mcp_decorate_cacheable_result(
+                sourcemeta::core::MCPProtocolVersion::V_2025_11_25, result,
+                policy, "resources/read"),
+            result);
 }
 
 TEST(decorate_result_rejects_a_result_type_that_is_not_a_string) {
@@ -13337,6 +13649,19 @@ TEST(completion_result_rejects_a_value_that_is_not_text) {
                      "Completion values must be text");
 }
 
+// A completion value is text the result offers as a choice, and anything else
+// is turned down by the words this call already gives that rather than by the
+// ones it keeps for bytes no message can hold
+// https://modelcontextprotocol.io/specification/2026-07-28/schema#completeresult
+TEST(completion_result_rejects_a_value_that_is_not_a_string) {
+  auto values{sourcemeta::core::JSON::make_array()};
+  values.push_back(sourcemeta::core::JSON{1});
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_completion_result(
+                         sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                         std::move(values), std::nullopt, std::nullopt),
+                     "Completion values must be strings");
+}
+
 // An optional member whose bytes no message can hold is left out the way an
 // empty one is, across the descriptor and contents builders alike
 // https://modelcontextprotocol.io/specification/2026-07-28/basic/transports
@@ -13560,6 +13885,20 @@ TEST(make_embedded_resource_rejects_contents_whose_only_payload_is_not_text) {
   EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_embedded_resource(
                          sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
                          std::move(resource)),
+                     "Invalid embedded resource");
+}
+
+// An encoding a reader can recover is a different question from bytes a
+// message can hold, so a blob that is text in the wrong encoding turns the
+// block down rather than leaving the member out
+TEST(make_embedded_resource_rejects_a_blob_that_is_not_base64_beside_a_text) {
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_embedded_resource(
+                         sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                         sourcemeta::core::parse_json(R"JSON({
+    "uri": "file:///a",
+    "text": "Hello",
+    "blob": "binary?"
+  })JSON")),
                      "Invalid embedded resource");
 }
 
@@ -13794,6 +14133,102 @@ TEST(tool_success_keeps_a_structured_payload_of_bytes_no_message_holds) {
             expected);
 }
 
+// What stands directly in a structured payload is as much the caller's as what
+// stands deeper in one, so a member no message could carry goes out beside the
+// blocks the caller brought rather than being taken out of the payload
+// https://modelcontextprotocol.io/specification/2026-07-28/server/tools
+TEST(tool_success_from_blocks_keeps_a_structured_member_bytes_cannot_carry) {
+  auto values{sourcemeta::core::JSON::make_array()};
+  values.push_back(sourcemeta::core::JSON{"a\xFF"});
+  auto structured{sourcemeta::core::JSON::make_object()};
+  structured.assign("value", sourcemeta::core::JSON{"a\xFF"});
+  structured.assign("values", std::move(values));
+  structured.assign("na\xFFme", sourcemeta::core::JSON{"plain"});
+  auto blocks{sourcemeta::core::JSON::make_array()};
+  blocks.push_back(sourcemeta::core::mcp_make_text_block("done"));
+  auto expected{sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "content": [ { "type": "text", "text": "done" } ],
+      "isError": false,
+      "resultType": "complete"
+    }
+  })JSON")};
+  expected.at("result").assign("structuredContent", structured);
+  EXPECT_EQ(sourcemeta::core::mcp_make_tool_success(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                sourcemeta::core::JSON{1}, structured, std::move(blocks)),
+            expected);
+}
+
+TEST(tool_success_from_blocks_keeps_a_structured_member_on_2025_11_25) {
+  auto values{sourcemeta::core::JSON::make_array()};
+  values.push_back(sourcemeta::core::JSON{"a\xFF"});
+  auto structured{sourcemeta::core::JSON::make_object()};
+  structured.assign("value", sourcemeta::core::JSON{"a\xFF"});
+  structured.assign("values", std::move(values));
+  structured.assign("na\xFFme", sourcemeta::core::JSON{"plain"});
+  auto blocks{sourcemeta::core::JSON::make_array()};
+  blocks.push_back(sourcemeta::core::mcp_make_text_block("done"));
+  auto expected{sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "content": [ { "type": "text", "text": "done" } ],
+      "isError": false
+    }
+  })JSON")};
+  expected.at("result").assign("structuredContent", structured);
+  EXPECT_EQ(sourcemeta::core::mcp_make_tool_success(
+                sourcemeta::core::MCPProtocolVersion::V_2025_11_25,
+                sourcemeta::core::JSON{1}, structured, std::move(blocks)),
+            expected);
+}
+
+// The text this call builds for a payload of its own is that whole payload
+// written out, so one holding bytes no message carries leaves that text
+// nothing to say rather than the payload with those members taken out
+// https://modelcontextprotocol.io/specification/2026-07-28/server/tools
+TEST(tool_success_refuses_a_payload_the_text_it_builds_cannot_carry) {
+  auto structured{sourcemeta::core::JSON::make_object()};
+  structured.assign("value", sourcemeta::core::JSON{"a\xFF"});
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_tool_success(
+                         sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                         sourcemeta::core::JSON{0}, structured),
+                     "Text content must be text");
+}
+
+TEST(tool_success_refuses_a_payload_the_text_cannot_carry_on_2025_11_25) {
+  auto structured{sourcemeta::core::JSON::make_object()};
+  structured.assign("value", sourcemeta::core::JSON{"a\xFF"});
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_tool_success(
+                         sourcemeta::core::MCPProtocolVersion::V_2025_11_25,
+                         sourcemeta::core::JSON{0}, structured),
+                     "Text content must be text");
+}
+
+// Text past the ascii range is text a message carries, so a payload spelled
+// in it reaches both the reply and the text the call writes out as it arrived
+// https://modelcontextprotocol.io/specification/2026-07-28/server/tools
+TEST(tool_success_keeps_a_payload_beyond_ascii_in_the_text_it_builds) {
+  EXPECT_EQ(
+      sourcemeta::core::mcp_make_tool_success(
+          sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+          sourcemeta::core::JSON{0},
+          sourcemeta::core::parse_json(R"JSON({ "value": "caf\u00e9" })JSON")),
+      sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "result": {
+      "resultType": "complete",
+      "content": [ { "type": "text", "text": "{\n  \"value\": \"caf\u00e9\"\n}" } ],
+      "structuredContent": { "value": "caf\u00e9" },
+      "isError": false
+    }
+  })JSON"));
+}
+
 // A prompt description is carried only when there is one, so bytes no message
 // can hold leave it out rather than leaving the result unreadable
 // https://modelcontextprotocol.io/specification/2026-07-28/basic/transports
@@ -13875,6 +14310,38 @@ TEST(make_input_required_result_rejects_a_request_name_that_is_not_text) {
   auto requests{sourcemeta::core::JSON::make_object()};
   requests.assign("a\xFF", sourcemeta::core::parse_json(
                                R"JSON({ "method": "roots/list" })JSON"));
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_input_required_response(
+                         sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                         "resources/read", sourcemeta::core::JSON{0},
+                         std::move(requests), std::nullopt, capabilities),
+                     "Invalid or unsupported nested input requests");
+}
+
+// A request is named an object naming a method, so one standing there as a
+// value of another type is read by the check that names the type however
+// little of what it carries a message could hold, and a sound request beside
+// it leaves the set no more answerable
+TEST(make_input_required_result_rejects_a_request_of_bytes_no_message_holds) {
+  sourcemeta::core::MCPClientCapabilities capabilities;
+  capabilities.roots = true;
+  auto requests{sourcemeta::core::parse_json(
+      R"JSON({ "r": { "method": "roots/list" } })JSON")};
+  requests.assign("s", sourcemeta::core::JSON{"a\xFF"});
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_input_required_response(
+                         sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                         "resources/read", sourcemeta::core::JSON{0},
+                         std::move(requests), std::nullopt, capabilities),
+                     "Invalid or unsupported nested input requests");
+}
+
+TEST(make_input_required_result_rejects_a_request_list_of_unholdable_bytes) {
+  sourcemeta::core::MCPClientCapabilities capabilities;
+  capabilities.roots = true;
+  auto entry{sourcemeta::core::JSON::make_array()};
+  entry.push_back(sourcemeta::core::JSON{"a\xFF"});
+  auto requests{sourcemeta::core::parse_json(
+      R"JSON({ "r": { "method": "roots/list" } })JSON")};
+  requests.assign("s", std::move(entry));
   EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_input_required_response(
                          sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
                          "resources/read", sourcemeta::core::JSON{0},
@@ -14581,6 +15048,27 @@ TEST(decorate_result_keeps_a_reserved_metadata_value_the_revision_leaves_open) {
   })JSON"));
 }
 
+TEST(
+    decorate_cacheable_result_keeps_a_reserved_value_the_revision_leaves_open) {
+  EXPECT_EQ(
+      sourcemeta::core::mcp_decorate_cacheable_result(
+          sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+          sourcemeta::core::parse_json(R"JSON({
+            "tools": [],
+            "_meta": { "io.modelcontextprotocol/subscriptionId": null }
+          })JSON"),
+          sourcemeta::core::MCPCachePolicy{
+              .ttl_ms = 0, .scope = sourcemeta::core::MCPCacheScope::Private},
+          "tools/list"),
+      sourcemeta::core::parse_json(R"JSON({
+    "tools": [],
+    "_meta": { "io.modelcontextprotocol/subscriptionId": null },
+    "resultType": "complete",
+    "ttlMs": 0,
+    "cacheScope": "private"
+  })JSON"));
+}
+
 TEST(write_result_rejects_a_malformed_key_on_2025_11_25) {
   std::ostringstream stream;
   EXPECT_MCP_REJECTS(
@@ -14857,6 +15345,112 @@ TEST(input_required_result_keeps_a_sampling_schema_no_message_holds) {
             requests);
 }
 
+TEST(input_required_result_rejects_answered_audio_that_is_not_base64) {
+  sourcemeta::core::MCPClientCapabilities capabilities;
+  capabilities.roots = true;
+  capabilities.sampling = true;
+  capabilities.sampling_tools = true;
+  capabilities.elicitation = true;
+  capabilities.elicitation_url = true;
+  capabilities.elicitation_form = true;
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_input_required_response(
+                         sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                         "tools/call", sourcemeta::core::JSON{0},
+                         sourcemeta::core::parse_json(R"JSON({
+    "r": {
+      "method": "sampling/createMessage",
+      "params": {
+        "maxTokens": 10,
+        "messages": [
+          {
+            "role": "assistant",
+            "content": {
+              "type": "tool_use",
+              "id": "call",
+              "name": "tool",
+              "input": {}
+            }
+          },
+          {
+            "role": "user",
+            "content": {
+              "type": "tool_result",
+              "toolUseId": "call",
+              "content": [
+                {
+                  "type": "audio",
+                  "data": "not base64!",
+                  "mimeType": "audio/wav"
+                }
+              ]
+            }
+          }
+        ],
+        "tools": [ { "name": "tool", "inputSchema": { "type": "object" } } ]
+      }
+    }
+  })JSON"),
+                         std::nullopt, capabilities),
+                     "Invalid or unsupported nested input requests");
+}
+
+TEST(input_required_result_keeps_sampling_media_that_is_base64) {
+  sourcemeta::core::MCPClientCapabilities capabilities;
+  capabilities.roots = true;
+  capabilities.sampling = true;
+  capabilities.sampling_tools = true;
+  capabilities.elicitation = true;
+  capabilities.elicitation_url = true;
+  capabilities.elicitation_form = true;
+  const auto requests{sourcemeta::core::parse_json(R"JSON({
+    "r": {
+      "method": "sampling/createMessage",
+      "params": {
+        "maxTokens": 10,
+        "messages": [
+          {
+            "role": "user",
+            "content": {
+              "type": "image",
+              "data": "aGVsbG8=",
+              "mimeType": "image/png"
+            }
+          }
+        ]
+      }
+    }
+  })JSON")};
+  EXPECT_EQ(sourcemeta::core::mcp_make_input_required_response(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                "tools/call", sourcemeta::core::JSON{0}, requests, std::nullopt,
+                capabilities),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "result": {
+      "resultType": "input_required",
+      "inputRequests": {
+        "r": {
+          "method": "sampling/createMessage",
+          "params": {
+            "maxTokens": 10,
+            "messages": [
+              {
+                "role": "user",
+                "content": {
+                  "type": "image",
+                  "data": "aGVsbG8=",
+                  "mimeType": "image/png"
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  })JSON"));
+}
+
 // The bound is held against the number as it reads, so a value that only a
 // binary64 of it would round down to the bound is above the bound
 TEST(input_required_result_rejects_a_priority_just_above_one) {
@@ -14948,6 +15542,42 @@ TEST(make_image_block_keeps_data_that_is_base64) {
   })JSON"));
 }
 
+// An encoding is asked of the block however it was assembled, so one handed
+// over whole is held to the same terms as one this module built
+TEST(tool_success_rejects_a_precomputed_media_block_that_is_not_base64) {
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_tool_success(
+                         sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                         sourcemeta::core::JSON{1},
+                         sourcemeta::core::JSON::make_object(),
+                         sourcemeta::core::parse_json(R"JSON([
+    {
+      "type": "audio",
+      "data": "binary?",
+      "mimeType": "audio/wav"
+    }
+  ])JSON")),
+                     "Invalid MCP content block");
+}
+
+// Every revision requires the block to carry its data as a string, so one
+// carrying something else has no encoding to be read at all
+// https://modelcontextprotocol.io/specification/2026-07-28/schema#audiocontent
+TEST(
+    tool_success_rejects_a_precomputed_media_block_whose_data_is_not_a_string) {
+  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_tool_success(
+                         sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                         sourcemeta::core::JSON{1},
+                         sourcemeta::core::JSON::make_object(),
+                         sourcemeta::core::parse_json(R"JSON([
+    {
+      "type": "audio",
+      "data": 1,
+      "mimeType": "audio/wav"
+    }
+  ])JSON")),
+                     "Invalid MCP content block");
+}
+
 // A request set with nothing in it is still a set the caller gave, so the
 // result reports it rather than reading it as a set it was never given
 TEST(make_input_required_result_accepts_requests_without_an_entry) {
@@ -15036,6 +15666,27 @@ TEST(mrtr_request_accessors_read_past_a_member_no_request_names) {
           R"JSON({ "confirm": { "value": true } })JSON"));
   EXPECT_EQ(*sourcemeta::core::mcp_tool_call_arguments(continuation),
             sourcemeta::core::parse_json(R"JSON({ "x": 1 })JSON"));
+}
+
+// A state token is the client's to hand back unchanged, and the format checks
+// apply to what this module builds rather than to what a peer sends, so a
+// token carrying bytes no message can hold still reads back as it arrived
+// https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr#client-requirements-basic-workflow
+TEST(mrtr_request_accessors_read_a_state_a_message_could_not_carry) {
+  auto continuation{sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 51,
+    "method": "tools/call",
+    "params": {
+      "name": "my-tool"
+    }
+  })JSON")};
+  continuation.at("params").assign("requestState",
+                                   sourcemeta::core::JSON{"token\xFF"});
+  EXPECT_EQ(
+      sourcemeta::core::mcp_request_state(
+          sourcemeta::core::MCPProtocolVersion::V_2026_07_28, continuation),
+      "token\xFF");
 }
 
 // A prompt message names a role and the content that goes with it and every
@@ -15312,6 +15963,133 @@ TEST(write_result_keeps_opaque_members_inside_resource_contents) {
             "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"contents\":[{\"uri\":"
             "\"file:///a\",\"mimeType\":\"text/plain\",\"text\":\"Hello\","
             "\"example.com/text\":\"a\xFF\"}]}}");
+}
+
+// The policy a caller hands over is the one the result goes out carrying, so
+// whatever the result already said about caching is replaced rather than read
+// https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/caching
+TEST(decorate_cacheable_result_replaces_cache_hints_it_does_not_read) {
+  EXPECT_EQ(
+      sourcemeta::core::mcp_decorate_cacheable_result(
+          sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+          sourcemeta::core::parse_json(R"JSON({
+            "tools": [],
+            "ttlMs": -1,
+            "cacheScope": "whenever"
+          })JSON"),
+          sourcemeta::core::MCPCachePolicy{
+              .ttl_ms = 7, .scope = sourcemeta::core::MCPCacheScope::Private},
+          "tools/list"),
+      sourcemeta::core::parse_json(R"JSON({
+    "tools": [],
+    "ttlMs": 7,
+    "cacheScope": "private",
+    "resultType": "complete"
+  })JSON"));
+}
+
+TEST(write_result_replaces_cache_hints_it_does_not_read) {
+  const auto result{sourcemeta::core::parse_json(R"JSON({
+    "tools": [],
+    "ttlMs": "soon",
+    "cacheScope": 1.5
+  })JSON")};
+  const sourcemeta::core::MCPCachePolicy policy{
+      .ttl_ms = 7, .scope = sourcemeta::core::MCPCacheScope::Private};
+  std::ostringstream copied;
+  sourcemeta::core::mcp_write_result(
+      copied, sourcemeta::core::MCPProtocolVersion::V_2026_07_28, "tools/list",
+      sourcemeta::core::JSON{1}, result, policy);
+  std::ostringstream moved;
+  sourcemeta::core::mcp_write_result(
+      moved, sourcemeta::core::MCPProtocolVersion::V_2026_07_28, "tools/list",
+      sourcemeta::core::JSON{1}, sourcemeta::core::JSON{result}, policy);
+  EXPECT_EQ(copied.str(),
+            "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"tools\":[],\"ttlMs\":"
+            "7,\"cacheScope\":\"private\",\"resultType\":\"complete\"}}");
+  EXPECT_EQ(moved.str(), copied.str());
+}
+
+// A timestamp is the one annotation a message reports only when it has one to
+// report, so bytes no message carries leave it out while the annotations
+// beside it go out as they came
+// https://modelcontextprotocol.io/specification/2026-07-28/schema#annotations
+TEST(make_image_block_omits_a_timestamp_it_could_not_carry) {
+  const sourcemeta::core::MCPResourceAnnotations annotations{
+      .priority = 0.5, .last_modified = "a\xFF"};
+  EXPECT_EQ(sourcemeta::core::mcp_make_image_block(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                "aGVsbG8=", "image/png", annotations),
+            sourcemeta::core::parse_json(R"JSON({
+    "type": "image",
+    "data": "aGVsbG8=",
+    "mimeType": "image/png",
+    "annotations": { "priority": 0.5 }
+  })JSON"));
+}
+
+TEST(make_audio_block_omits_a_timestamp_it_could_not_carry) {
+  const sourcemeta::core::MCPResourceAnnotations annotations{
+      .priority = 0.5, .last_modified = "a\xFF"};
+  EXPECT_EQ(sourcemeta::core::mcp_make_audio_block(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                "aGVsbG8=", "audio/wav", annotations),
+            sourcemeta::core::parse_json(R"JSON({
+    "type": "audio",
+    "data": "aGVsbG8=",
+    "mimeType": "audio/wav",
+    "annotations": { "priority": 0.5 }
+  })JSON"));
+}
+
+TEST(make_embedded_resource_omits_a_timestamp_it_could_not_carry) {
+  const sourcemeta::core::MCPResourceAnnotations annotations{
+      .priority = 0.5, .last_modified = "a\xFF"};
+  EXPECT_EQ(sourcemeta::core::mcp_make_embedded_resource(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                sourcemeta::core::parse_json(R"JSON({
+            "uri": "file:///a",
+            "text": "Hello",
+            "mimeType": "text/plain"
+          })JSON"),
+                annotations),
+            sourcemeta::core::parse_json(R"JSON({
+    "type": "resource",
+    "resource": {
+      "uri": "file:///a",
+      "text": "Hello",
+      "mimeType": "text/plain"
+    },
+    "annotations": { "priority": 0.5 }
+  })JSON"));
+}
+
+TEST(make_resource_omits_a_timestamp_it_could_not_carry) {
+  const sourcemeta::core::MCPResourceAnnotations annotations{.last_modified =
+                                                                 "a\xFF"};
+  EXPECT_EQ(sourcemeta::core::mcp_make_resource(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28, "file:///a",
+                "a", "text/plain", {}, std::nullopt, 0.5, {}, annotations),
+            sourcemeta::core::parse_json(R"JSON({
+    "uri": "file:///a",
+    "name": "a",
+    "mimeType": "text/plain",
+    "annotations": { "priority": 0.5 }
+  })JSON"));
+}
+
+TEST(make_resource_template_omits_a_timestamp_it_could_not_carry) {
+  const sourcemeta::core::MCPResourceAnnotations annotations{
+      .priority = 0.5, .last_modified = "a\xFF"};
+  EXPECT_EQ(sourcemeta::core::mcp_make_resource_template(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                "file:///{a}", "a", {}, "text/plain", {}, annotations),
+            sourcemeta::core::parse_json(R"JSON({
+    "uriTemplate": "file:///{a}",
+    "name": "a",
+    "mimeType": "text/plain",
+    "annotations": { "priority": 0.5 }
+  })JSON"));
 }
 
 TEST(write_result_rejects_a_result_type_that_is_not_text) {
