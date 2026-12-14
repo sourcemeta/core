@@ -15442,7 +15442,7 @@ TEST(make_input_required_result_accepts_a_state_beyond_ascii) {
   EXPECT_EQ(sourcemeta::core::mcp_make_input_required_response(
                 sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
                 "resources/read", sourcemeta::core::JSON{0}, std::nullopt,
-                "caf\u00e9", {}),
+                "caf\xC3\xA9", {}),
             sourcemeta::core::parse_json(R"JSON({
     "jsonrpc": "2.0",
     "id": 0,
