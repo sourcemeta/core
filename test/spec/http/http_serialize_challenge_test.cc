@@ -226,6 +226,13 @@ TEST(serialize_challenge_rejects_an_error_carrying_a_quote) {
                    .has_value());
 }
 
+TEST(serialize_challenge_rejects_an_error_description_carrying_a_backslash) {
+  const std::array<Parameter, 1> parameters{{{"error_description", "a\\b"}}};
+  EXPECT_FALSE(sourcemeta::core::http_serialize_challenge(
+                   {.scheme = "Bearer", .parameters = parameters})
+                   .has_value());
+}
+
 TEST(serialize_challenge_error_description_admits_a_space) {
   const std::array<Parameter, 1> parameters{
       {{"error_description", "The access token expired"}}};

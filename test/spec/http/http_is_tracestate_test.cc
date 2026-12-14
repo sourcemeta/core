@@ -130,6 +130,17 @@ TEST(a_dotted_key_is_rejected) {
   EXPECT_FALSE(sourcemeta::core::http_is_tracestate("special.vendor=1"));
 }
 
+// The permitted set ends at the lowercase letters, so the characters just past
+// them are outside it wherever they sit
+// https://www.w3.org/TR/trace-context/#key
+TEST(a_key_starting_above_the_lowercase_letters_is_rejected) {
+  EXPECT_FALSE(sourcemeta::core::http_is_tracestate("{foo=1"));
+}
+
+TEST(a_key_carrying_a_character_above_the_lowercase_letters_is_rejected) {
+  EXPECT_FALSE(sourcemeta::core::http_is_tracestate("foo{=1"));
+}
+
 TEST(the_permitted_key_characters_are_accepted) {
   EXPECT_TRUE(sourcemeta::core::http_is_tracestate("a0_-*/=1"));
 }
@@ -175,6 +186,14 @@ TEST(a_key_ending_in_an_at_sign_is_rejected) {
 
 TEST(a_system_starting_with_a_digit_is_rejected) {
   EXPECT_FALSE(sourcemeta::core::http_is_tracestate("tenant@1system=1"));
+}
+
+// A tenant admits a leading digit where the other two do not, and nothing
+// beyond that, so a leading character that is neither a lowercase letter nor a
+// digit is refused there too
+// https://www.w3.org/TR/trace-context/#key
+TEST(a_tenant_starting_with_an_underscore_is_rejected) {
+  EXPECT_FALSE(sourcemeta::core::http_is_tracestate("_tenant@system=1"));
 }
 
 TEST(a_tenant_of_two_hundred_and_forty_one_characters_is_accepted) {
@@ -237,6 +256,13 @@ TEST(a_value_of_two_hundred_and_fifty_seven_characters_is_rejected) {
 
 TEST(a_control_character_in_a_value_is_rejected) {
   EXPECT_FALSE(sourcemeta::core::http_is_tracestate("foo=bar\nbaz"));
+}
+
+// The printable range closes at %x7E, so the delete character sits just past
+// it
+// https://www.w3.org/TR/trace-context/#value
+TEST(a_delete_character_in_a_value_is_rejected) {
+  EXPECT_FALSE(sourcemeta::core::http_is_tracestate("foo=bar\x7f"));
 }
 
 // A repeated key is rejected, which is stricter than the grammar, on the rule

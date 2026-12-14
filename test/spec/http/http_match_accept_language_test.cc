@@ -20,6 +20,40 @@ TEST(candidate_more_specific_than_range_no_match) {
   EXPECT_EQ(sourcemeta::core::http_match_accept_language("en", {"en-US"}), "");
 }
 
+// RFC 9110 §5.6.1.2: "A recipient MUST parse and ignore a reasonable number
+// of empty list elements", and the padding around a separator belongs to
+// neither entry beside it
+TEST(padding_around_a_trailing_separator_is_ignored) {
+  EXPECT_EQ(sourcemeta::core::http_match_accept_language("en , ", {"en"}),
+            "en");
+}
+
+// RFC 9110 §12.4.2 names the weight "q", so every other parameter leaves the
+// default weight of 1 in place
+TEST(a_parameter_other_than_the_weight_is_ignored) {
+  EXPECT_EQ(sourcemeta::core::http_match_accept_language("en;foo=bar", {"en"}),
+            "en");
+}
+
+TEST(a_parameter_without_a_value_is_ignored) {
+  EXPECT_EQ(sourcemeta::core::http_match_accept_language("en;foo", {"en"}),
+            "en");
+}
+
+// RFC 9110 §5.6.6: "parameters = *( OWS ";" OWS [ parameter ] )", so a
+// separator that no parameter follows names none
+TEST(a_separator_that_no_parameter_follows_is_ignored) {
+  EXPECT_EQ(sourcemeta::core::http_match_accept_language("en;q=0.5;", {"en"}),
+            "en");
+}
+
+// An entry that carries parameters and no language range names nothing to
+// match against
+TEST(an_entry_carrying_only_parameters_is_ignored) {
+  EXPECT_EQ(sourcemeta::core::http_match_accept_language(";q=1, en", {"en"}),
+            "en");
+}
+
 TEST(wildcard_returns_first_candidate) {
   EXPECT_EQ(sourcemeta::core::http_match_accept_language("*", {"en", "fr"}),
             "en");

@@ -1,7 +1,26 @@
+#include <sourcemeta/core/crypto.h>
+#include <sourcemeta/core/http_error.h>
 #include <sourcemeta/core/http_tracecontext.h>
 #include <sourcemeta/core/test.h>
 
+#include <algorithm>   // std::ranges::fill
+#include <cstdint>     // std::uint8_t
+#include <span>        // std::span
 #include <string_view> // std::string_view
+
+namespace {
+
+auto zero_source(const std::span<std::uint8_t> buffer) -> bool {
+  std::ranges::fill(buffer, std::uint8_t{0});
+  return true;
+}
+
+auto fixed_source(const std::span<std::uint8_t> buffer) -> bool {
+  std::ranges::fill(buffer, std::uint8_t{0x2a});
+  return true;
+}
+
+} // namespace
 
 TEST(the_value_is_well_formed) {
   const auto value{sourcemeta::core::http_continue_traceparent(
@@ -111,4 +130,27 @@ TEST(an_all_zero_trace_identifier_yields_nothing) {
 TEST(an_empty_value_yields_nothing) {
   EXPECT_FALSE(
       sourcemeta::core::http_continue_traceparent("", true).has_value());
+}
+
+// The trace that arrived is kept whatever the provider answers, since only the
+// operation is drawn afresh
+// https://www.w3.org/TR/trace-context/#mutating-the-traceparent-field
+TEST(a_fixed_source_writes_a_reproducible_value) {
+  const auto value{sourcemeta::core::http_continue_traceparent(
+      "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01", false,
+      sourcemeta::core::RandomSource{fixed_source})};
+  EXPECT_TRUE(value.has_value());
+  EXPECT_EQ(std::string_view(value->data(), value->size()),
+            "00-0af7651916cd43dd8448eb211c80319c-2a2a2a2a2a2a2a2a-00");
+}
+
+// Giving up after a few attempts reports a provider that only ever returns
+// nothing rather than trusting it or spinning on it
+// https://www.w3.org/TR/trace-context/#trace-id
+TEST(a_source_that_only_draws_zeroes_is_refused) {
+  EXPECT_THROW(sourcemeta::core::http_continue_traceparent(
+                   "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01",
+                   true, sourcemeta::core::RandomSource{zero_source}),
+               sourcemeta::core::HTTPEntropyError,
+               "Could not draw a non-zero trace context identifier");
 }
