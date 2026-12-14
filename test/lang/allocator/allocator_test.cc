@@ -66,7 +66,7 @@ auto malloc_good_size(std::size_t size) -> std::size_t;
 
 // The ones below answer to a shape of name that a platform keeps for itself,
 // which is not a shape this project gets to choose for a name it did not pick
-// NOLINTBEGIN(bugprone-reserved-identifier,cert-dcl51-cpp,readability-identifier-naming)
+// NOLINTBEGIN(bugprone-reserved-identifier,cert-dcl37-c,cert-dcl51-cpp,readability-identifier-naming)
 auto _aligned_malloc(std::size_t size, std::size_t alignment) -> void *;
 
 #if defined(__linux__)
@@ -81,7 +81,7 @@ auto __libc_memalign(std::size_t alignment, std::size_t size) -> void *;
 auto __posix_memalign(void **pointer, std::size_t alignment, std::size_t size)
     -> int;
 #endif
-// NOLINTEND(bugprone-reserved-identifier,cert-dcl51-cpp,readability-identifier-naming)
+// NOLINTEND(bugprone-reserved-identifier,cert-dcl37-c,cert-dcl51-cpp,readability-identifier-naming)
 }
 #endif
 
