@@ -228,21 +228,6 @@ auto is_traversable(const JSON::StringView identifier) -> bool {
   return !schema_is_official(identifier);
 }
 
-// Naming an official dialect to declare one is no dependency, as every reader
-// of this specification is expected to know them already, while naming one by
-// reference asks for the document itself
-auto is_skippable_metaschema_reference(const WeakPointer &pointer,
-                                       const JSON::StringView destination)
-    -> bool {
-  assert(!pointer.empty());
-  assert(pointer.back().is_property());
-  if (pointer.back().to_property() != "$schema") {
-    return false;
-  }
-
-  return schema_is_official(destination);
-}
-
 // Whether a document says of itself that it is written against a dialect other
 // than the one the earliest revision publishes. OpenAPI 3.0.4 Section 4.7.24.1
 // closes that revision's keyword set with "Additional keywords defined by the
@@ -656,7 +641,7 @@ auto examine(Walk &walk, const JSON &document, const OpenAPIFrame &frame,
       [&walk, &origin, &version](const auto &pointer,
                                  const auto &reference) -> void {
         assert(!reference.base.empty());
-        if (!is_skippable_metaschema_reference(pointer, reference.base)) {
+        if (schema_reference_is_dependency(pointer, reference.base)) {
           report(walk, origin, to_pointer(pointer), reference.destination,
                  OpenAPIObjectKind::Schema, Reached::Schema, version.value());
         }

@@ -202,7 +202,7 @@ auto examine(Walk &walk, const SchemaFrame &frame,
                                           const auto &reference) -> void {
     // We don't want to report official schemas, as we can expect
     // virtually all implementations to understand them out of the box
-    if (is_skippable_metaschema_reference(pointer, reference.destination)) {
+    if (!schema_reference_is_dependency(pointer, reference.destination)) {
       return;
     }
 
