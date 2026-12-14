@@ -179,8 +179,12 @@ auto http_cookie_valid(const HTTPCookie &cookie) -> bool {
   }
 
   // RFC 6265bis §5.7 ignores a cookie whose same-site mode is none unless it is
-  // also marked secure
-  if (cookie.same_site == HTTPCookieSameSite::None && !cookie.secure) {
+  // also marked secure. The mode is read through the same mapping that writes
+  // it out, so a value standing for none there cannot pass as something else
+  // here
+  if (cookie.same_site.has_value() &&
+      same_site_token(*cookie.same_site) == COOKIE_SAME_SITE_NONE &&
+      !cookie.secure) {
     return false;
   }
 

@@ -10,9 +10,10 @@ TEST(exact_beats_every_wildcard) {
             "text/plain");
 }
 
-// RFC 9110 §5.6.6: "parameters = *( OWS ";" OWS [ parameter ] )", so a
-// parameter may carry no value and a separator may be followed by no parameter
-TEST(a_parameter_without_a_value_is_matched) {
+// RFC 9110 §5.6.6: "parameter = parameter-name "=" parameter-value", so a name
+// that no equals sign follows is not a parameter at all. Matching reads one as
+// a name carrying an empty value rather than turning the whole range down
+TEST(a_name_that_no_equals_sign_follows_is_matched) {
   const std::array<std::string_view, 1> ranges{{"text/plain;flag"}};
   EXPECT_EQ(sourcemeta::core::http_match_media_range("text/plain;flag", ranges),
             "text/plain;flag");

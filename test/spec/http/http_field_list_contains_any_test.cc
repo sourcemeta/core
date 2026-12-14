@@ -11,8 +11,12 @@ TEST(single_no_match) {
   EXPECT_FALSE(sourcemeta::core::http_field_list_contains_any("a", {"b"}));
 }
 
-// An entry that carries parameters and no field value names none
+// An entry that carries parameters and no field value names none, so it
+// answers for no token at all, not even the empty one left where its value
+// would have stood
 TEST(an_entry_carrying_only_parameters_is_ignored) {
+  EXPECT_FALSE(sourcemeta::core::http_field_list_contains_any(";x", {""}));
+  EXPECT_FALSE(sourcemeta::core::http_field_list_contains_any(";x", {"x"}));
   EXPECT_TRUE(
       sourcemeta::core::http_field_list_contains_any(";x, close", {"close"}));
 }

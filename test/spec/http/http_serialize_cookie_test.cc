@@ -103,6 +103,18 @@ TEST(with_same_site_none) {
             "session=abc; Secure; SameSite=None");
 }
 
+// A mode no enumerator names is written out as none, which is the reading the
+// validity check answers to as well
+TEST(with_an_unnamed_same_site_mode) {
+  EXPECT_EQ(
+      sourcemeta::core::http_serialize_cookie(
+          {.name = "session",
+           .value = "abc",
+           .secure = true,
+           .same_site = static_cast<sourcemeta::core::HTTPCookieSameSite>(3)}),
+      "session=abc; Secure; SameSite=None");
+}
+
 TEST(all_attributes_in_order) {
   EXPECT_EQ(
       sourcemeta::core::http_serialize_cookie(
