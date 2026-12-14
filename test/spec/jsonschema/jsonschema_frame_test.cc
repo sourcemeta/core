@@ -1897,13 +1897,13 @@ TEST(accessors_has_references_through_with_tail) {
     "$id": "https://example.com/schema",
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$defs": {
-      "foo": { "type": "string" },
-      "bar": { "$dynamicAnchor": "dynamic-anchor", "type": "number" },
-      "baz": { "type": "boolean" }
+      "foo": { "items": { "type": "string" } },
+      "bar": { "type": "boolean" },
+      "baz": { "type": "integer" }
     },
     "properties": {
-      "one": { "$ref": "#/$defs/foo" },
-      "two": { "$dynamicRef": "#dynamic-anchor" }
+      "one": { "$ref": "#/$defs/foo/items" },
+      "two": { "$ref": "#/$defs/bar" }
     }
   })JSON");
 
@@ -1913,19 +1913,34 @@ TEST(accessors_has_references_through_with_tail) {
 
   const sourcemeta::core::Pointer definitions{"$defs"};
   const sourcemeta::core::Pointer properties{"properties"};
-  const sourcemeta::core::Pointer foo_extra{"$defs", "foo", "extra"};
-  const sourcemeta::core::JSON::String extra{"extra"};
-  const sourcemeta::core::JSON::String other{"other"};
-  const sourcemeta::core::WeakPointer::Token extra_token{std::cref(extra)};
-  const sourcemeta::core::WeakPointer::Token other_token{std::cref(other)};
+  const sourcemeta::core::Pointer foo{"$defs", "foo"};
+  const sourcemeta::core::Pointer bar{"$defs", "bar"};
+  const sourcemeta::core::JSON::String items{"items"};
+  const sourcemeta::core::JSON::String type{"type"};
+  const sourcemeta::core::JSON::String one{"one"};
+  const sourcemeta::core::JSON::String foo_name{"foo"};
+  const sourcemeta::core::JSON::String bar_name{"bar"};
+  const sourcemeta::core::JSON::String baz_name{"baz"};
+  const sourcemeta::core::WeakPointer::Token items_token{std::cref(items)};
+  const sourcemeta::core::WeakPointer::Token type_token{std::cref(type)};
+  const sourcemeta::core::WeakPointer::Token one_token{std::cref(one)};
+  const sourcemeta::core::WeakPointer::Token foo_token{std::cref(foo_name)};
+  const sourcemeta::core::WeakPointer::Token bar_token{std::cref(bar_name)};
+  const sourcemeta::core::WeakPointer::Token baz_token{std::cref(baz_name)};
   EXPECT_TRUE(frame.has_references_through(
-      sourcemeta::core::to_weak_pointer(foo_extra), extra_token));
+      sourcemeta::core::to_weak_pointer(foo), items_token));
   EXPECT_FALSE(frame.has_references_through(
-      sourcemeta::core::to_weak_pointer(foo_extra), other_token));
+      sourcemeta::core::to_weak_pointer(foo), type_token));
+  EXPECT_FALSE(frame.has_references_through(
+      sourcemeta::core::to_weak_pointer(bar), type_token));
   EXPECT_TRUE(frame.has_references_through(
-      sourcemeta::core::to_weak_pointer(definitions), other_token));
+      sourcemeta::core::to_weak_pointer(definitions), foo_token));
+  EXPECT_TRUE(frame.has_references_through(
+      sourcemeta::core::to_weak_pointer(definitions), bar_token));
   EXPECT_FALSE(frame.has_references_through(
-      sourcemeta::core::to_weak_pointer(properties), other_token));
+      sourcemeta::core::to_weak_pointer(definitions), baz_token));
+  EXPECT_FALSE(frame.has_references_through(
+      sourcemeta::core::to_weak_pointer(properties), one_token));
 }
 
 // A `$dynamicRef` stays dynamic only when more than one `$dynamicAnchor` of
@@ -2012,19 +2027,29 @@ TEST(accessors_has_references_through_with_tail_dynamic) {
 
   const sourcemeta::core::Pointer definitions{"$defs"};
   const sourcemeta::core::Pointer properties{"properties"};
-  const sourcemeta::core::Pointer first_extra{"$defs", "a", "extra"};
-  const sourcemeta::core::JSON::String extra{"extra"};
-  const sourcemeta::core::JSON::String other{"other"};
-  const sourcemeta::core::WeakPointer::Token extra_token{std::cref(extra)};
-  const sourcemeta::core::WeakPointer::Token other_token{std::cref(other)};
+  const sourcemeta::core::Pointer first{"$defs", "a"};
+  const sourcemeta::core::JSON::String anchor{"$dynamicAnchor"};
+  const sourcemeta::core::JSON::String value{"value"};
+  const sourcemeta::core::JSON::String definitions_name{"$defs"};
+  const sourcemeta::core::JSON::String first_name{"a"};
+  const sourcemeta::core::JSON::String missing_name{"c"};
+  const sourcemeta::core::WeakPointer::Token anchor_token{std::cref(anchor)};
+  const sourcemeta::core::WeakPointer::Token value_token{std::cref(value)};
+  const sourcemeta::core::WeakPointer::Token definitions_token{
+      std::cref(definitions_name)};
+  const sourcemeta::core::WeakPointer::Token first_token{std::cref(first_name)};
+  const sourcemeta::core::WeakPointer::Token missing_token{
+      std::cref(missing_name)};
   EXPECT_TRUE(frame.has_references_through(
-      sourcemeta::core::to_weak_pointer(first_extra), extra_token));
+      sourcemeta::core::to_weak_pointer(definitions), first_token));
   EXPECT_FALSE(frame.has_references_through(
-      sourcemeta::core::to_weak_pointer(first_extra), other_token));
-  EXPECT_TRUE(frame.has_references_through(
-      sourcemeta::core::to_weak_pointer(definitions), other_token));
+      sourcemeta::core::to_weak_pointer(definitions), missing_token));
   EXPECT_FALSE(frame.has_references_through(
-      sourcemeta::core::to_weak_pointer(properties), other_token));
+      sourcemeta::core::to_weak_pointer(first), anchor_token));
+  EXPECT_TRUE(frame.has_references_through(sourcemeta::core::EMPTY_WEAK_POINTER,
+                                           definitions_token));
+  EXPECT_FALSE(frame.has_references_through(
+      sourcemeta::core::to_weak_pointer(properties), value_token));
 }
 
 // A `$recursiveRef` names no anchor, as JSON Schema 2019-09 Section 8.2.4.2.2
@@ -2123,20 +2148,29 @@ TEST(accessors_has_references_through_with_tail_recursive) {
       sourcemeta::core::schema_walker, sourcemeta::core::schema_resolver};
 
   const sourcemeta::core::Pointer definitions{"$defs"};
-  const sourcemeta::core::Pointer items{"items"};
-  const sourcemeta::core::Pointer first_extra{"$defs", "a", "extra"};
-  const sourcemeta::core::JSON::String extra{"extra"};
-  const sourcemeta::core::JSON::String other{"other"};
-  const sourcemeta::core::WeakPointer::Token extra_token{std::cref(extra)};
-  const sourcemeta::core::WeakPointer::Token other_token{std::cref(other)};
+  const sourcemeta::core::Pointer first{"$defs", "a"};
+  const sourcemeta::core::JSON::String anchor{"$recursiveAnchor"};
+  const sourcemeta::core::JSON::String definitions_name{"$defs"};
+  const sourcemeta::core::JSON::String items_name{"items"};
+  const sourcemeta::core::JSON::String first_name{"a"};
+  const sourcemeta::core::JSON::String missing_name{"b"};
+  const sourcemeta::core::WeakPointer::Token anchor_token{std::cref(anchor)};
+  const sourcemeta::core::WeakPointer::Token definitions_token{
+      std::cref(definitions_name)};
+  const sourcemeta::core::WeakPointer::Token items_token{std::cref(items_name)};
+  const sourcemeta::core::WeakPointer::Token first_token{std::cref(first_name)};
+  const sourcemeta::core::WeakPointer::Token missing_token{
+      std::cref(missing_name)};
   EXPECT_TRUE(frame.has_references_through(
-      sourcemeta::core::to_weak_pointer(first_extra), extra_token));
+      sourcemeta::core::to_weak_pointer(definitions), first_token));
   EXPECT_FALSE(frame.has_references_through(
-      sourcemeta::core::to_weak_pointer(first_extra), other_token));
-  EXPECT_TRUE(frame.has_references_through(
-      sourcemeta::core::to_weak_pointer(definitions), other_token));
+      sourcemeta::core::to_weak_pointer(definitions), missing_token));
   EXPECT_FALSE(frame.has_references_through(
-      sourcemeta::core::to_weak_pointer(items), other_token));
+      sourcemeta::core::to_weak_pointer(first), anchor_token));
+  EXPECT_TRUE(frame.has_references_through(sourcemeta::core::EMPTY_WEAK_POINTER,
+                                           definitions_token));
+  EXPECT_FALSE(frame.has_references_through(
+      sourcemeta::core::EMPTY_WEAK_POINTER, items_token));
 }
 
 // A recursive anchor carries no name, so the URI that names it is the base URI
@@ -3319,14 +3353,20 @@ TEST(accessors_has_references_through_a_resource_holding_another_anchor) {
       sourcemeta::core::SchemaFrame::Mode::References, document,
       sourcemeta::core::schema_walker, sourcemeta::core::schema_resolver};
 
+  const sourcemeta::core::Pointer definitions{"$defs"};
   const sourcemeta::core::Pointer inner{"$defs", "inner"};
-  const sourcemeta::core::Pointer other{"$defs", "other"};
   const sourcemeta::core::JSON::String anchor{"$dynamicAnchor"};
+  const sourcemeta::core::JSON::String inner_name{"inner"};
+  const sourcemeta::core::JSON::String other_name{"other"};
   const sourcemeta::core::WeakPointer::Token anchor_token{std::cref(anchor)};
+  const sourcemeta::core::WeakPointer::Token inner_token{std::cref(inner_name)};
+  const sourcemeta::core::WeakPointer::Token other_token{std::cref(other_name)};
   EXPECT_TRUE(frame.has_references_through(
-      sourcemeta::core::to_weak_pointer(inner), anchor_token));
+      sourcemeta::core::to_weak_pointer(definitions), inner_token));
   EXPECT_FALSE(frame.has_references_through(
-      sourcemeta::core::to_weak_pointer(other), anchor_token));
+      sourcemeta::core::to_weak_pointer(definitions), other_token));
+  EXPECT_FALSE(frame.has_references_through(
+      sourcemeta::core::to_weak_pointer(inner), anchor_token));
 }
 
 // A dialect named through a JSON Pointer fragment spells that fragment the way
