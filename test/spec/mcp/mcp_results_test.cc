@@ -99,8 +99,21 @@ TEST(tool_success_preserves_integral_decimal_identifier) {
   const auto envelope{sourcemeta::core::mcp_make_tool_success(
       sourcemeta::core::MCPProtocolVersion::V_2026_07_28, identifier,
       sourcemeta::core::JSON::make_object())};
-  EXPECT_EQ(envelope.at("id"), identifier);
-  EXPECT_TRUE(envelope.at("id").is_decimal());
+  EXPECT_EQ(envelope, sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 18446744073709551617,
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{}"
+        }
+      ],
+      "structuredContent": {},
+      "isError": false,
+      "resultType": "complete"
+    }
+  })JSON"));
 }
 
 TEST(tool_success_with_array_result) {
@@ -756,8 +769,19 @@ TEST(make_initialize_result_includes_instructions_when_provided) {
                                                    .website_url = {}};
   const auto envelope{sourcemeta::core::mcp_make_initialize_response(
       request, capabilities, server, SUPPORTED, "Be careful.")};
-  EXPECT_EQ(envelope.at("result").at("instructions").to_string(),
-            "Be careful.");
+  EXPECT_EQ(envelope, sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "protocolVersion": "2025-11-25",
+      "capabilities": {},
+      "serverInfo": {
+        "name": "srv",
+        "version": "1.0.0"
+      },
+      "instructions": "Be careful."
+    }
+  })JSON"));
 }
 
 // A description and a website URL arrived in 2025-11-25, so an earlier
@@ -816,13 +840,21 @@ TEST(make_initialize_result_includes_full_implementation_on_2025_11_25) {
                                                    .website_url = "https://x"};
   const auto envelope{sourcemeta::core::mcp_make_initialize_response(
       request, capabilities, server, SUPPORTED)};
-  EXPECT_EQ(envelope.at("result").at("serverInfo").at("title").to_string(),
-            "Server");
-  EXPECT_EQ(
-      envelope.at("result").at("serverInfo").at("description").to_string(),
-      "desc");
-  EXPECT_EQ(envelope.at("result").at("serverInfo").at("websiteUrl").to_string(),
-            "https://x");
+  EXPECT_EQ(envelope, sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "protocolVersion": "2025-11-25",
+      "capabilities": {},
+      "serverInfo": {
+        "name": "srv",
+        "version": "1.0.0",
+        "title": "Server",
+        "description": "desc",
+        "websiteUrl": "https://x"
+      }
+    }
+  })JSON"));
 }
 
 TEST(
@@ -879,8 +911,18 @@ TEST(make_initialize_result_falls_back_to_2025_11_25_on_unknown_version) {
                                                    .website_url = {}};
   const auto envelope{sourcemeta::core::mcp_make_initialize_response(
       request, capabilities, server, SUPPORTED)};
-  EXPECT_EQ(envelope.at("result").at("protocolVersion").to_string(),
-            "2025-11-25");
+  EXPECT_EQ(envelope, sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "protocolVersion": "2025-11-25",
+      "capabilities": {},
+      "serverInfo": {
+        "name": "srv",
+        "version": "1.0.0"
+      }
+    }
+  })JSON"));
 }
 
 // A version a peer asks for that is no text at all names no revision, so it is
@@ -937,8 +979,14 @@ TEST(make_initialize_result_returns_invalid_request_when_missing_params) {
                                                    .website_url = {}};
   const auto envelope{sourcemeta::core::mcp_make_initialize_response(
       request, capabilities, server, SUPPORTED)};
-  EXPECT_EQ(envelope.at("error").at("code").to_integer(),
-            sourcemeta::core::JSONRPC_CODE_INVALID_REQUEST);
+  EXPECT_EQ(envelope, sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+      "code": -32600,
+      "message": "Invalid Request"
+    }
+  })JSON"));
 }
 
 TEST(make_initialize_result_returns_invalid_request_when_id_missing) {
@@ -958,8 +1006,13 @@ TEST(make_initialize_result_returns_invalid_request_when_id_missing) {
                                                    .website_url = {}};
   const auto envelope{sourcemeta::core::mcp_make_initialize_response(
       request, capabilities, server, SUPPORTED)};
-  EXPECT_EQ(envelope.at("error").at("code").to_integer(),
-            sourcemeta::core::JSONRPC_CODE_INVALID_REQUEST);
+  EXPECT_EQ(envelope, sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "error": {
+      "code": -32600,
+      "message": "Invalid Request"
+    }
+  })JSON"));
 }
 
 TEST(tool_call_arguments_of_a_tool_call) {
@@ -1132,16 +1185,18 @@ TEST(error_unsupported_protocol_version) {
           sourcemeta::core::MCPProtocolVersion::V_2026_07_28, &identifier,
           "1900-01-01", supported)};
 
-  EXPECT_EQ(envelope.at("error").at("code").to_integer(), -32022);
-  EXPECT_EQ(envelope.at("error").at("message").to_string(),
-            "Unsupported protocol version");
-  EXPECT_EQ(envelope.at("error").at("data").at("requested").to_string(),
-            "1900-01-01");
-  EXPECT_EQ(envelope.at("error").at("data").at("supported").size(), 2);
-  EXPECT_EQ(envelope.at("error").at("data").at("supported").at(0).to_string(),
-            "2026-07-28");
-  EXPECT_EQ(envelope.at("error").at("data").at("supported").at(1).to_string(),
-            "2025-11-25");
+  EXPECT_EQ(envelope, sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 10,
+    "error": {
+      "code": -32022,
+      "message": "Unsupported protocol version",
+      "data": {
+        "supported": [ "2026-07-28", "2025-11-25" ],
+        "requested": "1900-01-01"
+      }
+    }
+  })JSON"));
 }
 
 TEST(error_missing_required_capability) {
@@ -1169,9 +1224,14 @@ TEST(error_header_mismatch) {
       sourcemeta::core::MCPProtocolVersion::V_2026_07_28, &identifier,
       "Mcp-Method header does not match body method")};
 
-  EXPECT_EQ(envelope.at("error").at("code").to_integer(), -32020);
-  EXPECT_EQ(envelope.at("error").at("message").to_string(),
-            "Mcp-Method header does not match body method");
+  EXPECT_EQ(envelope, sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 12,
+    "error": {
+      "code": -32020,
+      "message": "Mcp-Method header does not match body method"
+    }
+  })JSON"));
 }
 
 TEST(error_header_mismatch_unexpected) {
@@ -1180,13 +1240,18 @@ TEST(error_header_mismatch_unexpected) {
       sourcemeta::core::MCPProtocolVersion::V_2026_07_28, &identifier,
       "Mcp-Name", "unexpected-name")};
 
-  EXPECT_EQ(envelope.at("error").at("code").to_integer(), -32020);
-  EXPECT_EQ(envelope.at("error").at("message").to_string(),
-            "Header mismatch: unexpected header provided");
-  EXPECT_EQ(envelope.at("error").at("data").at("header").to_string(),
-            "Mcp-Name");
-  EXPECT_EQ(envelope.at("error").at("data").at("headerValue").to_string(),
-            "unexpected-name");
+  EXPECT_EQ(envelope, sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 14,
+    "error": {
+      "code": -32020,
+      "message": "Header mismatch: unexpected header provided",
+      "data": {
+        "header": "Mcp-Name",
+        "headerValue": "unexpected-name"
+      }
+    }
+  })JSON"));
 }
 
 TEST(error_header_mismatch_detailed) {
@@ -1195,14 +1260,19 @@ TEST(error_header_mismatch_detailed) {
       sourcemeta::core::MCPProtocolVersion::V_2026_07_28, &identifier,
       "Mcp-Method", "tools/call", "resources/read")};
 
-  EXPECT_EQ(envelope.at("error").at("code").to_integer(), -32020);
-  EXPECT_EQ(envelope.at("error").at("message").to_string(), "Header mismatch");
-  EXPECT_EQ(envelope.at("error").at("data").at("header").to_string(),
-            "Mcp-Method");
-  EXPECT_EQ(envelope.at("error").at("data").at("headerValue").to_string(),
-            "tools/call");
-  EXPECT_EQ(envelope.at("error").at("data").at("bodyValue").to_string(),
-            "resources/read");
+  EXPECT_EQ(envelope, sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 15,
+    "error": {
+      "code": -32020,
+      "message": "Header mismatch",
+      "data": {
+        "header": "Mcp-Method",
+        "headerValue": "tools/call",
+        "bodyValue": "resources/read"
+      }
+    }
+  })JSON"));
 }
 
 TEST(make_error_header_mismatch_omits_a_null_identifier) {
@@ -1247,15 +1317,25 @@ TEST(error_resource_not_found_version_aware) {
 
   const auto modern_err{sourcemeta::core::mcp_make_error_resource_not_found(
       sourcemeta::core::MCPProtocolVersion::V_2026_07_28, &identifier)};
-  EXPECT_EQ(modern_err.at("error").at("code").to_integer(), -32602);
-  EXPECT_EQ(modern_err.at("error").at("message").to_string(),
-            "Resource not found");
+  EXPECT_EQ(modern_err, sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 13,
+    "error": {
+      "code": -32602,
+      "message": "Resource not found"
+    }
+  })JSON"));
 
   const auto legacy_err{sourcemeta::core::mcp_make_error_resource_not_found(
       sourcemeta::core::MCPProtocolVersion::V_2025_11_25, &identifier)};
-  EXPECT_EQ(legacy_err.at("error").at("code").to_integer(), -32002);
-  EXPECT_EQ(legacy_err.at("error").at("message").to_string(),
-            "Resource not found");
+  EXPECT_EQ(legacy_err, sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 13,
+    "error": {
+      "code": -32002,
+      "message": "Resource not found"
+    }
+  })JSON"));
 }
 
 TEST(decorate_result_2025_11_25) {
@@ -1345,26 +1425,32 @@ TEST(server_discover_result) {
       capabilities, server, discovery_versions, "Instructions here", cache)};
 
   const auto &result{envelope.at("result")};
-  EXPECT_EQ(result.at("resultType").to_string(), "complete");
-  EXPECT_EQ(result.at("supportedVersions").size(), 4);
-  EXPECT_EQ(result.at("supportedVersions").at(0).to_string(), "2026-07-28");
-  EXPECT_TRUE(
-      result.at("capabilities").at("tools").at("listChanged").to_boolean());
-  EXPECT_TRUE(
-      result.at("capabilities").at("resources").at("subscribe").to_boolean());
-  EXPECT_EQ(result.at("_meta")
-                .at("io.modelcontextprotocol/serverInfo")
-                .at("name")
-                .to_string(),
-            "TestServer");
-  EXPECT_EQ(result.at("_meta")
-                .at("io.modelcontextprotocol/serverInfo")
-                .at("version")
-                .to_string(),
-            "2.0.0");
-  EXPECT_EQ(result.at("instructions").to_string(), "Instructions here");
-  EXPECT_EQ(result.at("ttlMs").to_integer(), 3600000);
-  EXPECT_EQ(result.at("cacheScope").to_string(), "public");
+  EXPECT_EQ(result, sourcemeta::core::parse_json(R"JSON({
+    "resultType": "complete",
+    "supportedVersions": [
+      "2026-07-28",
+      "2025-11-25",
+      "2025-06-18",
+      "2025-03-26"
+    ],
+    "capabilities": {
+      "resources": {
+        "subscribe": true
+      },
+      "tools": {
+        "listChanged": true
+      }
+    },
+    "_meta": {
+      "io.modelcontextprotocol/serverInfo": {
+        "name": "TestServer",
+        "version": "2.0.0"
+      }
+    },
+    "instructions": "Instructions here",
+    "ttlMs": 3600000,
+    "cacheScope": "public"
+  })JSON"));
 }
 
 // The handshake only exists before 2026-07-28, so a client asking for the
@@ -1418,8 +1504,18 @@ TEST(initialize_negotiation_with_unknown_version) {
   const auto envelope{sourcemeta::core::mcp_make_initialize_response(
       request, capabilities, server, SUPPORTED)};
 
-  EXPECT_EQ(envelope.at("result").at("protocolVersion").to_string(),
-            "2025-11-25");
+  EXPECT_EQ(envelope, sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "protocolVersion": "2025-11-25",
+      "capabilities": {},
+      "serverInfo": {
+        "name": "srv",
+        "version": "1.0.0"
+      }
+    }
+  })JSON"));
 }
 
 TEST(mrtr_input_required_result) {
@@ -1441,14 +1537,22 @@ TEST(mrtr_input_required_result) {
                                               .elicitation_form = true})};
 
   const auto &result{envelope.at("result")};
-  EXPECT_EQ(result.at("resultType").to_string(), "input_required");
-  EXPECT_EQ(result.at("inputRequests")
-                .at("confirm")
-                .at("params")
-                .at("message")
-                .to_string(),
-            "Confirm delete?");
-  EXPECT_EQ(result.at("requestState").to_string(), "opaque-state-token-123");
+  EXPECT_EQ(result, sourcemeta::core::parse_json(R"JSON({
+    "resultType": "input_required",
+    "inputRequests": {
+      "confirm": {
+        "method": "elicitation/create",
+        "params": {
+          "message": "Confirm delete?",
+          "requestedSchema": {
+            "type": "object",
+            "properties": {}
+          }
+        }
+      }
+    },
+    "requestState": "opaque-state-token-123"
+  })JSON"));
 }
 
 TEST(mrtr_request_accessors) {
@@ -1926,9 +2030,19 @@ TEST(base64_header_malformed_rejected_on_2026) {
   const auto error{sourcemeta::core::mcp_validate_request_headers(
       sourcemeta::core::MCPProtocolVersion::V_2026_07_28, "2026-07-28",
       "tools/call", "base64:%%%invalid-chars&&&", request, SUPPORTED)};
-  EXPECT_TRUE(error.has_value());
-  EXPECT_EQ(error->at("error").at("code").to_integer(),
-            sourcemeta::core::MCP_CODE_HEADER_MISMATCH);
+  EXPECT_EQ(error.value(), sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+      "code": -32020,
+      "message": "Header mismatch",
+      "data": {
+        "header": "Mcp-Name",
+        "headerValue": "base64:%%%invalid-chars&&&",
+        "bodyValue": "calc"
+      }
+    }
+  })JSON"));
 }
 
 TEST(request_name_from_body_prefers_uri_for_resources_read) {
@@ -2140,17 +2254,16 @@ TEST(result_type_negotiated_extension_2026_07_28) {
       R"JSON({ "resultType": "org.example/custom" })JSON")};
   EXPECT_EQ(
       sourcemeta::core::mcp_resolve_result_type(version, custom, extensions)
-          .has_value(),
-      true);
+          .value(),
+      "org.example/custom");
 }
 
 TEST(result_type_input_required_2026_07_28) {
   const auto version{sourcemeta::core::MCPProtocolVersion::V_2026_07_28};
   const auto interim{sourcemeta::core::parse_json(
       R"JSON({ "resultType": "input_required" })JSON")};
-  EXPECT_EQ(
-      sourcemeta::core::mcp_resolve_result_type(version, interim).has_value(),
-      true);
+  EXPECT_EQ(sourcemeta::core::mcp_resolve_result_type(version, interim).value(),
+            "input_required");
 }
 
 TEST(result_type_rejects_boolean_2026_07_28) {
@@ -2234,18 +2347,18 @@ TEST(tool_error_rejects_object_id_2025_03_26) {
 
 TEST(empty_result_accepts_zero_id_2025_03_26) {
   const auto version{sourcemeta::core::MCPProtocolVersion::V_2025_03_26};
-  EXPECT_EQ(sourcemeta::core::mcp_make_empty_response(version,
-                                                      sourcemeta::core::JSON{0})
-                .at("id"),
-            sourcemeta::core::JSON{0});
+  EXPECT_EQ(sourcemeta::core::mcp_make_empty_response(
+                version, sourcemeta::core::JSON{0}),
+            sourcemeta::core::parse_json(
+                R"JSON({ "jsonrpc": "2.0", "id": 0, "result": {} })JSON"));
 }
 
 TEST(empty_result_accepts_empty_string_id_2025_03_26) {
   const auto version{sourcemeta::core::MCPProtocolVersion::V_2025_03_26};
   EXPECT_EQ(sourcemeta::core::mcp_make_empty_response(
-                version, sourcemeta::core::JSON{""})
-                .at("id"),
-            sourcemeta::core::JSON{""});
+                version, sourcemeta::core::JSON{""}),
+            sourcemeta::core::parse_json(
+                R"JSON({ "jsonrpc": "2.0", "id": "", "result": {} })JSON"));
 }
 
 TEST(empty_result_rejects_null_id_2025_06_18) {
@@ -2322,18 +2435,18 @@ TEST(tool_error_rejects_object_id_2025_06_18) {
 
 TEST(empty_result_accepts_zero_id_2025_06_18) {
   const auto version{sourcemeta::core::MCPProtocolVersion::V_2025_06_18};
-  EXPECT_EQ(sourcemeta::core::mcp_make_empty_response(version,
-                                                      sourcemeta::core::JSON{0})
-                .at("id"),
-            sourcemeta::core::JSON{0});
+  EXPECT_EQ(sourcemeta::core::mcp_make_empty_response(
+                version, sourcemeta::core::JSON{0}),
+            sourcemeta::core::parse_json(
+                R"JSON({ "jsonrpc": "2.0", "id": 0, "result": {} })JSON"));
 }
 
 TEST(empty_result_accepts_empty_string_id_2025_06_18) {
   const auto version{sourcemeta::core::MCPProtocolVersion::V_2025_06_18};
   EXPECT_EQ(sourcemeta::core::mcp_make_empty_response(
-                version, sourcemeta::core::JSON{""})
-                .at("id"),
-            sourcemeta::core::JSON{""});
+                version, sourcemeta::core::JSON{""}),
+            sourcemeta::core::parse_json(
+                R"JSON({ "jsonrpc": "2.0", "id": "", "result": {} })JSON"));
 }
 
 TEST(empty_result_rejects_null_id_2025_11_25) {
@@ -2410,18 +2523,18 @@ TEST(tool_error_rejects_object_id_2025_11_25) {
 
 TEST(empty_result_accepts_zero_id_2025_11_25) {
   const auto version{sourcemeta::core::MCPProtocolVersion::V_2025_11_25};
-  EXPECT_EQ(sourcemeta::core::mcp_make_empty_response(version,
-                                                      sourcemeta::core::JSON{0})
-                .at("id"),
-            sourcemeta::core::JSON{0});
+  EXPECT_EQ(sourcemeta::core::mcp_make_empty_response(
+                version, sourcemeta::core::JSON{0}),
+            sourcemeta::core::parse_json(
+                R"JSON({ "jsonrpc": "2.0", "id": 0, "result": {} })JSON"));
 }
 
 TEST(empty_result_accepts_empty_string_id_2025_11_25) {
   const auto version{sourcemeta::core::MCPProtocolVersion::V_2025_11_25};
   EXPECT_EQ(sourcemeta::core::mcp_make_empty_response(
-                version, sourcemeta::core::JSON{""})
-                .at("id"),
-            sourcemeta::core::JSON{""});
+                version, sourcemeta::core::JSON{""}),
+            sourcemeta::core::parse_json(
+                R"JSON({ "jsonrpc": "2.0", "id": "", "result": {} })JSON"));
 }
 
 TEST(empty_result_rejects_null_id_2026_07_28) {
@@ -2498,18 +2611,28 @@ TEST(tool_error_rejects_object_id_2026_07_28) {
 
 TEST(empty_result_accepts_zero_id_2026_07_28) {
   const auto version{sourcemeta::core::MCPProtocolVersion::V_2026_07_28};
-  EXPECT_EQ(sourcemeta::core::mcp_make_empty_response(version,
-                                                      sourcemeta::core::JSON{0})
-                .at("id"),
-            sourcemeta::core::JSON{0});
+  EXPECT_EQ(sourcemeta::core::mcp_make_empty_response(
+                version, sourcemeta::core::JSON{0}),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "result": {
+      "resultType": "complete"
+    }
+  })JSON"));
 }
 
 TEST(empty_result_accepts_empty_string_id_2026_07_28) {
   const auto version{sourcemeta::core::MCPProtocolVersion::V_2026_07_28};
   EXPECT_EQ(sourcemeta::core::mcp_make_empty_response(
-                version, sourcemeta::core::JSON{""})
-                .at("id"),
-            sourcemeta::core::JSON{""});
+                version, sourcemeta::core::JSON{""}),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": "",
+    "result": {
+      "resultType": "complete"
+    }
+  })JSON"));
 }
 
 TEST(initialize_supported_subset) {
@@ -2527,8 +2650,18 @@ TEST(initialize_supported_subset) {
       })JSON")};
   const auto result{sourcemeta::core::mcp_make_initialize_response(
       init, {}, {.name = "server", .version = "1"}, only)};
-  EXPECT_EQ(result.at("result").at("protocolVersion"),
-            sourcemeta::core::JSON{"2025-03-26"});
+  EXPECT_EQ(result, sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "result": {
+      "protocolVersion": "2025-03-26",
+      "capabilities": {},
+      "serverInfo": {
+        "name": "server",
+        "version": "1"
+      }
+    }
+  })JSON"));
 }
 
 TEST(initialize_missing_client_info) {
@@ -2547,10 +2680,15 @@ TEST(initialize_missing_client_info) {
   auto invalid{init};
   invalid.at("params").erase("clientInfo");
   EXPECT_EQ(sourcemeta::core::mcp_make_initialize_response(
-                invalid, {}, {"server", "1"}, only)
-                .at("error")
-                .at("code"),
-            sourcemeta::core::JSON{-32602});
+                invalid, {}, {"server", "1"}, only),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "error": {
+      "code": -32602,
+      "message": "Invalid params"
+    }
+  })JSON"));
 }
 
 TEST(initialize_invalid_identifier) {
@@ -2748,7 +2886,18 @@ TEST(resources_list_result_accepts_integral_real_size) {
   const auto result{sourcemeta::core::mcp_make_resources_list_result(
       sourcemeta::core::MCPProtocolVersion::V_2026_07_28, entries, std::nullopt,
       {})};
-  EXPECT_EQ(result.at("resources"), entries);
+  EXPECT_EQ(result, sourcemeta::core::parse_json(R"JSON({
+    "resultType": "complete",
+    "resources": [
+      {
+        "name": "x",
+        "uri": "file:///x",
+        "size": 42.0
+      }
+    ],
+    "ttlMs": 0,
+    "cacheScope": "private"
+  })JSON"));
 }
 
 TEST(resources_list_result_accepts_integral_decimal_size) {
@@ -2758,7 +2907,18 @@ TEST(resources_list_result_accepts_integral_decimal_size) {
   const auto result{sourcemeta::core::mcp_make_resources_list_result(
       sourcemeta::core::MCPProtocolVersion::V_2026_07_28, entries, std::nullopt,
       {})};
-  EXPECT_EQ(result.at("resources"), entries);
+  EXPECT_EQ(result, sourcemeta::core::parse_json(R"JSON({
+    "resultType": "complete",
+    "resources": [
+      {
+        "name": "x",
+        "uri": "file:///x",
+        "size": 18446744073709551617
+      }
+    ],
+    "ttlMs": 0,
+    "cacheScope": "private"
+  })JSON"));
 }
 
 TEST(resources_list_result_rejects_negative_integral_real_size) {
@@ -2785,7 +2945,7 @@ TEST(resources_list_result_rejects_a_nameless_resource_2025_03_26) {
   EXPECT_MCP_REJECTS(
       sourcemeta::core::mcp_make_resources_list_result(
           sourcemeta::core::MCPProtocolVersion::V_2025_03_26,
-          sourcemeta::core::parse_json(R"JSON([ { "uri": "x" } ])JSON"),
+          sourcemeta::core::parse_json(R"JSON([ { "uri": "file:///x" } ])JSON"),
           std::nullopt, {}),
       "Invalid MCP resource descriptor entry");
 }
@@ -2794,7 +2954,7 @@ TEST(resources_list_result_rejects_a_nameless_resource_2025_06_18) {
   EXPECT_MCP_REJECTS(
       sourcemeta::core::mcp_make_resources_list_result(
           sourcemeta::core::MCPProtocolVersion::V_2025_06_18,
-          sourcemeta::core::parse_json(R"JSON([ { "uri": "x" } ])JSON"),
+          sourcemeta::core::parse_json(R"JSON([ { "uri": "file:///x" } ])JSON"),
           std::nullopt, {}),
       "Invalid MCP resource descriptor entry");
 }
@@ -2803,7 +2963,7 @@ TEST(resources_list_result_rejects_a_nameless_resource_2025_11_25) {
   EXPECT_MCP_REJECTS(
       sourcemeta::core::mcp_make_resources_list_result(
           sourcemeta::core::MCPProtocolVersion::V_2025_11_25,
-          sourcemeta::core::parse_json(R"JSON([ { "uri": "x" } ])JSON"),
+          sourcemeta::core::parse_json(R"JSON([ { "uri": "file:///x" } ])JSON"),
           std::nullopt, {}),
       "Invalid MCP resource descriptor entry");
 }
@@ -2812,7 +2972,7 @@ TEST(resources_list_result_rejects_a_nameless_resource_2026_07_28) {
   EXPECT_MCP_REJECTS(
       sourcemeta::core::mcp_make_resources_list_result(
           sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
-          sourcemeta::core::parse_json(R"JSON([ { "uri": "x" } ])JSON"),
+          sourcemeta::core::parse_json(R"JSON([ { "uri": "file:///x" } ])JSON"),
           std::nullopt, {}),
       "Invalid MCP resource descriptor entry");
 }
@@ -2874,39 +3034,43 @@ TEST(prompts_list_result_rejects_a_non_string_argument_name_2026_07_28) {
 }
 
 TEST(resources_read_result_rejects_a_non_string_blob_2025_03_26) {
-  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_resources_read_result(
-                         sourcemeta::core::MCPProtocolVersion::V_2025_03_26,
-                         sourcemeta::core::parse_json(
-                             R"JSON([ { "uri": "x", "blob": false } ])JSON"),
-                         {}),
-                     "Invalid MCP resource contents entry");
+  EXPECT_MCP_REJECTS(
+      sourcemeta::core::mcp_make_resources_read_result(
+          sourcemeta::core::MCPProtocolVersion::V_2025_03_26,
+          sourcemeta::core::parse_json(
+              R"JSON([ { "uri": "file:///x", "blob": false } ])JSON"),
+          {}),
+      "Invalid MCP resource contents entry");
 }
 
 TEST(resources_read_result_rejects_a_non_string_blob_2025_06_18) {
-  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_resources_read_result(
-                         sourcemeta::core::MCPProtocolVersion::V_2025_06_18,
-                         sourcemeta::core::parse_json(
-                             R"JSON([ { "uri": "x", "blob": false } ])JSON"),
-                         {}),
-                     "Invalid MCP resource contents entry");
+  EXPECT_MCP_REJECTS(
+      sourcemeta::core::mcp_make_resources_read_result(
+          sourcemeta::core::MCPProtocolVersion::V_2025_06_18,
+          sourcemeta::core::parse_json(
+              R"JSON([ { "uri": "file:///x", "blob": false } ])JSON"),
+          {}),
+      "Invalid MCP resource contents entry");
 }
 
 TEST(resources_read_result_rejects_a_non_string_blob_2025_11_25) {
-  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_resources_read_result(
-                         sourcemeta::core::MCPProtocolVersion::V_2025_11_25,
-                         sourcemeta::core::parse_json(
-                             R"JSON([ { "uri": "x", "blob": false } ])JSON"),
-                         {}),
-                     "Invalid MCP resource contents entry");
+  EXPECT_MCP_REJECTS(
+      sourcemeta::core::mcp_make_resources_read_result(
+          sourcemeta::core::MCPProtocolVersion::V_2025_11_25,
+          sourcemeta::core::parse_json(
+              R"JSON([ { "uri": "file:///x", "blob": false } ])JSON"),
+          {}),
+      "Invalid MCP resource contents entry");
 }
 
 TEST(resources_read_result_rejects_a_non_string_blob_2026_07_28) {
-  EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_resources_read_result(
-                         sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
-                         sourcemeta::core::parse_json(
-                             R"JSON([ { "uri": "x", "blob": false } ])JSON"),
-                         {}),
-                     "Invalid MCP resource contents entry");
+  EXPECT_MCP_REJECTS(
+      sourcemeta::core::mcp_make_resources_read_result(
+          sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+          sourcemeta::core::parse_json(
+              R"JSON([ { "uri": "file:///x", "blob": false } ])JSON"),
+          {}),
+      "Invalid MCP resource contents entry");
 }
 
 TEST(tool_success_rejects_a_non_string_text_block_2025_03_26) {
@@ -3040,50 +3204,110 @@ TEST(tool_success_accepts_null_structured_content_on_2026_07_28) {
   EXPECT_EQ(sourcemeta::core::mcp_make_tool_success(
                 sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
                 sourcemeta::core::JSON{0},
-                sourcemeta::core::parse_json(R"JSON(null)JSON"))
-                .at("result")
-                .at("structuredContent"),
-            sourcemeta::core::parse_json(R"JSON(null)JSON"));
+                sourcemeta::core::parse_json(R"JSON(null)JSON")),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "null"
+        }
+      ],
+      "structuredContent": null,
+      "isError": false,
+      "resultType": "complete"
+    }
+  })JSON"));
 }
 
 TEST(tool_success_accepts_a_boolean_structured_content_on_2026_07_28) {
   EXPECT_EQ(sourcemeta::core::mcp_make_tool_success(
                 sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
                 sourcemeta::core::JSON{0},
-                sourcemeta::core::parse_json(R"JSON(true)JSON"))
-                .at("result")
-                .at("structuredContent"),
-            sourcemeta::core::parse_json(R"JSON(true)JSON"));
+                sourcemeta::core::parse_json(R"JSON(true)JSON")),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "true"
+        }
+      ],
+      "structuredContent": true,
+      "isError": false,
+      "resultType": "complete"
+    }
+  })JSON"));
 }
 
 TEST(tool_success_accepts_an_integer_structured_content_on_2026_07_28) {
   EXPECT_EQ(sourcemeta::core::mcp_make_tool_success(
                 sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
                 sourcemeta::core::JSON{0},
-                sourcemeta::core::parse_json(R"JSON(5)JSON"))
-                .at("result")
-                .at("structuredContent"),
-            sourcemeta::core::parse_json(R"JSON(5)JSON"));
+                sourcemeta::core::parse_json(R"JSON(5)JSON")),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "5"
+        }
+      ],
+      "structuredContent": 5,
+      "isError": false,
+      "resultType": "complete"
+    }
+  })JSON"));
 }
 
 TEST(tool_success_accepts_a_string_structured_content_on_2026_07_28) {
   EXPECT_EQ(sourcemeta::core::mcp_make_tool_success(
                 sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
                 sourcemeta::core::JSON{0},
-                sourcemeta::core::parse_json(R"JSON("text")JSON"))
-                .at("result")
-                .at("structuredContent"),
-            sourcemeta::core::parse_json(R"JSON("text")JSON"));
+                sourcemeta::core::parse_json(R"JSON("text")JSON")),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "\"text\""
+        }
+      ],
+      "structuredContent": "text",
+      "isError": false,
+      "resultType": "complete"
+    }
+  })JSON"));
 }
 
 TEST(tool_success_accepts_an_array_structured_content_on_2026_07_28) {
   EXPECT_EQ(sourcemeta::core::mcp_make_tool_success(
                 sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
                 sourcemeta::core::JSON{0},
-                sourcemeta::core::parse_json(R"JSON([])JSON"))
-                .at("result")
-                .at("structuredContent"),
-            sourcemeta::core::parse_json(R"JSON([])JSON"));
+                sourcemeta::core::parse_json(R"JSON([])JSON")),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "[]"
+        }
+      ],
+      "structuredContent": [],
+      "isError": false,
+      "resultType": "complete"
+    }
+  })JSON"));
 }
 
 // A completion result carries at most 100 values
@@ -3195,10 +3419,15 @@ TEST(completion_result_with_the_maximum_total) {
   EXPECT_EQ(sourcemeta::core::mcp_make_completion_result(
                 sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
                 sourcemeta::core::parse_json(R"JSON([ "value" ])JSON"), MAXIMUM,
-                false)
-                .at("completion")
-                .at("total"),
-            sourcemeta::core::JSON{MAXIMUM});
+                false),
+            sourcemeta::core::parse_json(R"JSON({
+    "completion": {
+      "values": [ "value" ],
+      "total": 9223372036854775807,
+      "hasMore": false
+    },
+    "resultType": "complete"
+  })JSON"));
 }
 
 // A server asks for roots, elicitation or sampling, and nothing else
@@ -3216,10 +3445,19 @@ TEST(input_required_result_with_a_roots_request) {
                 "tools/call", sourcemeta::core::JSON{0},
                 sourcemeta::core::parse_json(
                     R"JSON({ "r": { "method": "roots/list" } })JSON"),
-                std::nullopt, capabilities)
-                .at("result")
-                .at("resultType"),
-            sourcemeta::core::JSON{"input_required"});
+                std::nullopt, capabilities),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "result": {
+      "resultType": "input_required",
+      "inputRequests": {
+        "r": {
+          "method": "roots/list"
+        }
+      }
+    }
+  })JSON"));
 }
 
 TEST(input_required_result_with_a_url_elicitation) {
@@ -3243,10 +3481,24 @@ TEST(input_required_result_with_a_url_elicitation) {
       }
     }
   })JSON"),
-                std::nullopt, capabilities)
-                .at("result")
-                .at("resultType"),
-            sourcemeta::core::JSON{"input_required"});
+                std::nullopt, capabilities),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "result": {
+      "resultType": "input_required",
+      "inputRequests": {
+        "r": {
+          "method": "elicitation/create",
+          "params": {
+            "mode": "url",
+            "message": "visit",
+            "url": "https://example.com"
+          }
+        }
+      }
+    }
+  })JSON"));
 }
 
 // The user navigates to this address out of band, so a reference that only
@@ -3313,10 +3565,24 @@ TEST(input_required_result_accepts_a_non_web_elicitation_url) {
       }
     }
   })JSON"),
-                std::nullopt, capabilities)
-                .at("result")
-                .at("resultType"),
-            sourcemeta::core::JSON{"input_required"});
+                std::nullopt, capabilities),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "result": {
+      "resultType": "input_required",
+      "inputRequests": {
+        "r": {
+          "method": "elicitation/create",
+          "params": {
+            "mode": "url",
+            "message": "visit",
+            "url": "ftp://files.example.com/form"
+          }
+        }
+      }
+    }
+  })JSON"));
 }
 
 TEST(input_required_result_with_a_form_elicitation) {
@@ -3347,10 +3613,34 @@ TEST(input_required_result_with_a_form_elicitation) {
       }
     }
   })JSON"),
-                std::nullopt, capabilities)
-                .at("result")
-                .at("resultType"),
-            sourcemeta::core::JSON{"input_required"});
+                std::nullopt, capabilities),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "result": {
+      "resultType": "input_required",
+      "inputRequests": {
+        "r": {
+          "method": "elicitation/create",
+          "params": {
+            "message": "choose",
+            "requestedSchema": {
+              "type": "object",
+              "properties": {
+                "choice": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [ "a" ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  })JSON"));
 }
 
 TEST(input_required_result_with_a_sampling_request) {
@@ -3398,10 +3688,57 @@ TEST(input_required_result_with_a_sampling_request) {
       }
     }
   })JSON"),
-                std::nullopt, capabilities)
-                .at("result")
-                .at("resultType"),
-            sourcemeta::core::JSON{"input_required"});
+                std::nullopt, capabilities),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "result": {
+      "resultType": "input_required",
+      "inputRequests": {
+        "r": {
+          "method": "sampling/createMessage",
+          "params": {
+            "maxTokens": 10,
+            "messages": [
+              {
+                "role": "assistant",
+                "content": {
+                  "type": "tool_use",
+                  "id": "call",
+                  "name": "tool",
+                  "input": {}
+                }
+              },
+              {
+                "role": "user",
+                "content": {
+                  "type": "tool_result",
+                  "toolUseId": "call",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "ok"
+                    }
+                  ]
+                }
+              }
+            ],
+            "tools": [
+              {
+                "name": "tool",
+                "inputSchema": {
+                  "type": "object"
+                }
+              }
+            ],
+            "toolChoice": {
+              "mode": "auto"
+            }
+          }
+        }
+      }
+    }
+  })JSON"));
 }
 
 TEST(input_required_result_rejects_non_object_roots_parameters) {
@@ -3512,8 +3849,29 @@ TEST(input_required_result_accepts_an_uninterpreted_property_schema) {
     }
   })JSON"),
       std::nullopt, capabilities)};
-  EXPECT_EQ(envelope.at("result").at("resultType"),
-            sourcemeta::core::JSON{"input_required"});
+  EXPECT_EQ(envelope, sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "result": {
+      "resultType": "input_required",
+      "inputRequests": {
+        "r": {
+          "method": "elicitation/create",
+          "params": {
+            "message": "choose",
+            "requestedSchema": {
+              "type": "object",
+              "properties": {
+                "nested": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  })JSON"));
 }
 
 // An optional member the caller leaves empty is absent rather than present and
@@ -5316,9 +5674,37 @@ TEST(tool_schema_content_is_opaque_2025_03_26) {
   })JSON")};
   EXPECT_EQ(sourcemeta::core::mcp_make_tool_descriptor(
                 sourcemeta::core::MCPProtocolVersion::V_2025_03_26, "tool", "",
-                schema)
-                .at("inputSchema"),
-            schema);
+                schema),
+            sourcemeta::core::parse_json(R"JSON({
+    "name": "tool",
+    "inputSchema": {
+      "type": "object",
+      "$defs": {
+        "value": {
+          "type": "string"
+        }
+      },
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/value"
+        }
+      },
+      "examples": [
+        {
+          "x-mcp-header": "Not an annotation",
+          "properties": {
+            "type": "invalid"
+          }
+        }
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": true
+    }
+  })JSON"));
 }
 
 TEST(tool_schema_content_is_opaque_2025_06_18) {
@@ -5335,9 +5721,37 @@ TEST(tool_schema_content_is_opaque_2025_06_18) {
   })JSON")};
   EXPECT_EQ(sourcemeta::core::mcp_make_tool_descriptor(
                 sourcemeta::core::MCPProtocolVersion::V_2025_06_18, "tool", "",
-                schema)
-                .at("inputSchema"),
-            schema);
+                schema),
+            sourcemeta::core::parse_json(R"JSON({
+    "name": "tool",
+    "inputSchema": {
+      "type": "object",
+      "$defs": {
+        "value": {
+          "type": "string"
+        }
+      },
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/value"
+        }
+      },
+      "examples": [
+        {
+          "x-mcp-header": "Not an annotation",
+          "properties": {
+            "type": "invalid"
+          }
+        }
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": true
+    }
+  })JSON"));
 }
 
 TEST(tool_schema_content_is_opaque_2025_11_25) {
@@ -5354,9 +5768,37 @@ TEST(tool_schema_content_is_opaque_2025_11_25) {
   })JSON")};
   EXPECT_EQ(sourcemeta::core::mcp_make_tool_descriptor(
                 sourcemeta::core::MCPProtocolVersion::V_2025_11_25, "tool", "",
-                schema)
-                .at("inputSchema"),
-            schema);
+                schema),
+            sourcemeta::core::parse_json(R"JSON({
+    "name": "tool",
+    "inputSchema": {
+      "type": "object",
+      "$defs": {
+        "value": {
+          "type": "string"
+        }
+      },
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/value"
+        }
+      },
+      "examples": [
+        {
+          "x-mcp-header": "Not an annotation",
+          "properties": {
+            "type": "invalid"
+          }
+        }
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": true
+    }
+  })JSON"));
 }
 
 TEST(tool_schema_content_is_opaque_2026_07_28) {
@@ -5373,9 +5815,37 @@ TEST(tool_schema_content_is_opaque_2026_07_28) {
   })JSON")};
   EXPECT_EQ(sourcemeta::core::mcp_make_tool_descriptor(
                 sourcemeta::core::MCPProtocolVersion::V_2026_07_28, "tool", "",
-                schema)
-                .at("inputSchema"),
-            schema);
+                schema),
+            sourcemeta::core::parse_json(R"JSON({
+    "name": "tool",
+    "inputSchema": {
+      "type": "object",
+      "$defs": {
+        "value": {
+          "type": "string"
+        }
+      },
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/value"
+        }
+      },
+      "examples": [
+        {
+          "x-mcp-header": "Not an annotation",
+          "properties": {
+            "type": "invalid"
+          }
+        }
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": true
+    }
+  })JSON"));
 }
 
 TEST(make_tool_descriptor_rejects_a_boolean_schema) {
@@ -5605,10 +6075,23 @@ TEST(input_required_result_accepts_a_fractional_token_budget) {
       "params": { "messages": [], "maxTokens": 100.0 }
     }
   })JSON"),
-                std::nullopt, capabilities)
-                .at("result")
-                .at("resultType"),
-            sourcemeta::core::JSON{"input_required"});
+                std::nullopt, capabilities),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "result": {
+      "resultType": "input_required",
+      "inputRequests": {
+        "sample": {
+          "method": "sampling/createMessage",
+          "params": {
+            "messages": [],
+            "maxTokens": 100.0
+          }
+        }
+      }
+    }
+  })JSON"));
 }
 
 TEST(input_required_result_accepts_a_zero_token_budget) {
@@ -5623,10 +6106,23 @@ TEST(input_required_result_accepts_a_zero_token_budget) {
       "params": { "messages": [], "maxTokens": 0 }
     }
   })JSON"),
-                std::nullopt, capabilities)
-                .at("result")
-                .at("resultType"),
-            sourcemeta::core::JSON{"input_required"});
+                std::nullopt, capabilities),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "result": {
+      "resultType": "input_required",
+      "inputRequests": {
+        "sample": {
+          "method": "sampling/createMessage",
+          "params": {
+            "messages": [],
+            "maxTokens": 0
+          }
+        }
+      }
+    }
+  })JSON"));
 }
 
 TEST(input_required_result_accepts_a_negative_token_budget) {
@@ -5641,10 +6137,23 @@ TEST(input_required_result_accepts_a_negative_token_budget) {
       "params": { "messages": [], "maxTokens": -1 }
     }
   })JSON"),
-                std::nullopt, capabilities)
-                .at("result")
-                .at("resultType"),
-            sourcemeta::core::JSON{"input_required"});
+                std::nullopt, capabilities),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "result": {
+      "resultType": "input_required",
+      "inputRequests": {
+        "sample": {
+          "method": "sampling/createMessage",
+          "params": {
+            "messages": [],
+            "maxTokens": -1
+          }
+        }
+      }
+    }
+  })JSON"));
 }
 
 // A title arrived in 2025-06-18 and icons in 2025-11-25, so a descriptor
@@ -7179,10 +7688,56 @@ TEST(input_required_result_carries_enum_form_schemas_through) {
   EXPECT_EQ(sourcemeta::core::mcp_make_input_required_response(
                 sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
                 "tools/call", sourcemeta::core::JSON{0}, requests, std::nullopt,
-                capabilities)
-                .at("result")
-                .at("inputRequests"),
-            requests);
+                capabilities),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "result": {
+      "resultType": "input_required",
+      "inputRequests": {
+        "form": {
+          "method": "elicitation/create",
+          "params": {
+            "mode": "form",
+            "message": "Choose options",
+            "requestedSchema": {
+              "type": "object",
+              "properties": {
+                "single": {
+                  "type": "string",
+                  "oneOf": [
+                    {
+                      "const": "a",
+                      "title": "Alpha"
+                    },
+                    {
+                      "const": "b",
+                      "title": "Beta"
+                    }
+                  ]
+                },
+                "multiple": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "const": "a",
+                        "title": "Alpha"
+                      },
+                      {
+                        "const": "b",
+                        "title": "Beta"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  })JSON"));
 }
 
 // A sampling result may answer with several content blocks, including a tool
@@ -8452,10 +9007,63 @@ TEST(sampling_history_accepts_tool_calls_answered_in_any_order) {
   EXPECT_EQ(sourcemeta::core::mcp_make_input_required_response(
                 sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
                 "tools/call", sourcemeta::core::JSON{1}, requests, std::nullopt,
-                capabilities)
-                .at("result")
-                .at("resultType"),
-            sourcemeta::core::JSON{"input_required"});
+                capabilities),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "resultType": "input_required",
+      "inputRequests": {
+        "r": {
+          "method": "sampling/createMessage",
+          "params": {
+            "maxTokens": 1,
+            "messages": [
+              {
+                "role": "assistant",
+                "content": [
+                  {
+                    "type": "tool_use",
+                    "id": "a",
+                    "name": "tool",
+                    "input": {}
+                  },
+                  {
+                    "type": "tool_use",
+                    "id": "b",
+                    "name": "tool",
+                    "input": {}
+                  }
+                ]
+              },
+              {
+                "role": "user",
+                "content": [
+                  {
+                    "type": "tool_result",
+                    "toolUseId": "b",
+                    "content": []
+                  },
+                  {
+                    "type": "tool_result",
+                    "toolUseId": "a",
+                    "content": []
+                  }
+                ]
+              },
+              {
+                "role": "assistant",
+                "content": {
+                  "type": "text",
+                  "text": "ok"
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  })JSON"));
 }
 
 TEST(sampling_history_requires_the_tool_use_capability) {
@@ -9250,8 +9858,14 @@ TEST(make_initialize_result_returns_invalid_request_when_params_is_an_array) {
                                                    .website_url = {}};
   const auto envelope{sourcemeta::core::mcp_make_initialize_response(
       request, capabilities, server, SUPPORTED)};
-  EXPECT_EQ(envelope.at("error").at("code").to_integer(),
-            sourcemeta::core::JSONRPC_CODE_INVALID_REQUEST);
+  EXPECT_EQ(envelope, sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+      "code": -32600,
+      "message": "Invalid Request"
+    }
+  })JSON"));
 }
 
 TEST(make_resources_list_with_a_priority_above_the_interval) {
@@ -9617,11 +10231,25 @@ TEST(make_initialize_result_carries_server_icons) {
                                                    .website_url = {},
                                                    .icons = &icons};
   EXPECT_EQ(sourcemeta::core::mcp_make_initialize_response(
-                request, capabilities, server, SUPPORTED)
-                .at("result")
-                .at("serverInfo")
-                .at("icons"),
-            icons);
+                request, capabilities, server, SUPPORTED),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "protocolVersion": "2025-11-25",
+      "capabilities": {},
+      "serverInfo": {
+        "name": "srv",
+        "version": "1.0.0",
+        "icons": [
+          {
+            "src": "https://example.com/a.png",
+            "mimeType": "image/png"
+          }
+        ]
+      }
+    }
+  })JSON"));
 }
 
 // An icon says where it is drawn from, so one that says nothing pictures
@@ -9708,11 +10336,15 @@ TEST(make_initialize_result_non_string_client_title_is_invalid_params) {
                                                    .description = {},
                                                    .website_url = {}};
   EXPECT_EQ(sourcemeta::core::mcp_make_initialize_response(
-                request, capabilities, server, SUPPORTED)
-                .at("error")
-                .at("message")
-                .to_string(),
-            "Invalid params");
+                request, capabilities, server, SUPPORTED),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+      "code": -32602,
+      "message": "Invalid params"
+    }
+  })JSON"));
 }
 
 // The nested requests are named one by one, so anything that does not name
@@ -9841,10 +10473,39 @@ TEST(input_required_result_accepts_sampling_model_hints) {
       }
     }
   })JSON"),
-                std::nullopt, capabilities)
-                .at("result")
-                .at("resultType"),
-            sourcemeta::core::JSON{"input_required"});
+                std::nullopt, capabilities),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "result": {
+      "resultType": "input_required",
+      "inputRequests": {
+        "r": {
+          "method": "sampling/createMessage",
+          "params": {
+            "maxTokens": 10,
+            "modelPreferences": {
+              "costPriority": 0.5,
+              "hints": [
+                {
+                  "name": "claude"
+                }
+              ]
+            },
+            "messages": [
+              {
+                "role": "user",
+                "content": {
+                  "type": "text",
+                  "text": "hi"
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  })JSON"));
 }
 
 TEST(input_required_result_rejects_sampling_hints_that_are_not_an_array) {
@@ -10024,12 +10685,24 @@ TEST(tool_success_accepts_a_resource_link_block) {
       "name": "a",
       "mimeType": "text/plain"
     }
-  ])JSON"))
-                .at("result")
-                .at("content")
-                .at(0)
-                .at("type"),
-            sourcemeta::core::JSON{"resource_link"});
+  ])JSON")),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "result": {
+      "content": [
+        {
+          "type": "resource_link",
+          "uri": "file:///a",
+          "name": "a",
+          "mimeType": "text/plain"
+        }
+      ],
+      "structuredContent": {},
+      "isError": false,
+      "resultType": "complete"
+    }
+  })JSON"));
 }
 
 // What a resource is written in is a media type, so a link describing it as
@@ -10092,11 +10765,15 @@ TEST(make_initialize_result_rejects_malformed_client_request_capabilities) {
                                                    .description = {},
                                                    .website_url = {}};
   EXPECT_EQ(sourcemeta::core::mcp_make_initialize_response(
-                request, capabilities, server, SUPPORTED)
-                .at("error")
-                .at("message")
-                .to_string(),
-            "Invalid params");
+                request, capabilities, server, SUPPORTED),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+      "code": -32602,
+      "message": "Invalid params"
+    }
+  })JSON"));
 }
 
 TEST(make_initialize_result_rejects_malformed_client_elicitation_capability) {
@@ -10119,11 +10796,15 @@ TEST(make_initialize_result_rejects_malformed_client_elicitation_capability) {
                                                    .description = {},
                                                    .website_url = {}};
   EXPECT_EQ(sourcemeta::core::mcp_make_initialize_response(
-                request, capabilities, server, SUPPORTED)
-                .at("error")
-                .at("message")
-                .to_string(),
-            "Invalid params");
+                request, capabilities, server, SUPPORTED),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+      "code": -32602,
+      "message": "Invalid params"
+    }
+  })JSON"));
 }
 
 // Every content block says what kind it is before anything else about it can
@@ -10183,8 +10864,22 @@ TEST(envelope_builder_does_not_evaluate_an_application_schema) {
   const auto result{sourcemeta::core::mcp_make_tool_success(
       sourcemeta::core::MCPProtocolVersion::V_2025_11_25,
       sourcemeta::core::JSON{1}, payload)};
-  EXPECT_FALSE(result.at("result").at("isError").to_boolean());
-  EXPECT_EQ(result.at("result").at("structuredContent"), payload);
+  EXPECT_EQ(result, sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\n  \"accepted\": \"wrong type\"\n}"
+        }
+      ],
+      "structuredContent": {
+        "accepted": "wrong type"
+      },
+      "isError": false
+    }
+  })JSON"));
 }
 
 // A priority is weighed against its bounds as the number reads, so one too
@@ -10297,8 +10992,25 @@ TEST(tools_list_result_accepts_a_dark_icon_theme) {
     }
   ])JSON"),
       std::nullopt, {})};
-  EXPECT_EQ(result.at("tools").at(0).at("icons").at(0).at("theme"),
-            sourcemeta::core::JSON{"dark"});
+  EXPECT_EQ(result, sourcemeta::core::parse_json(R"JSON({
+    "resultType": "complete",
+    "tools": [
+      {
+        "name": "t",
+        "inputSchema": {
+          "type": "object"
+        },
+        "icons": [
+          {
+            "src": "https://e.com/i.svg",
+            "theme": "dark"
+          }
+        ]
+      }
+    ],
+    "ttlMs": 0,
+    "cacheScope": "private"
+  })JSON"));
 }
 
 TEST(tools_list_result_rejects_an_icon_size_without_a_width) {
@@ -10381,8 +11093,25 @@ TEST(tools_list_result_accepts_a_light_icon_theme) {
     }
   ])JSON"),
       std::nullopt, {})};
-  EXPECT_EQ(result.at("tools").at(0).at("icons").at(0).at("theme"),
-            sourcemeta::core::JSON{"light"});
+  EXPECT_EQ(result, sourcemeta::core::parse_json(R"JSON({
+    "resultType": "complete",
+    "tools": [
+      {
+        "name": "t",
+        "inputSchema": {
+          "type": "object"
+        },
+        "icons": [
+          {
+            "src": "https://e.com/i.svg",
+            "theme": "light"
+          }
+        ]
+      }
+    ],
+    "ttlMs": 0,
+    "cacheScope": "private"
+  })JSON"));
 }
 
 // A metadata prefix reads as dot separated labels of letters, digits and
@@ -10414,8 +11143,22 @@ TEST(tools_list_result_accepts_a_hyphen_inside_a_metadata_prefix) {
     }
   ])JSON"),
       std::nullopt, {})};
-  EXPECT_EQ(result.at("tools").at(0).at("_meta").at("a-b.c/x"),
-            sourcemeta::core::JSON{1});
+  EXPECT_EQ(result, sourcemeta::core::parse_json(R"JSON({
+    "resultType": "complete",
+    "tools": [
+      {
+        "name": "t",
+        "inputSchema": {
+          "type": "object"
+        },
+        "_meta": {
+          "a-b.c/x": 1
+        }
+      }
+    ],
+    "ttlMs": 0,
+    "cacheScope": "private"
+  })JSON"));
 }
 
 TEST(tools_list_result_rejects_a_metadata_prefix_ending_in_a_hyphen) {
@@ -10473,8 +11216,22 @@ TEST(tools_list_result_accepts_a_metadata_name_with_inner_punctuation) {
     }
   ])JSON"),
       std::nullopt, {})};
-  EXPECT_EQ(result.at("tools").at(0).at("_meta").at("a.b/x_y-z.w0"),
-            sourcemeta::core::JSON{1});
+  EXPECT_EQ(result, sourcemeta::core::parse_json(R"JSON({
+    "resultType": "complete",
+    "tools": [
+      {
+        "name": "t",
+        "inputSchema": {
+          "type": "object"
+        },
+        "_meta": {
+          "a.b/x_y-z.w0": 1
+        }
+      }
+    ],
+    "ttlMs": 0,
+    "cacheScope": "private"
+  })JSON"));
 }
 
 // A sampling block names its own kind, so one that names none, or names it
@@ -10545,10 +11302,32 @@ TEST(input_required_result_with_a_sampling_audio_block) {
       }
     }
   })JSON"),
-                std::nullopt, capabilities)
-                .at("result")
-                .at("resultType"),
-            sourcemeta::core::JSON{"input_required"});
+                std::nullopt, capabilities),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "result": {
+      "resultType": "input_required",
+      "inputRequests": {
+        "r": {
+          "method": "sampling/createMessage",
+          "params": {
+            "maxTokens": 10,
+            "messages": [
+              {
+                "role": "user",
+                "content": {
+                  "type": "audio",
+                  "data": "AAAA",
+                  "mimeType": "audio/wav"
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  })JSON"));
 }
 
 // A tool use names the call it stands for and carries its arguments as an
@@ -10673,10 +11452,24 @@ TEST(input_required_result_accepts_a_numeric_temperature) {
       }
     }
   })JSON"),
-                std::nullopt, capabilities)
-                .at("result")
-                .at("resultType"),
-            sourcemeta::core::JSON{"input_required"});
+                std::nullopt, capabilities),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "result": {
+      "resultType": "input_required",
+      "inputRequests": {
+        "r": {
+          "method": "sampling/createMessage",
+          "params": {
+            "maxTokens": 10,
+            "messages": [],
+            "temperature": 0.5
+          }
+        }
+      }
+    }
+  })JSON"));
 }
 
 TEST(input_required_result_rejects_stop_sequences_that_are_not_strings) {
@@ -10717,10 +11510,24 @@ TEST(input_required_result_accepts_stop_sequences) {
       }
     }
   })JSON"),
-                std::nullopt, capabilities)
-                .at("result")
-                .at("resultType"),
-            sourcemeta::core::JSON{"input_required"});
+                std::nullopt, capabilities),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "result": {
+      "resultType": "input_required",
+      "inputRequests": {
+        "r": {
+          "method": "sampling/createMessage",
+          "params": {
+            "maxTokens": 10,
+            "messages": [],
+            "stopSequences": [ "stop" ]
+          }
+        }
+      }
+    }
+  })JSON"));
 }
 
 // A tool choice names one of three modes
@@ -10763,10 +11570,26 @@ TEST(input_required_result_accepts_the_auto_tool_choice_mode) {
       }
     }
   })JSON"),
-                std::nullopt, capabilities)
-                .at("result")
-                .at("resultType"),
-            sourcemeta::core::JSON{"input_required"});
+                std::nullopt, capabilities),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "result": {
+      "resultType": "input_required",
+      "inputRequests": {
+        "r": {
+          "method": "sampling/createMessage",
+          "params": {
+            "maxTokens": 10,
+            "messages": [],
+            "toolChoice": {
+              "mode": "auto"
+            }
+          }
+        }
+      }
+    }
+  })JSON"));
 }
 
 TEST(input_required_result_accepts_the_none_tool_choice_mode) {
@@ -10786,10 +11609,26 @@ TEST(input_required_result_accepts_the_none_tool_choice_mode) {
       }
     }
   })JSON"),
-                std::nullopt, capabilities)
-                .at("result")
-                .at("resultType"),
-            sourcemeta::core::JSON{"input_required"});
+                std::nullopt, capabilities),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "result": {
+      "resultType": "input_required",
+      "inputRequests": {
+        "r": {
+          "method": "sampling/createMessage",
+          "params": {
+            "maxTokens": 10,
+            "messages": [],
+            "toolChoice": {
+              "mode": "none"
+            }
+          }
+        }
+      }
+    }
+  })JSON"));
 }
 
 TEST(input_required_result_accepts_the_required_tool_choice_mode) {
@@ -10809,10 +11648,26 @@ TEST(input_required_result_accepts_the_required_tool_choice_mode) {
       }
     }
   })JSON"),
-                std::nullopt, capabilities)
-                .at("result")
-                .at("resultType"),
-            sourcemeta::core::JSON{"input_required"});
+                std::nullopt, capabilities),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "result": {
+      "resultType": "input_required",
+      "inputRequests": {
+        "r": {
+          "method": "sampling/createMessage",
+          "params": {
+            "maxTokens": 10,
+            "messages": [],
+            "toolChoice": {
+              "mode": "required"
+            }
+          }
+        }
+      }
+    }
+  })JSON"));
 }
 
 TEST(input_required_result_accepts_a_tool_choice_without_a_mode) {
@@ -10832,10 +11687,24 @@ TEST(input_required_result_accepts_a_tool_choice_without_a_mode) {
       }
     }
   })JSON"),
-                std::nullopt, capabilities)
-                .at("result")
-                .at("resultType"),
-            sourcemeta::core::JSON{"input_required"});
+                std::nullopt, capabilities),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "result": {
+      "resultType": "input_required",
+      "inputRequests": {
+        "r": {
+          "method": "sampling/createMessage",
+          "params": {
+            "maxTokens": 10,
+            "messages": [],
+            "toolChoice": {}
+          }
+        }
+      }
+    }
+  })JSON"));
 }
 
 TEST(input_required_result_rejects_a_non_number_model_priority) {
@@ -10897,10 +11766,27 @@ TEST(input_required_result_accepts_a_model_priority_at_its_bounds) {
       }
     }
   })JSON"),
-                std::nullopt, capabilities)
-                .at("result")
-                .at("resultType"),
-            sourcemeta::core::JSON{"input_required"});
+                std::nullopt, capabilities),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "result": {
+      "resultType": "input_required",
+      "inputRequests": {
+        "r": {
+          "method": "sampling/createMessage",
+          "params": {
+            "maxTokens": 10,
+            "messages": [],
+            "modelPreferences": {
+              "costPriority": 0,
+              "speedPriority": 1
+            }
+          }
+        }
+      }
+    }
+  })JSON"));
 }
 
 // A model hint is an object naming a model
@@ -10943,10 +11829,30 @@ TEST(input_required_result_accepts_a_model_hint) {
       }
     }
   })JSON"),
-                std::nullopt, capabilities)
-                .at("result")
-                .at("resultType"),
-            sourcemeta::core::JSON{"input_required"});
+                std::nullopt, capabilities),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "result": {
+      "resultType": "input_required",
+      "inputRequests": {
+        "r": {
+          "method": "sampling/createMessage",
+          "params": {
+            "maxTokens": 10,
+            "messages": [],
+            "modelPreferences": {
+              "hints": [
+                {
+                  "name": "m"
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  })JSON"));
 }
 
 // An interim continuation is read off a request that names itself, speaks a
@@ -11396,10 +12302,26 @@ TEST(input_required_result_accepts_an_implicit_form_elicitation) {
       }
     }
   })JSON"),
-                std::nullopt, capabilities)
-                .at("result")
-                .at("resultType"),
-            sourcemeta::core::JSON{"input_required"});
+                std::nullopt, capabilities),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "result": {
+      "resultType": "input_required",
+      "inputRequests": {
+        "r": {
+          "method": "elicitation/create",
+          "params": {
+            "message": "m",
+            "requestedSchema": {
+              "type": "object",
+              "properties": {}
+            }
+          }
+        }
+      }
+    }
+  })JSON"));
 }
 
 // Sampling is asked for only of a client that offered it
@@ -11462,10 +12384,24 @@ TEST(input_required_result_accepts_a_context_of_none_without_the_capability) {
       }
     }
   })JSON"),
-                std::nullopt, capabilities)
-                .at("result")
-                .at("resultType"),
-            sourcemeta::core::JSON{"input_required"});
+                std::nullopt, capabilities),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "result": {
+      "resultType": "input_required",
+      "inputRequests": {
+        "r": {
+          "method": "sampling/createMessage",
+          "params": {
+            "maxTokens": 1,
+            "messages": [],
+            "includeContext": "none"
+          }
+        }
+      }
+    }
+  })JSON"));
 }
 
 TEST(input_required_result_rejects_this_server_context_without_the_capability) {
@@ -11649,7 +12585,22 @@ TEST(tools_list_result_accepts_an_annotation_title) {
     }
   ])JSON"),
       std::nullopt, {})};
-  EXPECT_EQ(result.at("tools").at(0).at("name"), sourcemeta::core::JSON{"t"});
+  EXPECT_EQ(result, sourcemeta::core::parse_json(R"JSON({
+    "resultType": "complete",
+    "tools": [
+      {
+        "name": "t",
+        "inputSchema": {
+          "type": "object"
+        },
+        "annotations": {
+          "title": "T"
+        }
+      }
+    ],
+    "ttlMs": 0,
+    "cacheScope": "private"
+  })JSON"));
 }
 
 // A resource is an object addressed by a URI, with a media type
@@ -11706,7 +12657,18 @@ TEST(resources_list_result_accepts_a_size_of_zero) {
       sourcemeta::core::parse_json(
           R"JSON([ { "uri": "file:///a", "name": "a", "size": 0 } ])JSON"),
       std::nullopt, {})};
-  EXPECT_EQ(result.at("resources").at(0).at("size"), sourcemeta::core::JSON{0});
+  EXPECT_EQ(result, sourcemeta::core::parse_json(R"JSON({
+    "resultType": "complete",
+    "resources": [
+      {
+        "uri": "file:///a",
+        "name": "a",
+        "size": 0
+      }
+    ],
+    "ttlMs": 0,
+    "cacheScope": "private"
+  })JSON"));
 }
 
 TEST(resources_list_result_rejects_a_fractional_size) {
@@ -11730,8 +12692,18 @@ TEST(resources_list_result_accepts_a_size) {
       sourcemeta::core::parse_json(
           R"JSON([ { "uri": "file:///a", "name": "a", "size": 12 } ])JSON"),
       std::nullopt, {})};
-  EXPECT_EQ(result.at("resources").at(0).at("name"),
-            sourcemeta::core::JSON{"a"});
+  EXPECT_EQ(result, sourcemeta::core::parse_json(R"JSON({
+    "resultType": "complete",
+    "resources": [
+      {
+        "uri": "file:///a",
+        "name": "a",
+        "size": 12
+      }
+    ],
+    "ttlMs": 0,
+    "cacheScope": "private"
+  })JSON"));
 }
 
 // Resource contents carry either text or a blob
@@ -11778,17 +12750,17 @@ TEST(resources_read_result_rejects_contents_with_a_non_string_blob) {
 }
 
 TEST(resources_read_result_accepts_contents_carrying_a_blob) {
-  const auto result{sourcemeta::core::mcp_make_resources_read_result(
-      sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
-      sourcemeta::core::parse_json(R"JSON([
+  EXPECT_EQ(sourcemeta::core::mcp_make_resources_read_result(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                sourcemeta::core::parse_json(R"JSON([
     {
       "uri": "file:///a",
       "name": "a",
       "blob": "AAAA"
     }
   ])JSON"),
-      {})};
-  EXPECT_EQ(result, sourcemeta::core::parse_json(R"JSON({
+                {}),
+            sourcemeta::core::parse_json(R"JSON({
     "resultType": "complete",
     "contents": [ { "uri": "file:///a", "name": "a", "blob": "AAAA" } ],
     "ttlMs": 0,
@@ -11859,7 +12831,7 @@ TEST(prompts_list_result_rejects_an_argument_without_a_name) {
 TEST(prompts_list_result_rejects_a_prompt_that_is_not_an_object) {
   EXPECT_MCP_REJECTS(sourcemeta::core::mcp_make_prompts_list_result(
                          sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
-                         sourcemeta::core::parse_json(R"JSON([true])JSON"),
+                         sourcemeta::core::parse_json(R"JSON([ true ])JSON"),
                          std::nullopt, {}),
                      "Invalid MCP prompt descriptor entry");
 }
@@ -12243,10 +13215,24 @@ TEST(input_required_result_accepts_an_all_servers_context) {
       }
     }
   })JSON"),
-                std::nullopt, capabilities)
-                .at("result")
-                .at("resultType"),
-            sourcemeta::core::JSON{"input_required"});
+                std::nullopt, capabilities),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "result": {
+      "resultType": "input_required",
+      "inputRequests": {
+        "r": {
+          "method": "sampling/createMessage",
+          "params": {
+            "maxTokens": 1,
+            "messages": [],
+            "includeContext": "allServers"
+          }
+        }
+      }
+    }
+  })JSON"));
 }
 
 // A tool result answers one tool use by naming it, and
@@ -12439,10 +13425,15 @@ TEST(make_initialize_result_rejects_client_info_that_is_not_an_object) {
                                                    .description = {},
                                                    .website_url = {}};
   EXPECT_EQ(sourcemeta::core::mcp_make_initialize_response(
-                request, capabilities, server, SUPPORTED)
-                .at("error")
-                .at("message"),
-            sourcemeta::core::JSON{"Invalid params"});
+                request, capabilities, server, SUPPORTED),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+      "code": -32602,
+      "message": "Invalid params"
+    }
+  })JSON"));
 }
 
 TEST(make_initialize_result_rejects_a_non_string_client_description) {
@@ -12469,10 +13460,15 @@ TEST(make_initialize_result_rejects_a_non_string_client_description) {
                                                    .description = {},
                                                    .website_url = {}};
   EXPECT_EQ(sourcemeta::core::mcp_make_initialize_response(
-                request, capabilities, server, SUPPORTED)
-                .at("error")
-                .at("message"),
-            sourcemeta::core::JSON{"Invalid params"});
+                request, capabilities, server, SUPPORTED),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+      "code": -32602,
+      "message": "Invalid params"
+    }
+  })JSON"));
 }
 
 TEST(make_initialize_result_rejects_a_non_string_client_website_url) {
@@ -12499,10 +13495,15 @@ TEST(make_initialize_result_rejects_a_non_string_client_website_url) {
                                                    .description = {},
                                                    .website_url = {}};
   EXPECT_EQ(sourcemeta::core::mcp_make_initialize_response(
-                request, capabilities, server, SUPPORTED)
-                .at("error")
-                .at("message"),
-            sourcemeta::core::JSON{"Invalid params"});
+                request, capabilities, server, SUPPORTED),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+      "code": -32602,
+      "message": "Invalid params"
+    }
+  })JSON"));
 }
 
 // A site carrying bytes no text holds leaves the client information
@@ -12577,10 +13578,15 @@ TEST(make_initialize_result_rejects_a_non_string_client_icon_media_type) {
                                                    .description = {},
                                                    .website_url = {}};
   EXPECT_EQ(sourcemeta::core::mcp_make_initialize_response(
-                request, capabilities, server, SUPPORTED)
-                .at("error")
-                .at("message"),
-            sourcemeta::core::JSON{"Invalid params"});
+                request, capabilities, server, SUPPORTED),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+      "code": -32602,
+      "message": "Invalid params"
+    }
+  })JSON"));
 }
 
 // A tool result carries its content as a list
@@ -12688,10 +13694,24 @@ TEST(input_required_result_accepts_a_this_server_context) {
       }
     }
   })JSON"),
-                std::nullopt, capabilities)
-                .at("result")
-                .at("resultType"),
-            sourcemeta::core::JSON{"input_required"});
+                std::nullopt, capabilities),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "result": {
+      "resultType": "input_required",
+      "inputRequests": {
+        "r": {
+          "method": "sampling/createMessage",
+          "params": {
+            "maxTokens": 1,
+            "messages": [],
+            "includeContext": "thisServer"
+          }
+        }
+      }
+    }
+  })JSON"));
 }
 
 // Naming a tool choice asks for sampling tools just as listing
@@ -12787,7 +13807,7 @@ TEST(write_result_rejects_an_operation_that_is_not_cacheable) {
       sourcemeta::core::mcp_write_result(
           stream, sourcemeta::core::MCPProtocolVersion::V_2026_07_28, "ping",
           sourcemeta::core::JSON{1},
-          sourcemeta::core::parse_json(R"JSON({"tools": []})JSON"),
+          sourcemeta::core::parse_json(R"JSON({ "tools": [] })JSON"),
           sourcemeta::core::MCPCachePolicy{
               .ttl_ms = 1, .scope = sourcemeta::core::MCPCacheScope::Public}),
       "Writer requires a cacheable operation");
@@ -12830,7 +13850,7 @@ TEST(write_result_rejects_a_discovery_without_supported_versions) {
       sourcemeta::core::mcp_write_result(
           stream, sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
           "server/discover", sourcemeta::core::JSON{1},
-          sourcemeta::core::parse_json(R"JSON({"capabilities": {}})JSON"),
+          sourcemeta::core::parse_json(R"JSON({ "capabilities": {} })JSON"),
           sourcemeta::core::MCPCachePolicy{
               .ttl_ms = 1, .scope = sourcemeta::core::MCPCacheScope::Public}),
       "Invalid discovery result");
@@ -12927,6 +13947,7 @@ TEST(write_result_rejects_a_non_string_discovery_version) {
           "server/discover", sourcemeta::core::JSON{1},
           sourcemeta::core::parse_json(R"JSON({
     "supportedVersions": [
+      "2026-07-28",
       1
     ],
     "capabilities": {}
@@ -12944,6 +13965,7 @@ TEST(write_result_rejects_an_unknown_discovery_version) {
           "server/discover", sourcemeta::core::JSON{1},
           sourcemeta::core::parse_json(R"JSON({
     "supportedVersions": [
+      "2026-07-28",
       "1999-01-01"
     ],
     "capabilities": {}
@@ -13026,8 +14048,11 @@ TEST(make_image_block_without_annotations) {
   const auto block{sourcemeta::core::mcp_make_image_block(
       sourcemeta::core::MCPProtocolVersion::V_2026_07_28, "AAAA", "image/png",
       {})};
-  EXPECT_FALSE(block.defines("annotations"));
-  EXPECT_EQ(block.at("type"), sourcemeta::core::JSON{"image"});
+  EXPECT_EQ(block, sourcemeta::core::parse_json(R"JSON({
+    "type": "image",
+    "data": "AAAA",
+    "mimeType": "image/png"
+  })JSON"));
 }
 
 // Only 2026-07-28 asks a result to name its type, so an earlier revision
@@ -13123,7 +14148,10 @@ TEST(write_result_accepts_a_precomputed_tool_entry) {
   })JSON"),
       sourcemeta::core::MCPCachePolicy{
           .ttl_ms = 1, .scope = sourcemeta::core::MCPCacheScope::Public});
-  EXPECT_TRUE(stream.str().contains("\"name\":\"t\""));
+  EXPECT_EQ(stream.str(),
+            "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"tools\":[{\"name\":"
+            "\"t\",\"inputSchema\":{\"type\":\"object\"}}],\"resultType\":"
+            "\"complete\",\"ttlMs\":1,\"cacheScope\":\"public\"}}");
 }
 
 TEST(write_result_accepts_string_discovery_instructions) {
@@ -13138,7 +14166,11 @@ TEST(write_result_accepts_string_discovery_instructions) {
   })JSON"),
       sourcemeta::core::MCPCachePolicy{
           .ttl_ms = 1, .scope = sourcemeta::core::MCPCacheScope::Public});
-  EXPECT_TRUE(stream.str().contains("\"instructions\":\"hello\""));
+  EXPECT_EQ(stream.str(),
+            "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"supportedVersions\":["
+            "\"2026-07-28\",\"2025-11-25\"],\"capabilities\":{},"
+            "\"instructions\":\"hello\",\"resultType\":\"complete\","
+            "\"ttlMs\":1,\"cacheScope\":\"public\"}}");
 }
 
 // Structured content arrived in 2025-06-18 as an object, and only 2026-07-28
@@ -13179,10 +14211,19 @@ TEST(make_initialize_result_picks_the_newest_revision_listed_newest_first) {
                                                    .description = {},
                                                    .website_url = {}};
   EXPECT_EQ(sourcemeta::core::mcp_make_initialize_response(
-                request, capabilities, server, SUPPORTED)
-                .at("result")
-                .at("protocolVersion"),
-            sourcemeta::core::JSON{"2025-11-25"});
+                request, capabilities, server, SUPPORTED),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "protocolVersion": "2025-11-25",
+      "capabilities": {},
+      "serverInfo": {
+        "name": "srv",
+        "version": "1.0.0"
+      }
+    }
+  })JSON"));
 }
 
 TEST(make_initialize_result_picks_the_newest_revision_listed_oldest_first) {
@@ -13205,10 +14246,19 @@ TEST(make_initialize_result_picks_the_newest_revision_listed_oldest_first) {
                                                    .description = {},
                                                    .website_url = {}};
   EXPECT_EQ(sourcemeta::core::mcp_make_initialize_response(
-                request, capabilities, server, SUPPORTED)
-                .at("result")
-                .at("protocolVersion"),
-            sourcemeta::core::JSON{"2025-11-25"});
+                request, capabilities, server, SUPPORTED),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "protocolVersion": "2025-11-25",
+      "capabilities": {},
+      "serverInfo": {
+        "name": "srv",
+        "version": "1.0.0"
+      }
+    }
+  })JSON"));
 }
 
 TEST(make_initialize_result_rejects_a_fractional_identifier) {
@@ -13218,7 +14268,11 @@ TEST(make_initialize_result_rejects_a_fractional_identifier) {
     "jsonrpc": "2.0",
     "id": 1.5,
     "method": "initialize",
-    "params": { "protocolVersion": "2025-11-25" }
+    "params": {
+      "protocolVersion": "2025-11-25",
+      "capabilities": {},
+      "clientInfo": { "name": "client", "version": "1" }
+    }
   })JSON")};
   const sourcemeta::core::MCPServerCapabilities capabilities;
   const sourcemeta::core::MCPImplementation server{.name = "srv",
@@ -13227,10 +14281,14 @@ TEST(make_initialize_result_rejects_a_fractional_identifier) {
                                                    .description = {},
                                                    .website_url = {}};
   EXPECT_EQ(sourcemeta::core::mcp_make_initialize_response(
-                request, capabilities, server, SUPPORTED)
-                .at("error")
-                .at("message"),
-            sourcemeta::core::JSON{"Invalid Request"});
+                request, capabilities, server, SUPPORTED),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "error": {
+      "code": -32600,
+      "message": "Invalid Request"
+    }
+  })JSON"));
 }
 
 TEST(make_initialize_result_rejects_a_response_envelope) {
@@ -13245,10 +14303,15 @@ TEST(make_initialize_result_rejects_a_response_envelope) {
                                                    .description = {},
                                                    .website_url = {}};
   EXPECT_EQ(sourcemeta::core::mcp_make_initialize_response(
-                request, capabilities, server, SUPPORTED)
-                .at("error")
-                .at("message"),
-            sourcemeta::core::JSON{"Invalid Request"});
+                request, capabilities, server, SUPPORTED),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+      "code": -32600,
+      "message": "Invalid Request"
+    }
+  })JSON"));
 }
 
 TEST(make_initialize_result_rejects_another_method) {
@@ -13267,10 +14330,15 @@ TEST(make_initialize_result_rejects_another_method) {
                                                    .description = {},
                                                    .website_url = {}};
   EXPECT_EQ(sourcemeta::core::mcp_make_initialize_response(
-                request, capabilities, server, SUPPORTED)
-                .at("error")
-                .at("message"),
-            sourcemeta::core::JSON{"Invalid Request"});
+                request, capabilities, server, SUPPORTED),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+      "code": -32600,
+      "message": "Invalid Request"
+    }
+  })JSON"));
 }
 
 TEST(make_initialize_result_rejects_params_without_capabilities) {
@@ -13292,10 +14360,15 @@ TEST(make_initialize_result_rejects_params_without_capabilities) {
                                                    .description = {},
                                                    .website_url = {}};
   EXPECT_EQ(sourcemeta::core::mcp_make_initialize_response(
-                request, capabilities, server, SUPPORTED)
-                .at("error")
-                .at("message"),
-            sourcemeta::core::JSON{"Invalid params"});
+                request, capabilities, server, SUPPORTED),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+      "code": -32602,
+      "message": "Invalid params"
+    }
+  })JSON"));
 }
 
 // A client may ask for a revision this server does not serve, which the
@@ -13321,10 +14394,19 @@ TEST(make_initialize_result_offers_its_own_revision_for_an_unserved_request) {
                                                    .description = {},
                                                    .website_url = {}};
   EXPECT_EQ(sourcemeta::core::mcp_make_initialize_response(
-                request, capabilities, server, SUPPORTED)
-                .at("result")
-                .at("protocolVersion"),
-            sourcemeta::core::JSON{"2025-11-25"});
+                request, capabilities, server, SUPPORTED),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "protocolVersion": "2025-11-25",
+      "capabilities": {},
+      "serverInfo": {
+        "name": "srv",
+        "version": "1.0.0"
+      }
+    }
+  })JSON"));
 }
 
 TEST(request_input_responses_ignores_an_envelope_without_parameters) {
@@ -13389,8 +14471,18 @@ TEST(prompts_get_result_accepts_an_assistant_message) {
       sourcemeta::core::parse_json(R"JSON([
     { "role": "assistant", "content": { "type": "text", "text": "hi" } }
   ])JSON"))};
-  EXPECT_EQ(result.at("messages").at(0).at("role"),
-            sourcemeta::core::JSON{"assistant"});
+  EXPECT_EQ(result, sourcemeta::core::parse_json(R"JSON({
+    "messages": [
+      {
+        "role": "assistant",
+        "content": {
+          "type": "text",
+          "text": "hi"
+        }
+      }
+    ],
+    "resultType": "complete"
+  })JSON"));
 }
 
 // A tool error reports what went wrong in the block of text its result cannot
@@ -13446,7 +14538,18 @@ TEST(make_initialize_result_omits_instructions_that_are_not_text) {
                                                    .website_url = {}};
   const auto envelope{sourcemeta::core::mcp_make_initialize_response(
       request, capabilities, server, SUPPORTED, "a\xFF")};
-  EXPECT_FALSE(envelope.at("result").defines("instructions"));
+  EXPECT_EQ(envelope, sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "protocolVersion": "2025-11-25",
+      "capabilities": {},
+      "serverInfo": {
+        "name": "srv",
+        "version": "1.0.0"
+      }
+    }
+  })JSON"));
 }
 
 // A server names its title, description and site only when it has them, so
@@ -13493,11 +14596,13 @@ TEST(decorate_result_keeps_metadata_a_message_could_not_carry) {
   metadata.assign("example.com/text", sourcemeta::core::JSON{"a\xFF"});
   auto result{sourcemeta::core::parse_json(R"JSON({ "status": "ok" })JSON")};
   result.assign("_meta", metadata);
-  EXPECT_EQ(
-      sourcemeta::core::mcp_decorate_result(
-          sourcemeta::core::MCPProtocolVersion::V_2026_07_28, std::move(result))
-          .at("_meta"),
-      metadata);
+  auto expected{sourcemeta::core::parse_json(
+      R"JSON({ "status": "ok", "resultType": "complete" })JSON")};
+  expected.assign("_meta", metadata);
+  EXPECT_EQ(sourcemeta::core::mcp_decorate_result(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                std::move(result)),
+            expected);
 }
 
 // A member the revision describes nowhere belongs to whoever put it there, so
@@ -13510,9 +14615,11 @@ TEST(decorate_result_keeps_members_a_message_could_not_carry) {
   result.assign("example.com/note", sourcemeta::core::JSON{"b\xFF"});
   const auto decorated{sourcemeta::core::mcp_decorate_result(
       sourcemeta::core::MCPProtocolVersion::V_2026_07_28, result)};
-  EXPECT_EQ(decorated.at("structuredContent"), sourcemeta::core::JSON{"a\xFF"});
-  EXPECT_EQ(decorated.at("example.com/note"), sourcemeta::core::JSON{"b\xFF"});
-  EXPECT_EQ(decorated.at("resultType"), sourcemeta::core::JSON{"complete"});
+  auto expected{sourcemeta::core::parse_json(
+      R"JSON({ "status": "ok", "resultType": "complete" })JSON")};
+  expected.assign("structuredContent", sourcemeta::core::JSON{"a\xFF"});
+  expected.assign("example.com/note", sourcemeta::core::JSON{"b\xFF"});
+  EXPECT_EQ(decorated, expected);
 }
 
 // The revisions before the one that states the format of a metadata key name
@@ -13524,10 +14631,11 @@ TEST(decorate_result_keeps_legacy_metadata_a_message_could_not_carry) {
   metadata.assign("example.com/text", sourcemeta::core::JSON{"a\xFF"});
   auto result{sourcemeta::core::parse_json(R"JSON({ "tools": [] })JSON")};
   result.assign("_meta", metadata);
+  auto expected{sourcemeta::core::parse_json(R"JSON({ "tools": [] })JSON")};
+  expected.assign("_meta", metadata);
   EXPECT_EQ(sourcemeta::core::mcp_decorate_result(
-                sourcemeta::core::MCPProtocolVersion::V_2025_11_25, result)
-                .at("_meta"),
-            metadata);
+                sourcemeta::core::MCPProtocolVersion::V_2025_11_25, result),
+            expected);
 }
 
 // A cursor is what says the listing continues, so dropping one would report an
@@ -13774,11 +14882,21 @@ TEST(make_tool_descriptor_omits_a_presented_title_that_is_not_text) {
 TEST(make_tool_descriptor_keeps_a_schema_a_message_could_not_carry) {
   auto schema{sourcemeta::core::parse_json(R"JSON({ "type": "object" })JSON")};
   schema.assign("title", sourcemeta::core::JSON{"a\xFF"});
+  auto expected{sourcemeta::core::parse_json(R"JSON({
+    "name": "calc",
+    "description": "Calculator",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": true
+    }
+  })JSON")};
+  expected.assign("inputSchema", schema);
   EXPECT_EQ(sourcemeta::core::mcp_make_tool_descriptor(
                 sourcemeta::core::MCPProtocolVersion::V_2026_07_28, "calc",
-                "Calculator", schema)
-                .at("inputSchema"),
-            schema);
+                "Calculator", schema),
+            expected);
 }
 
 TEST(tools_list_result_keeps_a_schema_a_message_could_not_carry) {
@@ -13788,13 +14906,29 @@ TEST(tools_list_result_keeps_a_schema_a_message_could_not_carry) {
   tools.push_back(sourcemeta::core::mcp_make_tool_descriptor(
       sourcemeta::core::MCPProtocolVersion::V_2026_07_28, "calc", "Calculator",
       schema));
+  auto descriptor{sourcemeta::core::parse_json(R"JSON({
+    "name": "calc",
+    "description": "Calculator",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": true
+    }
+  })JSON")};
+  descriptor.assign("inputSchema", schema);
+  auto listed{sourcemeta::core::JSON::make_array()};
+  listed.push_back(std::move(descriptor));
+  auto expected{sourcemeta::core::parse_json(R"JSON({
+    "resultType": "complete",
+    "ttlMs": 0,
+    "cacheScope": "private"
+  })JSON")};
+  expected.assign("tools", std::move(listed));
   EXPECT_EQ(sourcemeta::core::mcp_make_tools_list_result(
                 sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
-                std::move(tools), std::nullopt, {})
-                .at("tools")
-                .at(0)
-                .at("inputSchema"),
-            schema);
+                std::move(tools), std::nullopt, {}),
+            expected);
 }
 
 TEST(make_resource_text_content_omits_a_media_type_that_is_not_text) {
@@ -13953,21 +15087,19 @@ TEST(resources_read_result_rejects_a_text_that_is_not_text_with_a_blob) {
 }
 
 TEST(resources_read_result_keeps_a_text_and_a_blob_a_message_holds) {
-  const auto result{sourcemeta::core::mcp_make_resources_read_result(
-      sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
-      sourcemeta::core::parse_json(R"JSON([
+  EXPECT_EQ(sourcemeta::core::mcp_make_resources_read_result(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                sourcemeta::core::parse_json(R"JSON([
     {
       "uri": "file:///a",
       "text": "Hello",
       "blob": "AAAA"
     }
   ])JSON"),
-      {})};
-  EXPECT_EQ(result, sourcemeta::core::parse_json(R"JSON({
+                {}),
+            sourcemeta::core::parse_json(R"JSON({
     "resultType": "complete",
-    "contents": [
-      { "uri": "file:///a", "text": "Hello", "blob": "AAAA" }
-    ],
+    "contents": [ { "uri": "file:///a", "text": "Hello", "blob": "AAAA" } ],
     "ttlMs": 0,
     "cacheScope": "private"
   })JSON"));
@@ -14105,12 +15237,20 @@ TEST(tool_success_keeps_structured_content_a_message_could_not_carry) {
   structured.assign("payload", std::move(nested));
   auto blocks{sourcemeta::core::JSON::make_array()};
   blocks.push_back(sourcemeta::core::mcp_make_text_block("done"));
+  auto expected{sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "content": [ { "type": "text", "text": "done" } ],
+      "isError": false,
+      "resultType": "complete"
+    }
+  })JSON")};
+  expected.at("result").assign("structuredContent", structured);
   EXPECT_EQ(sourcemeta::core::mcp_make_tool_success(
                 sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
-                sourcemeta::core::JSON{1}, structured, std::move(blocks))
-                .at("result")
-                .at("structuredContent"),
-            structured);
+                sourcemeta::core::JSON{1}, structured, std::move(blocks)),
+            expected);
 }
 
 // The payload is the caller's whatever shape it takes, so one that is not an
@@ -14121,15 +15261,18 @@ TEST(tool_success_keeps_a_structured_payload_of_bytes_no_message_holds) {
   auto blocks{sourcemeta::core::JSON::make_array()};
   blocks.push_back(sourcemeta::core::mcp_make_text_block("done"));
   auto expected{sourcemeta::core::parse_json(R"JSON({
-    "resultType": "complete",
-    "content": [ { "type": "text", "text": "done" } ],
-    "isError": false
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "content": [ { "type": "text", "text": "done" } ],
+      "isError": false,
+      "resultType": "complete"
+    }
   })JSON")};
-  expected.assign("structuredContent", structured);
+  expected.at("result").assign("structuredContent", structured);
   EXPECT_EQ(sourcemeta::core::mcp_make_tool_success(
                 sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
-                sourcemeta::core::JSON{1}, structured, std::move(blocks))
-                .at("result"),
+                sourcemeta::core::JSON{1}, structured, std::move(blocks)),
             expected);
 }
 
@@ -14256,12 +15399,31 @@ TEST(make_server_discover_result_omits_instructions_that_are_not_text) {
       {"2025-03-26", "2025-06-18", "2025-11-25", "2026-07-28"}};
   const sourcemeta::core::MCPImplementation server{.name = "server",
                                                    .version = "1"};
-  EXPECT_FALSE(sourcemeta::core::mcp_make_server_discover_response(
-                   sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
-                   sourcemeta::core::JSON{0}, {}, server, SUPPORTED, "a\xFF",
-                   {})
-                   .at("result")
-                   .defines("instructions"));
+  EXPECT_EQ(sourcemeta::core::mcp_make_server_discover_response(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
+                sourcemeta::core::JSON{0}, {}, server, SUPPORTED, "a\xFF", {}),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "result": {
+      "resultType": "complete",
+      "supportedVersions": [
+        "2025-03-26",
+        "2025-06-18",
+        "2025-11-25",
+        "2026-07-28"
+      ],
+      "capabilities": {},
+      "_meta": {
+        "io.modelcontextprotocol/serverInfo": {
+          "name": "server",
+          "version": "1"
+        }
+      },
+      "ttlMs": 0,
+      "cacheScope": "private"
+    }
+  })JSON"));
 }
 
 // The client echoes the state back exactly to continue the exchange and sends
@@ -14280,10 +15442,15 @@ TEST(make_input_required_result_accepts_a_state_beyond_ascii) {
   EXPECT_EQ(sourcemeta::core::mcp_make_input_required_response(
                 sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
                 "resources/read", sourcemeta::core::JSON{0}, std::nullopt,
-                "caf\xC3\xA9", {})
-                .at("result")
-                .at("requestState"),
-            sourcemeta::core::JSON{"caf\xC3\xA9"});
+                "caf\u00e9", {}),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "result": {
+      "resultType": "input_required",
+      "requestState": "café"
+    }
+  })JSON"));
 }
 
 // A state the result cannot report leaves nothing to continue from even where
@@ -14357,10 +15524,19 @@ TEST(make_input_required_result_accepts_a_request_name_beyond_ascii) {
   EXPECT_EQ(sourcemeta::core::mcp_make_input_required_response(
                 sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
                 "resources/read", sourcemeta::core::JSON{0}, requests,
-                std::nullopt, capabilities)
-                .at("result")
-                .at("inputRequests"),
-            requests);
+                std::nullopt, capabilities),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "result": {
+      "resultType": "input_required",
+      "inputRequests": {
+        "café": {
+          "method": "roots/list"
+        }
+      }
+    }
+  })JSON"));
 }
 
 // A modification time is carried only when there is one, so bytes no message
@@ -14609,10 +15785,24 @@ TEST(input_required_result_accepts_a_stop_sequence_beyond_ascii) {
       }
     }
   })JSON"),
-                std::nullopt, capabilities)
-                .at("result")
-                .at("resultType"),
-            sourcemeta::core::JSON{"input_required"});
+                std::nullopt, capabilities),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "result": {
+      "resultType": "input_required",
+      "inputRequests": {
+        "r": {
+          "method": "sampling/createMessage",
+          "params": {
+            "maxTokens": 10,
+            "messages": [],
+            "stopSequences": [ "café", "" ]
+          }
+        }
+      }
+    }
+  })JSON"));
 }
 
 // A cursor is what says the listing continues, so a precomputed one whose
@@ -14647,10 +15837,24 @@ TEST(write_result_omits_precomputed_instructions_that_are_not_text) {
       "server/discover", sourcemeta::core::JSON{1}, result,
       sourcemeta::core::MCPCachePolicy{
           .ttl_ms = 0, .scope = sourcemeta::core::MCPCacheScope::Private});
-  EXPECT_FALSE(sourcemeta::core::parse_json(stream.str())
-                   .at("result")
-                   .defines("instructions"));
-  EXPECT_EQ(result.at("instructions"), sourcemeta::core::JSON{"a\xFF"});
+  EXPECT_EQ(sourcemeta::core::parse_json(stream.str()),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "supportedVersions": [ "2026-07-28" ],
+      "capabilities": {},
+      "resultType": "complete",
+      "ttlMs": 0,
+      "cacheScope": "private"
+    }
+  })JSON"));
+  auto kept{sourcemeta::core::parse_json(R"JSON({
+    "supportedVersions": [ "2026-07-28" ],
+    "capabilities": {}
+  })JSON")};
+  kept.assign("instructions", sourcemeta::core::JSON{"a\xFF"});
+  EXPECT_EQ(result, kept);
 }
 
 // A descriptor already standing in a list the caller assembled is read as it
@@ -15302,10 +16506,26 @@ TEST(input_required_result_accepts_a_priority_just_above_zero) {
       }
     }
   })JSON"),
-                std::nullopt, capabilities)
-                .at("result")
-                .at("resultType"),
-            sourcemeta::core::JSON{"input_required"});
+                std::nullopt, capabilities),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "result": {
+      "resultType": "input_required",
+      "inputRequests": {
+        "r": {
+          "method": "sampling/createMessage",
+          "params": {
+            "maxTokens": 10,
+            "messages": [],
+            "modelPreferences": {
+              "costPriority": 1e-400
+            }
+          }
+        }
+      }
+    }
+  })JSON"));
 }
 
 // What a tool's schema says inside a request is the caller's to shape, so
@@ -15336,13 +16556,36 @@ TEST(input_required_result_keeps_a_sampling_schema_no_message_holds) {
       .at(0)
       .at("inputSchema")
       .assign("title", sourcemeta::core::JSON{"a\xFF"});
+  auto expected{sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "result": {
+      "resultType": "input_required",
+      "inputRequests": {
+        "r": {
+          "method": "sampling/createMessage",
+          "params": {
+            "maxTokens": 1,
+            "messages": [],
+            "tools": [ { "name": "tool", "inputSchema": { "type": "object" } } ]
+          }
+        }
+      }
+    }
+  })JSON")};
+  expected.at("result")
+      .at("inputRequests")
+      .at("r")
+      .at("params")
+      .at("tools")
+      .at(0)
+      .at("inputSchema")
+      .assign("title", sourcemeta::core::JSON{"a\xFF"});
   EXPECT_EQ(sourcemeta::core::mcp_make_input_required_response(
                 sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
                 "tools/call", sourcemeta::core::JSON{0}, requests, std::nullopt,
-                capabilities)
-                .at("result")
-                .at("inputRequests"),
-            requests);
+                capabilities),
+            expected);
 }
 
 TEST(input_required_result_rejects_answered_audio_that_is_not_base64) {
@@ -15584,10 +16827,15 @@ TEST(make_input_required_result_accepts_requests_without_an_entry) {
   EXPECT_EQ(sourcemeta::core::mcp_make_input_required_response(
                 sourcemeta::core::MCPProtocolVersion::V_2026_07_28,
                 "resources/read", sourcemeta::core::JSON{0},
-                sourcemeta::core::JSON::make_object(), std::nullopt, {})
-                .at("result")
-                .at("inputRequests"),
-            sourcemeta::core::JSON::make_object());
+                sourcemeta::core::JSON::make_object(), std::nullopt, {}),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 0,
+    "result": {
+      "resultType": "input_required",
+      "inputRequests": {}
+    }
+  })JSON"));
 }
 
 TEST(make_resources_read_result_keeps_opaque_members_it_does_not_name) {
@@ -15899,11 +17147,25 @@ TEST(write_result_keeps_borrowed_server_information) {
           .ttl_ms = 0, .scope = sourcemeta::core::MCPCacheScope::Private},
       server);
   const auto envelope{sourcemeta::core::parse_json(stream.str())};
-  EXPECT_FALSE(envelope.at("result").defines("instructions"));
-  EXPECT_EQ(envelope.at("result").at("_meta").at(
-                "io.modelcontextprotocol/serverInfo"),
-            sourcemeta::core::parse_json(
-                R"JSON({ "name": "srv", "version": "1.0.0" })JSON"));
+  EXPECT_EQ(envelope, sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "supportedVersions": [ "2026-07-28" ],
+      "capabilities": {},
+      "serverName": "srv",
+      "serverVersion": "1.0.0",
+      "resultType": "complete",
+      "_meta": {
+        "io.modelcontextprotocol/serverInfo": {
+          "name": "srv",
+          "version": "1.0.0"
+        }
+      },
+      "ttlMs": 0,
+      "cacheScope": "private"
+    }
+  })JSON"));
 }
 
 // The revision names this member on the discovery result alone, so on every

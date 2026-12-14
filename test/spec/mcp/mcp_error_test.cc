@@ -12,6 +12,7 @@
 #include <optional>  // std::optional, std::nullopt
 #include <stdexcept> // std::invalid_argument
 #include <string>    // std::string
+#include <utility>   // std::move
 
 TEST(code_resource_not_found) {
   EXPECT_EQ(sourcemeta::core::MCP_CODE_RESOURCE_NOT_FOUND,
@@ -1866,13 +1867,17 @@ TEST(make_error_keeps_opaque_data_under_a_header_mismatch_code) {
   data.assign("headerValue", sourcemeta::core::JSON{"a\xFF"});
   data.assign("bodyValue", sourcemeta::core::JSON{"a\xFF"});
   data.assign("nested", sourcemeta::core::JSON{data});
+  auto expected{sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": { "code": -32020, "message": "Header mismatch" }
+  })JSON")};
+  expected.at("error").assign("data", sourcemeta::core::JSON{data});
   EXPECT_EQ(sourcemeta::core::mcp_make_error(
                 sourcemeta::core::MCPProtocolVersion::V_2026_07_28, &identifier,
                 sourcemeta::core::MCP_CODE_HEADER_MISMATCH, "Header mismatch",
-                data)
-                .at("error")
-                .at("data"),
-            data);
+                data),
+            expected);
 }
 
 TEST(make_error_keeps_opaque_members_beside_a_required_capability) {
@@ -2016,10 +2021,21 @@ TEST(make_error_missing_required_capability_keeps_a_setting_not_text) {
   sampling.assign("custom", std::move(custom));
   auto required{sourcemeta::core::JSON::make_object()};
   required.assign("sampling", std::move(sampling));
-  const auto error{sourcemeta::core::mcp_make_error_missing_required_capability(
-      sourcemeta::core::MCPProtocolVersion::V_2026_07_28, &identifier, required,
-      "Sampling is required")};
-  EXPECT_EQ(error.at("error").at("data").at("requiredCapabilities"), required);
+  auto expected{sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "id": "x",
+    "error": {
+      "code": -32021,
+      "message": "Sampling is required",
+      "data": {}
+    }
+  })JSON")};
+  expected.at("error").at("data").assign("requiredCapabilities",
+                                         sourcemeta::core::JSON{required});
+  EXPECT_EQ(sourcemeta::core::mcp_make_error_missing_required_capability(
+                sourcemeta::core::MCPProtocolVersion::V_2026_07_28, &identifier,
+                required, "Sampling is required"),
+            expected);
 }
 
 // What an experimental capability is called is the caller's to choose, so the

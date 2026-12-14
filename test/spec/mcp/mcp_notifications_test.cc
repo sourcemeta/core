@@ -5,6 +5,7 @@
 #include "mcp_helpers.h"
 
 #include <optional> // std::optional, std::nullopt
+#include <utility>  // std::move
 #include <vector>   // std::vector
 
 TEST(parse_subscription_filter_all_events) {
@@ -78,6 +79,9 @@ TEST(parse_subscription_filter_preserves_empty_resource_subscriptions) {
     "notifications": { "resourceSubscriptions": [] }
   })JSON"))};
   EXPECT_TRUE(filter.has_value());
+  EXPECT_FALSE(filter->tools_list_changed.has_value());
+  EXPECT_FALSE(filter->prompts_list_changed.has_value());
+  EXPECT_FALSE(filter->resources_list_changed.has_value());
   EXPECT_TRUE(filter->resource_subscriptions.has_value());
   EXPECT_TRUE(filter->resource_subscriptions->empty());
 }
@@ -262,9 +266,11 @@ TEST(intersect_subscription_filters_resource_subscriptions_overlap) {
       std::vector<sourcemeta::core::JSON::StringView>{"file:///b", "file:///c"};
   const auto result{sourcemeta::core::mcp_intersect_subscription_filters(
       requested, supported)};
-  EXPECT_TRUE(result.resource_subscriptions.has_value());
-  EXPECT_EQ(result.resource_subscriptions->size(), 1);
-  EXPECT_EQ(result.resource_subscriptions->front(), "file:///b");
+  EXPECT_FALSE(result.tools_list_changed.has_value());
+  EXPECT_FALSE(result.prompts_list_changed.has_value());
+  EXPECT_FALSE(result.resources_list_changed.has_value());
+  EXPECT_EQ(result.resource_subscriptions,
+            std::vector<sourcemeta::core::JSON::StringView>{"file:///b"});
 }
 
 TEST(intersect_subscription_filters_resource_subscriptions_without_overlap) {
@@ -276,6 +282,9 @@ TEST(intersect_subscription_filters_resource_subscriptions_without_overlap) {
       std::vector<sourcemeta::core::JSON::StringView>{"file:///b"};
   const auto result{sourcemeta::core::mcp_intersect_subscription_filters(
       requested, supported)};
+  EXPECT_FALSE(result.tools_list_changed.has_value());
+  EXPECT_FALSE(result.prompts_list_changed.has_value());
+  EXPECT_FALSE(result.resources_list_changed.has_value());
   EXPECT_TRUE(result.resource_subscriptions.has_value());
   EXPECT_TRUE(result.resource_subscriptions->empty());
 }
@@ -2775,10 +2784,15 @@ TEST(make_notification_names_the_subscription_inside_existing_metadata) {
       "notifications/tools/list_changed",
       sourcemeta::core::parse_json(R"JSON({ "_meta": { "a": 1 } })JSON"),
       sourcemeta::core::JSON{5}, &acknowledged)};
-  EXPECT_EQ(notification.at("params").at("_meta"), sourcemeta::core::parse_json(
-                                                       R"JSON({
-    "a": 1,
-    "io.modelcontextprotocol/subscriptionId": 5
+  EXPECT_EQ(notification, sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "method": "notifications/tools/list_changed",
+    "params": {
+      "_meta": {
+        "a": 1,
+        "io.modelcontextprotocol/subscriptionId": 5
+      }
+    }
   })JSON"));
 }
 
@@ -3424,9 +3438,13 @@ TEST(make_notification_message_keeps_data_a_logger_could_not_carry) {
   const auto notification{sourcemeta::core::mcp_make_notification(
       sourcemeta::core::MCPProtocolVersion::V_2025_11_25, true,
       "notifications/message", std::move(parameters), std::nullopt)};
-  EXPECT_FALSE(notification.at("params").defines("logger"));
-  EXPECT_EQ(notification.at("params").at("data"),
-            sourcemeta::core::JSON{"a\xFF"});
+  auto expected{sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "method": "notifications/message",
+    "params": { "level": "info" }
+  })JSON")};
+  expected.at("params").assign("data", sourcemeta::core::JSON{"a\xFF"});
+  EXPECT_EQ(notification, expected);
 }
 
 // What a client encoded is the client's, so media data arriving from it is
@@ -3916,8 +3934,13 @@ TEST(make_notification_cancellation_keeps_metadata_of_its_own) {
   const auto notification{sourcemeta::core::mcp_make_notification(
       sourcemeta::core::MCPProtocolVersion::V_2026_07_28, false,
       "notifications/cancelled", std::move(parameters), std::nullopt)};
-  EXPECT_FALSE(notification.at("params").defines("reason"));
-  EXPECT_EQ(notification.at("params").at("_meta"), metadata);
+  auto expected{sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "method": "notifications/cancelled",
+    "params": { "requestId": 5 }
+  })JSON")};
+  expected.at("params").assign("_meta", metadata);
+  EXPECT_EQ(notification, expected);
 }
 
 // The revision before the reserved tracing values arrived asks a key for its
@@ -3930,12 +3953,16 @@ TEST(make_notification_message_keeps_metadata_of_its_own) {
   auto parameters{sourcemeta::core::parse_json(
       R"JSON({ "level": "info", "data": null })JSON")};
   parameters.assign("_meta", metadata);
+  auto expected{sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "method": "notifications/message",
+    "params": { "level": "info", "data": null }
+  })JSON")};
+  expected.at("params").assign("_meta", metadata);
   EXPECT_EQ(sourcemeta::core::mcp_make_notification(
                 sourcemeta::core::MCPProtocolVersion::V_2025_11_25, true,
-                "notifications/message", std::move(parameters), std::nullopt)
-                .at("params")
-                .at("_meta"),
-            metadata);
+                "notifications/message", std::move(parameters), std::nullopt),
+            expected);
 }
 
 // A member the revision describes nowhere is the caller's to shape, so the
@@ -4005,9 +4032,16 @@ TEST(make_notification_progress_keeps_numbers_beyond_binary64) {
   })JSON")};
   EXPECT_EQ(sourcemeta::core::mcp_make_notification(
                 sourcemeta::core::MCPProtocolVersion::V_2025_11_25, true,
-                "notifications/progress", parameters, std::nullopt)
-                .at("params"),
-            parameters);
+                "notifications/progress", parameters, std::nullopt),
+            sourcemeta::core::parse_json(R"JSON({
+    "jsonrpc": "2.0",
+    "method": "notifications/progress",
+    "params": {
+      "progressToken": 0,
+      "progress": 1e+400,
+      "total": 1e-400
+    }
+  })JSON"));
 }
 
 // This revision holds a subscription entry to being a string and marks no
