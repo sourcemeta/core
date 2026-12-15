@@ -6384,3 +6384,28 @@ TEST(unindented_sequence_under_a_mapping_key) {
 TEST(indented_sequence_under_a_mapping_key) {
   EXPECT_EQ(roundtrip("a:\n  - 1\n"), "a:\n  - 1\n");
 }
+
+// Where a root node carries its properties is not among the styles that are
+// recorded, so they are written on the document start marker whichever line
+// they were read from
+TEST(root_node_properties_below_the_document_marker) {
+  EXPECT_EQ(roundtrip("---\n&anchor foo\n"), "--- &anchor\nfoo\n");
+}
+
+TEST(root_tag_below_the_document_marker) {
+  EXPECT_EQ(roundtrip("---\n!!str foo\n"), "--- !!str\nfoo\n");
+}
+
+// A space just inside the delimiters is given away by the first entry sharing
+// the opening line, so a collection written across lines keeps none
+TEST(flow_sequence_with_its_first_entry_on_the_next_line) {
+  EXPECT_EQ(roundtrip("foo: [\n  1, 2 ]\n"), "foo: [1, 2]\n");
+}
+
+TEST(double_quoted_scalar_with_multi_byte_characters) {
+  EXPECT_EQ(roundtrip("foo: \"caf\xc3\xa9\"\n"), "foo: \"caf\xc3\xa9\"\n");
+}
+
+TEST(tag_without_an_anchor) {
+  EXPECT_EQ(roundtrip("foo: !!str bar\n"), "foo: !!str bar\n");
+}

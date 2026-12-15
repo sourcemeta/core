@@ -1,4 +1,5 @@
 #include <sourcemeta/core/json.h>
+#include <sourcemeta/core/jsonpointer.h>
 #include <sourcemeta/core/test.h>
 #include <sourcemeta/core/yaml.h>
 
@@ -1353,4 +1354,24 @@ TEST(roundtrip_quoted_key_content_without_a_recorded_style) {
   std::ostringstream stream;
   sourcemeta::core::stringify_yaml(document, stream, roundtrip);
   EXPECT_EQ(stream.str(), "\"a\": 1\n");
+}
+
+TEST(double_quoted_scalar_with_multi_byte_characters) {
+  const sourcemeta::core::JSON document{"caf\xc3\xa9\x01"};
+  std::ostringstream stream;
+  sourcemeta::core::stringify_yaml(document, stream);
+  EXPECT_EQ(stream.str(), "\"caf\xc3\xa9\\x01\"\n");
+}
+
+// A tag that was read after an anchor keeps the space that separated the two,
+// and metadata naming such a tag with no anchor beside it leaves that space out
+TEST(tag_recorded_after_an_anchor_that_is_absent) {
+  const sourcemeta::core::JSON document{"foo"};
+  sourcemeta::core::YAMLRoundTrip metadata;
+  auto &style{metadata.styles[sourcemeta::core::Pointer{}]};
+  style.tag = "!!str";
+  style.tag_type = sourcemeta::core::JSON::Type::String;
+  std::ostringstream stream;
+  sourcemeta::core::stringify_yaml(document, stream, metadata);
+  EXPECT_EQ(stream.str(), "!!str foo\n");
 }

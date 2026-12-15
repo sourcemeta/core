@@ -3143,3 +3143,27 @@ TEST(block_mapping_anchored_alias_key_after_another_entry) {
     FAIL();
   }
 }
+
+TEST(node_property_below_the_mapping_indentation) {
+  const std::string input{"first: 1\n? second\n:\n&anchor bar\n"};
+  try {
+    sourcemeta::core::parse_yaml(input);
+    FAIL();
+  } catch (const sourcemeta::core::YAMLParseError &error) {
+    EXPECT_STREQ(error.what(), "Node property at wrong indentation level");
+    EXPECT_EQ(error.line(), 4);
+    EXPECT_EQ(error.column(), 1);
+  }
+}
+
+TEST(multi_line_quoted_implicit_mapping_key) {
+  const std::string input{"a: 1\n\"foo\n bar\": baz\n"};
+  try {
+    sourcemeta::core::parse_yaml(input);
+    FAIL();
+  } catch (const sourcemeta::core::YAMLParseError &error) {
+    EXPECT_STREQ(error.what(), "Multi-line implicit mapping key");
+    EXPECT_EQ(error.line(), 2);
+    EXPECT_EQ(error.column(), 1);
+  }
+}

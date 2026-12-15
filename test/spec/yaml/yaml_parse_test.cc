@@ -4409,3 +4409,10 @@ TEST(alias_expansion_allowance_scales_with_the_input) {
   EXPECT_EQ(result.at("e").size(), 10);
   EXPECT_EQ(result.at("e").at(9).at(9).at(9).at(9), expected_leaf);
 }
+
+TEST(alias_mapping_key_with_a_flow_sequence_value) {
+  const auto result{sourcemeta::core::parse_yaml(
+      std::string{"foo: &a bar\n*a : [ 1, 2 ]\n"})};
+  EXPECT_EQ(result, sourcemeta::core::parse_json(
+                        R"JSON({ "foo": "bar", "bar": [ 1, 2 ] })JSON"));
+}
