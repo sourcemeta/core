@@ -4409,3 +4409,20 @@ TEST(alias_expansion_allowance_scales_with_the_input) {
   EXPECT_EQ(result.at("e").size(), 10);
   EXPECT_EQ(result.at("e").at(9).at(9).at(9).at(9), expected_leaf);
 }
+
+TEST(alias_mapping_key_with_a_flow_sequence_value) {
+  const auto result{sourcemeta::core::parse_yaml(
+      std::string{"foo: &a bar\n*a : [ 1, 2 ]\n"})};
+  EXPECT_EQ(result, sourcemeta::core::parse_json(
+                        R"JSON({ "foo": "bar", "bar": [ 1, 2 ] })JSON"));
+}
+
+// Reading a whole stream at once reads every document of it with the one
+// reader, and hands back only the first, so a document after the first is held
+// to the indentation the one before it left behind
+TEST(nested_sequence_indentation_does_not_outlive_its_mapping) {
+  const auto result{sourcemeta::core::parse_yaml(
+      std::string{"  ? a\n  :\n    - x\n---\n[\n   1\n]\n"})};
+  EXPECT_EQ(result,
+            sourcemeta::core::parse_json(R"JSON({ "a": [ "x" ] })JSON"));
+}
