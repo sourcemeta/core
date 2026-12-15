@@ -1,0 +1,22 @@
+{
+  "schema": {
+    "selected": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$ref": "#missing"
+    }
+  },
+  "defaultBase": "https://example.com/a",
+  "paths": [
+    "/selected"
+  ],
+  "accounted": [],
+  "accountedReported": [
+    "https://example.com/a"
+  ],
+  "dependencies": [],
+  "locations": 1,
+  "fetched": [],
+  "events": [
+    { "type": "account", "uri": "https://example.com/a" }
+  ]
+}

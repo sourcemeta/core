@@ -1,0 +1,28 @@
+{
+  "schema": {
+    "allOf": [
+      {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$ref": "#/allOf/99999999999999999999999/absent",
+        "type": "integer"
+      }
+    ]
+  },
+  "defaultBase": "https://example.com/doc",
+  "paths": [
+    [
+      "allOf",
+      0
+    ]
+  ],
+  "accounted": [],
+  "accountedReported": [
+    "https://example.com/doc"
+  ],
+  "dependencies": [],
+  "locations": 1,
+  "fetched": [],
+  "events": [
+    { "type": "account", "uri": "https://example.com/doc" }
+  ]
+}

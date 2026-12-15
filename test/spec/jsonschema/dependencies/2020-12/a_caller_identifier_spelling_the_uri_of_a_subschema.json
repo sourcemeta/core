@@ -1,0 +1,22 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://example.com/entry",
+    "items": {
+      "type": "string"
+    }
+  },
+  "defaultId": "https://example.com/entry#/items",
+  "accounted": [],
+  "accountedReported": [
+    "https://example.com/entry",
+    "https://example.com/entry#/items"
+  ],
+  "dependencies": [],
+  "locations": 2,
+  "fetched": [],
+  "events": [
+    { "type": "account", "uri": "https://example.com/entry" },
+    { "type": "account", "uri": "https://example.com/entry#/items" }
+  ]
+}
