@@ -153,7 +153,8 @@ static auto punycode_encode(const std::u32string_view codepoints,
       } else if (code_point == current_code_point) {
         std::uint32_t quotient{delta};
 
-        for (std::uint32_t step{BASE};; step += BASE) {
+        std::uint32_t step{BASE};
+        while (true) {
           const std::uint32_t threshold = compute_threshold(step, bias);
 
           if (quotient < threshold) {
@@ -164,6 +165,7 @@ static auto punycode_encode(const std::u32string_view codepoints,
           output.push_back(encode_digit(
               threshold + ((quotient - threshold) % base_minus_threshold)));
           quotient = (quotient - threshold) / base_minus_threshold;
+          step += BASE;
         }
 
         output.push_back(encode_digit(quotient));
@@ -225,7 +227,8 @@ static auto punycode_decode(const std::string_view encoded,
     const std::uint32_t previous_insertion_index{insertion_index};
     std::uint32_t weight_factor{1};
 
-    for (std::uint32_t step{BASE};; step += BASE) {
+    std::uint32_t step{BASE};
+    while (true) {
       if (position >= encoded.size()) {
         throw PunycodeError("Unexpected end of input");
       }
@@ -258,6 +261,7 @@ static auto punycode_decode(const std::string_view encoded,
              std::numeric_limits<std::uint32_t>::max() / base_minus_threshold);
 
       weight_factor *= base_minus_threshold;
+      step += BASE;
     }
 
     const auto output_length = static_cast<std::uint32_t>(decoded.size()) + 1;

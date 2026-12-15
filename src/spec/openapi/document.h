@@ -632,7 +632,8 @@ inline auto openapi_check_tag_parents(const OpenAPIWalk &walk,
     // comes back round, and the step that would run past the edges there are
     // is the one that settles the latter, so neither leaves this loop to run
     // out of steps
-    for (std::size_t step = 0;; step += 1) {
+    std::size_t step{0};
+    while (true) {
       assert(step <= parents.size());
       const auto next{parents.find(name)};
       if (next == parents.cend()) {
@@ -645,6 +646,8 @@ inline auto openapi_check_tag_parents(const OpenAPIWalk &walk,
                                "The Tag Object parents must not form a cycle",
                                "parent"sv);
       }
+
+      step += 1;
     }
   }
 }
