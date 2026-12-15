@@ -427,7 +427,8 @@ auto idna_passes_bidi_rule(const std::u32string_view label) noexcept -> bool {
   // to L, R, or AL above and none of those is an NSM, so walking back from the
   // end always reaches a character that answers, which is why the walk is
   // spelled without an exit of its own
-  for (std::size_t index{label.size()};;) {
+  std::size_t index{label.size()};
+  while (true) {
     index -= 1;
     const auto class_value{bidi_class(label[index])};
     if (class_value == BidiClass::NonspacingMark) {

@@ -50,7 +50,8 @@ inline auto myers_middle_snake(const std::vector<std::size_t> &original,
   // of the returns below is always taken. Spelling the search as a loop with no
   // exit of its own is what says as much to every compiler, which otherwise has
   // to be told separately that the end of the function is never reached
-  for (std::ptrdiff_t depth{0};; ++depth) {
+  std::ptrdiff_t depth{0};
+  while (true) {
     assert(depth <= limit);
     for (std::ptrdiff_t diagonal{-depth}; diagonal <= depth; diagonal += 2) {
       const auto lower{
@@ -133,6 +134,8 @@ inline auto myers_middle_snake(const std::vector<std::size_t> &original,
                             static_cast<std::size_t>(modified_size - snake_y)};
       }
     }
+
+    depth += 1;
   }
 }
 
