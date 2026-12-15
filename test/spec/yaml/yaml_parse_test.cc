@@ -4417,7 +4417,10 @@ TEST(alias_mapping_key_with_a_flow_sequence_value) {
                         R"JSON({ "foo": "bar", "bar": [ 1, 2 ] })JSON"));
 }
 
-TEST(flow_collection_after_a_mapping_holding_a_nested_sequence) {
+// Reading a whole stream at once reads every document of it with the one
+// reader, and hands back only the first, so a document after the first is held
+// to the indentation the one before it left behind
+TEST(nested_sequence_indentation_does_not_outlive_its_mapping) {
   const auto result{sourcemeta::core::parse_yaml(
       std::string{"  ? a\n  :\n    - x\n---\n[\n   1\n]\n"})};
   EXPECT_EQ(result,
