@@ -12,6 +12,15 @@ function(sourcemeta_msvc_analyze_attempt_enable)
     return()
   endif()
 
+  # A target that carries nothing but headers compiles no sources of its own,
+  # and takes no private options at all. What those headers declare is analysed
+  # anyway, in every target that includes them
+  get_target_property(SOURCEMETA_MSVC_ANALYZE_ATTEMPT_ENABLE_TYPE
+    "${SOURCEMETA_MSVC_ANALYZE_ATTEMPT_ENABLE_TARGET}" TYPE)
+  if(SOURCEMETA_MSVC_ANALYZE_ATTEMPT_ENABLE_TYPE STREQUAL "INTERFACE_LIBRARY")
+    return()
+  endif()
+
   # A shared build compiles the same sources as a static one, differing only in
   # linkage, so analysing both finds the same things twice at full price
   if(SOURCEMETA_COMPILER_MSVC AND NOT BUILD_SHARED_LIBS)
