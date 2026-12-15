@@ -216,7 +216,10 @@ CustomChecks:
         Message: "prefer a free function, or an unnamed lambda where it is used, over one bound to a name"
         Level: "Warning"
 CheckOptions:
-  bugprone-empty-catch.IgnoreCatchWithKeywords: "@TODO;@FIXME;expected"
+  # A catch body that does nothing is a swallowed failure whether or not a
+  # comment sits inside it, so the keyword exemption this rule ships with is
+  # taken away rather than extended
+  bugprone-empty-catch.IgnoreCatchWithKeywords: ""
   portability-restrict-system-includes.Includes: "*,-expected"
   readability-function-cognitive-complexity.IgnoreMacros: "true"
   readability-function-cognitive-complexity.Threshold: "100"

@@ -280,13 +280,14 @@ TEST(Allocator_sized_aligned_array_delete_takes_back_what_it_handed_out) {
 
 TEST(Allocator_new_reports_a_request_it_cannot_satisfy) {
   void *pointer{nullptr};
+  bool refused{false};
   try {
     pointer = ::operator new(IMPOSSIBLE_REQUEST_SIZE);
-    FAIL();
   } catch (const std::bad_alloc &) {
-    // Refusing a request of this size is expected
+    refused = true;
   }
 
+  EXPECT_TRUE(refused);
   EXPECT_EQ(pointer, nullptr);
 }
 
