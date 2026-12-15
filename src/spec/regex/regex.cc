@@ -129,6 +129,14 @@ SOURCEMETA_NOINLINE auto matches_pcre2(const RegexTypePCRE2 &regex,
   // destruction of other objects with thread storage duration
   thread_local pcre2_match_data *match_data{
       pcre2_match_data_create(1, nullptr)};
+  // Reaching a verdict needs somewhere to record it, and the entry point taken
+  // below takes the caller's word for having one where the general one checks.
+  // Running out of memory for it leaves the question open, the same way that
+  // running out of any other matching resource does
+  if (match_data == nullptr) [[unlikely]] {
+    return RegexMatchResult::Exhausted;
+  }
+
   // An empty view is allowed to carry no pointer at all, and the entry point
   // taken below is the one that does not substitute a readable one of its own
   static constexpr PCRE2_UCHAR EMPTY_SUBJECT{0};
