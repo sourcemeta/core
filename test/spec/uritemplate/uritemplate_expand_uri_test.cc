@@ -2018,3 +2018,47 @@ TEST(single_empty_value_query_continuation) {
 
   EXPECT_EQ(result, "&var=");
 }
+
+// RFC 6570 Section 3.2.5 expands `X{.keys*}` to `X.semi=%3B.dot=..comma=%2C`,
+// which the vendored suite leaves out although it carries every other operator
+// in that shape
+TEST(object_explode_label) {
+  const sourcemeta::core::URITemplate uri_template{"X{.keys*}"};
+  std::size_t call_count = 0;
+  const auto result = uri_template.expand(
+      [&call_count](
+          const std::string_view name) -> sourcemeta::core::URITemplateValue {
+        if (name == "keys") {
+          call_count++;
+          if (call_count == 1) {
+            return std::make_tuple(std::string_view{";"},
+                                   std::string_view{"semi"}, true);
+          }
+          if (call_count == 2) {
+            return std::make_tuple(std::string_view{"."},
+                                   std::string_view{"dot"}, true);
+          }
+          return std::make_tuple(std::string_view{","},
+                                 std::string_view{"comma"}, false);
+        }
+        return std::nullopt;
+      });
+
+  EXPECT_EQ(result, "X.semi=%3B.dot=..comma=%2C");
+}
+
+// RFC 6570 Section 3.2.9 keeps the equals character for an empty value, as
+// `{&x,y,empty}` expanding to `&x=1024&y=768&empty=` shows, and one value is
+// all an exploded variable needs for the same to hold
+TEST(empty_value_explode_query_continuation) {
+  const sourcemeta::core::URITemplate uri_template{"{&empty*}"};
+  const auto result = uri_template.expand(
+      [](const std::string_view name) -> sourcemeta::core::URITemplateValue {
+        if (name == "empty") {
+          return std::make_tuple(std::string_view{""}, std::nullopt, false);
+        }
+        return std::nullopt;
+      });
+
+  EXPECT_EQ(result, "&empty=");
+}

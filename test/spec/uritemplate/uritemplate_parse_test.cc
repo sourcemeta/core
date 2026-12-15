@@ -778,3 +778,13 @@ TEST(literal_high_byte) {
 TEST(varname_dot_then_percent) {
   EXPECT_TRUE(sourcemeta::core::URITemplate::is_uritemplate("{a.%41}"));
 }
+
+// RFC 6570 Section 2.1 admits a percent triplet in a literal, which is carried
+// through as it stands rather than encoded a second time
+TEST(literal_with_percent_triplet) {
+  const sourcemeta::core::URITemplate uri_template{"a%20b"};
+  EXPECT_TRUE(sourcemeta::core::URITemplate::is_uritemplate("a%20b"));
+  EXPECT_EQ(uri_template.size(), 1);
+  EXPECT_FALSE(uri_template.empty());
+  EXPECT_URITEMPLATE_LITERAL(uri_template, 0, "a%20b");
+}
