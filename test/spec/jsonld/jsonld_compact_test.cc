@@ -1785,6 +1785,57 @@ TEST(nest_naming_a_retired_term_is_refused) {
   }
 }
 
+// A term can both nest its entry and gather its values into a map, and the two
+// meet where the map is placed, which the nest name takes part in
+// See https://www.w3.org/TR/json-ld11-api/#compaction-algorithm step 12.8.9
+TEST(an_index_container_under_a_nested_term) {
+  const auto input = sourcemeta::core::parse_json(R"([
+    {
+      "http://example.com/p": [ { "@value": "x", "@index": "i" } ]
+    }
+  ])");
+
+  const auto context = sourcemeta::core::parse_json(R"({
+    "n": "@nest",
+    "p": { "@id": "http://example.com/p", "@container": "@index", "@nest": "n" }
+  })");
+
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "n": { "p": { "i": "x" } },
+    "@context": {
+      "n": "@nest",
+      "p": {
+        "@id": "http://example.com/p",
+        "@container": "@index",
+        "@nest": "n"
+      }
+    }
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
+// A named graph keeps its array whatever the caller asked of arrays, as the
+// step weighs the graph keyword alongside a set container
+// See https://www.w3.org/TR/json-ld11-api/#compaction-algorithm step 12.8.5
+TEST(a_named_graph_holding_one_node) {
+  const auto input = sourcemeta::core::parse_json(R"([
+    {
+      "@id": "http://example.com/g",
+      "@graph": [ { "@id": "http://example.com/n" } ]
+    }
+  ])");
+
+  const auto context = sourcemeta::core::parse_json(R"({})");
+
+  const auto expected = sourcemeta::core::parse_json(R"({
+    "@id": "http://example.com/g",
+    "@graph": [ { "@id": "http://example.com/n" } ]
+  })");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_compact(input, context), expected);
+}
+
 TEST(a_list_object_under_a_term_without_a_list_container) {
   // A list object compacts to a bare array only where the term coerces a list,
   // so one under a plain term keeps the list entry (JSON-LD 1.1 API Section

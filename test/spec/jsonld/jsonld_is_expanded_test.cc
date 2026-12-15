@@ -325,6 +325,13 @@ TEST(list_object_with_extra_property) {
   EXPECT_FALSE(sourcemeta::core::jsonld_is_expanded(document));
 }
 
+TEST(list_value_that_is_not_an_array) {
+  const auto document = sourcemeta::core::parse_json(R"([
+    { "http://example.com/foo": [ { "@list": { "@value": "x" } } ] }
+  ])");
+  EXPECT_FALSE(sourcemeta::core::jsonld_is_expanded(document));
+}
+
 TEST(value_and_list_together) {
   const auto document = sourcemeta::core::parse_json(R"([
     { "http://example.com/foo": [ { "@value": "x", "@list": [] } ] }
