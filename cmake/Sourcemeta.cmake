@@ -16,6 +16,7 @@ include("${SOURCEMETA_UTILITIES_DIRECTORY}/targets/doxygen.cmake")
 include("${SOURCEMETA_UTILITIES_DIRECTORY}/targets/test.cmake")
 include("${SOURCEMETA_UTILITIES_DIRECTORY}/targets/benchmark.cmake")
 include("${SOURCEMETA_UTILITIES_DIRECTORY}/clang-tidy.cmake")
+include("${SOURCEMETA_UTILITIES_DIRECTORY}/msvc-analyze.cmake")
 
 # To let downstream projects directly include this file
 if(NOT PROJECT_IS_TOP_LEVEL)

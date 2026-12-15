@@ -121,6 +121,7 @@ function(sourcemeta_library)
   # We don't want consumers to be bothered with this
   if(PROJECT_IS_TOP_LEVEL)
     sourcemeta_clang_tidy_attempt_enable(TARGET "${TARGET_NAME}")
+    sourcemeta_msvc_analyze_attempt_enable(TARGET "${TARGET_NAME}")
   endif()
 endfunction()
 

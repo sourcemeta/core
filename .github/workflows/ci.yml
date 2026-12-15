@@ -218,7 +218,8 @@ jobs:
           echo "BENCHMARK_BASELINE_REVISION=$(git rev-parse --short "$BENCHMARK_BASE")" >> "$GITHUB_ENV"
           git checkout --force --detach "$BENCHMARK_BASE"
           cmake -S . -B ./build-base ${{ env.CONFIGURE_BASE_FLAGS }} \
-            -DSOURCEMETA_CORE_CLANG_TIDY:BOOL=OFF ${{ matrix.platform.options }}
+            -DSOURCEMETA_CORE_CLANG_TIDY:BOOL=OFF \
+            -DSOURCEMETA_CORE_MSVC_ANALYZE:BOOL=OFF ${{ matrix.platform.options }}
           cmake --build ./build-base --config Release --parallel 4 --verbose --target benchmark
           git checkout --force --detach "$GITHUB_SHA"
           cmake --build ./build --config Release --verbose --target benchmark
