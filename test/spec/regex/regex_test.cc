@@ -97,6 +97,27 @@ TEST(to_regex_default_string_view_does_not_invoke_ub) {
   EXPECT_TRUE(regex.has_value());
 }
 
+// A view that was never pointed anywhere still carries a length to match
+// against, and the engine is reached here through a door that does not hand it
+// a readable pointer of its own
+TEST(matches_default_string_view_without_a_match) {
+  const auto regex{sourcemeta::core::to_regex("^[a-z]+$")};
+  EXPECT_TRUE(regex.has_value());
+  const std::string_view value{};
+  EXPECT_EQ(value.data(), nullptr);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), value),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(matches_default_string_view_with_a_match) {
+  const auto regex{sourcemeta::core::to_regex("^[a-z]*$")};
+  EXPECT_TRUE(regex.has_value());
+  const std::string_view value{};
+  EXPECT_EQ(value.data(), nullptr);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), value),
+            sourcemeta::core::RegexMatchResult::Match);
+}
+
 // Proving that nothing matches here means trying every way of splitting the
 // leading run, which costs more than the engine is allowed to spend
 TEST(catastrophic_backtracking_reaches_no_verdict) {

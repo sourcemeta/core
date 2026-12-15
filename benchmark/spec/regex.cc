@@ -61,3 +61,17 @@ BENCHMARK_REGEX_SUBJECT(Regex_Quantified_Group_Long_Subject, "^(a)+$",
 BENCHMARK_REGEX_SUBJECT(Regex_Nested_Backtrack_Without_Verdict,
                         "^(?:(a+)+b|a+)$", std::string(24, 'a'),
                         sourcemeta::core::RegexMatchResult::Exhausted)
+
+// No shortcut recognises an arbitrary character class, so these reach the
+// engine. Their subjects are short, so the fixed cost of a call outweighs the
+// matching itself, which is where a cheaper call shows
+BENCHMARK_REGEX(Regex_Caret_Lower_A_To_Z_Plus_Dollar, "^[a-z]+$", "foobar")
+BENCHMARK_REGEX_RESULT(Regex_Caret_Lower_A_To_Z_Plus_Dollar_Without_Match,
+                       "^[a-z]+$", "foobar1",
+                       sourcemeta::core::RegexMatchResult::NoMatch)
+
+// The same expression over a subject long enough for the matching to outweigh
+// the fixed cost of a call, as a control on the two above
+BENCHMARK_REGEX_SUBJECT(Regex_Caret_Lower_A_To_Z_Plus_Dollar_Long_Subject,
+                        "^[a-z]+$", std::string(4096, 'a'),
+                        sourcemeta::core::RegexMatchResult::Match)

@@ -77,6 +77,35 @@ TEST(pcre_backtracking_control_verb) {
             sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
+// Turning the code generator off for a pattern leaves nothing compiled to
+// enter, which sends reaching a verdict down the interpretive path
+TEST(pcre_no_jit_control_verb) {
+  const auto regex{sourcemeta::core::to_regex("(*NO_JIT)^a+$")};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(*regex, "aaa"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(*regex, "b"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+// Asking that matching nothing count as no match at all has no effect, as the
+// engine turns the request into a matching setting only on the way through the
+// entry point that checks its arguments, which is not the one taken here. This
+// pins what the engine does rather than what it documents, as the two disagree
+//
+// TODO: Expect no match on the empty subject once the engine either applies
+// this on the path taken here or reports that a pattern asked for it, neither
+// of which it does today. Neither standard this project targets can express
+// the request, so nothing beyond this engine depends on it
+TEST(pcre_notempty_control_verb) {
+  const auto regex{sourcemeta::core::to_regex("(*NOTEMPTY)^a*$")};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(*regex, "aaa"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(*regex, ""),
+            sourcemeta::core::RegexMatchResult::Match);
+}
+
 TEST(pcre_unknown_escape) {
   const auto regex{sourcemeta::core::to_regex("\\Aabc$")};
   EXPECT_TRUE(regex.has_value());
