@@ -1393,6 +1393,43 @@ TEST(accessors_for_each_anchor_static) {
   EXPECT_EQ(uris.at(1), "https://example.com/schema#static-anchor");
 }
 
+// The dialect a document declares is a reference like any other, and framing
+// resolves one it is given to read the vocabularies rather than to file it
+// somewhere, so a document naming a dialect it does not carry has that
+// reference standing unresolved beside whatever else does
+TEST(accessors_for_each_unresolved_reference) {
+  const sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
+    "$id": "https://example.com/schema",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+      "one": { "$ref": "#/$defs/absent" }
+    }
+  })JSON");
+
+  const sourcemeta::core::SchemaFrame frame{
+      sourcemeta::core::SchemaFrame::Mode::References, document,
+      sourcemeta::core::schema_walker, sourcemeta::core::schema_resolver};
+
+  std::vector<sourcemeta::core::Pointer> origins;
+  std::vector<std::string> destinations;
+  frame.for_each_unresolved_reference(
+      [&origins, &destinations](
+          const sourcemeta::core::WeakPointer &pointer,
+          const sourcemeta::core::SchemaFrame::Reference &reference) -> void {
+        origins.push_back(sourcemeta::core::to_pointer(pointer));
+        destinations.emplace_back(reference.destination);
+      });
+
+  EXPECT_EQ(origins.size(), 2);
+  EXPECT_EQ(origins.at(0), (sourcemeta::core::Pointer{"$schema"}));
+  EXPECT_EQ(origins.at(1),
+            (sourcemeta::core::Pointer{"properties", "one", "$ref"}));
+  EXPECT_EQ(destinations.size(), 2);
+  EXPECT_EQ(destinations.at(0), "https://json-schema.org/draft/2020-12/schema");
+  EXPECT_EQ(destinations.at(1), "https://example.com/schema#/$defs/absent");
+  EXPECT_FALSE(frame.standalone());
+}
+
 TEST(accessors_for_each_anchor_dynamic) {
   const sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
     "$id": "https://example.com/schema",
@@ -3418,10 +3455,6 @@ TEST(a_dialect_named_through_a_percent_encoded_pointer_fragment) {
   EXPECT_EQ(reference.value().get().destination,
             "https://example.com/schema#/$defs/a:b");
 
-  std::size_t unresolved{0};
-  frame.for_each_unresolved_reference(
-      [&unresolved](const auto &, const auto &) -> void { unresolved += 1; });
-  EXPECT_EQ(unresolved, 0);
   EXPECT_TRUE(frame.standalone());
   EXPECT_TRUE(frame.standalone_ignoring_metaschemas());
 }

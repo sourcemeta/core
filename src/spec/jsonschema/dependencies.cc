@@ -452,10 +452,13 @@ auto schema_dependencies(const JSON &schema, const SchemaWalker &walker,
         caller_identifier.canonicalize();
         caller_name = caller_identifier.recompose();
         // Where framing holds the document under that name as a resource of
-        // its own, examining the frame accounts for it below
+        // its own, examining the frame accounts for it below. Framing files
+        // the name as an additional identifier of that resource, so it either
+        // holds the name as one or does not hold the name at all
         const auto held{frame->traverse(caller_name)};
-        if (!held.has_value() ||
-            held.value().get().type != SchemaFrame::LocationType::Resource) {
+        assert(!held.has_value() ||
+               held.value().get().type == SchemaFrame::LocationType::Resource);
+        if (!held.has_value()) {
           account(walk, caller_name);
         }
       }
