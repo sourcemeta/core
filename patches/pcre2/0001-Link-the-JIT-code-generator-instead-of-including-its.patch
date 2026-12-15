@@ -19,14 +19,14 @@ SSIZE_OF is the one name this file needs that the code generator keeps in
 its implementation rather than its header. It takes a parameter, so the
 build system cannot carry it as a definition, and it is reproduced here.
 ---
- src/pcre2_jit_compile.c | 35 ++++++++---------------------------
- 1 file changed, 8 insertions(+), 27 deletions(-)
+ src/pcre2_jit_compile.c | 37 ++++++++-----------------------------
+ 1 file changed, 8 insertions(+), 29 deletions(-)
 
 diff --git a/src/pcre2_jit_compile.c b/src/pcre2_jit_compile.c
-index 105a1dd35..de3f03133 100644
+index e56d2ba1..1cfb75f8 100644
 --- a/src/pcre2_jit_compile.c
 +++ b/src/pcre2_jit_compile.c
-@@ -49,36 +49,17 @@ POSSIBILITY OF SUCH DAMAGE.
+@@ -49,38 +49,17 @@ POSSIBILITY OF SUCH DAMAGE.
  
  #ifdef SUPPORT_JIT
  
@@ -38,9 +38,9 @@ index 105a1dd35..de3f03133 100644
 +translation unit and that library agree on the layout of the structures they
 +pass between them. */
  
--#define SLJIT_CONFIG_AUTO 1
+-#define SLJIT_CONFIG_AUTO   1
 -#define SLJIT_CONFIG_STATIC 1
--#define SLJIT_VERBOSE 0
+-#define SLJIT_VERBOSE       0
 +#include "sljitLir.h"
  
 -#ifdef PCRE2_DEBUG
@@ -52,22 +52,24 @@ index 105a1dd35..de3f03133 100644
 +reproduced here in terms of the types that its header does publish. */
  
 -#define SLJIT_MALLOC(size, allocator_data) pcre2_jit_malloc(size, allocator_data)
--#define SLJIT_FREE(ptr, allocator_data) pcre2_jit_free(ptr, allocator_data)
+-#define SLJIT_FREE(ptr, allocator_data)    pcre2_jit_free(ptr, allocator_data)
 -
--static void * pcre2_jit_malloc(size_t size, void *allocator_data)
+-static void *
+-pcre2_jit_malloc(size_t size, void *allocator_data)
 -{
--pcre2_memctl *allocator = ((pcre2_memctl*)allocator_data);
--return allocator->malloc(size, allocator->memory_data);
+-  pcre2_memctl *allocator = ((pcre2_memctl *)allocator_data);
+-  return allocator->malloc(size, allocator->memory_data);
 -}
 -
--static void pcre2_jit_free(void *ptr, void *allocator_data)
+-static void
+-pcre2_jit_free(void *ptr, void *allocator_data)
 -{
--pcre2_memctl *allocator = ((pcre2_memctl*)allocator_data);
--allocator->free(ptr, allocator->memory_data);
+-  pcre2_memctl *allocator = ((pcre2_memctl *)allocator_data);
+-  allocator->free(ptr, allocator->memory_data);
 -}
 -
 -#include "../deps/sljit/sljit_src/sljitLir.c"
-+#define SSIZE_OF(type) ((sljit_s32)sizeof(sljit_ ## type))
++#define SSIZE_OF(type) ((sljit_s32)sizeof(sljit_##type))
  
  #if defined SLJIT_CONFIG_UNSUPPORTED && SLJIT_CONFIG_UNSUPPORTED
  #error Unsupported architecture
