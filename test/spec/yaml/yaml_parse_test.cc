@@ -4416,3 +4416,10 @@ TEST(alias_mapping_key_with_a_flow_sequence_value) {
   EXPECT_EQ(result, sourcemeta::core::parse_json(
                         R"JSON({ "foo": "bar", "bar": [ 1, 2 ] })JSON"));
 }
+
+TEST(flow_collection_after_a_mapping_holding_a_nested_sequence) {
+  const auto result{sourcemeta::core::parse_yaml(
+      std::string{"  ? a\n  :\n    - x\n---\n[\n   1\n]\n"})};
+  EXPECT_EQ(result,
+            sourcemeta::core::parse_json(R"JSON({ "a": [ "x" ] })JSON"));
+}

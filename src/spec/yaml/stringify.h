@@ -213,8 +213,8 @@ inline auto write_double_quoted(OutputStream &stream, const std::string &value)
         stream.write("\\0", 2);
         break;
       default:
-        // The only byte below the first printable one that reaches here is
-        // covered by a case of its own above
+        // A zero byte is the one below the first printable one that has a case
+        // of its own above, so the rest of them are turned down to here
         if (byte < 0x20) {
           stream.write("\\x", 2);
           stream.put(HEX_DIGITS[byte >> 4U]);

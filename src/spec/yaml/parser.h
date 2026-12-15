@@ -2052,6 +2052,10 @@ private:
       }
     }
 
+    // A collection nested in an entry reads its own lines against a deeper
+    // indentation, which stops standing for anything once the walk leaves the
+    // mapping, so the token handed back is handed back against the mapping's
+    this->lexer_->set_block_indent(mapping_indent);
     this->pending_tokens_.push_back(token);
   }
 
