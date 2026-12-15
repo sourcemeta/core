@@ -201,7 +201,9 @@ private:
     const auto &nodes{this->document_.nodes};
     auto current{ROOT_NODE};
     bool entering{true};
-    while (true) {
+    // The walk starts and ends on the root, and the root is read on the way out
+    // as well, so there is no test of the cursor that holds only at the end
+    for (;;) {
       if (entering && !is_leaf_type(nodes[current].type) &&
           nodes[current].first_child != NO_NODE) {
         current = nodes[current].first_child;

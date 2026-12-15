@@ -105,7 +105,9 @@ inline auto trim_autolink_end(const std::string_view data,
   }
 
   auto link_end{end};
-  while (true) {
+  // Every character the switch below reads either trims the tail and goes round
+  // again or settles where the link ends, so the walk has no test of its own
+  for (;;) {
     assert(link_end > 0);
     switch (data[link_end - 1]) {
       case ')':

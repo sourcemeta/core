@@ -89,7 +89,9 @@ public:
     const auto &nodes{this->document_.nodes};
     auto current{ROOT_NODE};
     bool entering{true};
-    while (true) {
+    // The walk starts and ends on the root, and the root is rendered on the way
+    // out as well, so there is no test of the cursor that holds only at the end
+    for (;;) {
       this->render_node(current, entering);
       const auto &node{nodes[current]};
       // An image renders the text of its descendants as its alternative text
@@ -614,12 +616,8 @@ private:
 
   auto append_filtered_html(std::string_view html) -> void {
     auto &writer{this->writer_};
-    while (true) {
-      const auto bracket{html.find('<')};
-      if (bracket == std::string_view::npos) {
-        break;
-      }
-
+    for (auto bracket{html.find('<')}; bracket != std::string_view::npos;
+         bracket = html.find('<')) {
       writer.raw(html.substr(0, bracket));
       html.remove_prefix(bracket);
       writer.raw(is_filtered_tag(html) ? "&lt;" : "<");
