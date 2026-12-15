@@ -50,3 +50,46 @@ TEST_TABLE(
     {.name = "major_minor_then_letter", .value = "1.2x", .column = 4}) {
   EXPECT_LOOSE_ERROR(test_case.value, test_case.column);
 }
+
+struct LooseOverflow {
+  std::string_view name;
+  std::string_view value;
+  std::size_t column;
+};
+
+// The column counts from the start of the input rather than from the start of
+// the number, so a leading version letter moves every one of these along by one
+TEST_TABLE(LooseOverflow,
+           {.name = "overflow_major",
+            .value = "99999999999999999999.0.0",
+            .column = 20},
+           {.name = "v_overflow_major",
+            .value = "v99999999999999999999.0.0",
+            .column = 21},
+           {.name = "overflow_minor",
+            .value = "0.99999999999999999999.0",
+            .column = 22},
+           {.name = "v_overflow_minor",
+            .value = "v0.99999999999999999999.0",
+            .column = 23},
+           {.name = "overflow_patch",
+            .value = "0.0.99999999999999999999",
+            .column = 24},
+           {.name = "v_overflow_patch",
+            .value = "v0.0.99999999999999999999",
+            .column = 25},
+           {.name = "overflow_major_boundary",
+            .value = "v18446744073709551616.0.0",
+            .column = 21}) {
+  try {
+    sourcemeta::core::SemVer{test_case.value,
+                             sourcemeta::core::SemVer::Mode::Loose};
+    FAIL();
+  } catch (const sourcemeta::core::SemVerOverflowError &error) {
+    EXPECT_STREQ(error.what(),
+                 "The numeric component of the Semantic Version overflows");
+    EXPECT_EQ(error.column(), test_case.column);
+  } catch (const std::exception &) {
+    FAIL();
+  }
+}
