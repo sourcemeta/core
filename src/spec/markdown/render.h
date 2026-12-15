@@ -89,9 +89,9 @@ public:
     const auto &nodes{this->document_.nodes};
     auto current{ROOT_NODE};
     bool entering{true};
-    // The walk starts and ends on the root, and the root is rendered on the way
-    // out as well, so there is no test of the cursor that holds only at the end
-    for (;;) {
+    // The root carries neither a sibling nor a parent, so the step that leaves
+    // a node carries the walk off the end of the tree once the root is left
+    while (current != NO_NODE) {
       this->render_node(current, entering);
       const auto &node{nodes[current]};
       // An image renders the text of its descendants as its alternative text
@@ -105,10 +105,6 @@ public:
         }
 
         continue;
-      }
-
-      if (current == ROOT_NODE) {
-        break;
       }
 
       entering = node.next != NO_NODE;
