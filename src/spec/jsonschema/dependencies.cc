@@ -452,13 +452,14 @@ auto schema_dependencies(const JSON &schema, const SchemaWalker &walker,
         caller_identifier.canonicalize();
         caller_name = caller_identifier.recompose();
         // Where framing holds the document under that name as a resource of
-        // its own, examining the frame accounts for it below. Framing files
-        // the name as an additional identifier of that resource, so it either
-        // holds the name as one or does not hold the name at all
+        // its own, examining the frame accounts for it below. A document that
+        // declares no identifier is filed under the name as a place within
+        // itself instead, which is what a Draft 7 reference object leaves
+        // behind by ignoring everything beside the reference, and such a name
+        // is one to account for here
         const auto held{frame->traverse(caller_name)};
-        assert(!held.has_value() ||
-               held.value().get().type == SchemaFrame::LocationType::Resource);
-        if (!held.has_value()) {
+        if (!held.has_value() ||
+            held.value().get().type != SchemaFrame::LocationType::Resource) {
           account(walk, caller_name);
         }
       }

@@ -3454,6 +3454,15 @@ TEST(a_dialect_named_through_a_percent_encoded_pointer_fragment) {
             "https://example.com/schema#/$defs/a%3Ab");
   EXPECT_EQ(reference.value().get().destination,
             "https://example.com/schema#/$defs/a:b");
+  // Either spelling reaches the one place, which is what a lookup settles and
+  // a comparison of the two strings does not
+  const auto decoded{frame.traverse(reference.value().get().destination)};
+  const auto encoded{frame.traverse(reference.value().get().original)};
+  EXPECT_TRUE(decoded.has_value());
+  EXPECT_TRUE(encoded.has_value());
+  EXPECT_EQ(decoded.value().get().pointer, encoded.value().get().pointer);
+  EXPECT_EQ(sourcemeta::core::to_pointer(decoded.value().get().pointer),
+            (sourcemeta::core::Pointer{"$defs", "a:b"}));
 
   EXPECT_TRUE(frame.standalone());
   EXPECT_TRUE(frame.standalone_ignoring_metaschemas());

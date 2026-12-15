@@ -1,0 +1,40 @@
+{
+  "schema": {
+    "$ref": "https://example.com/remote"
+  },
+  "defaultDialect": "http://json-schema.org/draft-07/schema#",
+  "defaultId": "https://example.com/named",
+  "defaultBase": "https://example.com/base",
+  "resolver": {
+    "https://example.com/remote": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "$id": "https://example.com/remote",
+      "type": "string"
+    }
+  },
+  "accounted": [],
+  "accountedReported": [
+    "https://example.com/base",
+    "https://example.com/named",
+    "https://example.com/remote"
+  ],
+  "dependencies": [
+    {
+      "origin": "https://example.com/named",
+      "pointer": "/$ref",
+      "destination": "https://example.com/remote",
+      "resolved": true
+    }
+  ],
+  "locations": 3,
+  "fetched": [
+    "https://example.com/remote"
+  ],
+  "events": [
+    { "type": "account", "uri": "https://example.com/base" },
+    { "type": "account", "uri": "https://example.com/named" },
+    { "type": "fetch", "uri": "https://example.com/remote" },
+    { "type": "report", "uri": "https://example.com/remote" },
+    { "type": "account", "uri": "https://example.com/remote" }
+  ]
+}
