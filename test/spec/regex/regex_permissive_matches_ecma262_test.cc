@@ -2258,18 +2258,51 @@ TEST(ecma262_v_flag_set_subtraction) {
             sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
-TEST(ecma262_probe_control_escape_naming_a_non_letter) {
+// A control escape naming a printable character that is not a letter stands
+// for the same member whether a set operation forces the class to be rewritten
+// or the class is handed over as it was written, and ECMA-262 names none of
+// the three, so the grammar turns all of them away
+TEST(ecma262_control_escape_naming_a_non_letter_under_a_set_operation) {
   const auto regex{sourcemeta::core::to_regex(
       "[\\c_--a]", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_FALSE(sourcemeta::core::is_regex_ecma("[\\c_--a]"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\x1F"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "c"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "_"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
-TEST(ecma262_probe_control_escape_naming_a_non_letter_in_an_operand) {
+TEST(ecma262_control_escape_naming_a_non_letter_on_its_own) {
+  const auto regex{sourcemeta::core::to_regex(
+      "[\\c_]", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_FALSE(sourcemeta::core::is_regex_ecma("[\\c_]"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\x1F"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "c"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "_"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(ecma262_control_escape_naming_a_non_letter_in_a_bracketed_operand) {
   const auto regex{sourcemeta::core::to_regex(
       "[[\\c_]--a]", sourcemeta::core::RegexDialect::Permissive)};
-  EXPECT_FALSE(regex.has_value());
+  EXPECT_TRUE(regex.has_value());
   EXPECT_FALSE(sourcemeta::core::is_regex_ecma("[[\\c_]--a]"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\x1F"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "c"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "_"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_v_flag_subtraction_from_a_union) {

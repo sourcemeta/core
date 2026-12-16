@@ -76,14 +76,18 @@ crypto_sign_other.cc crypto_sign_other.cc:_ZN10sourcemeta4core12_GLOBAL__N_134ec
 # loop gives up at cannot be lifted out of the loop that reaches it.
 crypto_sign_other.cc crypto_sign_other.cc:_ZN10sourcemeta4core12_GLOBAL__N_135ecdsa_signature_over_derived_nonces
 
-# Whether a substitution that came up short reported the room it needs. The
-# only caller asks for that room to be reported back, so coming up short
-# always carries it, and what is left here is a substitution that ran out of
-# memory instead. The engine answers both of those through the same code and
-# leaves the length at a sentinel in the second, which is the case this turns
-# away, and bringing it about means an allocation this process cannot make.
-# The retry this answer decides, and both attempts at the substitution, are
-# held in the caller that this suite reaches, so they stay measured.
+# Whether a substitution that came up short reported the room it needs. This
+# suite does come up short, and does retry, so the answer is reached and given
+# both ways round. What is left is the second half of the question it asks:
+# the only caller asks for the room an overflow needs to be reported back, so
+# an overflow always carries it, and the length is left at a sentinel only
+# where the engine ran out of memory instead, which is the case this turns
+# away. Both errors come back through the same code, so the length is the only
+# thing that separates them, and bringing the second about means an allocation
+# this process cannot make. The question has to be asked in one place for the
+# retry it decides to stay measured, as a decision is only reached both ways
+# round in the caller while the whole of it sits here. The retry itself, and
+# both attempts at the substitution, are in that caller.
 regex.cc regex.cc:_ZN10sourcemeta4core12_GLOBAL__N_121overflow_was_reported
 
 # The match data a thread records its verdicts in, drawn once and reused for

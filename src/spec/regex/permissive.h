@@ -197,14 +197,26 @@ inline auto parse_escape(const std::string &content, std::size_t position,
     }
   }
 
+  // A control escape takes the code point standing after it, upper cased where
+  // that is a lower case letter, and inverts bit six of the result. The engine
+  // this translates for reads every printable code point there that way, not
+  // only the letters ECMA-262 names, and turns the rest away. A class carrying
+  // one is handed to that engine untranslated wherever no set operation forces
+  // the rewrite below, so reading one any other way here would give a single
+  // escape two meanings (pcre2pattern, Non-printing characters)
   if (next == 'c' && position + 2 < content.size()) {
-    const char control = content[position + 2];
-    if ((control >= 'A' && control <= 'Z') ||
-        (control >= 'a' && control <= 'z')) {
-      end = position + 3;
-      code_point = control % 32;
+    const auto control = static_cast<unsigned char>(content[position + 2]);
+    end = position + 3;
+    if (control < ' ' || control > '~') {
+      code_point = ESCAPE_BEYOND_RANGE;
       return;
     }
+
+    const auto upper{(control >= 'a' && control <= 'z')
+                         ? static_cast<unsigned char>(control - 32)
+                         : control};
+    code_point = upper ^ 0x40;
+    return;
   }
 
   end = position + 2;
@@ -442,8 +454,8 @@ inline auto is_valid_escape(const std::string &content, std::size_t position)
   }
 
   if (next == 'c' && position + 2 < content.size()) {
-    const char ctrl = content[position + 2];
-    return (ctrl >= 'A' && ctrl <= 'Z') || (ctrl >= 'a' && ctrl <= 'z');
+    const auto control = static_cast<unsigned char>(content[position + 2]);
+    return control >= ' ' && control <= '~';
   }
 
   return V_FLAG_SYNTAX.contains(next);

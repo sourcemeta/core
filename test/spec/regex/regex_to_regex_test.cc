@@ -554,9 +554,39 @@ TEST(permissive_bracketed_operand_with_a_control_escape_without_a_letter) {
   EXPECT_FALSE(regex.has_value());
 }
 
+// A control escape naming a code point that is not printable is one the engine
+// this translates for turns away, so a class carrying one is declined whether
+// a set operation forces the rewrite or the class is handed over as written
+// (pcre2pattern, Non-printing characters)
+TEST(permissive_operand_with_a_control_escape_below_the_printable_range) {
+  const auto regex{sourcemeta::core::to_regex("[\\c\t--a]")};
+  EXPECT_FALSE(regex.has_value());
+}
+
+TEST(permissive_operand_with_a_control_escape_above_the_printable_range) {
+  const auto regex{sourcemeta::core::to_regex("[\\c\x7F--a]")};
+  EXPECT_FALSE(regex.has_value());
+}
+
+TEST(permissive_bracketed_operand_with_a_control_escape_below_the_range) {
+  const auto regex{sourcemeta::core::to_regex("[[\\c\t]--[a]]")};
+  EXPECT_FALSE(regex.has_value());
+}
+
+TEST(permissive_bracketed_operand_with_a_control_escape_above_the_range) {
+  const auto regex{sourcemeta::core::to_regex("[[\\c\x7F]--[a]]")};
+  EXPECT_FALSE(regex.has_value());
+}
+
 TEST(permissive_bracketed_operand_with_a_control_escape_with_a_digit) {
   const auto regex{sourcemeta::core::to_regex("[[\\c1]--[a]]")};
-  EXPECT_FALSE(regex.has_value());
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "q"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "1"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 // A class whose content merely carries the two characters of a set operator
@@ -726,9 +756,17 @@ TEST(permissive_class_operand_with_a_four_digit_escape_of_no_hex_digits) {
   EXPECT_FALSE(regex.has_value());
 }
 
+// The two operands name no member in common, so what is left is a class that
+// turns everything away rather than one that cannot be written down
 TEST(permissive_class_operand_with_a_control_escape_of_no_letter) {
   const auto regex{sourcemeta::core::to_regex("[[a-z]&&[\\c{]]")};
-  EXPECT_FALSE(regex.has_value());
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), ";"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "{"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(permissive_class_operand_with_a_lowercase_control_escape) {
