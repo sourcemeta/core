@@ -659,6 +659,29 @@ TEST(reverse_term_with_set_container) {
   EXPECT_EQ(sourcemeta::core::jsonld_expand(input), expected);
 }
 
+// A reverse value naming a blank node is admitted alongside one naming an IRI
+// See https://www.w3.org/TR/json-ld11-api/#create-term-definition step 13.4
+TEST(reverse_term_naming_a_blank_node) {
+  const auto input = sourcemeta::core::parse_json(R"({
+    "@context": {
+      "rev": { "@reverse": "_:b" }
+    },
+    "@id": "http://example.com/subject",
+    "rev": { "@id": "http://example.com/object" }
+  })");
+
+  const auto expected = sourcemeta::core::parse_json(R"([
+    {
+      "@id": "http://example.com/subject",
+      "@reverse": {
+        "_:b": [ { "@id": "http://example.com/object" } ]
+      }
+    }
+  ])");
+
+  EXPECT_EQ(sourcemeta::core::jsonld_expand(input), expected);
+}
+
 TEST(reverse_term_with_null_container) {
   const auto input = sourcemeta::core::parse_json(R"({
     "@context": {
