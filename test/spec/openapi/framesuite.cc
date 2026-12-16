@@ -656,23 +656,6 @@ auto check_frame_invariants(const sourcemeta::core::JSON &frame) -> void {
   }
 }
 
-// Whether a description holds a Path Item Object. The window answers this out
-// of the places it holds, and the export answers it by naming the kind of every
-// place it lists, so asking each is asking one question twice
-auto answers_for_a_path_item(
-    const sourcemeta::core::JSON::String &,
-    const sourcemeta::core::OpenAPIFrame::Location &location) -> bool {
-  return location.type == sourcemeta::core::OpenAPIFrame::ObjectKind::PathItem;
-}
-
-auto exported_holds_a_path_item(const sourcemeta::core::JSON &exported)
-    -> bool {
-  return std::ranges::any_of(
-      exported.at("locations").as_object(), [](const auto &entry) -> bool {
-        return entry.second.at("type").to_string() == "path-item";
-      });
-}
-
 // What every frame holds, whatever description it was built from. These are
 // asserted for each fixture rather than unit tested against one document, so a
 // window that stops agreeing with the rest cannot pass unnoticed
@@ -683,8 +666,19 @@ auto check_window_invariants(const sourcemeta::core::OpenAPIFrame &frame,
   EXPECT_EQ(frame.object_count(), exported.at("locations").size());
   EXPECT_EQ(frame.operations().size(), exported.at("operations").size());
 
-  EXPECT_EQ(frame.any_object(answers_for_a_path_item),
-            exported_holds_a_path_item(exported));
+  // Whether a description holds a Path Item Object. The window answers this out
+  // of the places it holds, and the export answers it by naming the kind of
+  // every place it lists, so asking each is asking one question twice
+  const auto window_holds_a_path_item{
+      frame.any_object([](const auto &, const auto &location) -> bool {
+        return location.type ==
+               sourcemeta::core::OpenAPIFrame::ObjectKind::PathItem;
+      })};
+  const auto export_holds_a_path_item{std::ranges::any_of(
+      exported.at("locations").as_object(), [](const auto &entry) -> bool {
+        return entry.second.at("type").to_string() == "path-item";
+      })};
+  EXPECT_EQ(window_holds_a_path_item, export_holds_a_path_item);
 
   std::size_t objects{0};
   frame.for_each_object([&frame, &exported, &objects](
