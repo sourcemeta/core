@@ -17,7 +17,6 @@
 #include <string>       // std::string
 #include <string_view>  // std::string_view
 #include <system_error> // std::errc
-#include <utility>      // std::unreachable
 #include <variant>      // std::holds_alternative, std::get_if
 
 namespace sourcemeta::core {
@@ -250,9 +249,22 @@ auto to_regex(const std::string_view pattern, const RegexDialect dialect,
                            PCRE2_MATCH_INVALID_UTF | PCRE2_ALLOW_EMPTY_CLASS);
 }
 
+// Clang reads an exhaustive switch as carrying an arm for the value that never
+// arrives, which this fold closes by labelling as the default the one arm that
+// leaves the switch for the answer below it, so every compiler answers a value
+// no enumerator names the same way. The directives sit at file scope, since one
+// inside a function takes a region nothing reaches
+#if defined(__clang__)
+#define SOURCEMETA_CORE_REGEX_LEAVING_CASE(value) default:
+#else
+#define SOURCEMETA_CORE_REGEX_LEAVING_CASE(value) case value:
+#endif
+
 auto matches(const Regex &regex, const std::string_view value)
     -> RegexMatchResult {
   switch (static_cast<RegexIndex>(regex.index())) {
+    SOURCEMETA_CORE_REGEX_LEAVING_CASE(RegexIndex::Noop)
+    break;
     case RegexIndex::Prefix:
       return to_match_result(
           value.starts_with(*std::get_if<RegexTypePrefix>(&regex)));
@@ -263,16 +275,12 @@ auto matches(const Regex &regex, const std::string_view value)
           matches_range(*std::get_if<RegexTypeRange>(&regex), value));
     case RegexIndex::PCRE2:
       return matches_pcre2(*std::get_if<RegexTypePCRE2>(&regex), value);
-    case RegexIndex::Noop:
-      return RegexMatchResult::Match;
   }
 
-    // Clang settles that no other value arrives, so only GCC and MSVC
-    // need to be told that the end of this function is never reached
-#if !defined(__clang__)
-  std::unreachable();
-#endif
+  return RegexMatchResult::Match;
 }
+
+#undef SOURCEMETA_CORE_REGEX_LEAVING_CASE
 
 auto replace_all(const Regex &regex, const std::string_view subject,
                  const std::string_view replacement)

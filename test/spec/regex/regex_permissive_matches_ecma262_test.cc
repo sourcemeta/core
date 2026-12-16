@@ -2258,6 +2258,28 @@ TEST(ecma262_v_flag_set_subtraction) {
             sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
+TEST(ecma262_v_flag_subtraction_from_a_union) {
+  const auto regex{sourcemeta::core::to_regex(
+      "[[a][b]--c]", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_FALSE(sourcemeta::core::is_regex_ecma("[[a][b]--c]"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "b"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "c"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "["),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(ecma262_v_flag_subtraction_from_a_union_with_a_dangling_dash) {
+  const auto regex{sourcemeta::core::to_regex(
+      "[[a-][b]--c]", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_FALSE(regex.has_value());
+  EXPECT_FALSE(sourcemeta::core::is_regex_ecma("[[a-][b]--c]"));
+}
+
 TEST(ecma262_v_flag_set_intersection) {
   const auto regex{sourcemeta::core::to_regex(
       "[[\\d]&&[0-5]]", sourcemeta::core::RegexDialect::Permissive)};

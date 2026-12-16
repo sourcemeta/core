@@ -997,10 +997,22 @@ TEST(rfc9485_invalid_quantifier_non_digit) {
                    .has_value());
 }
 
+TEST(rfc9485_invalid_quantifier_negative_maximum) {
+  EXPECT_FALSE(sourcemeta::core::to_regex(
+                   "a{1,-1}", sourcemeta::core::RegexDialect::IRegexp)
+                   .has_value());
+}
+
 TEST(rfc9485_invalid_quantifier_unterminated) {
   EXPECT_FALSE(
       sourcemeta::core::to_regex("a{3", sourcemeta::core::RegexDialect::IRegexp)
           .has_value());
+}
+
+TEST(rfc9485_invalid_quantifier_unterminated_maximum) {
+  EXPECT_FALSE(sourcemeta::core::to_regex(
+                   "a{1,2", sourcemeta::core::RegexDialect::IRegexp)
+                   .has_value());
 }
 
 TEST(rfc9485_invalid_quantifier_reversed) {
@@ -1111,6 +1123,18 @@ TEST(rfc9485_invalid_group_nesting_overflow) {
 TEST(rfc9485_invalid_unterminated_class) {
   EXPECT_FALSE(
       sourcemeta::core::to_regex("[a", sourcemeta::core::RegexDialect::IRegexp)
+          .has_value());
+}
+
+TEST(rfc9485_invalid_bare_open_bracket) {
+  EXPECT_FALSE(
+      sourcemeta::core::to_regex("[", sourcemeta::core::RegexDialect::IRegexp)
+          .has_value());
+}
+
+TEST(rfc9485_invalid_class_trailing_backslash) {
+  EXPECT_FALSE(
+      sourcemeta::core::to_regex("[\\", sourcemeta::core::RegexDialect::IRegexp)
           .has_value());
 }
 
