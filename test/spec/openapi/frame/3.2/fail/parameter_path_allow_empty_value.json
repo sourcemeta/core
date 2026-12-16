@@ -1,0 +1,24 @@
+{
+  "document": {
+    "openapi": "3.2.1",
+    "info": {
+      "title": "Example",
+      "version": "1.0.0"
+    },
+    "components": {
+      "parameters": {
+        "Item": {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {},
+          "allowEmptyValue": true
+        }
+      }
+    }
+  },
+  "error": {
+    "message": "The Parameter Object does not admit this field as declared",
+    "location": "/components/parameters/Item/allowEmptyValue"
+  }
+}

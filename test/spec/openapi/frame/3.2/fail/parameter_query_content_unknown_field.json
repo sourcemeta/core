@@ -1,0 +1,27 @@
+{
+  "document": {
+    "openapi": "3.2.1",
+    "info": {
+      "title": "Example",
+      "version": "1.0.0"
+    },
+    "components": {
+      "parameters": {
+        "Item": {
+          "name": "id",
+          "in": "query",
+          "content": {
+            "text/plain": {
+              "schema": {}
+            }
+          },
+          "unknown": true
+        }
+      }
+    }
+  },
+  "error": {
+    "message": "The Parameter Object does not define this field",
+    "location": "/components/parameters/Item/unknown"
+  }
+}
