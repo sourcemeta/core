@@ -4,6 +4,7 @@ sourcemeta_test(NAMESPACE sourcemeta PROJECT core NAME openapi
           openapi_format_3_1_test.cc
           openapi_format_3_2_test.cc
           openapi_bundle_limit_test.cc
+          openapi_dependencies_test.cc
           openapi_dependencies_limit_test.cc)
 
 target_link_libraries(sourcemeta_core_openapi_unit

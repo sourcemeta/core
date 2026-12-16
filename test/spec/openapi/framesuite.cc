@@ -666,12 +666,19 @@ auto check_window_invariants(const sourcemeta::core::OpenAPIFrame &frame,
   EXPECT_EQ(frame.object_count(), exported.at("locations").size());
   EXPECT_EQ(frame.operations().size(), exported.at("operations").size());
 
-  // A frame holds at least the root, so something always satisfies a predicate
-  // that accepts anything and nothing ever satisfies one that accepts nothing
-  EXPECT_TRUE(frame.any_object(
-      [](const auto &, const auto &) -> bool { return true; }));
-  EXPECT_FALSE(frame.any_object(
-      [](const auto &, const auto &) -> bool { return false; }));
+  // Whether a description holds a Path Item Object. The window answers this out
+  // of the places it holds, and the export answers it by naming the kind of
+  // every place it lists, so asking each is asking one question twice
+  const auto window_holds_a_path_item{
+      frame.any_object([](const auto &, const auto &location) -> bool {
+        return location.type ==
+               sourcemeta::core::OpenAPIFrame::ObjectKind::PathItem;
+      })};
+  const auto export_holds_a_path_item{std::ranges::any_of(
+      exported.at("locations").as_object(), [](const auto &entry) -> bool {
+        return entry.second.at("type").to_string() == "path-item";
+      })};
+  EXPECT_EQ(window_holds_a_path_item, export_holds_a_path_item);
 
   std::size_t objects{0};
   frame.for_each_object([&frame, &exported, &objects](

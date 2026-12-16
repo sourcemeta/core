@@ -5,6 +5,19 @@
 #include <functional>  // std::ref
 #include <string_view> // std::string_view
 
+namespace {
+
+// A Paths Object sits below the root of a description that holds one, and a
+// description of this revision may hold none at all, so the two cases below
+// differ in the description rather than in what is asked of the window
+auto answers_for_the_paths_object(
+    const sourcemeta::core::JSON::String &,
+    const sourcemeta::core::OpenAPIFrame::Location &location) -> bool {
+  return location.type == sourcemeta::core::OpenAPIFrame::ObjectKind::Paths;
+}
+
+} // namespace
+
 TEST(version_patch_zero) {
   const auto document{sourcemeta::core::parse_json(R"JSON({
     "openapi": "3.1.0",
@@ -1352,16 +1365,13 @@ TEST(any_object_that_nothing_answers) {
   const auto document{sourcemeta::core::parse_json(R"JSON({
     "openapi": "3.1.1",
     "info": { "title": "Example", "version": "1.0.0" },
-    "paths": {}
+    "webhooks": {}
   })JSON")};
 
   const sourcemeta::core::OpenAPIFrame frame{document,
                                              sourcemeta::core::schema_walker,
                                              sourcemeta::core::schema_resolver};
-  EXPECT_FALSE(frame.any_object([](const auto &, const auto &location) {
-    return location.type ==
-           sourcemeta::core::OpenAPIFrame::ObjectKind::Callbacks;
-  }));
+  EXPECT_FALSE(frame.any_object(answers_for_the_paths_object));
 }
 
 TEST(any_object_that_a_later_place_answers) {
@@ -1374,7 +1384,5 @@ TEST(any_object_that_a_later_place_answers) {
   const sourcemeta::core::OpenAPIFrame frame{document,
                                              sourcemeta::core::schema_walker,
                                              sourcemeta::core::schema_resolver};
-  EXPECT_TRUE(frame.any_object([](const auto &, const auto &location) {
-    return location.type == sourcemeta::core::OpenAPIFrame::ObjectKind::Paths;
-  }));
+  EXPECT_TRUE(frame.any_object(answers_for_the_paths_object));
 }

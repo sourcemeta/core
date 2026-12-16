@@ -1,0 +1,57 @@
+{
+  "document": {
+    "openapi": "3.1.1",
+    "info": {
+      "title": "Example",
+      "version": "1.0.0"
+    },
+    "components": {
+      "schemas": {
+        "Pet": {
+          "$ref": "https://www.sourcemeta.com/mid.json"
+        }
+      }
+    }
+  },
+  "openapiResolver": {
+    "https://www.sourcemeta.com/thing.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://www.sourcemeta.com/thing.json",
+      "properties": {
+        "a": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "schemaResolver": {
+    "https://www.sourcemeta.com/mid.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://www.sourcemeta.com/mid.json",
+      "properties": {
+        "owner": {
+          "$ref": "https://www.sourcemeta.com/thing.json#/properties/a"
+        }
+      }
+    }
+  },
+  "expected": [
+    {
+      "origin": "",
+      "pointer": "/components/schemas/Pet/$ref",
+      "destination": "https://www.sourcemeta.com/mid.json",
+      "kind": "schema",
+      "resolved": true
+    }
+  ],
+  "fetched": [
+    "https://www.sourcemeta.com/thing.json"
+  ],
+  "error": {
+    "type": "SchemaResolutionError",
+    "message": "Could not resolve the reference to an external schema",
+    "identifier": "https://www.sourcemeta.com/thing.json",
+    "location": "/properties/owner/$ref",
+    "fragment": "/properties/a"
+  }
+}
