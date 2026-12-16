@@ -75,3 +75,22 @@ crypto_sign_other.cc crypto_sign_other.cc:_ZN10sourcemeta4core12_GLOBAL__N_134ec
 # they stay measured. The loop itself is left measured nowhere, as a bound a
 # loop gives up at cannot be lifted out of the loop that reaches it.
 crypto_sign_other.cc crypto_sign_other.cc:_ZN10sourcemeta4core12_GLOBAL__N_135ecdsa_signature_over_derived_nonces
+
+# Whether a substitution that came up short reported the room it needs. The
+# only caller asks for that room to be reported back, so coming up short
+# always carries it, and what is left here is a substitution that ran out of
+# memory instead. The engine answers both of those through the same code and
+# leaves the length at a sentinel in the second, which is the case this turns
+# away, and bringing it about means an allocation this process cannot make.
+# The retry this answer decides, and both attempts at the substitution, are
+# held in the caller that this suite reaches, so they stay measured.
+regex.cc regex.cc:_ZN10sourcemeta4core12_GLOBAL__N_121overflow_was_reported
+
+# The match data a thread records its verdicts in, drawn once and reused for
+# every match that thread goes on to make. Every call runs, and what is left
+# here is the arm taken where there was no memory to draw it from, which means
+# an allocation of a few dozen bytes failing on the first match a thread
+# makes. The match itself, from the subject it is given through to the verdict
+# it reaches, is held in a function beside this one that this suite reaches,
+# so it stays measured.
+regex.cc regex.cc:_ZN10sourcemeta4core12_GLOBAL__N_113matches_pcre2

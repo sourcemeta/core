@@ -2258,6 +2258,20 @@ TEST(ecma262_v_flag_set_subtraction) {
             sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
+TEST(ecma262_probe_control_escape_naming_a_non_letter) {
+  const auto regex{sourcemeta::core::to_regex(
+      "[\\c_--a]", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_FALSE(sourcemeta::core::is_regex_ecma("[\\c_--a]"));
+}
+
+TEST(ecma262_probe_control_escape_naming_a_non_letter_in_an_operand) {
+  const auto regex{sourcemeta::core::to_regex(
+      "[[\\c_]--a]", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_FALSE(regex.has_value());
+  EXPECT_FALSE(sourcemeta::core::is_regex_ecma("[[\\c_]--a]"));
+}
+
 TEST(ecma262_v_flag_subtraction_from_a_union) {
   const auto regex{sourcemeta::core::to_regex(
       "[[a][b]--c]", sourcemeta::core::RegexDialect::Permissive)};
