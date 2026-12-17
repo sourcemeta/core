@@ -257,6 +257,18 @@ auto sourcemeta::core::schema_reidentify(sourcemeta::core::JSON &schema,
   schema_reidentify(schema, new_identifier, resolved_base_dialect.value());
 }
 
+auto sourcemeta::core::schema_reference_is_dependency(
+    const sourcemeta::core::WeakPointer &pointer,
+    const std::string_view destination) noexcept -> bool {
+  // Framing records a reference at the keyword that spells it, so anywhere
+  // else is a position no document declares a dialect from
+  if (pointer.empty() || !pointer.back().is_property()) {
+    return true;
+  }
+
+  return !declares_a_dialect(pointer) || !schema_is_official(destination);
+}
+
 auto sourcemeta::core::schema_identifier_keyword(
     const SchemaBaseDialect base_dialect) -> std::string_view {
   return sourcemeta::core::id_keyword(base_dialect).name;
