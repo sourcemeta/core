@@ -146,7 +146,7 @@ inline auto find_bracket_end(const std::string &content, std::size_t start,
   for (std::size_t depth = 1, position = start; position < content.size();
        ++position) {
     if (content[position] == '\\' && position + 1 < content.size()) {
-      position += is_control_escape(content, position) ? 2 : 1;
+      position += is_control_escape(content, position) ? 2U : 1U;
     } else if (track_nested && content[position] == '[') {
       ++depth;
     } else if (content[position] == ']' && --depth == 0) {
@@ -250,7 +250,7 @@ inline auto first_operator(const std::string &content, std::size_t start)
        ++position) {
     const char current = content[position];
     if (current == '\\') {
-      position += is_control_escape(content, position) ? 2 : 1;
+      position += is_control_escape(content, position) ? 2U : 1U;
     } else if (current == '[') {
       ++depth;
     } else if (current == ']' && depth > 0) {
@@ -267,14 +267,14 @@ inline auto first_operator(const std::string &content, std::size_t start)
 inline auto has_nested_brackets(const std::string &content) -> bool {
   for (std::size_t position = 0; position < content.size(); ++position) {
     if (content[position] == '\\') {
-      position += is_control_escape(content, position) ? 2 : 1;
+      position += is_control_escape(content, position) ? 2U : 1U;
     } else if (content[position] == '[') {
       // Found a potential nested bracket - check if it has a closing ]
       // Skip past this [ and look for its matching ]
       std::size_t inner_pos = position + 1;
       while (inner_pos < content.size()) {
         if (content[inner_pos] == '\\' && inner_pos + 1 < content.size()) {
-          inner_pos += is_control_escape(content, inner_pos) ? 3 : 2;
+          inner_pos += is_control_escape(content, inner_pos) ? 3U : 2U;
         } else if (content[inner_pos] == ']') {
           // Found a matching ] - this is a proper nested bracket
           return true;
@@ -670,7 +670,7 @@ inline auto exceeds_class_depth(const std::string &pattern) -> bool {
   for (std::size_t position = 0; position < pattern.size(); ++position) {
     if (pattern[position] == '\\') {
       // Skip the escaped character so an escaped bracket does not open a class
-      position += is_control_escape(pattern, position) ? 2 : 1;
+      position += is_control_escape(pattern, position) ? 2U : 1U;
       continue;
     }
 
