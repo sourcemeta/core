@@ -57,14 +57,14 @@ jobs:
         # the other four shares has a floor the project has already cleared.
         # None of the four is held at a hundred, because an exhaustive switch
         # over an enumeration carries an edge out of it that nothing can take,
-        # and conditions sit lower still because taking both outcomes of a
-        # condition is not the same as showing that condition decide an outcome
-        # on its own
+        # and a decision one of whose conditions the compiler settles on its
+        # own leaves that condition with no combination the suite can reach it
+        # through
         env:
           REQUIRE_FULL_FUNCTION_COVERAGE: "1"
           REQUIRE_MINIMUM_COVERAGE: "99"
           REQUIRE_MINIMUM_BRANCH_COVERAGE: "99"
-          REQUIRE_MINIMUM_CONDITION_COVERAGE: "98"
+          REQUIRE_MINIMUM_CONDITION_COVERAGE: "99"
         run: |
           useradd --create-home builder
           chown -R builder .
