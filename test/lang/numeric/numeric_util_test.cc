@@ -4,6 +4,7 @@
 #include <cmath>   // std::nextafter
 #include <cstdint> // std::uint*_t, std::int*_t
 #include <limits>  // std::numeric_limits
+#include <string>  // std::string, std::to_string
 
 TEST(is_digit_zero) {
   EXPECT_TRUE(sourcemeta::core::is_digit('0'));
@@ -99,6 +100,26 @@ TEST(is_byte_256) {
 
 TEST(is_byte_negative) {
   EXPECT_FALSE(sourcemeta::core::is_byte(-1));
+}
+
+TEST(is_byte_double_zero) {
+  EXPECT_TRUE(sourcemeta::core::is_byte(0.0));
+}
+
+TEST(is_byte_double_255) {
+  EXPECT_TRUE(sourcemeta::core::is_byte(255.0));
+}
+
+TEST(is_byte_double_256) {
+  EXPECT_FALSE(sourcemeta::core::is_byte(256.0));
+}
+
+TEST(is_byte_double_negative) {
+  EXPECT_FALSE(sourcemeta::core::is_byte(-1.0));
+}
+
+TEST(is_byte_double_fraction) {
+  EXPECT_FALSE(sourcemeta::core::is_byte(1.5));
 }
 
 TEST(is_byte_decimal_zero) {
@@ -335,6 +356,48 @@ TEST(divide_ceil_mixed_int_and_decimal) {
             sourcemeta::core::Decimal{3});
 }
 
+TEST(divide_ceil_mixed_negative_decimal_and_int) {
+  EXPECT_EQ(sourcemeta::core::divide_ceil(sourcemeta::core::Decimal{-11},
+                                          std::uint64_t{5}),
+            sourcemeta::core::Decimal{-2});
+}
+
+TEST(divide_ceil_mixed_negative_int_and_decimal) {
+  EXPECT_EQ(sourcemeta::core::divide_ceil(std::int64_t{-11},
+                                          sourcemeta::core::Decimal{5}),
+            sourcemeta::core::Decimal{-2});
+}
+
+TEST(divide_ceil_mixed_negative_simple) {
+  EXPECT_EQ(sourcemeta::core::divide_ceil(sourcemeta::core::Decimal{-10},
+                                          std::uint64_t{5}),
+            sourcemeta::core::Decimal{-2});
+}
+
+// Numeric equality holds a negative zero equal to a positive one, so the sign
+// a negative dividend leaves on a quotient that rounds up to zero is read off
+// the value itself
+TEST(divide_ceil_decimal_negative_rounding_up_to_zero_keeps_its_sign) {
+  const auto result{sourcemeta::core::divide_ceil(
+      sourcemeta::core::Decimal{-1}, sourcemeta::core::Decimal{3})};
+  EXPECT_TRUE(result.is_zero());
+  EXPECT_TRUE(result.is_signed());
+}
+
+TEST(divide_ceil_mixed_decimal_and_int_rounding_up_to_zero_keeps_its_sign) {
+  const auto result{sourcemeta::core::divide_ceil(sourcemeta::core::Decimal{-1},
+                                                  std::uint64_t{3})};
+  EXPECT_TRUE(result.is_zero());
+  EXPECT_TRUE(result.is_signed());
+}
+
+TEST(divide_ceil_mixed_int_and_decimal_rounding_up_to_zero_keeps_its_sign) {
+  const auto result{sourcemeta::core::divide_ceil(
+      std::int64_t{-1}, sourcemeta::core::Decimal{3})};
+  EXPECT_TRUE(result.is_zero());
+  EXPECT_TRUE(result.is_signed());
+}
+
 TEST(divide_floor_simple_positive) {
   EXPECT_EQ(sourcemeta::core::divide_floor(std::int64_t{10}, std::uint64_t{5}),
             std::int64_t{2});
@@ -428,6 +491,30 @@ TEST(divide_floor_mixed_decimal_and_int) {
             sourcemeta::core::Decimal{2});
 }
 
+TEST(divide_floor_mixed_int_and_decimal) {
+  EXPECT_EQ(sourcemeta::core::divide_floor(std::int64_t{11},
+                                           sourcemeta::core::Decimal{5}),
+            sourcemeta::core::Decimal{2});
+}
+
+TEST(divide_floor_mixed_negative_decimal_and_int) {
+  EXPECT_EQ(sourcemeta::core::divide_floor(sourcemeta::core::Decimal{-11},
+                                           std::uint64_t{5}),
+            sourcemeta::core::Decimal{-3});
+}
+
+TEST(divide_floor_mixed_negative_int_and_decimal) {
+  EXPECT_EQ(sourcemeta::core::divide_floor(std::int64_t{-11},
+                                           sourcemeta::core::Decimal{5}),
+            sourcemeta::core::Decimal{-3});
+}
+
+TEST(divide_floor_mixed_negative_simple) {
+  EXPECT_EQ(sourcemeta::core::divide_floor(sourcemeta::core::Decimal{-10},
+                                           std::uint64_t{5}),
+            sourcemeta::core::Decimal{-2});
+}
+
 TEST(count_multiples_positive_range) {
   EXPECT_EQ(sourcemeta::core::count_multiples(std::int64_t{1}, std::int64_t{10},
                                               std::int64_t{3}),
@@ -500,6 +587,26 @@ TEST(closest_smallest_exponent_20_2_1_6) {
 
 TEST(closest_smallest_exponent_20_3_1_6) {
   EXPECT_EQ(sourcemeta::core::closest_smallest_exponent(20, 3, 1, 6), 2);
+}
+
+TEST(closest_smallest_exponent_5_10_0_3) {
+  EXPECT_EQ(sourcemeta::core::closest_smallest_exponent(5, 10, 0, 3), 0);
+}
+
+TEST(closest_smallest_exponent_1_2_0_6) {
+  EXPECT_EQ(sourcemeta::core::closest_smallest_exponent(1, 2, 0, 6), 0);
+}
+
+TEST(closest_smallest_exponent_5_10_1_1) {
+  EXPECT_EQ(sourcemeta::core::closest_smallest_exponent(5, 10, 1, 1), 1);
+}
+
+TEST(closest_smallest_exponent_0_10_0_3) {
+  EXPECT_EQ(sourcemeta::core::closest_smallest_exponent(0, 10, 0, 3), 0);
+}
+
+TEST(closest_smallest_exponent_0_2_0_0) {
+  EXPECT_EQ(sourcemeta::core::closest_smallest_exponent(0, 2, 0, 0), 0);
 }
 
 TEST(correct_ieee754_snap_up_double) {
@@ -760,6 +867,26 @@ TEST(divide_ceil_decimal_by_one) {
             "123456789012345678901234567890");
 }
 
+// Settling a divisor of one before the division runs is what lets a dividend
+// standing at the highest exponent the storage spells come back whole, since
+// lining that exponent up against the divisor asks for more digits than the
+// coefficient holds
+TEST(divide_floor_decimal_by_one_at_the_highest_exponent) {
+  const sourcemeta::core::Decimal divisor{1};
+  const sourcemeta::core::Decimal positive{std::string{"1e2147483647"}};
+  const sourcemeta::core::Decimal negative{std::string{"-1e2147483647"}};
+  EXPECT_EQ(sourcemeta::core::divide_floor(positive, divisor), positive);
+  EXPECT_EQ(sourcemeta::core::divide_floor(negative, divisor), negative);
+}
+
+TEST(divide_ceil_decimal_by_one_at_the_highest_exponent) {
+  const sourcemeta::core::Decimal divisor{1};
+  const sourcemeta::core::Decimal positive{std::string{"1e2147483647"}};
+  const sourcemeta::core::Decimal negative{std::string{"-1e2147483647"}};
+  EXPECT_EQ(sourcemeta::core::divide_ceil(positive, divisor), positive);
+  EXPECT_EQ(sourcemeta::core::divide_ceil(negative, divisor), negative);
+}
+
 // A value that is not a number is no byte, and neither is a negative one
 TEST(is_byte_decimal_not_a_number) {
   EXPECT_FALSE(sourcemeta::core::is_byte(sourcemeta::core::Decimal::nan()));
@@ -801,4 +928,197 @@ TEST(real_equal_double_value_not_equal_to_infinity) {
 // A value whose magnitude outruns the narrower format is not one of its values
 TEST(is_representable_as_float_rejects_a_large_negative_double) {
   EXPECT_FALSE(sourcemeta::core::is_representable_as<float>(-1e300));
+}
+
+// Naming the type on the call answers as letting it be deduced does, since the
+// choice between a decimal and a built-in number is made inside the one
+// template rather than between overloads of it
+TEST(is_byte_decimal_named_on_the_call) {
+  EXPECT_TRUE(sourcemeta::core::is_byte<sourcemeta::core::Decimal>(
+      sourcemeta::core::Decimal{0}));
+  EXPECT_TRUE(sourcemeta::core::is_byte<sourcemeta::core::Decimal>(
+      sourcemeta::core::Decimal{255}));
+}
+
+TEST(is_byte_decimal_named_on_the_call_outside_the_range) {
+  EXPECT_FALSE(sourcemeta::core::is_byte<sourcemeta::core::Decimal>(
+      sourcemeta::core::Decimal{-1}));
+  EXPECT_FALSE(sourcemeta::core::is_byte<sourcemeta::core::Decimal>(
+      sourcemeta::core::Decimal{256}));
+}
+
+TEST(is_byte_decimal_named_on_the_call_is_no_whole_number) {
+  EXPECT_FALSE(sourcemeta::core::is_byte<sourcemeta::core::Decimal>(
+      sourcemeta::core::Decimal{"1.5"}));
+}
+
+TEST(is_byte_decimal_named_on_the_call_is_not_a_number) {
+  EXPECT_FALSE(sourcemeta::core::is_byte<sourcemeta::core::Decimal>(
+      sourcemeta::core::Decimal::nan()));
+  EXPECT_FALSE(sourcemeta::core::is_byte<sourcemeta::core::Decimal>(
+      sourcemeta::core::Decimal{"Infinity"}));
+}
+
+// A value that is not a number stands within no range, so the unsigned bounds
+// turn it away rather than reading it as a whole number
+TEST(is_within_unsigned_bounds_of_a_value_that_is_not_a_number) {
+  EXPECT_FALSE(
+      sourcemeta::core::is_within(std::numeric_limits<double>::quiet_NaN(),
+                                  std::uint64_t{0}, std::uint64_t{10}));
+  EXPECT_FALSE(
+      sourcemeta::core::is_within(std::numeric_limits<float>::quiet_NaN(),
+                                  std::uint64_t{0}, std::uint64_t{10}));
+}
+
+// The bounds close over the value a caller wrote, so a fraction standing above
+// the upper bound is turned away although its whole part reaches the bound
+TEST(is_within_unsigned_bounds_of_a_fraction_above_the_upper_bound) {
+  EXPECT_FALSE(
+      sourcemeta::core::is_within(10.5, std::uint64_t{1}, std::uint64_t{10}));
+  EXPECT_FALSE(
+      sourcemeta::core::is_within(10.5F, std::uint64_t{1}, std::uint64_t{10}));
+  EXPECT_TRUE(
+      sourcemeta::core::is_within(9.5, std::uint64_t{1}, std::uint64_t{10}));
+  EXPECT_TRUE(
+      sourcemeta::core::is_within(9.5F, std::uint64_t{1}, std::uint64_t{10}));
+  EXPECT_TRUE(
+      sourcemeta::core::is_within(10.0, std::uint64_t{1}, std::uint64_t{10}));
+}
+
+// A bound of sixteen million seven hundred and seventy seven thousand two
+// hundred and seventeen is the first whole number a float cannot hold, so it
+// stands between the two a float holds either side of it and closes over
+// neither of them on its own
+TEST(is_within_unsigned_bound_too_fine_for_a_float_to_hold) {
+  EXPECT_FALSE(sourcemeta::core::is_within(16777216.0F, std::uint64_t{16777217},
+                                           std::uint64_t{16777217}));
+  EXPECT_FALSE(sourcemeta::core::is_within(16777218.0F, std::uint64_t{16777217},
+                                           std::uint64_t{16777217}));
+  EXPECT_TRUE(sourcemeta::core::is_within(16777218.0F, std::uint64_t{16777217},
+                                          std::uint64_t{16777219}));
+}
+
+// A bound of nine quadrillion seven trillion one hundred and ninety nine
+// billion two hundred and fifty four million seven hundred and forty thousand
+// nine hundred and ninety three is the first whole number a double cannot
+// hold, so it stands between the two a double holds either side of it and
+// closes over neither of them on its own
+TEST(is_within_unsigned_bound_too_fine_for_a_double_to_hold) {
+  EXPECT_FALSE(sourcemeta::core::is_within(9007199254740992.0,
+                                           std::uint64_t{9007199254740993},
+                                           std::uint64_t{9007199254740993}));
+  EXPECT_FALSE(sourcemeta::core::is_within(9007199254740994.0,
+                                           std::uint64_t{9007199254740993},
+                                           std::uint64_t{9007199254740993}));
+  EXPECT_TRUE(sourcemeta::core::is_within(9007199254740994.0,
+                                          std::uint64_t{9007199254740993},
+                                          std::uint64_t{9007199254740995}));
+}
+
+// Two to the sixty fourth stands above the greatest unsigned bound a caller
+// can write, while the largest value a double holds below it stands inside a
+// range closing on that bound
+TEST(is_within_unsigned_bounds_of_a_value_above_every_bound) {
+  EXPECT_FALSE(
+      sourcemeta::core::is_within(18446744073709551616.0, std::uint64_t{0},
+                                  std::numeric_limits<std::uint64_t>::max()));
+  EXPECT_TRUE(
+      sourcemeta::core::is_within(18446744073709549568.0, std::uint64_t{0},
+                                  std::numeric_limits<std::uint64_t>::max()));
+}
+
+// A caller that assigns this quotient to a signed integer and hands it to the
+// standard string conversion goes on compiling only while the answer stays a
+// primitive signed integer rather than a wider or a decimal one, which holds
+// for two unsigned operands and for an unsigned dividend standing beside a
+// signed divisor as much as it does for two signed ones, and holds for the
+// plain character the constraint above accepts as much as it does for the
+// fixed width integers
+TEST(divide_floor_answers_a_signed_integer_its_callers_can_assign) {
+  const std::int64_t seven_thirds{
+      sourcemeta::core::divide_floor(std::int64_t{7}, std::int64_t{3})};
+  const std::int64_t negative_seven_thirds{
+      sourcemeta::core::divide_floor(std::int64_t{-7}, std::int64_t{3})};
+  const std::int64_t eleven_fifths{
+      sourcemeta::core::divide_floor(std::int64_t{11}, std::int64_t{5})};
+  const std::int64_t unsigned_seven_thirds{
+      sourcemeta::core::divide_floor(std::uint64_t{7}, 3)};
+  const std::int64_t wholly_unsigned_seven_thirds{
+      sourcemeta::core::divide_floor(std::uint64_t{7}, std::uint64_t{3})};
+  const std::int64_t narrow_unsigned_seven_thirds{
+      sourcemeta::core::divide_floor(std::uint32_t{7}, std::uint32_t{3})};
+  const std::int64_t character_seven_halves{
+      sourcemeta::core::divide_floor(char{7}, 2)};
+  const std::int64_t seven_character_halves{
+      sourcemeta::core::divide_floor(7, char{2})};
+  EXPECT_EQ(seven_thirds, 2);
+  EXPECT_EQ(negative_seven_thirds, -3);
+  EXPECT_EQ(eleven_fifths, 2);
+  EXPECT_EQ(unsigned_seven_thirds, 2);
+  EXPECT_EQ(wholly_unsigned_seven_thirds, 2);
+  EXPECT_EQ(narrow_unsigned_seven_thirds, 2);
+  EXPECT_EQ(character_seven_halves, 3);
+  EXPECT_EQ(seven_character_halves, 3);
+  EXPECT_EQ(std::to_string(sourcemeta::core::divide_floor(std::int64_t{10},
+                                                          std::int64_t{3})),
+            "3");
+  EXPECT_EQ(
+      std::to_string(sourcemeta::core::divide_floor(std::uint64_t{10}, 3)),
+      "3");
+}
+
+// A caller that assigns this quotient to a signed integer and hands it to the
+// standard string conversion goes on compiling only while the answer stays a
+// primitive signed integer rather than a wider or a decimal one, which holds
+// for two unsigned operands and for an unsigned dividend standing beside a
+// signed divisor as much as it does for two signed ones, and holds for the
+// plain character the constraint above accepts as much as it does for the
+// fixed width integers
+TEST(divide_ceil_answers_a_signed_integer_its_callers_can_assign) {
+  const std::int64_t seven_thirds{
+      sourcemeta::core::divide_ceil(std::int64_t{7}, std::int64_t{3})};
+  const std::int64_t negative_seven_thirds{
+      sourcemeta::core::divide_ceil(std::int64_t{-7}, std::int64_t{3})};
+  const std::int64_t eleven_fifths{
+      sourcemeta::core::divide_ceil(std::int64_t{11}, std::int64_t{5})};
+  const std::int64_t unsigned_seven_thirds{
+      sourcemeta::core::divide_ceil(std::uint64_t{7}, 3)};
+  const std::int64_t wholly_unsigned_seven_thirds{
+      sourcemeta::core::divide_ceil(std::uint64_t{7}, std::uint64_t{3})};
+  const std::int64_t narrow_unsigned_seven_thirds{
+      sourcemeta::core::divide_ceil(std::uint32_t{7}, std::uint32_t{3})};
+  const std::int64_t character_seven_halves{
+      sourcemeta::core::divide_ceil(char{7}, 2)};
+  const std::int64_t seven_character_halves{
+      sourcemeta::core::divide_ceil(7, char{2})};
+  EXPECT_EQ(seven_thirds, 3);
+  EXPECT_EQ(negative_seven_thirds, -2);
+  EXPECT_EQ(eleven_fifths, 3);
+  EXPECT_EQ(unsigned_seven_thirds, 3);
+  EXPECT_EQ(wholly_unsigned_seven_thirds, 3);
+  EXPECT_EQ(narrow_unsigned_seven_thirds, 3);
+  EXPECT_EQ(character_seven_halves, 4);
+  EXPECT_EQ(seven_character_halves, 4);
+  EXPECT_EQ(std::to_string(sourcemeta::core::divide_ceil(std::int64_t{10},
+                                                         std::int64_t{3})),
+            "4");
+  EXPECT_EQ(std::to_string(sourcemeta::core::divide_ceil(std::uint64_t{10}, 3)),
+            "4");
+}
+
+// A caller that assigns this count to an unsigned integer and hands it to the
+// standard string conversion goes on compiling only while the answer stays a
+// primitive unsigned integer rather than a wider or a decimal one, which holds
+// for the plain character bounds the constraint above accepts as much as it
+// does for the fixed width integers
+TEST(count_multiples_answers_an_unsigned_integer_its_callers_can_assign) {
+  const std::uint64_t multiples_of_three{sourcemeta::core::count_multiples(
+      std::int64_t{-10}, std::int64_t{10}, std::int64_t{3})};
+  const std::uint64_t character_multiples_of_three{
+      sourcemeta::core::count_multiples(char{1}, char{10}, 3)};
+  EXPECT_EQ(multiples_of_three, 7);
+  EXPECT_EQ(character_multiples_of_three, 3);
+  EXPECT_EQ(std::to_string(sourcemeta::core::count_multiples(
+                std::int64_t{-10}, std::int64_t{10}, std::int64_t{3})),
+            "7");
 }

@@ -134,6 +134,45 @@ TEST(encode_decimal_large_positive) {
             sourcemeta::core::Decimal{2000000});
 }
 
+TEST(encode_decimal_wide_positive) {
+  EXPECT_EQ(sourcemeta::core::zigzag_encode(
+                sourcemeta::core::Decimal{"1234567890123456789"}),
+            sourcemeta::core::Decimal{"2469135780246913578"});
+}
+
+TEST(encode_decimal_wide_negative) {
+  EXPECT_EQ(sourcemeta::core::zigzag_encode(
+                sourcemeta::core::Decimal{"-1234567890123456789"}),
+            sourcemeta::core::Decimal{"2469135780246913577"});
+}
+
+TEST(encode_decimal_beyond_the_64_bit_range) {
+  EXPECT_EQ(sourcemeta::core::zigzag_encode(
+                sourcemeta::core::Decimal{"99999999999999999999"}),
+            sourcemeta::core::Decimal{"199999999999999999998"});
+}
+
+TEST(encode_decimal_int64_min) {
+  EXPECT_EQ(sourcemeta::core::zigzag_encode(sourcemeta::core::Decimal{
+                std::numeric_limits<std::int64_t>::min()}),
+            sourcemeta::core::Decimal{"18446744073709551615"});
+}
+
+TEST(encode_decimal_int64_max) {
+  EXPECT_EQ(sourcemeta::core::zigzag_encode(sourcemeta::core::Decimal{
+                std::numeric_limits<std::int64_t>::max()}),
+            sourcemeta::core::Decimal{"18446744073709551614"});
+}
+
+// Doubling a zero leaves the sign it was written with, and a signed zero
+// compares equal to an unsigned one, so the sign is what this reads
+TEST(encode_decimal_negative_zero_keeps_its_sign) {
+  const auto result{
+      sourcemeta::core::zigzag_encode(sourcemeta::core::Decimal{"-0"})};
+  EXPECT_EQ(result, sourcemeta::core::Decimal{0});
+  EXPECT_TRUE(result.is_signed());
+}
+
 TEST(decode_decimal_0_to_0) {
   EXPECT_EQ(sourcemeta::core::zigzag_decode(sourcemeta::core::Decimal{0}),
             sourcemeta::core::Decimal{0});
@@ -157,4 +196,23 @@ TEST(decode_decimal_3_to_minus_2) {
 TEST(decode_decimal_large_even) {
   EXPECT_EQ(sourcemeta::core::zigzag_decode(sourcemeta::core::Decimal{2000000}),
             sourcemeta::core::Decimal{1000000});
+}
+
+TEST(decode_decimal_beyond_the_64_bit_range) {
+  EXPECT_EQ(sourcemeta::core::zigzag_decode(
+                sourcemeta::core::Decimal{"199999999999999999998"}),
+            sourcemeta::core::Decimal{"99999999999999999999"});
+}
+
+TEST(decode_decimal_beyond_the_64_bit_range_to_a_negative) {
+  EXPECT_EQ(sourcemeta::core::zigzag_decode(
+                sourcemeta::core::Decimal{"199999999999999999997"}),
+            sourcemeta::core::Decimal{"-99999999999999999999"});
+}
+
+TEST(decode_decimal_uint64_max_to_int64_min) {
+  EXPECT_EQ(
+      sourcemeta::core::zigzag_decode(
+          sourcemeta::core::Decimal{"18446744073709551615"}),
+      sourcemeta::core::Decimal{std::numeric_limits<std::int64_t>::min()});
 }

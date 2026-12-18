@@ -544,6 +544,43 @@ TEST(to_int64_t_base16_out_of_range) {
   EXPECT_FALSE(result.has_value());
 }
 
+// A base outside the range the general reading takes is turned away before it
+// reaches the call, since the reading it would make there is undefined
+TEST(to_int64_t_base_below_the_smallest) {
+  const std::string input{"10"};
+  EXPECT_FALSE(sourcemeta::core::to_int64_t(input, 1).has_value());
+  EXPECT_FALSE(sourcemeta::core::to_int64_t(input, 0).has_value());
+  EXPECT_FALSE(sourcemeta::core::to_int64_t(input, -16).has_value());
+}
+
+TEST(to_int64_t_base_above_the_largest) {
+  const std::string input{"10"};
+  EXPECT_FALSE(sourcemeta::core::to_int64_t(input, 37).has_value());
+  EXPECT_FALSE(sourcemeta::core::to_int64_t(input, 100).has_value());
+}
+
+// A lone zero digit is the one reading the conversion underneath would still
+// answer at a base below the smallest it takes, so it is the input that tells
+// the check above apart from no check at all
+TEST(to_int64_t_base1_zero_invalid) {
+  const std::string input{"0"};
+  EXPECT_FALSE(sourcemeta::core::to_int64_t(input, 1).has_value());
+}
+
+TEST(to_int64_t_base2_negative) {
+  const std::string input{"-101"};
+  const auto result{sourcemeta::core::to_int64_t(input, 2)};
+  EXPECT_TRUE(result.has_value());
+  EXPECT_EQ(result.value(), -5);
+}
+
+TEST(to_int64_t_base36_mixed_case) {
+  const std::string input{"zZ"};
+  const auto result{sourcemeta::core::to_int64_t(input, 36)};
+  EXPECT_TRUE(result.has_value());
+  EXPECT_EQ(result.value(), 1295);
+}
+
 TEST(to_int64_t_base8_simple) {
   const std::string input{"77"};
   const auto result{sourcemeta::core::to_int64_t(input, 8)};
@@ -909,6 +946,38 @@ TEST(to_uint32_t_base16_out_of_range) {
   EXPECT_FALSE(result.has_value());
 }
 
+TEST(to_uint32_t_base_below_the_smallest) {
+  const std::string input{"10"};
+  EXPECT_FALSE(sourcemeta::core::to_uint32_t(input, 1).has_value());
+  EXPECT_FALSE(sourcemeta::core::to_uint32_t(input, 0).has_value());
+  EXPECT_FALSE(sourcemeta::core::to_uint32_t(input, -16).has_value());
+}
+
+TEST(to_uint32_t_base_above_the_largest) {
+  const std::string input{"10"};
+  EXPECT_FALSE(sourcemeta::core::to_uint32_t(input, 37).has_value());
+  EXPECT_FALSE(sourcemeta::core::to_uint32_t(input, 100).has_value());
+}
+
+TEST(to_uint32_t_base1_zero_invalid) {
+  const std::string input{"0"};
+  EXPECT_FALSE(sourcemeta::core::to_uint32_t(input, 1).has_value());
+}
+
+TEST(to_uint32_t_base2_simple) {
+  const std::string input{"101"};
+  const auto result{sourcemeta::core::to_uint32_t(input, 2)};
+  EXPECT_TRUE(result.has_value());
+  EXPECT_EQ(result.value(), 5U);
+}
+
+TEST(to_uint32_t_base36_mixed_case) {
+  const std::string input{"zZ"};
+  const auto result{sourcemeta::core::to_uint32_t(input, 36)};
+  EXPECT_TRUE(result.has_value());
+  EXPECT_EQ(result.value(), 1295U);
+}
+
 TEST(to_uint32_t_base8_simple) {
   const std::string input{"77"};
   const auto result{sourcemeta::core::to_uint32_t(input, 8)};
@@ -1145,6 +1214,23 @@ TEST(to_double_exact_wider_than_the_accumulator) {
   EXPECT_FALSE(result.has_value());
 }
 
+// A run of digits standing before the point is accounted for the same way as
+// one standing after it, however plainly the value it names is one a double
+// holds exactly
+TEST(to_double_exact_integer_wider_than_the_accumulator) {
+  const std::string input{"10000000000000000000"};
+  const auto result{sourcemeta::core::to_double_exact(input)};
+  EXPECT_FALSE(result.has_value());
+}
+
+// The length is the length of the spelling rather than of the digits that
+// carry the value, so padding counts towards it
+TEST(to_double_exact_padded_past_the_longest_spelling) {
+  const std::string input{std::string(28, '0') + ".5"};
+  const auto result{sourcemeta::core::to_double_exact(input)};
+  EXPECT_FALSE(result.has_value());
+}
+
 TEST(to_double_exact_empty) {
   const std::string input{""};
   const auto result{sourcemeta::core::to_double_exact(input)};
@@ -1201,9 +1287,41 @@ TEST(to_double_scaled_value_under_a_directed_rounding_mode) {
   const auto previous{std::fegetround()};
   std::fesetround(FE_DOWNWARD);
   const auto result{sourcemeta::core::to_double("1.1e-1")};
+  const auto rounding{std::fegetround()};
   std::fesetround(previous);
   EXPECT_TRUE(result.has_value());
   EXPECT_EQ(result.value(), 0.11);
+  EXPECT_EQ(rounding, FE_DOWNWARD);
+}
+
+// The environment the caller chose outlives a reading that comes to nothing
+TEST(to_double_rejects_text_under_a_directed_rounding_mode) {
+  const auto previous{std::fegetround()};
+  std::fesetround(FE_DOWNWARD);
+  const auto result{sourcemeta::core::to_double("abc")};
+  const auto rounding{std::fegetround()};
+  std::fesetround(previous);
+  EXPECT_FALSE(result.has_value());
+  EXPECT_EQ(rounding, FE_DOWNWARD);
+}
+
+// A zero is held exactly and needs no scaling, so it is read without being
+// rounded at all, and the sign it was written with is the sign it comes back
+// with however the environment rounds
+TEST(to_double_zero_keeps_its_sign_under_a_directed_rounding_mode) {
+  const auto previous{std::fegetround()};
+  std::fesetround(FE_DOWNWARD);
+  const auto positive{sourcemeta::core::to_double("0")};
+  const auto negative{sourcemeta::core::to_double("-0")};
+  const auto rounding{std::fegetround()};
+  std::fesetround(previous);
+  EXPECT_TRUE(positive.has_value());
+  EXPECT_TRUE(negative.has_value());
+  EXPECT_EQ(positive.value(), 0.0);
+  EXPECT_EQ(negative.value(), 0.0);
+  EXPECT_FALSE(std::signbit(positive.value()));
+  EXPECT_TRUE(std::signbit(negative.value()));
+  EXPECT_EQ(rounding, FE_DOWNWARD);
 }
 
 // A fraction names digits, so a character below the digit range ends it

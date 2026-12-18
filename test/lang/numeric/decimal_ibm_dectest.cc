@@ -10,6 +10,7 @@
 #include <iostream>    // std::cerr
 #include <optional>    // std::optional
 #include <sstream>     // std::istringstream
+#include <stdexcept>   // std::invalid_argument, std::out_of_range
 #include <string>      // std::string
 #include <string_view> // std::string_view
 #include <vector>      // std::vector
@@ -180,15 +181,16 @@ static auto expect_decimal_eq(const sourcemeta::core::Decimal &result,
     EXPECT_TRUE(result.is_infinite());
     EXPECT_EQ(result.is_signed(), expected.is_signed());
   } else {
-    EXPECT_EQ(result, expected);
     // Numeric equality ignores how many trailing zeros a value carries, so it
     // holds every zero equal to every other and one equal to one point zero
     // zero. A row spells out the exponent it expects, and the sign of a zero,
-    // so both are read directly
+    // so both are read directly. Reading the spelling first leaves a mismatch
+    // written out in digits rather than as a value the runner cannot print
+    EXPECT_EQ(result.to_scientific_string(), expected.to_scientific_string());
+    EXPECT_EQ(result, expected);
     if (expected.is_zero()) {
       EXPECT_EQ(result.is_signed(), expected.is_signed());
     }
-    EXPECT_EQ(result.to_scientific_string(), expected.to_scientific_string());
   }
 }
 
@@ -263,8 +265,8 @@ static auto run_unary(const DecTestCase &test_case, Operation operation)
 
 // TODO: Our to_scientific_string() always uses exponential form
 // (e.g. "1.0e+1" instead of "10"), which differs from the spec's
-// to-scientific-string. Our to_string() has the same issue with
-// to-engineering-string. We compare parsed values instead of strings.
+// to-scientific-string. We compare parsed values instead of strings for a row
+// of that kind.
 static auto run_conversion(const DecTestCase &test_case) -> void {
   const auto input{strip_quotes(test_case.operand1)};
   const auto has_syntax{
@@ -289,11 +291,11 @@ static auto run_conversion(const DecTestCase &test_case) -> void {
   const auto expected{make_decimal(test_case.expected)};
 
   // An engineering form shifts the point to leave the exponent a multiple of
-  // three, which re-expresses the quantum the operand was written with, so a
-  // row of that kind pins the value rather than the exponent it is held at
+  // three, which this module writes the way the specification spells it apart
+  // from the case of the letter the exponent opens with, so the written form
+  // is what a row of that kind is held to
   if (to_lower(test_case.operation) == "toeng" && result.is_finite()) {
-    EXPECT_EQ(result, expected);
-    EXPECT_EQ(result.is_signed(), expected.is_signed());
+    EXPECT_EQ(result.to_string(), to_lower(strip_quotes(test_case.expected)));
     return;
   }
 
@@ -685,8 +687,12 @@ static auto should_skip_test(const DecTestCase &test_case,
       if (scale_value > scale_bound || scale_value < -scale_bound) {
         return true;
       }
-    } catch (...) {
+    } catch (const std::out_of_range &) {
       return true;
+    } catch (const std::invalid_argument &) {
+      // A scale naming no number at all, an infinity or a NaN among them, is
+      // left to the operation to judge rather than to the bound above
+      return has_skip_condition(test_case.conditions);
     }
   }
 

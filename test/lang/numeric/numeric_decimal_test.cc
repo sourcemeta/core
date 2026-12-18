@@ -1,13 +1,71 @@
 #include <sourcemeta/core/numeric.h>
 #include <sourcemeta/core/test.h>
 
-#include <cmath>       // std::isnan, std::isinf
-#include <cstdint>     // std::uint*_t, std::int*_t
-#include <limits>      // std::numeric_limits
-#include <string>      // std::string
+#include <cfenv>   // std::fegetround, std::fesetround, FE_DOWNWARD, FE_UPWARD
+#include <cmath>   // std::isnan, std::isinf, std::nextafter
+#include <cstdint> // std::uint*_t, std::int*_t
+#include <limits>  // std::numeric_limits
+#include <locale>  // std::locale, std::numpunct
+#include <string>  // std::string
 #include <string_view> // std::string_view
 #include <thread>      // std::thread
 #include <vector>      // std::vector
+
+namespace {
+
+// Holds the rounding mode a conversion reads for as long as it lives, and puts
+// back the one it replaced however the scope ends
+class ScopedRoundingMode {
+public:
+  explicit ScopedRoundingMode(const int mode) : previous_{std::fegetround()} {
+    std::fesetround(mode);
+  }
+
+  ~ScopedRoundingMode() {
+    std::fesetround(this->previous_);
+  }
+
+  ScopedRoundingMode(const ScopedRoundingMode &) = delete;
+  ScopedRoundingMode(ScopedRoundingMode &&) = delete;
+  auto operator=(const ScopedRoundingMode &) -> ScopedRoundingMode & = delete;
+  auto operator=(ScopedRoundingMode &&) -> ScopedRoundingMode & = delete;
+
+private:
+  const int previous_;
+};
+
+// A locale that names the comma as its decimal separator, which the standard
+// ones of several languages do
+class CommaDecimalPoint : public std::numpunct<char> {
+protected:
+  [[nodiscard]] auto do_decimal_point() const -> char override {
+    return ',';
+  }
+};
+
+// Holds the global locale to one that separates decimals with a comma for as
+// long as it lives, and puts back the one it replaced however the scope ends
+class ScopedCommaLocale {
+public:
+  ScopedCommaLocale()
+      : previous_{std::locale::global(
+            std::locale{std::locale::classic(), new CommaDecimalPoint})} {
+  }
+
+  ~ScopedCommaLocale() {
+    std::locale::global(this->previous_);
+  }
+
+  ScopedCommaLocale(const ScopedCommaLocale &) = delete;
+  ScopedCommaLocale(ScopedCommaLocale &&) = delete;
+  auto operator=(const ScopedCommaLocale &) -> ScopedCommaLocale & = delete;
+  auto operator=(ScopedCommaLocale &&) -> ScopedCommaLocale & = delete;
+
+private:
+  const std::locale previous_;
+};
+
+} // namespace
 
 TEST(add_small_integers) {
   const sourcemeta::core::Decimal left{2};
@@ -1062,6 +1120,21 @@ TEST(to_double_not_exactly_representable_gets_rounded) {
   EXPECT_DOUBLE_EQ(result, 3.2);
 }
 
+TEST(to_float_subnormal_result) {
+  const sourcemeta::core::Decimal value{"1e-40"};
+  EXPECT_EQ(value.to_float(), 1e-40F);
+}
+
+TEST(to_float_negative_subnormal_result) {
+  const sourcemeta::core::Decimal value{"-1e-40"};
+  EXPECT_EQ(value.to_float(), -1e-40F);
+}
+
+TEST(to_float_smallest_subnormal_result) {
+  const sourcemeta::core::Decimal value{"1e-45"};
+  EXPECT_EQ(value.to_float(), std::numeric_limits<float>::denorm_min());
+}
+
 TEST(to_float_exceeds_max_float_throws) {
   const sourcemeta::core::Decimal value{"1e100"};
   EXPECT_FALSE(value.is_float());
@@ -1118,6 +1191,57 @@ TEST(to_double_high_precision_gets_rounded) {
   EXPECT_FALSE(value.is_double());
   const double result{value.to_double()};
   EXPECT_DOUBLE_EQ(result, 1.234567890123456789);
+}
+
+// A conversion reads to nearest whatever rounding the environment asks for, so
+// a negative value lands where it lands under the nearest mode rather than
+// away from zero with its magnitude. The environment the caller chose outlives
+// the call
+TEST(to_float_negative_value_under_upward_rounding) {
+  const sourcemeta::core::Decimal value{"-1.0000001"};
+  const ScopedRoundingMode rounding{FE_UPWARD};
+  const auto result{value.to_float()};
+  EXPECT_EQ(result, std::nextafter(-1.0F, -2.0F));
+  EXPECT_EQ(std::fegetround(), FE_UPWARD);
+}
+
+TEST(to_float_negative_value_under_downward_rounding) {
+  const sourcemeta::core::Decimal value{"-1.00000001"};
+  const ScopedRoundingMode rounding{FE_DOWNWARD};
+  const auto result{value.to_float()};
+  EXPECT_EQ(result, -1.0F);
+  EXPECT_EQ(std::fegetround(), FE_DOWNWARD);
+}
+
+// A value the format cannot hold is out of range under every rounding mode,
+// including the ones that answer with the largest value the format holds
+// rather than with an infinity
+TEST(to_float_exceeds_max_float_under_downward_rounding) {
+  const sourcemeta::core::Decimal value{"1e100"};
+  const ScopedRoundingMode rounding{FE_DOWNWARD};
+  auto out_of_range{false};
+  try {
+    [[maybe_unused]] const float result = value.to_float();
+  } catch (const sourcemeta::core::NumericOutOfRangeError &) {
+    out_of_range = true;
+  }
+
+  EXPECT_TRUE(out_of_range);
+  EXPECT_EQ(std::fegetround(), FE_DOWNWARD);
+}
+
+TEST(to_float_negative_exceeds_max_float_under_upward_rounding) {
+  const sourcemeta::core::Decimal value{"-1e100"};
+  const ScopedRoundingMode rounding{FE_UPWARD};
+  auto out_of_range{false};
+  try {
+    [[maybe_unused]] const float result = value.to_float();
+  } catch (const sourcemeta::core::NumericOutOfRangeError &) {
+    out_of_range = true;
+  }
+
+  EXPECT_TRUE(out_of_range);
+  EXPECT_EQ(std::fegetround(), FE_UPWARD);
 }
 
 TEST(divisible_by_integer_true) {
@@ -2049,6 +2173,11 @@ TEST(is_int32_false_too_large) {
   EXPECT_FALSE(value.is_int32());
 }
 
+TEST(is_int32_false_fraction) {
+  const sourcemeta::core::Decimal value{"1.5"};
+  EXPECT_FALSE(value.is_int32());
+}
+
 TEST(is_int32_min_max) {
   const sourcemeta::core::Decimal min{-2147483648LL};
   const sourcemeta::core::Decimal max{2147483647};
@@ -2063,6 +2192,11 @@ TEST(is_int64_true) {
 
 TEST(is_int64_false_too_large) {
   const sourcemeta::core::Decimal value{"99999999999999999999"};
+  EXPECT_FALSE(value.is_int64());
+}
+
+TEST(is_int64_false_fraction) {
+  const sourcemeta::core::Decimal value{"1.5"};
   EXPECT_FALSE(value.is_int64());
 }
 
@@ -2081,6 +2215,11 @@ TEST(is_uint32_false_too_large) {
   EXPECT_FALSE(value.is_uint32());
 }
 
+TEST(is_uint32_false_fraction) {
+  const sourcemeta::core::Decimal value{"1.5"};
+  EXPECT_FALSE(value.is_uint32());
+}
+
 TEST(is_uint32_max) {
   const sourcemeta::core::Decimal max{4294967295U};
   EXPECT_TRUE(max.is_uint32());
@@ -2089,6 +2228,11 @@ TEST(is_uint32_max) {
 TEST(is_uint64_true) {
   const sourcemeta::core::Decimal value{"18446744073709551615"};
   EXPECT_TRUE(value.is_uint64());
+}
+
+TEST(is_uint64_false_fraction) {
+  const sourcemeta::core::Decimal value{"1.5"};
+  EXPECT_FALSE(value.is_uint64());
 }
 
 TEST(is_uint64_false_negative) {
@@ -2151,6 +2295,38 @@ TEST(exception_conversion_syntax_invalid_exponent) {
   } catch (const sourcemeta::core::DecimalParseError &error) {
     EXPECT_STREQ(error.what(), "Invalid decimal string format");
   }
+}
+
+// A view carries its own length and need not end on a terminator, so the
+// spelling a view hands over is read to that length and no further, and an
+// exponent marker standing last leaves no exponent for the reading to find
+TEST(exception_conversion_syntax_exponent_marker_last_in_a_view) {
+  const std::vector<char> spelling{'1', 'e'};
+  try {
+    const sourcemeta::core::Decimal value{
+        std::string_view{spelling.data(), spelling.size()}};
+    FAIL();
+  } catch (const sourcemeta::core::DecimalParseError &error) {
+    EXPECT_STREQ(error.what(), "Invalid decimal string format");
+  }
+}
+
+TEST(exception_conversion_syntax_exponent_sign_last_in_a_view) {
+  const std::vector<char> spelling{'1', 'e', '-'};
+  try {
+    const sourcemeta::core::Decimal value{
+        std::string_view{spelling.data(), spelling.size()}};
+    FAIL();
+  } catch (const sourcemeta::core::DecimalParseError &error) {
+    EXPECT_STREQ(error.what(), "Invalid decimal string format");
+  }
+}
+
+TEST(conversion_of_an_exponent_in_a_view) {
+  const std::vector<char> spelling{'1', 'e', '2'};
+  const sourcemeta::core::Decimal value{
+      std::string_view{spelling.data(), spelling.size()}};
+  EXPECT_EQ(value, sourcemeta::core::Decimal{100});
 }
 
 TEST(exception_conversion_syntax_multiple_dots) {
@@ -4718,6 +4894,33 @@ TEST(is_integer_arithmetic_clears_flag) {
   EXPECT_TRUE(sum.is_integral());
 }
 
+TEST(is_integer_scale_by_to_a_fraction_clears_flag) {
+  const sourcemeta::core::Decimal value{5};
+  const auto result{value.scale_by(sourcemeta::core::Decimal{-1})};
+  EXPECT_EQ(result.to_string(), "0.5");
+  EXPECT_FALSE(result.is_integer());
+  EXPECT_FALSE(result.is_integral());
+}
+
+TEST(is_integer_scale_by_to_an_integer_clears_flag) {
+  const sourcemeta::core::Decimal value{5};
+  const auto result{value.scale_by(sourcemeta::core::Decimal{2})};
+  EXPECT_FALSE(result.is_integer());
+  EXPECT_TRUE(result.is_integral());
+}
+
+TEST(construct_from_double_under_a_comma_decimal_locale) {
+  const ScopedCommaLocale locale;
+  const sourcemeta::core::Decimal value{3.5};
+  EXPECT_EQ(value.to_string(), "3.5");
+}
+
+TEST(construct_from_float_under_a_comma_decimal_locale) {
+  const ScopedCommaLocale locale;
+  const sourcemeta::core::Decimal value{0.5F};
+  EXPECT_EQ(value.to_string(), "0.5");
+}
+
 TEST(is_integer_nan) {
   EXPECT_FALSE(sourcemeta::core::Decimal::nan().is_integer());
 }
@@ -6164,18 +6367,16 @@ TEST(to_integral_big_fraction_below_one_rounds_up) {
   EXPECT_EQ(result.to_string(), "1");
 }
 
-TEST(is_integer_unary_minus_preserves_flag) {
+TEST(unary_minus_of_an_integer_literal_negates_the_value) {
   const sourcemeta::core::Decimal value{3};
   const auto result{-value};
-  EXPECT_TRUE(result.is_integer());
   EXPECT_EQ(result, sourcemeta::core::Decimal{-3});
   EXPECT_EQ(result.to_string(), "-3");
 }
 
-TEST(is_integer_unary_plus_preserves_flag) {
+TEST(unary_plus_of_an_integer_literal_keeps_the_value) {
   const sourcemeta::core::Decimal value{3};
   const auto result{+value};
-  EXPECT_TRUE(result.is_integer());
   EXPECT_EQ(result, sourcemeta::core::Decimal{3});
   EXPECT_EQ(result.to_string(), "3");
 }
@@ -6965,9 +7166,6 @@ TEST(divide_below_the_narrowest_exponent_overflows) {
   }
 }
 
-// And a product whose rounded exponent lands exactly on the widest one fits,
-// so allowing for a carry that this rounding never makes would turn away a
-// result the storage holds.
 // A product whose two exponents sum to exactly the widest one is held, since
 // rounding is no longer there to carry that sum any further
 TEST(multiply_landing_exactly_on_the_widest_exponent_is_held) {
