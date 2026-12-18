@@ -3,6 +3,7 @@
 # These fixtures are parser input, so their bytes, including their line
 # endings, must reach the working directory exactly as committed on every
 # platform
+/test/spec/http/request/** -text
 /test/spec/json/stub_*.json -text
 /test/spec/yaml/stubs/** -text
 /vendor/aws-sig-v4-test-suite/** -text

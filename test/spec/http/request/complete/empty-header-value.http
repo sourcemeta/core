@@ -1,0 +1,4 @@
+GET /empty HTTP/1.1
+Host: example.com
+X-Empty:
+
