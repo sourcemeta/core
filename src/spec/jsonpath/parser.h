@@ -111,8 +111,9 @@ private:
     this->position_ += size;
   }
 
-  // Whitespace only belongs to a segment that follows it, so the position is
-  // given back where what comes next begins none
+  // The grammar attaches whitespace to the segment that follows it, so a
+  // lookahead that finds no segment gives the position back, without which a
+  // query that ends in whitespace would be accepted
   auto at_segment_start() -> bool {
     const auto saved{this->position_};
     this->skip_whitespace();
@@ -505,9 +506,9 @@ private:
     return JSONPath::SelectorName{.name = std::move(name), .hash = hash};
   }
 
-  // Both of the logical operators are a doubled character between operands,
-  // where the whitespace around it belongs to the operator, so the position is
-  // given back where what comes next is an operand of something else
+  // Both logical operators are a doubled character, and the whitespace around
+  // one belongs to it, so a lookahead that finds no operator gives the position
+  // back for whatever reads the input next
   auto at_doubled_operator(const char character) -> bool {
     const auto saved{this->position_};
     this->skip_whitespace();
