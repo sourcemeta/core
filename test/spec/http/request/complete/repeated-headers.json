@@ -1,0 +1,20 @@
+{
+  "status": "complete",
+  "consumed": 75,
+  "method": "GET",
+  "target": "/items",
+  "headers": [
+    [
+      "X-Custom",
+      "first"
+    ],
+    [
+      "x-custom",
+      "second"
+    ],
+    [
+      "X-Custom",
+      "third"
+    ]
+  ]
+}

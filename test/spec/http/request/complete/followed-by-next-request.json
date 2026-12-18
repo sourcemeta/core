@@ -1,0 +1,12 @@
+{
+  "status": "complete",
+  "consumed": 42,
+  "method": "GET",
+  "target": "/first",
+  "headers": [
+    [
+      "Host",
+      "example.com"
+    ]
+  ]
+}

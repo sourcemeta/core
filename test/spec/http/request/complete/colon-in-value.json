@@ -1,0 +1,16 @@
+{
+  "status": "complete",
+  "consumed": 80,
+  "method": "GET",
+  "target": "/colon",
+  "headers": [
+    [
+      "Host",
+      "example.com"
+    ],
+    [
+      "X-Url",
+      "https://example.com:8443/path"
+    ]
+  ]
+}

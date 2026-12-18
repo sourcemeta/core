@@ -1,0 +1,16 @@
+{
+  "status": "complete",
+  "consumed": 63,
+  "method": "GET",
+  "target": "/ows",
+  "headers": [
+    [
+      "Host",
+      "example.com"
+    ],
+    [
+      "X-Trim",
+      "value"
+    ]
+  ]
+}
