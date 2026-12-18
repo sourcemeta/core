@@ -1345,6 +1345,29 @@ TEST(subtraction_integer_integer_underflows) {
   EXPECT_EQ(result.to_decimal().to_string(), "-9223372036854775809");
 }
 
+// Zero is neither of the two signs the promotion weighs, so it settles both of
+// them in one go and is the case where a sign read the wrong way round would
+// promote a sum that fits
+TEST(addition_integer_integer_zero_at_the_maximum) {
+  const sourcemeta::core::JSON value1{
+      std::numeric_limits<sourcemeta::core::JSON::Integer>::max()};
+  const sourcemeta::core::JSON value2{0};
+  const sourcemeta::core::JSON result{value1 + value2};
+  EXPECT_TRUE(result.is_integer());
+  EXPECT_EQ(result.to_integer(),
+            std::numeric_limits<sourcemeta::core::JSON::Integer>::max());
+}
+
+TEST(subtraction_integer_integer_zero_at_the_minimum) {
+  const sourcemeta::core::JSON value1{
+      std::numeric_limits<sourcemeta::core::JSON::Integer>::min()};
+  const sourcemeta::core::JSON value2{0};
+  const sourcemeta::core::JSON result{value1 - value2};
+  EXPECT_TRUE(result.is_integer());
+  EXPECT_EQ(result.to_integer(),
+            std::numeric_limits<sourcemeta::core::JSON::Integer>::min());
+}
+
 TEST(addition_integer_real) {
   const sourcemeta::core::JSON value1{1};
   const sourcemeta::core::JSON value2{1.5};
