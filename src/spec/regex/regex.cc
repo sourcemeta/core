@@ -17,7 +17,6 @@
 #include <string>       // std::string
 #include <string_view>  // std::string_view
 #include <system_error> // std::errc
-#include <utility>      // std::unreachable
 #include <variant>      // std::holds_alternative, std::get_if
 
 namespace sourcemeta::core {
@@ -86,6 +85,15 @@ matches_pcre2_failure(pcre2_code *regex, const std::string_view value,
       PCRE2_NO_UTF_CHECK | PCRE2_NO_JIT, match_data, nullptr));
 }
 
+// The room an overflow needs is reported back through the length, which stays
+// unset when the substitution ran out of memory for something else. Only the
+// former can be retried, as the latter would size the buffer from a sentinel
+auto overflow_was_reported(const int substitute_result,
+                           const PCRE2_SIZE result_size) -> bool {
+  return substitute_result == PCRE2_ERROR_NOMEMORY &&
+         result_size != PCRE2_UNSET;
+}
+
 auto substitute_pcre2(pcre2_code *regex, const std::string_view subject,
                       const std::string_view replacement,
                       const std::uint32_t options, std::string &result) -> int {
@@ -99,10 +107,7 @@ auto substitute_pcre2(pcre2_code *regex, const std::string_view subject,
       reinterpret_cast<PCRE2_SPTR>(replacement.data()), replacement.size(),
       reinterpret_cast<PCRE2_UCHAR *>(result.data()), &result_size)};
 
-  // The room an overflow needs is reported back through the length, which stays
-  // unset when the substitution ran out of memory for something else. Only the
-  // former can be retried, as the latter would size the buffer from a sentinel
-  if (substitute_result == PCRE2_ERROR_NOMEMORY && result_size != PCRE2_UNSET) {
+  if (overflow_was_reported(substitute_result, result_size)) {
     result.resize(result_size);
     result_size = result.size();
     substitute_result = pcre2_substitute(
@@ -119,24 +124,9 @@ auto substitute_pcre2(pcre2_code *regex, const std::string_view subject,
   return substitute_result;
 }
 
-SOURCEMETA_NOINLINE auto matches_pcre2(const RegexTypePCRE2 &regex,
-                                       const std::string_view value)
-    -> RegexMatchResult {
+auto run_pcre2_match(const RegexTypePCRE2 &regex, const std::string_view value,
+                     pcre2_match_data *match_data) -> RegexMatchResult {
   auto *pcre2_code_ptr{static_cast<pcre2_code *>(regex.code.get())};
-  // Allocated once per thread and reused across calls to avoid
-  // allocating every time. It is intentionally never freed, as
-  // releasing it on thread exit would make matching unsafe during the
-  // destruction of other objects with thread storage duration
-  thread_local pcre2_match_data *match_data{
-      pcre2_match_data_create(1, nullptr)};
-  // Reaching a verdict needs somewhere to record it, and the entry point taken
-  // below takes the caller's word for having one where the general one checks.
-  // Running out of memory for it leaves the question open, the same way that
-  // running out of any other matching resource does
-  if (match_data == nullptr) [[unlikely]] {
-    return RegexMatchResult::Exhausted;
-  }
-
   // An empty view is allowed to carry no pointer at all, and the entry point
   // taken below is the one that does not substitute a readable one of its own
   static constexpr PCRE2_UCHAR EMPTY_SUBJECT{0};
@@ -161,6 +151,26 @@ SOURCEMETA_NOINLINE auto matches_pcre2(const RegexTypePCRE2 &regex,
   }
 
   return matches_pcre2_failure(pcre2_code_ptr, value, match_data, match_result);
+}
+
+SOURCEMETA_NOINLINE auto matches_pcre2(const RegexTypePCRE2 &regex,
+                                       const std::string_view value)
+    -> RegexMatchResult {
+  // Allocated once per thread and reused across calls to avoid
+  // allocating every time. It is intentionally never freed, as
+  // releasing it on thread exit would make matching unsafe during the
+  // destruction of other objects with thread storage duration
+  thread_local pcre2_match_data *match_data{
+      pcre2_match_data_create(1, nullptr)};
+  // Reaching a verdict needs somewhere to record it, and the entry point the
+  // match is made through takes the caller's word for having one where the
+  // general one checks. Running out of memory for it leaves the question open,
+  // the same way that running out of any other matching resource does
+  if (match_data == nullptr) [[unlikely]] {
+    return RegexMatchResult::Exhausted;
+  }
+
+  return run_pcre2_match(regex, value, match_data);
 }
 
 } // namespace
@@ -238,21 +248,34 @@ auto to_regex(const std::string_view pattern, const RegexDialect dialect,
   }
 
   const auto translated{translate_permissive(std::string{pattern})};
-  if (!translated.transformed.has_value()) {
+  if (!translated.has_value()) {
     return std::nullopt;
   }
 
   // Capturing groups are kept enabled so that ECMA-262 numbered
   // backreferences like (a)\1 compile and match, at a small tracking cost
-  return compile_pcre2(translated.transformed.value(),
+  return compile_pcre2(translated.value(),
                        PCRE2_UTF | PCRE2_UCP | PCRE2_DOTALL |
                            PCRE2_DOLLAR_ENDONLY | PCRE2_NEVER_BACKSLASH_C |
                            PCRE2_MATCH_INVALID_UTF | PCRE2_ALLOW_EMPTY_CLASS);
 }
 
+// Clang reads an exhaustive switch as carrying an arm for the value that never
+// arrives, which this fold closes by labelling as the default the one arm that
+// leaves the switch for the answer below it, so every compiler answers a value
+// no enumerator names the same way. The directives sit at file scope, since one
+// inside a function takes a region nothing reaches
+#if defined(__clang__)
+#define SOURCEMETA_CORE_REGEX_LEAVING_CASE(value) default:
+#else
+#define SOURCEMETA_CORE_REGEX_LEAVING_CASE(value) case value:
+#endif
+
 auto matches(const Regex &regex, const std::string_view value)
     -> RegexMatchResult {
   switch (static_cast<RegexIndex>(regex.index())) {
+    SOURCEMETA_CORE_REGEX_LEAVING_CASE(RegexIndex::Noop)
+    break;
     case RegexIndex::Prefix:
       return to_match_result(
           value.starts_with(*std::get_if<RegexTypePrefix>(&regex)));
@@ -263,16 +286,12 @@ auto matches(const Regex &regex, const std::string_view value)
           matches_range(*std::get_if<RegexTypeRange>(&regex), value));
     case RegexIndex::PCRE2:
       return matches_pcre2(*std::get_if<RegexTypePCRE2>(&regex), value);
-    case RegexIndex::Noop:
-      return RegexMatchResult::Match;
   }
 
-    // Clang settles that no other value arrives, so only GCC and MSVC
-    // need to be told that the end of this function is never reached
-#if !defined(__clang__)
-  std::unreachable();
-#endif
+  return RegexMatchResult::Match;
 }
+
+#undef SOURCEMETA_CORE_REGEX_LEAVING_CASE
 
 auto replace_all(const Regex &regex, const std::string_view subject,
                  const std::string_view replacement)

@@ -428,9 +428,12 @@ TEST(permissive_set_difference_with_four_non_hex_digits) {
   EXPECT_TRUE(regex.has_value());
 }
 
+// The dash a control escape takes is not a dash an operator is written with,
+// so the class is left naming a range that descends from the code point the
+// escape stands for, and a range the wrong way round is turned away
 TEST(permissive_set_difference_with_a_control_escape_without_a_letter) {
   const auto regex{sourcemeta::core::to_regex("[\\c--a]")};
-  EXPECT_TRUE(regex.has_value());
+  EXPECT_FALSE(regex.has_value());
 }
 
 TEST(permissive_set_difference_with_a_control_escape_with_a_digit) {
@@ -549,14 +552,55 @@ TEST(permissive_bracketed_operand_with_three_hex_digits) {
   EXPECT_FALSE(regex.has_value());
 }
 
+// The bracket a control escape takes is not the bracket that closes the
+// operand, so the operand is left open and is read as far as the content
+// reaches, which is how every class left open here is read
 TEST(permissive_bracketed_operand_with_a_control_escape_without_a_letter) {
   const auto regex{sourcemeta::core::to_regex("[[\\c]--[a]]")};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\x1D"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "c"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "]"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+// A control escape naming a code point that is not printable is one the engine
+// this translates for turns away, so a class carrying one is declined whether
+// a set operation forces the rewrite or the class is handed over as written
+// (pcre2pattern, Non-printing characters)
+TEST(permissive_operand_with_a_control_escape_below_the_printable_range) {
+  const auto regex{sourcemeta::core::to_regex("[\\c\t--a]")};
+  EXPECT_FALSE(regex.has_value());
+}
+
+TEST(permissive_operand_with_a_control_escape_above_the_printable_range) {
+  const auto regex{sourcemeta::core::to_regex("[\\c\x7F--a]")};
+  EXPECT_FALSE(regex.has_value());
+}
+
+TEST(permissive_bracketed_operand_with_a_control_escape_below_the_range) {
+  const auto regex{sourcemeta::core::to_regex("[[\\c\t]--[a]]")};
+  EXPECT_FALSE(regex.has_value());
+}
+
+TEST(permissive_bracketed_operand_with_a_control_escape_above_the_range) {
+  const auto regex{sourcemeta::core::to_regex("[[\\c\x7F]--[a]]")};
   EXPECT_FALSE(regex.has_value());
 }
 
 TEST(permissive_bracketed_operand_with_a_control_escape_with_a_digit) {
   const auto regex{sourcemeta::core::to_regex("[[\\c1]--[a]]")};
-  EXPECT_FALSE(regex.has_value());
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "q"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "1"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 // A class whose content merely carries the two characters of a set operator
@@ -726,9 +770,17 @@ TEST(permissive_class_operand_with_a_four_digit_escape_of_no_hex_digits) {
   EXPECT_FALSE(regex.has_value());
 }
 
+// The two operands name no member in common, so what is left is a class that
+// turns everything away rather than one that cannot be written down
 TEST(permissive_class_operand_with_a_control_escape_of_no_letter) {
   const auto regex{sourcemeta::core::to_regex("[[a-z]&&[\\c{]]")};
-  EXPECT_FALSE(regex.has_value());
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), ";"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "{"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(permissive_class_operand_with_a_lowercase_control_escape) {
@@ -925,4 +977,91 @@ TEST(permissive_class_mixing_two_subtractions_and_an_intersection) {
 TEST(permissive_class_mixing_two_intersections_and_a_subtraction) {
   const auto regex{sourcemeta::core::to_regex("[a&&b&&c--d]")};
   EXPECT_FALSE(regex.has_value());
+}
+
+// A control escape takes whatever character stands after the letter it is
+// written with, so a character that a set operator or a class boundary is
+// written with belongs to the escape where it stands there, and the scan that
+// looks for one of those steps over the escape whole rather than reading the
+// character it took (pcre2pattern, Non-printing characters)
+TEST(permissive_control_escape_taking_the_first_of_two_ampersands) {
+  const auto regex{sourcemeta::core::to_regex("[\\c&&a]")};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "f"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "&"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "c"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+// The same escape stands for the same member where no operator follows it, so
+// the two readings of the class agree on what the escape names
+TEST(permissive_control_escape_taking_a_lone_ampersand) {
+  const auto regex{sourcemeta::core::to_regex("[\\c&x]")};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "f"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "x"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "&"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "c"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+// An operator that survives the escape being stepped over is an operator, so
+// what the escape names is intersected with the other operand rather than
+// standing alongside it
+TEST(permissive_control_escape_taking_an_opening_bracket) {
+  const auto regex{sourcemeta::core::to_regex("[\\c[&&a]")};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\x1B"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "&"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "["),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(permissive_control_escape_taking_a_closing_bracket) {
+  const auto regex{sourcemeta::core::to_regex("[\\c]&&a]")};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\x1D"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "&"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "]"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+// A class that holds a control escape and stands alone is handed over as it
+// was written, and the engine it is handed to takes the escape the same way,
+// so a bracket the escape took does not close the class there either
+TEST(permissive_control_escape_taking_a_closing_bracket_without_an_operator) {
+  const auto regex{sourcemeta::core::to_regex("[\\c]a]")};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\x1D"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "]"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(permissive_control_escape_taking_an_opening_bracket_without_an_operator) {
+  const auto regex{sourcemeta::core::to_regex("[\\c[a]")};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\x1B"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "["),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
