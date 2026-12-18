@@ -129,12 +129,24 @@ inline auto set_shorthand_class(std::bitset<128> &characters,
   }
 }
 
+// A control escape takes whatever character stands after the letter it is
+// written with, and so reaches one character further than every other escape,
+// which spells what it names in hex digits and braces alone. It is therefore
+// the only escape that can hold a bracket or an operator. A scan that stepped
+// over escapes two characters at a time would read the character this one
+// takes as a bracket or an operator and so cut the escape in two
+// (pcre2pattern, Non-printing characters)
+inline auto is_control_escape(const std::string &content, std::size_t position)
+    -> bool {
+  return position + 2 < content.size() && content[position + 1] == 'c';
+}
+
 inline auto find_bracket_end(const std::string &content, std::size_t start,
                              bool track_nested = true) -> std::size_t {
   for (std::size_t depth = 1, position = start; position < content.size();
        ++position) {
     if (content[position] == '\\' && position + 1 < content.size()) {
-      ++position;
+      position += is_control_escape(content, position) ? 2 : 1;
     } else if (track_nested && content[position] == '[') {
       ++depth;
     } else if (content[position] == ']' && --depth == 0) {
@@ -238,7 +250,7 @@ inline auto first_operator(const std::string &content, std::size_t start)
        ++position) {
     const char current = content[position];
     if (current == '\\') {
-      ++position;
+      position += is_control_escape(content, position) ? 2 : 1;
     } else if (current == '[') {
       ++depth;
     } else if (current == ']' && depth > 0) {
@@ -255,14 +267,14 @@ inline auto first_operator(const std::string &content, std::size_t start)
 inline auto has_nested_brackets(const std::string &content) -> bool {
   for (std::size_t position = 0; position < content.size(); ++position) {
     if (content[position] == '\\') {
-      ++position;
+      position += is_control_escape(content, position) ? 2 : 1;
     } else if (content[position] == '[') {
       // Found a potential nested bracket - check if it has a closing ]
       // Skip past this [ and look for its matching ]
       std::size_t inner_pos = position + 1;
       while (inner_pos < content.size()) {
         if (content[inner_pos] == '\\' && inner_pos + 1 < content.size()) {
-          inner_pos += 2;
+          inner_pos += is_control_escape(content, inner_pos) ? 3 : 2;
         } else if (content[inner_pos] == ']') {
           // Found a matching ] - this is a proper nested bracket
           return true;
@@ -658,7 +670,7 @@ inline auto exceeds_class_depth(const std::string &pattern) -> bool {
   for (std::size_t position = 0; position < pattern.size(); ++position) {
     if (pattern[position] == '\\') {
       // Skip the escaped character so an escaped bracket does not open a class
-      position += 1;
+      position += is_control_escape(pattern, position) ? 2 : 1;
       continue;
     }
 
@@ -813,6 +825,16 @@ inline auto translate_permissive(const std::string &pattern)
       result += current;
       result += next;
       ++position;
+      continue;
+    }
+
+    // Handed over as it stands, and taken whole so that the character it takes
+    // is not read as a bracket opening or closing a class
+    if (is_control_escape(pattern, position)) {
+      result += current;
+      result += next;
+      result += pattern[position + 2];
+      position += 2;
       continue;
     }
 

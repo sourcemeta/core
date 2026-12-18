@@ -143,8 +143,9 @@ inline auto iregexp_class_character(const std::string_view pattern,
     return false;
   }
 
-  // A class expression ends at a closing bracket rather than reading an element
-  // at one, and a range only reads across a dash that one does not follow
+  // A closing bracket ends the class expression before an element is read at
+  // it, so none ever reaches here. A dash and an opening bracket do reach
+  // here, and neither stands for a character of its own
   assert(character != ']');
   if (character == '-' || character == '[') {
     return false;
