@@ -395,9 +395,10 @@ TEST(move_assign_an_iterator_mid_stream) {
   EXPECT_EQ((*destination).to_integer(), 3);
 }
 
-// The handover is spelled through a reference so that the compiler reads it as
-// an assignment between two different objects, which is what it is at the point
-// the operator decides whether the two are the same
+// A move of an iterator onto itself, spelled through a reference as the
+// compiler turns away a move of a name onto that same name. The iterator is
+// left standing, since the operator answers a handover to itself by doing
+// nothing
 TEST(move_assign_an_iterator_to_itself) {
   std::istringstream stream{"1\n2\n3"};
   sourcemeta::core::JSONL documents{stream};

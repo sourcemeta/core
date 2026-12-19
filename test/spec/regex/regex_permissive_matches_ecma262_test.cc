@@ -2305,9 +2305,10 @@ TEST(ecma262_control_escape_naming_a_non_letter_in_a_bracketed_operand) {
             sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
-// A control escape with nothing standing after it has no character to name, so
-// the scan does not read it as one and the escape falls through to the letter
-// it is written with
+// A control escape at the end of an operand has nothing left to name, as the
+// character it would have taken is the bracket that closes the class, so it is
+// read as the letter it is written with and the set subtracted holds that
+// letter
 TEST(ecma262_control_escape_with_nothing_to_name_under_a_set_operation) {
   const auto regex{sourcemeta::core::to_regex(
       "[a--\\c]", sourcemeta::core::RegexDialect::Permissive)};
