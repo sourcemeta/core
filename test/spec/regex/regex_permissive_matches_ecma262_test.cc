@@ -2305,6 +2305,31 @@ TEST(ecma262_control_escape_naming_a_non_letter_in_a_bracketed_operand) {
             sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
+// A control escape with nothing standing after it has no character to name, so
+// the scan does not read it as one and the escape falls through to the letter
+// it is written with
+TEST(ecma262_control_escape_with_nothing_to_name_under_a_set_operation) {
+  const auto regex{sourcemeta::core::to_regex(
+      "[a--\\c]", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_FALSE(sourcemeta::core::is_regex_ecma("[a--\\c]"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "c"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "-"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+// The same escape inside a bracketed operand is not syntax the v flag names, so
+// the operand is turned away and the class is left with no set to work out
+TEST(ecma262_control_escape_with_nothing_to_name_in_a_bracketed_operand) {
+  EXPECT_FALSE(sourcemeta::core::to_regex(
+                   "[a--[\\c]]", sourcemeta::core::RegexDialect::Permissive)
+                   .has_value());
+  EXPECT_FALSE(sourcemeta::core::is_regex_ecma("[a--[\\c]]"));
+}
+
 TEST(ecma262_v_flag_subtraction_from_a_union) {
   const auto regex{sourcemeta::core::to_regex(
       "[[a][b]--c]", sourcemeta::core::RegexDialect::Permissive)};

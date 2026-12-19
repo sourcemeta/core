@@ -395,6 +395,21 @@ TEST(move_assign_an_iterator_mid_stream) {
   EXPECT_EQ((*destination).to_integer(), 3);
 }
 
+// The handover is spelled through a reference so that the compiler reads it as
+// an assignment between two different objects, which is what it is at the point
+// the operator decides whether the two are the same
+TEST(move_assign_an_iterator_to_itself) {
+  std::istringstream stream{"1\n2\n3"};
+  sourcemeta::core::JSONL documents{stream};
+  auto iterator{documents.begin()};
+  ++iterator;
+  auto &alias{iterator};
+  iterator = std::move(alias);
+  EXPECT_EQ((*iterator).to_integer(), 2);
+  ++iterator;
+  EXPECT_EQ((*iterator).to_integer(), 3);
+}
+
 TEST(a_move_assigned_from_iterator_is_the_end) {
   std::istringstream stream{"1\n2\n3"};
   sourcemeta::core::JSONL documents{stream};
