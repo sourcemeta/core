@@ -98,30 +98,3 @@ regex.cc regex.cc:_ZN10sourcemeta4core12_GLOBAL__N_121overflow_was_reported
 # it reaches, is held in a function beside this one that this suite reaches,
 # so it stays measured.
 regex.cc regex.cc:_ZN10sourcemeta4core12_GLOBAL__N_113matches_pcre2
-
-# Which vector unit the processor carries. Every call runs, once, ahead of any
-# search, and what is left here are the arms naming the units this machine is
-# not: a processor is asked what it carries and answers the same way every time
-# it is asked, so the run that measures it reaches exactly one of them. The
-# widest unit is the one a runner from this decade answers with, which leaves
-# the narrower and the scalar arms standing for processors the report is not
-# taken on. Nothing about the code reaches them, as the answer comes from the
-# processor rather than from anything a caller hands over.
-json_value.cc json_value.cc:_ZN10sourcemeta4core12_GLOBAL__N_118detect_scan_kernel
-
-# Handing a run of hashes to the unit the answer above named. Every call runs,
-# and the arms left here are the same ones that answer for a processor without
-# the widest unit, reached through the same answer this suite cannot vary. It
-# is held in a function of its own so that the bound that keeps a run too short
-# for any block away from a unit altogether, which this suite does reach both
-# ways round, stays measured in the caller.
-json_value.cc json_value.cc:_ZN10sourcemeta4core12_GLOBAL__N_122scan_hashes_blocks_x86
-
-# The narrower of the two vector searches, which answers for a processor
-# carrying the half width unit and not the whole one. A machine with the whole
-# one reaches it only for a run with too few hashes left to fill a whole block,
-# which leaves the block search inside it standing for the machines that have
-# nothing wider to reach for. Reaching the rest of it means a processor this
-# report is not taken on, and the widest search beside it, which this suite does
-# reach, stays measured.
-json_value.cc json_value.cc:_ZN10sourcemeta4core12_GLOBAL__N_125scan_hashes_blocks_narrow
