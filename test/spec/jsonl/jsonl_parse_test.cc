@@ -395,6 +395,22 @@ TEST(move_assign_an_iterator_mid_stream) {
   EXPECT_EQ((*destination).to_integer(), 3);
 }
 
+// A move of an iterator onto itself, spelled through a reference as the
+// compiler turns away a move of a name onto that same name. The iterator is
+// left standing, since the operator answers a handover to itself by doing
+// nothing
+TEST(move_assign_an_iterator_to_itself) {
+  std::istringstream stream{"1\n2\n3"};
+  sourcemeta::core::JSONL documents{stream};
+  auto iterator{documents.begin()};
+  ++iterator;
+  auto &alias{iterator};
+  iterator = std::move(alias);
+  EXPECT_EQ((*iterator).to_integer(), 2);
+  ++iterator;
+  EXPECT_EQ((*iterator).to_integer(), 3);
+}
+
 TEST(a_move_assigned_from_iterator_is_the_end) {
   std::istringstream stream{"1\n2\n3"};
   sourcemeta::core::JSONL documents{stream};

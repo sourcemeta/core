@@ -101,7 +101,15 @@ TEST_TABLE(
     {.name = "code_span_across_carriage_return",
      .source = "`one\rtwo`",
      .safe = true,
-     .expected = "<p><code>one two</code></p>\n"}) {
+     .expected = "<p><code>one two</code></p>\n"},
+    {.name = "bullet_list_marker_followed_by_a_carriage_return",
+     .source = "-\rone",
+     .safe = true,
+     .expected = "<ul>\n<li></li>\n</ul>\n<p>one</p>\n"},
+    {.name = "ordered_list_marker_followed_by_a_carriage_return",
+     .source = "1.\rone",
+     .safe = true,
+     .expected = "<ol>\n<li></li>\n</ol>\n<p>one</p>\n"}) {
   EXPECT_EQ(
       sourcemeta::core::markdown_to_html(test_case.source, test_case.safe),
       test_case.expected);

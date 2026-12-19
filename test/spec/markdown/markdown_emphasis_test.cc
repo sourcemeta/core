@@ -296,6 +296,11 @@ TEST_TABLE(
     {.name = "italic_flanked_by_form_feeds",
      .source = "a\f*italic*\fb",
      .expected = "<p>a\f<em>italic</em>\fb</p>\n"},
+    // The tabulation of that same whitespace, which a paragraph carries through
+    // rather than expanding, so it reaches a run as the character it is
+    {.name = "italic_flanked_by_tabulations",
+     .source = "a\t*italic*\tb",
+     .expected = "<p>a\t<em>italic</em>\tb</p>\n"},
     // The punctuation of GFM section 2.1 includes the connector punctuation
     // above the ASCII range, here the fullwidth low line of U+FF3F
     {.name = "italic_flanked_by_connector_punctuation",
