@@ -783,6 +783,16 @@ TEST(unique_false_repeated_integer_in_the_closing_remainder) {
   EXPECT_FALSE(document.unique());
 }
 
+// A whole read is two half ones, so a run left with four or more hashes past
+// the last whole read ends on a half read of its own, and this is the
+// repetition that only that closing half read stands to find
+TEST(unique_false_repeated_integer_in_a_closing_half_read) {
+  const sourcemeta::core::JSON document =
+      sourcemeta::core::parse_json("[ 1, 2, 3, 4, 5, 6, 7, 8, 9, 1, 10, 11, "
+                                   "12, 13 ]");
+  EXPECT_FALSE(document.unique());
+}
+
 // The first of the two equal items is itself deep into the array, so the
 // search begins partway through rather than at the beginning
 TEST(unique_false_repeated_integer_far_from_the_start) {
