@@ -228,22 +228,17 @@ auto scan_hashes_blocks_wide(const std::uint64_t *const data,
 }
 #endif
 
-// Narrow a run of hashes down to the block that may hold one equal to the given
-// value, or to the end of the whole blocks when none of them does. A run too
-// short for even the narrowest block is left to the caller, which keeps the
-// choice of vector unit out of the way of the inputs that would never reach one
-#if defined(SOURCEMETA_CORE_JSON_SCAN_X86) ||                                  \
-    defined(SOURCEMETA_CORE_JSON_SCAN_NEON)
-auto scan_hashes_blocks(const std::uint64_t *const data, const std::size_t size,
-                        const std::uint64_t needle) noexcept -> std::size_t {
+// Which unit a run is handed to is the one question about the processor that a
+// search still has to ask, and the processor rather than the input settles it,
+// so the arms standing for the units this machine does not carry are left for
+// the machines that do. A run with too few hashes left to fill a block of the
+// widest unit can still fill one of the narrower, so what answers is the widest
+// unit the run has whole blocks for
 #ifdef SOURCEMETA_CORE_JSON_SCAN_X86
-  if (size < 4) {
-    return 0;
-  }
-
-  // A run with too few hashes left to fill a block of the widest unit can
-  // still fill one of the narrower, so what answers is the widest unit the run
-  // has whole blocks for
+auto scan_hashes_blocks_x86(const std::uint64_t *const data,
+                            const std::size_t size,
+                            const std::uint64_t needle) noexcept
+    -> std::size_t {
   switch (SCAN_KERNEL) {
     case ScanKernel::Wide:
       if (size >= 8) {
@@ -262,6 +257,23 @@ auto scan_hashes_blocks(const std::uint64_t *const data, const std::size_t size,
 #if !defined(__clang__)
   std::unreachable();
 #endif
+}
+#endif
+
+// Narrow a run of hashes down to the block that may hold one equal to the given
+// value, or to the end of the whole blocks when none of them does. A run too
+// short for even the narrowest block is left to the caller, which keeps the
+// choice of vector unit out of the way of the inputs that would never reach one
+#if defined(SOURCEMETA_CORE_JSON_SCAN_X86) ||                                  \
+    defined(SOURCEMETA_CORE_JSON_SCAN_NEON)
+auto scan_hashes_blocks(const std::uint64_t *const data, const std::size_t size,
+                        const std::uint64_t needle) noexcept -> std::size_t {
+#ifdef SOURCEMETA_CORE_JSON_SCAN_X86
+  if (size < 4) {
+    return 0;
+  }
+
+  return scan_hashes_blocks_x86(data, size, needle);
 #else
   std::size_t offset{0};
   const auto target{vdupq_n_u64(needle)};
