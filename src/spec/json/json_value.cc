@@ -7,7 +7,6 @@
 #include <compare>          // std::strong_ordering, std::is_eq, std::is_lt
 #include <cstddef>          // std::size_t, std::nullptr_t
 #include <cstdint>          // std::int64_t, std::uint8_t, std::uint64_t
-#include <exception>        // std::terminate
 #include <functional>       // std::reference_wrapper, std::function
 #include <initializer_list> // std::initializer_list
 #include <limits>           // std::numeric_limits
@@ -736,54 +735,51 @@ JSON::~JSON() {
   // place to be destroyed by maybe_destruct_union, which is non-recursive
   // for non-container types. pending stays empty when no descendant has its
   // own container children, so containers full of scalars cost no heap
-  // allocation. Allocation failures during destruction have no sensible
-  // recovery, so terminate
+  // allocation. An allocation failure here has no sensible recovery, and a
+  // destructor is a place an exception cannot leave, so one ends the process
+  // whether or not a handler here says so
   if (this->current_type_ == Type::Array ||
       this->current_type_ == Type::Object) {
-    try {
-      std::vector<JSON> pending;
+    std::vector<JSON> pending;
 
-      if (this->current_type_ == Type::Array) {
-        for (auto &child : this->data_array.data_) {
+    if (this->current_type_ == Type::Array) {
+      for (auto &child : this->data_array.data_) {
+        if (child.current_type_ == Type::Array ||
+            child.current_type_ == Type::Object) {
+          pending.push_back(std::move(child));
+        }
+      }
+    } else {
+      for (auto &entry : this->data_object.data_) {
+        if (entry.second.current_type_ == Type::Array ||
+            entry.second.current_type_ == Type::Object) {
+          pending.push_back(std::move(entry.second));
+        }
+      }
+    }
+
+    while (!pending.empty()) {
+      JSON node = std::move(pending.back());
+      pending.pop_back();
+      if (node.current_type_ == Type::Array) {
+        for (auto &child : node.data_array.data_) {
           if (child.current_type_ == Type::Array ||
               child.current_type_ == Type::Object) {
             pending.push_back(std::move(child));
           }
         }
+        node.data_array.~JSONArray();
+        node.current_type_ = Type::Null;
       } else {
-        for (auto &entry : this->data_object.data_) {
+        for (auto &entry : node.data_object.data_) {
           if (entry.second.current_type_ == Type::Array ||
               entry.second.current_type_ == Type::Object) {
             pending.push_back(std::move(entry.second));
           }
         }
+        node.data_object.~JSONObject();
+        node.current_type_ = Type::Null;
       }
-
-      while (!pending.empty()) {
-        JSON node = std::move(pending.back());
-        pending.pop_back();
-        if (node.current_type_ == Type::Array) {
-          for (auto &child : node.data_array.data_) {
-            if (child.current_type_ == Type::Array ||
-                child.current_type_ == Type::Object) {
-              pending.push_back(std::move(child));
-            }
-          }
-          node.data_array.~JSONArray();
-          node.current_type_ = Type::Null;
-        } else {
-          for (auto &entry : node.data_object.data_) {
-            if (entry.second.current_type_ == Type::Array ||
-                entry.second.current_type_ == Type::Object) {
-              pending.push_back(std::move(entry.second));
-            }
-          }
-          node.data_object.~JSONObject();
-          node.current_type_ = Type::Null;
-        }
-      }
-    } catch (...) {
-      std::terminate();
     }
   }
 
