@@ -57,6 +57,17 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT BUILD_SHARED_LIBS
     SOURCES process_faults_test.cc)
   target_link_libraries(sourcemeta_core_process_faults_unit
     PRIVATE sourcemeta::core::process)
+  # A statically linked ASan runtime also has its own libc calls wrapped,
+  # entering instrumented test code before ASan has initialised its shadow.
+  # Keep the runtime outside the wrap boundary, but Core itself static.
+  if(SOURCEMETA_CORE_ADDRESS_SANITIZER AND CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+    execute_process(COMMAND "${CMAKE_CXX_COMPILER}" -print-runtime-dir
+      OUTPUT_VARIABLE asan_runtime_directory OUTPUT_STRIP_TRAILING_WHITESPACE
+      COMMAND_ERROR_IS_FATAL ANY)
+    target_link_options(sourcemeta_core_process_faults_unit PRIVATE -shared-libasan)
+    set_property(TARGET sourcemeta_core_process_faults_unit APPEND PROPERTY
+      BUILD_RPATH "${asan_runtime_directory}")
+  endif()
   foreach(symbol IN ITEMS read write poll waitpid fcntl pthread_sigmask sigpending
       posix_spawn_file_actions_adddup2 posix_spawn_file_actions_addchdir_np
       sysconf getrlimit readdir)
