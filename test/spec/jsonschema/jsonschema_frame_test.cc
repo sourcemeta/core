@@ -2450,6 +2450,29 @@ TEST(accessors_dereference_dynamic) {
   EXPECT_FALSE(result.second.has_value());
 }
 
+TEST(accessors_dereference_static_external_unresolved) {
+  const sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "type": "array",
+    "$ref": "https://example.com/tuple",
+    "unevaluatedItems": false
+  })JSON");
+
+  const sourcemeta::core::SchemaFrame frame{
+      sourcemeta::core::SchemaFrame::Mode::References, document,
+      sourcemeta::core::schema_walker, sourcemeta::core::schema_resolver};
+
+  const sourcemeta::core::Pointer root;
+  const sourcemeta::core::Pointer reference{"$ref"};
+
+  const auto &location{
+      frame.traverse(sourcemeta::core::to_weak_pointer(root)).value().get()};
+  const auto result{frame.dereference(
+      location, sourcemeta::core::to_weak_pointer(reference))};
+  EXPECT_EQ(result.first, sourcemeta::core::SchemaReferenceType::Static);
+  EXPECT_FALSE(result.second.has_value());
+}
+
 TEST(accessors_uri_and_traverse_relative_to_a_location) {
   const sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
     "$id": "https://example.com/schema",
