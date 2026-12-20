@@ -443,8 +443,9 @@ inline auto test_expect_condition(std::string_view file, int line,
 
 #define EXPECT_STREQ(actual, expected)                                         \
   (SOURCEMETA_CORE_TEST_COUNT_ASSERTION(),                                     \
-   ::sourcemeta::core::test_expect_c_string(                                   \
-       __FILE__, __LINE__, #actual " == " #expected, {{(actual), (expected)}}))
+   ::sourcemeta::core::test_expect_c_string(__FILE__, __LINE__,                \
+                                            #actual " == " #expected,          \
+                                            {{(actual), (expected)}}))
 
 #define EXPECT_TRUE(condition)                                                 \
   (SOURCEMETA_CORE_TEST_COUNT_ASSERTION(),                                     \
