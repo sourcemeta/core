@@ -847,6 +847,21 @@ auto crc32_fold(const std::uint32_t checksum, const std::uint8_t *&data,
   return crc32_reduce(lanes[0]);
 }
 
+// Whether the processor running this code carries the multiplication is the one
+// question left to ask on the way to a fold, and the processor rather than the
+// input answers it, so it is asked here and nowhere along the length of the
+// input. The arm that stands for a processor without the instruction is left
+// for the processors that are without it
+auto crc32_fold_if_available(const std::uint32_t checksum,
+                             const std::uint8_t *&data,
+                             std::size_t &remaining) noexcept -> std::uint32_t {
+  if (CRC32_FOLD_AVAILABLE) {
+    return crc32_fold(checksum, data, remaining);
+  }
+
+  return checksum;
+}
+
 } // namespace
 #endif
 
@@ -864,8 +879,8 @@ auto crc32_update(const std::uint32_t previous, const std::string_view input)
 
 #ifdef SOURCEMETA_CORE_CRYPTO_CRC32_FOLD
   // Carry-less multiplication folds a whole vector of input at a time
-  if (remaining >= CRC32_FOLD_MINIMUM && CRC32_FOLD_AVAILABLE) {
-    checksum = crc32_fold(checksum, data, remaining);
+  if (remaining >= CRC32_FOLD_MINIMUM) {
+    checksum = crc32_fold_if_available(checksum, data, remaining);
   }
 #endif
 
