@@ -205,6 +205,14 @@ inline auto clitest_variable_find(const std::string_view token,
 // a filesystem path would both treat a backslash as a separator on Windows and
 // disagree here anyway: an empty input normalises to the current directory
 // rather than to nothing, and a trailing separator is dropped
+// Whether an upwards traversal may be held to cancel the component before it.
+// A component holding a reference stands for whatever the reference comes to
+// once the script runs, which may itself be more than one component, so nothing
+// here can know what cancelling it would leave
+inline auto clitest_cancellable(const std::string_view component) -> bool {
+  return component != ".." && !component.contains('$');
+}
+
 inline auto clitest_normalise_path(const std::string_view path) -> std::string {
   if (path.empty()) {
     return ".";
@@ -226,9 +234,9 @@ inline auto clitest_normalise_path(const std::string_view path) -> std::string {
     }
 
     // A leading upwards traversal has nothing to cancel, and neither has one
-    // that follows another, so both stay as written
+    // that follows a component it cannot cancel, so both stay as written
     if (component != ".." || (leading_slashes == 0 && components.empty()) ||
-        (!components.empty() && components.back() == "..")) {
+        (!components.empty() && !clitest_cancellable(components.back()))) {
       components.push_back(component);
     } else if (!components.empty()) {
       components.pop_back();
@@ -252,12 +260,16 @@ inline auto clitest_normalise_path(const std::string_view path) -> std::string {
   return result;
 }
 
-/// The result of expanding an operand: what it came to, and the first name that
-/// had no binding, if there was one. A name without a binding stands for
-/// itself, so that an operand only known when the script runs still comes to
-/// one spelling, which is what lets two statements agree on the file they name
+/// The result of expanding an operand: what it came to, the name that every
+/// statement spelling the operand the same way agrees on, and the first name
+/// that had no binding, if there was one. The two differ only where a name has
+/// no binding, which stands for itself in the identity so that an operand only
+/// known when the script runs still has a name, and where a dollar is escaped,
+/// which stays escaped there so that a file named with a literal dollar is not
+/// taken for an operand that expands
 struct CLITestExpansion {
   std::string value;
+  std::string identity;
   std::string_view missing;
 };
 
@@ -269,6 +281,7 @@ inline auto clitest_substitute(const std::string_view token,
                                const CLITestBindings &bindings)
     -> CLITestExpansion {
   std::string value;
+  std::string identity;
   std::string_view missing;
   std::size_t index{0};
 
@@ -276,16 +289,21 @@ inline auto clitest_substitute(const std::string_view token,
     const auto variable{clitest_variable_find(token, index)};
     if (!variable.has_value()) {
       value.append(token.substr(index));
+      identity.append(token.substr(index));
       break;
     }
 
-    value.append(token.substr(index, variable->start - index));
+    const auto before{token.substr(index, variable->start - index)};
+    const auto written{token.substr(variable->start, variable->length)};
+    value.append(before);
+    identity.append(before);
     if (variable->type == CLITestVariable::Type::Escape) {
       value.push_back('$');
+      identity.append(written);
     } else {
       const auto binding{bindings.find(variable->name)};
       if (binding == bindings.cend()) {
-        value.append(token.substr(variable->start, variable->length));
+        identity.append(written);
         // A reference carries at least one character, so the first name left
         // unbound is the one this keeps
         if (missing.empty()) {
@@ -293,13 +311,16 @@ inline auto clitest_substitute(const std::string_view token,
         }
       } else {
         value.append(binding->second);
+        identity.append(binding->second);
       }
     }
 
     index = variable->start + variable->length;
   }
 
-  return {.value = std::move(value), .missing = missing};
+  return {.value = std::move(value),
+          .identity = std::move(identity),
+          .missing = missing};
 }
 
 // The index just past the character class opening at the given index. A closing
@@ -564,9 +585,17 @@ struct CLITestProblem {
 // Nothing here touches the filesystem
 inline auto clitest_target_of(const std::string_view token,
                               const CLITestBindings &bindings) -> std::string {
-  // The sandbox may be named explicitly, so that a path below it and the same
-  // path written bare denote one file
-  std::string_view rest{token};
+  // A path built from a value only known when the script runs, such as a
+  // checksum, keeps that value spelled the way the script spelled it. The
+  // language writes a reference one way, so the statement that produces such a
+  // path and the one that reads it name it alike, and a file the check cannot
+  // work out the name of is still held to the rules below
+  const auto expansion{clitest_substitute(token, bindings)};
+
+  // The sandbox may be named explicitly, and may arrive through a binding, so
+  // the name comes off once every other has been taken, which is what makes a
+  // path below it and the same path written bare one file
+  std::string_view rest{expansion.identity};
   if (rest == "$CWD") {
     return ".";
   }
@@ -574,12 +603,7 @@ inline auto clitest_target_of(const std::string_view token,
     rest.remove_prefix(5);
   }
 
-  // A path built from a value only known when the script runs, such as a
-  // checksum, keeps that value spelled the way the script spelled it. The
-  // language writes a reference one way, so the statement that produces such a
-  // path and the one that reads it name it alike, and a file the check cannot
-  // work out the name of is still held to the rules below
-  return clitest_normalise_path(clitest_substitute(rest, bindings).value);
+  return clitest_normalise_path(rest);
 }
 
 inline auto clitest_collect(CLITestTargets &destination,
@@ -759,11 +783,15 @@ inline auto clitest_check(const std::vector<CLITestStatement> &statements,
           {.target = clitest_target_of(operands[3], bindings),
            .line = statement.line,
            .message = "nothing reads the timestamp this produced"});
-    } else if ((statement.keyword == "ENV" && operands.size() == 2) &&
-               (!operands[1].contains('$')))
-    // Tracked so that a path spelled through a variable still resolves
+    } else if (statement.keyword == "ENV" && operands.size() == 2)
+    // Tracked so that a path spelled through a variable still resolves. A
+    // binding may itself be spelled through an earlier one, so it is expanded
+    // as it is taken rather than set aside, which is what lets a path named
+    // through a chain of them agree with the same path written out
     {
-      bindings.insert_or_assign(operands[0], operands[1]);
+      bindings.insert_or_assign(
+          std::string{operands[0]},
+          clitest_substitute(operands[1], bindings).identity);
     }
   }
 

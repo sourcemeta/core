@@ -102,8 +102,10 @@ A script that produces something it never asserts on is rejected before it runs.
     timestamp rather than what the file holds.
   - A name inside a pattern is not a use of that name.
   - A path built from a value known only at run time is held to all of this
-    under the name the script spells it with, so the statement that produces
-    such a path and the one that reads it have to spell it alike.
+    under the name the script spells it with. The path around the reference
+    normalises as any other and a binding spelled through another is expanded,
+    but the reference itself has to be spelled alike wherever the file is named,
+    and an escaped dollar names a file of its own.
 )HELP"};
 
 } // namespace sourcemeta::core
