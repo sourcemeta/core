@@ -2509,6 +2509,8 @@ TEST(assignment_chain_with_negative) {
   first = original;
   second = first;
   third = second;
+  EXPECT_EQ(first, original);
+  EXPECT_EQ(second, original);
   EXPECT_EQ(third.to_string(), "-777.777");
   EXPECT_TRUE(third.is_signed());
 }
