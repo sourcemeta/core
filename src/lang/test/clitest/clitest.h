@@ -253,7 +253,9 @@ inline auto clitest_normalise_path(const std::string_view path) -> std::string {
 }
 
 /// The result of expanding an operand: what it came to, and the first name that
-/// had no binding, if there was one
+/// had no binding, if there was one. A name without a binding stands for
+/// itself, so that an operand only known when the script runs still comes to
+/// one spelling, which is what lets two statements agree on the file they name
 struct CLITestExpansion {
   std::string value;
   std::string_view missing;
@@ -267,6 +269,7 @@ inline auto clitest_substitute(const std::string_view token,
                                const CLITestBindings &bindings)
     -> CLITestExpansion {
   std::string value;
+  std::string_view missing;
   std::size_t index{0};
 
   while (index < token.size()) {
@@ -282,16 +285,21 @@ inline auto clitest_substitute(const std::string_view token,
     } else {
       const auto binding{bindings.find(variable->name)};
       if (binding == bindings.cend()) {
-        return {.value = std::move(value), .missing = variable->name};
+        value.append(token.substr(variable->start, variable->length));
+        // A reference carries at least one character, so the first name left
+        // unbound is the one this keeps
+        if (missing.empty()) {
+          missing = variable->name;
+        }
+      } else {
+        value.append(binding->second);
       }
-
-      value.append(binding->second);
     }
 
     index = variable->start + variable->length;
   }
 
-  return {.value = std::move(value), .missing = {}};
+  return {.value = std::move(value), .missing = missing};
 }
 
 // The index just past the character class opening at the given index. A closing
@@ -555,8 +563,7 @@ struct CLITestProblem {
 // The file an operand denotes, as a comparable name rather than as a real path.
 // Nothing here touches the filesystem
 inline auto clitest_target_of(const std::string_view token,
-                              const CLITestBindings &bindings)
-    -> std::optional<std::string> {
+                              const CLITestBindings &bindings) -> std::string {
   // The sandbox may be named explicitly, so that a path below it and the same
   // path written bare denote one file
   std::string_view rest{token};
@@ -568,22 +575,17 @@ inline auto clitest_target_of(const std::string_view token,
   }
 
   // A path built from a value only known when the script runs, such as a
-  // checksum, is left for the interpreter to judge rather than misjudged here
-  const auto expansion{clitest_substitute(rest, bindings)};
-  if (!expansion.missing.empty()) {
-    return std::nullopt;
-  }
-
-  return clitest_normalise_path(expansion.value);
+  // checksum, keeps that value spelled the way the script spelled it. The
+  // language writes a reference one way, so the statement that produces such a
+  // path and the one that reads it name it alike, and a file the check cannot
+  // work out the name of is still held to the rules below
+  return clitest_normalise_path(clitest_substitute(rest, bindings).value);
 }
 
 inline auto clitest_collect(CLITestTargets &destination,
                             const std::string_view token,
                             const CLITestBindings &bindings) -> void {
-  const auto target{clitest_target_of(token, bindings)};
-  if (target.has_value()) {
-    destination.insert(target.value());
-  }
+  destination.insert(clitest_target_of(token, bindings));
 }
 
 // Whether an operand is a pattern rather than text. A pattern is never
@@ -693,22 +695,19 @@ inline auto clitest_check(const std::vector<CLITestStatement> &statements,
     if (statement.keyword == "RUN" && operands.size() >= 8) {
       const auto destination{
           clitest_target_of(operands[operands.size() - 3], bindings)};
-      if (destination.has_value()) {
-        observations.push_back(
-            {.target = destination.value(),
-             .line = statement.line,
-             .message =
-                 "nothing compares this file, so the run asserts only its "
-                 "exit code"});
-      }
+      observations.push_back(
+          {.target = destination,
+           .line = statement.line,
+           .message = "nothing compares this file, so the run asserts only its "
+                      "exit code"});
 
       for (std::size_t index{0}; index + 8 < operands.size(); index += 1) {
         // A program reads its arguments before this run writes its own
         // observation, so naming the destination among them reads whatever was
         // there beforehand and cannot stand in for asserting on this run
         const auto argument{clitest_target_of(operands[index], bindings)};
-        if (argument.has_value() && argument != destination) {
-          consumed.insert(argument.value());
+        if (argument != destination) {
+          consumed.insert(argument);
         }
       }
 
@@ -720,36 +719,25 @@ inline auto clitest_check(const std::vector<CLITestStatement> &statements,
     } else if (statement.keyword == "COPY" && operands.size() == 3) {
       const auto source{clitest_target_of(operands[0], bindings)};
       const auto destination{clitest_target_of(operands[2], bindings)};
-      if (source.has_value() && destination.has_value()) {
-        copies[source.value()].insert(destination.value());
-      }
-
-      if (destination.has_value()) {
-        artifacts.push_back(
-            {.target = destination.value(),
-             .line = statement.line,
-             .message = "nothing reads the file this copy produced"});
-      }
+      copies[source].insert(destination);
+      artifacts.push_back({.target = destination,
+                           .line = statement.line,
+                           .message = "nothing reads the file this copy "
+                                      "produced"});
 
       clitest_collect(consumed, operands[0], bindings);
     } else if (statement.keyword == "TREE" && operands.size() == 3) {
-      const auto destination{clitest_target_of(operands[2], bindings)};
-      if (destination.has_value()) {
-        artifacts.push_back(
-            {.target = destination.value(),
-             .line = statement.line,
-             .message = "nothing reads the listing this produced"});
-      }
+      artifacts.push_back(
+          {.target = clitest_target_of(operands[2], bindings),
+           .line = statement.line,
+           .message = "nothing reads the listing this produced"});
 
       clitest_collect(consumed, operands[0], bindings);
     } else if (statement.keyword == "COMPRESS" && operands.size() == 4) {
-      const auto destination{clitest_target_of(operands[3], bindings)};
-      if (destination.has_value()) {
-        artifacts.push_back(
-            {.target = destination.value(),
-             .line = statement.line,
-             .message = "nothing reads the archive this produced"});
-      }
+      artifacts.push_back(
+          {.target = clitest_target_of(operands[3], bindings),
+           .line = statement.line,
+           .message = "nothing reads the archive this produced"});
 
       clitest_collect(consumed, operands[1], bindings);
     } else if (statement.keyword == "CHECKSUM" && operands.size() == 4) {
@@ -757,24 +745,20 @@ inline auto clitest_check(const std::vector<CLITestStatement> &statements,
           {.name = operands[3], .position = position, .line = statement.line});
       clitest_collect(consumed, operands[1], bindings);
     } else if (statement.keyword == "EXTRACT" && operands.size() == 5) {
-      const auto destination{clitest_target_of(operands[4], bindings)};
-      if (destination.has_value()) {
-        artifacts.push_back({.target = destination.value(),
-                             .line = statement.line,
-                             .message = "nothing reads what this extracted"});
-      }
+      artifacts.push_back({.target = clitest_target_of(operands[4], bindings),
+                           .line = statement.line,
+                           .message = "nothing reads what this extracted"});
 
       clitest_collect(consumed, operands[2], bindings);
     } else if (statement.keyword == "STAT" && operands.size() == 4) {
-      const auto destination{clitest_target_of(operands[3], bindings)};
-      if (destination.has_value()) {
-        artifacts.push_back(
-            {.target = destination.value(),
-             .line = statement.line,
-             .message = "nothing reads the timestamp this produced"});
-      }
-
-      clitest_collect(consumed, operands[1], bindings);
+      // A timestamp is not the contents, so taking one says nothing about the
+      // file it was taken from and cannot stand in for asserting on it. The
+      // reading itself still has to be asserted, which is how a pair of them
+      // holds a file that a run was meant to leave alone
+      artifacts.push_back(
+          {.target = clitest_target_of(operands[3], bindings),
+           .line = statement.line,
+           .message = "nothing reads the timestamp this produced"});
     } else if ((statement.keyword == "ENV" && operands.size() == 2) &&
                (!operands[1].contains('$')))
     // Tracked so that a path spelled through a variable still resolves
