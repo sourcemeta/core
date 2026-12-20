@@ -14,19 +14,31 @@ struct Opaque {
   }
 };
 
-auto throwing_int() -> int { throw std::runtime_error{"boom"}; }
+auto throwing_int() -> int {
+  throw std::runtime_error{"boom"};
+}
 
-auto throwing_double() -> double { throw std::runtime_error{"boom"}; }
+auto throwing_double() -> double {
+  throw std::runtime_error{"boom"};
+}
 
-auto throwing_cstr() -> const char * { throw std::runtime_error{"boom"}; }
+auto throwing_cstr() -> const char * {
+  throw std::runtime_error{"boom"};
+}
 
-auto throwing_bool() -> bool { throw std::runtime_error{"boom"}; }
+auto throwing_bool() -> bool {
+  throw std::runtime_error{"boom"};
+}
 
 } // namespace
 
-TEST(truth) { EXPECT_TRUE(1 == 2); }
+TEST(truth) {
+  EXPECT_TRUE(1 == 2);
+}
 
-TEST(falsehood) { EXPECT_FALSE(1 == 1); }
+TEST(falsehood) {
+  EXPECT_FALSE(1 == 1);
+}
 
 // A condition the compiler can fold leaves no branch to measure, so these two
 // read through a volatile to keep the comparison at run time
@@ -40,13 +52,21 @@ TEST(runtime_falsehood) {
   EXPECT_FALSE(held);
 }
 
-TEST(double_approximate) { EXPECT_DOUBLE_EQ(1.0, 2.0); }
+TEST(double_approximate) {
+  EXPECT_DOUBLE_EQ(1.0, 2.0);
+}
 
-TEST(float_approximate) { EXPECT_FLOAT_EQ(1.0F, 2.0F); }
+TEST(float_approximate) {
+  EXPECT_FLOAT_EQ(1.0F, 2.0F);
+}
 
-TEST(absent_string) { EXPECT_STREQ(nullptr, "beta"); }
+TEST(absent_string) {
+  EXPECT_STREQ(nullptr, "beta");
+}
 
-TEST(absent_expected_string) { EXPECT_STREQ("alpha", nullptr); }
+TEST(absent_expected_string) {
+  EXPECT_STREQ("alpha", nullptr);
+}
 
 TEST(unprintable) {
   const Opaque actual{1};
