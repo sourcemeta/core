@@ -339,7 +339,7 @@ TEST(failed_signal_queries_do_not_prevent_waiting_for_a_child) {
   EXPECT_EQ(sourcemeta::core::spawn("/bin/true", {}), 0);
 }
 
-TEST(permanent_pipe_read_error_closes_the_stream) {
+TEST(pipe_read_error_ends_capture_without_retry) {
   current() = {.read_error = EIO};
   const auto result = sourcemeta::core::spawn_and_capture("/bin/true", {});
   EXPECT_EQ(result.exit_code.value(), 0);
