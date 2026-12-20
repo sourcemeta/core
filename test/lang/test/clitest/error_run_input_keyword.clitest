@@ -1,0 +1,2 @@
+RUN INPUT /dev/null IN . INTO result EXPECTING 0
+COMPARE result AGAINST expected

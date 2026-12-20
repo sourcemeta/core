@@ -1,7 +1,7 @@
 RUN STDIN /dev/null IN . INTO result.txt EXPECTING 0
 WRITE expected.txt UNTIL EXPECTED
 1> TAP version 14
-1> 1..9
+1> 1..12
 1> ok 1 - test_success.arithmetic
 1> ok 2 - test_success.truth
 1> ok 3 - test_success.ordering
@@ -11,6 +11,9 @@ WRITE expected.txt UNTIL EXPECTED
 1> ok 7 - test_success.absent_strings_are_equal
 1> ok 8 - test_success.expected_exception
 1> ok 9 - test_success.assertion_through_a_helper
-1> # 9 passed, 0 failed
+1> ok 10 - test_success.assertions_evaluate_each_operand_once_in_order
+1> ok 11 - test_success.c_string_comparison_keeps_temporary_operands_alive
+1> ok 12 - test_success.exception_message_is_evaluated_once_after_the_throw
+1> # 12 passed, 0 failed
 EXPECTED
 COMPARE result.txt AGAINST expected.txt

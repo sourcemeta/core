@@ -1,6 +1,7 @@
 #include <sourcemeta/core/test.h>
 
 #include <stdexcept> // std::runtime_error
+#include <string>    // std::string
 
 namespace {
 
@@ -51,4 +52,26 @@ TEST(expected_exception) {
 
 TEST(assertion_through_a_helper) {
   expects_through_a_helper();
+}
+
+TEST(assertions_evaluate_each_operand_once_in_order) {
+  int index{0};
+  EXPECT_DOUBLE_EQ(++index, index);
+  EXPECT_EQ(index, 1);
+  EXPECT_FLOAT_EQ(++index, index);
+  EXPECT_EQ(index, 2);
+  EXPECT_TRUE(++index == 3);
+  EXPECT_FALSE(++index == 3);
+  EXPECT_EQ(index, 4);
+}
+
+TEST(c_string_comparison_keeps_temporary_operands_alive) {
+  EXPECT_STREQ(std::string{"alpha"}.c_str(), std::string{"alpha"}.c_str());
+}
+
+TEST(exception_message_is_evaluated_once_after_the_throw) {
+  int calls{0};
+  EXPECT_THROW(throws_standard_exception(), std::runtime_error,
+               (++calls, "something went wrong"));
+  EXPECT_EQ(calls, 1);
 }

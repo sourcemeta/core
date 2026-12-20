@@ -7,7 +7,7 @@
 
 #include <sourcemeta/core/numeric_util.h>
 
-#include <array>           // std::to_array
+#include <array>           // std::array, std::to_array
 #include <atomic>          // std::atomic, std::memory_order_relaxed
 #include <concepts>        // std::convertible_to
 #include <cstddef>         // std::size_t
@@ -303,6 +303,28 @@ auto test_expect_comparison(std::string_view file, int line,
   }
 }
 
+inline auto test_expect_c_string(std::string_view file, int line,
+                                 std::string_view expression,
+                                 const std::array<const char *, 2> &operands)
+    -> void {
+  test_assertions.fetch_add(1, std::memory_order_relaxed);
+  if (!test_c_string_equal(operands[0], operands[1])) {
+    test_report_failure(
+        file, line,
+        test_describe_mismatch(expression, test_c_string_label(operands[0]),
+                               test_c_string_label(operands[1])));
+  }
+}
+
+inline auto test_expect_condition(std::string_view file, int line,
+                                  std::string_view message, bool passed)
+    -> void {
+  test_assertions.fetch_add(1, std::memory_order_relaxed);
+  if (!passed) {
+    test_report_failure(file, line, message);
+  }
+}
+
 #if defined(_MSC_VER)
 #pragma warning(pop)
 #endif
@@ -398,24 +420,14 @@ auto test_expect_comparison(std::string_view file, int line,
   SOURCEMETA_CORE_TEST_COMPARE(actual, expected, test_compare_greater_equal,   \
                                ">=")
 
-// The assertion macros wrap their body in a loop so that they expand into a
-// single statement that still requires a trailing semicolon at the call site
-// NOLINTBEGIN(cppcoreguidelines-avoid-do-while)
+// Like the integer comparisons, each assertion expands to a single
+// expression. Braced operands are evaluated once, from left to right.
 #define SOURCEMETA_CORE_TEST_COMPARE_FLOATING(actual, expected, type)          \
-  do {                                                                         \
-    ::sourcemeta::core::test_assertions.fetch_add(1,                           \
-                                                  std::memory_order_relaxed);  \
-    const type sourcemeta_test_actual{static_cast<type>(actual)};              \
-    const type sourcemeta_test_expected{static_cast<type>(expected)};          \
-    if (!::sourcemeta::core::real_equal(sourcemeta_test_actual,                \
-                                        sourcemeta_test_expected)) {           \
-      ::sourcemeta::core::test_report_failure(                                 \
-          __FILE__, __LINE__,                                                  \
-          ::sourcemeta::core::test_describe_mismatch(                          \
-              #actual " ~= " #expected, sourcemeta_test_actual,                \
-              sourcemeta_test_expected));                                      \
-    }                                                                          \
-  } while (false)
+  ::sourcemeta::core::test_expect_comparison(                                  \
+      __FILE__, __LINE__, #actual " ~= " #expected,                            \
+      ::sourcemeta::core::TestOperands<type, type>{                            \
+          static_cast<type>(actual), static_cast<type>(expected)},             \
+      ::sourcemeta::core::real_equal<type>)
 
 #define EXPECT_DOUBLE_EQ(actual, expected)                                     \
   SOURCEMETA_CORE_TEST_COMPARE_FLOATING(actual, expected, double)
@@ -423,42 +435,18 @@ auto test_expect_comparison(std::string_view file, int line,
   SOURCEMETA_CORE_TEST_COMPARE_FLOATING(actual, expected, float)
 
 #define EXPECT_STREQ(actual, expected)                                         \
-  do {                                                                         \
-    ::sourcemeta::core::test_assertions.fetch_add(1,                           \
-                                                  std::memory_order_relaxed);  \
-    const char *const sourcemeta_test_actual{(actual)};                        \
-    const char *const sourcemeta_test_expected{(expected)};                    \
-    if (!::sourcemeta::core::test_c_string_equal(sourcemeta_test_actual,       \
-                                                 sourcemeta_test_expected)) {  \
-      ::sourcemeta::core::test_report_failure(                                 \
-          __FILE__, __LINE__,                                                  \
-          ::sourcemeta::core::test_describe_mismatch(                          \
-              #actual " == " #expected,                                        \
-              ::sourcemeta::core::test_c_string_label(sourcemeta_test_actual), \
-              ::sourcemeta::core::test_c_string_label(                         \
-                  sourcemeta_test_expected)));                                 \
-    }                                                                          \
-  } while (false)
+  ::sourcemeta::core::test_expect_c_string(                                    \
+      __FILE__, __LINE__, #actual " == " #expected, {(actual), (expected)})
 
 #define EXPECT_TRUE(condition)                                                 \
-  do {                                                                         \
-    ::sourcemeta::core::test_assertions.fetch_add(1,                           \
-                                                  std::memory_order_relaxed);  \
-    if (!(condition)) {                                                        \
-      ::sourcemeta::core::test_report_failure(__FILE__, __LINE__,              \
-                                              "expected true: " #condition);   \
-    }                                                                          \
-  } while (false)
+  ::sourcemeta::core::test_expect_condition(__FILE__, __LINE__,                \
+                                            "expected true: " #condition,      \
+                                            static_cast<bool>(condition))
 
 #define EXPECT_FALSE(condition)                                                \
-  do {                                                                         \
-    ::sourcemeta::core::test_assertions.fetch_add(1,                           \
-                                                  std::memory_order_relaxed);  \
-    if ((condition)) {                                                         \
-      ::sourcemeta::core::test_report_failure(__FILE__, __LINE__,              \
-                                              "expected false: " #condition);  \
-    }                                                                          \
-  } while (false)
+  ::sourcemeta::core::test_expect_condition(__FILE__, __LINE__,                \
+                                            "expected false: " #condition,     \
+                                            !static_cast<bool>(condition))
 
 // The message is named rather than left out, so that a test states the failure
 // it expects instead of accepting any failure of that type. An exception of
@@ -466,7 +454,7 @@ auto test_expect_comparison(std::string_view file, int line,
 // this reporting a mismatch it cannot word as well, which also keeps the abort
 // raised by a nested assertion from being read as the operand throwing
 #define EXPECT_THROW(expression, type, message)                                \
-  do {                                                                         \
+  [&]() -> void {                                                              \
     ::sourcemeta::core::test_assertions.fetch_add(1,                           \
                                                   std::memory_order_relaxed);  \
     bool sourcemeta_test_threw{false};                                         \
@@ -492,9 +480,7 @@ auto test_expect_comparison(std::string_view file, int line,
       ::sourcemeta::core::test_report_failure(                                 \
           __FILE__, __LINE__, "expected " #type " from: " #expression);        \
     }                                                                          \
-  } while (false)
-
-// NOLINTEND(cppcoreguidelines-avoid-do-while)
+  }()
 
 // This is not counted as an assertion on purpose. Reaching it always fails
 // the test, and a test that never reaches it never checked anything

@@ -225,13 +225,17 @@ inline auto clitest_normalise_path(const std::string_view path) -> std::string {
       continue;
     }
 
-    // A leading upwards traversal has nothing to cancel, and neither has one
-    // that follows another, so both stay as written
-    if (component != ".." || (leading_slashes == 0 && components.empty()) ||
-        (!components.empty() && components.back() == "..")) {
+    if (component != "..") {
       components.push_back(component);
-    } else if (!components.empty()) {
+      continue;
+    }
+
+    // Cancel an ordinary component, but never a preceding parent. Only a
+    // relative path can retain a traversal above its starting point.
+    if (!components.empty() && components.back() != "..") {
       components.pop_back();
+    } else if (leading_slashes == 0) {
+      components.push_back(component);
     }
   }
 
@@ -893,12 +897,8 @@ inline auto clitest_resolve(const CLITestEnvironment &environment,
     return {expanded};
   }
 
-  std::filesystem::path path{expanded};
-  if (path.is_absolute()) {
-    return path;
-  }
-
-  return environment.sandbox / path;
+  // A native absolute path replaces the left operand of path::operator/.
+  return environment.sandbox / std::filesystem::path{expanded};
 }
 
 /// The lines of a file, without their terminators, and whether the last of them
