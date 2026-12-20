@@ -847,11 +847,11 @@ auto crc32_fold(const std::uint32_t checksum, const std::uint8_t *&data,
   return crc32_reduce(lanes[0]);
 }
 
-// Whether the processor running this code carries the multiplication is the one
-// question left to ask on the way to a fold, and the processor rather than the
-// input answers it, so it is asked here and nowhere along the length of the
-// input. The arm that stands for a processor without the instruction is left
-// for the processors that are without it
+// Folds with the carry-less multiplication only where the processor carries it,
+// and hands the checksum back untouched where it does not, leaving the input to
+// the hardware or software steps that follow. The processor is asked once,
+// ahead of any checksum, since what it answers cannot change while the program
+// runs
 auto crc32_fold_if_available(const std::uint32_t checksum,
                              const std::uint8_t *&data,
                              std::size_t &remaining) noexcept -> std::uint32_t {

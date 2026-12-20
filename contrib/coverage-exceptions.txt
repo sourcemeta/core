@@ -82,8 +82,10 @@ crypto_sign_other.cc crypto_sign_other.cc:_ZN10sourcemeta4core12_GLOBAL__N_135ec
 # any checksum, and a processor answers the same way every time it is asked, so
 # the run that measures it reaches one arm and one only. A runner from this
 # decade carries the instruction, which leaves the arm that falls back to the
-# software checksum standing for the processors that do not. The question is
-# asked here, in a function holding nothing else, so that the length that
+# software checksum standing for the processors that do not, and the arm this
+# machine does take is set aside along with it, since an entry takes a whole
+# function. The question is asked here, in a function holding nothing else, so
+# that those two arms are the whole of what is set aside: the length that
 # decides whether a fold is worth entering at all, which this suite reaches
 # both ways round, stays measured in the caller, along with every step of the
 # fold itself.
