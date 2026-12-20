@@ -48,3 +48,20 @@ add_dependencies(sourcemeta_core_process_unit
   sourcemeta_core_process_unit_capture_main)
 target_compile_definitions(sourcemeta_core_process_unit
   PRIVATE HELPER_BINARY="$<TARGET_FILE:sourcemeta_core_process_unit_capture_main>")
+
+# Only references from static objects pass through the linker's wrappers.
+# Keep fault injection out of the ordinary process suite and its helpers.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT BUILD_SHARED_LIBS
+    AND CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang)$")
+  sourcemeta_test(NAMESPACE sourcemeta PROJECT core NAME process_faults
+    SOURCES process_faults_test.cc)
+  target_link_libraries(sourcemeta_core_process_faults_unit
+    PRIVATE sourcemeta::core::process)
+  foreach(symbol IN ITEMS read write poll waitpid fcntl pthread_sigmask sigpending
+      posix_spawn_file_actions_adddup2 posix_spawn_file_actions_addchdir_np
+      sysconf getrlimit readdir)
+    target_link_options(sourcemeta_core_process_faults_unit
+      PRIVATE "LINKER:--wrap=${symbol}")
+  endforeach()
+  set_tests_properties(core.process_faults PROPERTIES TIMEOUT 60)
+endif()
