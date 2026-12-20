@@ -398,8 +398,7 @@ inline auto test_expect_condition(std::string_view file, int line,
 // assertion. The comma operator guarantees left-to-right sequencing while
 // keeping the macro a single void-valued expression.
 #define SOURCEMETA_CORE_TEST_COUNT_ASSERTION()                                 \
-  static_cast<void>(::sourcemeta::core::test_assertions.fetch_add(             \
-      1, std::memory_order_relaxed))
+  ::sourcemeta::core::test_assertions.fetch_add(1, std::memory_order_relaxed)
 
 #define SOURCEMETA_CORE_TEST_COMPARE(actual, expected, comparator, operation)  \
   (SOURCEMETA_CORE_TEST_COUNT_ASSERTION(),                                     \
