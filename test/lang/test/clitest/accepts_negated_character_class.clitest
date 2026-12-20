@@ -1,9 +1,11 @@
 WRITE file UNTIL END
+$
 NAME
 hello
 A
 END
 WRITE expected UNTIL END
+$
 NAME
 A
 END

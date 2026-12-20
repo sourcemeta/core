@@ -295,7 +295,6 @@ auto test_expect_comparison(std::string_view file, int line,
                             std::string_view expression,
                             const TestOperands<Left, Right> &operands,
                             Comparator comparator) -> void {
-  test_assertions.fetch_add(1, std::memory_order_relaxed);
   if (!comparator(operands.left, operands.right)) {
     test_report_failure(
         file, line,
@@ -307,7 +306,6 @@ inline auto test_expect_c_string(std::string_view file, int line,
                                  std::string_view expression,
                                  const std::array<const char *, 2> &operands)
     -> void {
-  test_assertions.fetch_add(1, std::memory_order_relaxed);
   if (!test_c_string_equal(operands[0], operands[1])) {
     test_report_failure(
         file, line,
@@ -319,7 +317,6 @@ inline auto test_expect_c_string(std::string_view file, int line,
 inline auto test_expect_condition(std::string_view file, int line,
                                   std::string_view message, bool passed)
     -> void {
-  test_assertions.fetch_add(1, std::memory_order_relaxed);
   if (!passed) {
     test_report_failure(file, line, message);
   }
@@ -396,15 +393,24 @@ inline auto test_expect_condition(std::string_view file, int line,
   SOURCEMETA_CORE_TEST_REGISTER_TABLE(type, __VA_ARGS__)
 // NOLINTEND(cert-err58-cpp,bugprone-throwing-static-initialization)
 
+// Count each assertion before evaluating its operands so that a test which
+// catches an exception thrown by an operand still records that it ran an
+// assertion. The comma operator guarantees left-to-right sequencing while
+// keeping the macro a single void-valued expression.
+#define SOURCEMETA_CORE_TEST_COUNT_ASSERTION()                                 \
+  static_cast<void>(::sourcemeta::core::test_assertions.fetch_add(             \
+      1, std::memory_order_relaxed))
+
 #define SOURCEMETA_CORE_TEST_COMPARE(actual, expected, comparator, operation)  \
-  ::sourcemeta::core::test_expect_comparison(                                  \
-      __FILE__, __LINE__, #actual " " operation " " #expected,                 \
-      ::sourcemeta::core::TestOperands{(actual), (expected)},                  \
-      [](const auto &sourcemeta_test_left,                                     \
-         const auto &sourcemeta_test_right) {                                  \
-        return ::sourcemeta::core::comparator(sourcemeta_test_left,            \
-                                              sourcemeta_test_right);          \
-      })
+  (SOURCEMETA_CORE_TEST_COUNT_ASSERTION(),                                     \
+   ::sourcemeta::core::test_expect_comparison(                                 \
+       __FILE__, __LINE__, #actual " " operation " " #expected,                \
+       ::sourcemeta::core::TestOperands{(actual), (expected)},                 \
+       [](const auto &sourcemeta_test_left,                                    \
+          const auto &sourcemeta_test_right) {                                 \
+         return ::sourcemeta::core::comparator(sourcemeta_test_left,           \
+                                               sourcemeta_test_right);         \
+       }))
 
 #define EXPECT_EQ(actual, expected)                                            \
   SOURCEMETA_CORE_TEST_COMPARE(actual, expected, test_compare_equal, "==")
@@ -423,11 +429,12 @@ inline auto test_expect_condition(std::string_view file, int line,
 // Like the integer comparisons, each assertion expands to a single
 // expression. Braced operands are evaluated once, from left to right.
 #define SOURCEMETA_CORE_TEST_COMPARE_FLOATING(actual, expected, type)          \
-  ::sourcemeta::core::test_expect_comparison(                                  \
-      __FILE__, __LINE__, #actual " ~= " #expected,                            \
-      ::sourcemeta::core::TestOperands<type, type>{                            \
-          static_cast<type>(actual), static_cast<type>(expected)},             \
-      ::sourcemeta::core::real_equal<type>)
+  (SOURCEMETA_CORE_TEST_COUNT_ASSERTION(),                                     \
+   ::sourcemeta::core::test_expect_comparison(                                 \
+       __FILE__, __LINE__, #actual " ~= " #expected,                           \
+       ::sourcemeta::core::TestOperands<type, type>{                           \
+           static_cast<type>(actual), static_cast<type>(expected)},            \
+       ::sourcemeta::core::real_equal<type>))
 
 #define EXPECT_DOUBLE_EQ(actual, expected)                                     \
   SOURCEMETA_CORE_TEST_COMPARE_FLOATING(actual, expected, double)
@@ -435,18 +442,21 @@ inline auto test_expect_condition(std::string_view file, int line,
   SOURCEMETA_CORE_TEST_COMPARE_FLOATING(actual, expected, float)
 
 #define EXPECT_STREQ(actual, expected)                                         \
-  ::sourcemeta::core::test_expect_c_string(                                    \
-      __FILE__, __LINE__, #actual " == " #expected, {{(actual), (expected)}})
+  (SOURCEMETA_CORE_TEST_COUNT_ASSERTION(),                                     \
+   ::sourcemeta::core::test_expect_c_string(                                   \
+       __FILE__, __LINE__, #actual " == " #expected, {{(actual), (expected)}}))
 
 #define EXPECT_TRUE(condition)                                                 \
-  ::sourcemeta::core::test_expect_condition(__FILE__, __LINE__,                \
-                                            "expected true: " #condition,      \
-                                            static_cast<bool>(condition))
+  (SOURCEMETA_CORE_TEST_COUNT_ASSERTION(),                                     \
+   ::sourcemeta::core::test_expect_condition(__FILE__, __LINE__,               \
+                                             "expected true: " #condition,     \
+                                             static_cast<bool>(condition)))
 
 #define EXPECT_FALSE(condition)                                                \
-  ::sourcemeta::core::test_expect_condition(__FILE__, __LINE__,                \
-                                            "expected false: " #condition,     \
-                                            !static_cast<bool>(condition))
+  (SOURCEMETA_CORE_TEST_COUNT_ASSERTION(),                                     \
+   ::sourcemeta::core::test_expect_condition(__FILE__, __LINE__,               \
+                                             "expected false: " #condition,    \
+                                             !static_cast<bool>(condition)))
 
 // The message is named rather than left out, so that a test states the failure
 // it expects instead of accepting any failure of that type. An exception of

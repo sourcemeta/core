@@ -2,12 +2,12 @@ WRITE input UNTIL END
 hello
 END
 CHECKSUM SHA256 input AS SUM
-ENV OUTPUT $SUM
 RUN --out ok STDIN input IN . INTO $SUM.log EXPECTING 0
 COPY input TO $SUM.copy
 COMPARE $SUM.copy AGAINST input
 MAKE DIRECTORY sub
 COPY input TO sub/item
+COMPARE sub/item AGAINST input
 TREE sub INTO $SUM.tree
 WRITE expected_tree UNTIL END
 ./item
@@ -25,7 +25,9 @@ ok
 END
 COMPARE $SUM.out AGAINST expected_out
 STAT MTIME input INTO $SUM.time
-REPLACE '^[0-9]+$' WITH ok IN $SUM.time
+STAT MTIME input INTO $SUM.time.again
+COMPARE $SUM.time.again AGAINST $SUM.time
+REPLACE MATCHING '^-?[0-9]+' WITH ok IN $SUM.time
 WRITE expected_time UNTIL END
 ok
 END
