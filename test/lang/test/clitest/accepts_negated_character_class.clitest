@@ -1,1 +1,11 @@
+WRITE file UNTIL END
+NAME
+hello
+A
+END
+WRITE expected UNTIL END
+NAME
+A
+END
 DROP LINES MATCHING '[^$NAME]' IN file
+COMPARE file AGAINST expected

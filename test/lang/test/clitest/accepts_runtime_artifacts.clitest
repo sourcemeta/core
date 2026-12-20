@@ -1,9 +1,32 @@
+WRITE input UNTIL END
+hello
+END
 CHECKSUM SHA256 input AS SUM
 ENV OUTPUT $SUM
-RUN $SUM STDIN $SUM IN . INTO $SUM.log EXPECTING 0
-COPY $SUM TO copy
-COMPARE copy AGAINST $SUM
-TREE . INTO $SUM.tree
+RUN --out ok STDIN input IN . INTO $SUM.log EXPECTING 0
+COPY input TO $SUM.copy
+COMPARE $SUM.copy AGAINST input
+MAKE DIRECTORY sub
+COPY input TO sub/item
+TREE sub INTO $SUM.tree
+WRITE expected_tree UNTIL END
+./item
+END
+COMPARE $SUM.tree AGAINST expected_tree
 COMPRESS GZIP input INTO $SUM.gz
-EXTRACT STDOUT FROM input INTO $SUM.out
+RUN --gunzip $SUM.gz STDIN /dev/null IN . INTO $SUM.gunzip EXPECTING 0
+WRITE expected_gunzip UNTIL END
+1> hello
+END
+COMPARE $SUM.gunzip AGAINST expected_gunzip
+EXTRACT STDOUT FROM $SUM.log INTO $SUM.out
+WRITE expected_out UNTIL END
+ok
+END
+COMPARE $SUM.out AGAINST expected_out
 STAT MTIME input INTO $SUM.time
+REPLACE '^[0-9]+$' WITH ok IN $SUM.time
+WRITE expected_time UNTIL END
+ok
+END
+COMPARE $SUM.time AGAINST expected_time

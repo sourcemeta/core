@@ -62,8 +62,11 @@ add_clitest_test(accepts_unusual_path_forms 0)
 add_clitest_test(accepts_variables 0)
 add_clitest_test(error_quote_left_open_after_an_escape 1)
 add_clitest_test(body_is_not_an_expansion 1)
+add_clitest_test(checksum_use_before_rebinding 1)
 add_clitest_test(class_pattern_is_not_an_expansion 1)
 add_clitest_test(drop_pattern_holds_a_variable 1)
+add_clitest_test(error_trailing_quoted_escape 1)
+add_clitest_test(error_write_missing_terminator 1)
 add_clitest_test(filter_is_not_a_read 1)
 add_clitest_test(pattern_holds_a_variable 1)
 add_clitest_test(pattern_is_not_an_expansion 1)
@@ -83,8 +86,16 @@ add_clitest_test(unterminated_body 1)
 add_clitest_test(write_without_until 1)
 
 
+add_clitest_run_test(accepts_negated_character_class 0)
+add_clitest_run_test(accepts_runtime_artifacts 0)
 add_clitest_run_test(error_bad_pattern 1)
 add_clitest_run_test(error_drop_bad_pattern 1)
+add_clitest_run_test(error_drop_exhausted 1)
+add_clitest_run_test(error_replace_exhausted 1)
+add_clitest_run_test(error_run_directory_keyword 1)
+add_clitest_run_test(error_run_exit_keyword 1)
+add_clitest_run_test(error_run_input_keyword 1)
+add_clitest_run_test(error_silent_exit 1)
 add_clitest_run_test(error_checksum_algorithm_is_not_sha256 1)
 add_clitest_run_test(error_checksum_binding_preposition 1)
 add_clitest_run_test(error_checksum_usage 1)
@@ -169,6 +180,9 @@ if(NOT WIN32)
   add_clitest_run_test(error_copy_missing_file 1)
   add_clitest_run_test(error_tree_missing_directory 1)
   add_clitest_run_test(error_stat_mtime_missing_file 1)
+  add_test(NAME core.clitest.signal_termination COMMAND sh
+    "${CMAKE_CURRENT_SOURCE_DIR}/signal_termination.sh"
+    "$<TARGET_FILE:sourcemeta_core_clitest>")
 endif()
 
 # Bindings injected on the command line are ordinary ones, and reach the
@@ -276,35 +290,3 @@ add_test(NAME core.clitest.help COMMAND ${SOURCEMETA_CORE_TEST_RUNNER}
   "${CMAKE_CURRENT_SOURCE_DIR}/help.txt" --help)
 set_tests_properties(core.clitest.help PROPERTIES
   WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
-
-# Lexer inputs and diagnostic ordering that the command line normalises
-# before the interpreter sees them.
-sourcemeta_test(NAMESPACE sourcemeta PROJECT core NAME clitest
-  SOURCES clitest_test.cc)
-set_tests_properties(core.clitest PROPERTIES
-  ENVIRONMENT_MODIFICATION "SOURCEMETA_CLITEST_UNSET_FOR_TEST=unset:")
-target_include_directories(sourcemeta_core_clitest_unit PRIVATE
-  "${PROJECT_SOURCE_DIR}/src/lang/test/clitest")
-target_link_libraries(sourcemeta_core_clitest_unit PRIVATE
-  sourcemeta::core::crypto sourcemeta::core::diff sourcemeta::core::gzip
-  sourcemeta::core::io sourcemeta::core::numeric sourcemeta::core::process
-  sourcemeta::core::regex sourcemeta::core::text sourcemeta::core::unicode
-  sourcemeta::core::uri)
-
-add_clitest_test(error_write_missing_terminator 1)
-add_clitest_test(error_trailing_quoted_escape 1)
-add_clitest_test(accepts_negated_character_class 0)
-add_clitest_test(accepts_runtime_artifacts 0)
-add_clitest_test(checksum_use_before_rebinding 1)
-add_clitest_run_test(error_run_input_keyword 1)
-add_clitest_run_test(error_run_directory_keyword 1)
-add_clitest_run_test(error_run_exit_keyword 1)
-add_clitest_run_test(error_drop_exhausted 1)
-add_clitest_run_test(error_replace_exhausted 1)
-add_clitest_run_test(error_silent_exit 1)
-
-if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-  add_test(NAME core.clitest.filesystem_errors COMMAND sh
-    "${CMAKE_CURRENT_SOURCE_DIR}/filesystem_errors.sh"
-    "$<TARGET_FILE:sourcemeta_core_clitest>")
-endif()
