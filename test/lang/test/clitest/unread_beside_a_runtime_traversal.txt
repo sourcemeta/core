@@ -1,0 +1,5 @@
+TAP version 14
+1..1
+not ok 1 - unread_beside_a_runtime_traversal.clitest
+# unread_beside_a_runtime_traversal.clitest:4: nothing reads the file this copy produced: result.txt
+# 0 passed, 1 failed

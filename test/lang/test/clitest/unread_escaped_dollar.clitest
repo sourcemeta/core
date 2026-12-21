@@ -1,0 +1,4 @@
+CHECKSUM SHA256 input AS SUM
+COPY input TO $SUM.txt
+COPY input TO $$SUM.txt
+COMPARE $SUM.txt AGAINST input
