@@ -224,14 +224,16 @@ CustomChecks:
       - BindName: "lambda"
         Message: "prefer a free function, or an unnamed lambda where it is used, over one bound to a name"
         Level: "Warning"
-  # Two arms for the two ways a closure is called, through the operator and
-  # through the member named outright. Each reaches the lambda past the nodes
-  # the call puts in front of it, one of which only appears when a capture is
-  # taken by value. The second arm names the member it is looking for, as a
-  # closure taking no captures is handed to a call expecting a plain pointer by
-  # a call on the closure as well. Matching on the call rather than on the
-  # lambda is what leaves a lambda handed to a call alone, which is the one
-  # place this project writes one
+  # Three arms for the ways one call is written down: the call once the closure
+  # type is settled, the member named outright, and the call as a template
+  # holds it before anything instantiates it, where it is yet to resolve to
+  # either of the first two. Each reaches the lambda past the nodes the call
+  # puts in front of it, one of which only appears when a capture is taken by
+  # value. The second names the member it looks for, as a closure taking no
+  # captures reaches a call wanting a plain pointer through a call on the
+  # closure as well. Matching on the call rather than on the lambda is what
+  # leaves a lambda handed to a call alone, which is the one place this project
+  # writes one
   - Name: "avoid-self-invoked-lambda"
     Query: |
       match expr(anyOf(
@@ -240,7 +242,8 @@ CustomChecks:
           hasArgument(0, expr(ignoringImplicit(lambdaExpr())))),
         cxxMemberCallExpr(
           callee(cxxMethodDecl(hasOverloadedOperatorName("()"))),
-          on(expr(ignoringImplicit(lambdaExpr()))))
+          on(expr(ignoringImplicit(lambdaExpr())))),
+        callExpr(callee(expr(ignoringImplicit(lambdaExpr()))))
       )).bind("call")
     Diagnostic:
       - BindName: "call"
