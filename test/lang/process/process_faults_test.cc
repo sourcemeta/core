@@ -198,11 +198,17 @@ auto expect_missing_usage(const std::string_view record) -> void {
 }
 } // namespace
 
-TEST(proc_stat_without_command) { expect_missing_usage("no command"); }
+TEST(proc_stat_without_command) {
+  expect_missing_usage("no command");
+}
 
-TEST(proc_stat_with_trailing_spaces) { expect_missing_usage("1 (x)  "); }
+TEST(proc_stat_with_trailing_spaces) {
+  expect_missing_usage("1 (x)  ");
+}
 
-TEST(proc_stat_with_only_state) { expect_missing_usage("1 (x) S"); }
+TEST(proc_stat_with_only_state) {
+  expect_missing_usage("1 (x) S");
+}
 
 TEST(proc_stat_with_only_state_and_newline) {
   expect_missing_usage("1 (x) S\n");
