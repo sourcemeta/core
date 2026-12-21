@@ -224,18 +224,23 @@ CustomChecks:
       - BindName: "lambda"
         Message: "prefer a free function, or an unnamed lambda where it is used, over one bound to a name"
         Level: "Warning"
-  # Two arms for the one call. The first is how it reads once the closure type
-  # is known, and the second how it reads inside a template whose lambda body
-  # depends on a parameter, where the callee is yet to resolve. Matching on the
-  # call rather than on the lambda is what leaves a lambda handed to a call
-  # alone, which is the one place this project writes one
+  # Two arms for the two ways a closure is called, through the operator and
+  # through the member named outright. Each reaches the lambda past the nodes
+  # the call puts in front of it, one of which only appears when a capture is
+  # taken by value. The second arm names the member it is looking for, as a
+  # closure taking no captures is handed to a call expecting a plain pointer by
+  # a call on the closure as well. Matching on the call rather than on the
+  # lambda is what leaves a lambda handed to a call alone, which is the one
+  # place this project writes one
   - Name: "avoid-self-invoked-lambda"
     Query: |
       match expr(anyOf(
         cxxOperatorCallExpr(
           hasOverloadedOperatorName("()"),
           hasArgument(0, expr(ignoringImplicit(lambdaExpr())))),
-        callExpr(callee(expr(ignoringImplicit(lambdaExpr()))))
+        cxxMemberCallExpr(
+          callee(cxxMethodDecl(hasOverloadedOperatorName("()"))),
+          on(expr(ignoringImplicit(lambdaExpr()))))
       )).bind("call")
     Diagnostic:
       - BindName: "call"
