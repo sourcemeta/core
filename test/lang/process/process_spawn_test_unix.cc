@@ -17,7 +17,7 @@ TEST(usr_bin_true_returns_zero) {
 TEST(a_program_exiting_without_reading_input_does_not_kill_the_caller) {
   const std::string payload(std::size_t{1024} * 1024, 'x');
   const auto result{sourcemeta::core::spawn_and_capture(
-      "/bin/true", {}, {.standard_input = payload})};
+      "/usr/bin/true", {}, {.standard_input = payload})};
   EXPECT_EQ(result.exit_code.value(), 0);
   EXPECT_EQ(result.standard_output, "");
   EXPECT_EQ(result.standard_error, "");
