@@ -5,6 +5,7 @@
 #include <sourcemeta/core/jsonpointer_pointer.h>
 #include <sourcemeta/core/numeric.h>
 #include <sourcemeta/core/text.h>
+#include <sourcemeta/core/unicode.h>
 #include <sourcemeta/core/uri.h>
 
 #include "parser.h"
@@ -439,6 +440,12 @@ auto to_uri(const WeakPointer &pointer, const std::string_view base) -> URI {
 }
 
 auto is_pointer(const std::string_view input) noexcept -> bool {
+  // RFC 6901 Section 3: "A JSON Pointer is a Unicode string", so a sequence of
+  // octets that does not decode as UTF-8 cannot be one
+  if (!is_valid_utf8(input)) {
+    return false;
+  }
+
   try {
     std::basic_istringstream<JSON::Char> stream{std::string{input}};
     parse_pointer<true>(stream);
