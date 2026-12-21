@@ -1,0 +1,4 @@
+CHECKSUM SHA256 input AS SUM
+RUN --out hello STDIN /dev/null IN . INTO $SUM.log EXPECTING 0
+COPY $SUM.log TO intermediate.txt
+COPY intermediate.txt TO $SUM.log

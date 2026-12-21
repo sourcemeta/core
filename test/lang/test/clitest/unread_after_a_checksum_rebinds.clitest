@@ -1,0 +1,5 @@
+ENV OUT $CWD/other.txt
+CHECKSUM SHA256 input AS OUT
+COPY input TO $OUT
+COMPARE $OUT AGAINST input
+COPY input TO other.txt

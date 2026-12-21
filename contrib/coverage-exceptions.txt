@@ -76,6 +76,21 @@ crypto_sign_other.cc crypto_sign_other.cc:_ZN10sourcemeta4core12_GLOBAL__N_134ec
 # loop gives up at cannot be lifted out of the loop that reaches it.
 crypto_sign_other.cc crypto_sign_other.cc:_ZN10sourcemeta4core12_GLOBAL__N_135ecdsa_signature_over_derived_nonces
 
+# Whether the processor carries the carry-less multiplication a checksum folds
+# with. Every call runs, and the arm left here is the one a processor without
+# the instruction takes: the answer is read once from the processor, ahead of
+# any checksum, and a processor answers the same way every time it is asked, so
+# the run that measures it reaches one arm and one only. A runner from this
+# decade carries the instruction, which leaves the arm that falls back to the
+# software checksum standing for the processors that do not, and the arm this
+# machine does take is set aside along with it, since an entry takes a whole
+# function. The question is asked here, in a function holding nothing else, so
+# that those two arms are the whole of what is set aside: the length that
+# decides whether a fold is worth entering at all, which this suite reaches
+# both ways round, stays measured in the caller, along with every step of the
+# fold itself.
+crypto_crc32.cc crypto_crc32.cc:_ZN12_GLOBAL__N_123crc32_fold_if_available
+
 # Whether a substitution that came up short reported the room it needs. This
 # suite does come up short, and does retry, so the answer is reached and given
 # both ways round. What is left is the second half of the question it asks:

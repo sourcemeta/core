@@ -1,0 +1,2 @@
+COPY input TO price$5.txt
+COMPARE price$$5.txt AGAINST input

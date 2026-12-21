@@ -1,0 +1,5 @@
+TAP version 14
+1..1
+not ok 1 - unread_after_a_checksum_rebinds.clitest
+# unread_after_a_checksum_rebinds.clitest:5: nothing reads the file this copy produced: other.txt
+# 0 passed, 1 failed

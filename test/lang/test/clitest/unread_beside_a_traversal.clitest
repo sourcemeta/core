@@ -1,0 +1,4 @@
+ENV DIR $CWD/a/b
+COPY input TO $DIR/../result.txt
+COMPARE $DIR/../result.txt AGAINST input
+COPY input TO result.txt

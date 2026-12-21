@@ -1,0 +1,6 @@
+WRITE input UNTIL END
+hello
+END
+MAKE DIRECTORY dir$$
+COPY input TO dir$$/../result.txt
+COMPARE result.txt AGAINST input
