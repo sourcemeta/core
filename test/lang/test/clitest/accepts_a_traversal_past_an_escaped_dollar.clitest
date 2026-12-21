@@ -1,0 +1,2 @@
+COPY input TO $$dir/../result.txt
+COMPARE result.txt AGAINST input

@@ -103,9 +103,12 @@ A script that produces something it never asserts on is rejected before it runs.
   - A name inside a pattern is not a use of that name.
   - A path built from a value known only at run time is held to all of this
     under the name the script spells it with. The path around the reference
-    normalises as any other and a binding spelled through another is expanded,
-    but the reference itself has to be spelled alike wherever the file is named,
-    and an escaped dollar names a file of its own.
+    normalises as any other, but the reference itself has to be spelled alike
+    wherever the file is named.
+  - A binding is expanded as it is taken, so one spelled through another still
+    resolves, and a name a CHECKSUM takes over stops standing for what it held.
+  - A dollar standing for itself names the same file written bare or escaped,
+    and never the file a reference of that name would.
 )HELP"};
 
 } // namespace sourcemeta::core

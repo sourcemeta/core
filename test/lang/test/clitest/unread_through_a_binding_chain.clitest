@@ -1,0 +1,4 @@
+ENV BASE out
+ENV DEST $BASE/result.txt
+COPY input TO $DEST
+COMPARE out/other.txt AGAINST input
