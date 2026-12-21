@@ -10,10 +10,13 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include <array>
 #include <cerrno>
+#include <chrono>
 #include <csignal>
 #include <cstdarg>
 #include <cstddef>
+#include <cstdint>
 #include <cstdlib>
 #include <string>
 #include <string_view>
@@ -26,11 +29,13 @@ struct Scenario {
   std::string_view data{};
   int next_error{0};
   int read_error{0};
+  int failed_read_descriptor{-1};
   int write_error{0};
   int poll_error{0};
   int flags_call{0};
   int duplicate{-1};
   int unavailable{-1};
+  bool retried_failed_read{false};
   bool zero_write{false};
   bool interrupt_wait{false};
   bool fail_directory{false};
@@ -53,8 +58,15 @@ extern "C" {
 auto __real_read(int, void *, size_t) -> ssize_t;
 
 auto __wrap_read(int descriptor, void *buffer, size_t size) -> ssize_t {
+  if (descriptor == current().failed_read_descriptor) {
+    current().retried_failed_read = true;
+  }
   if (current().read_error != 0) {
-    errno = std::exchange(current().read_error, 0);
+    const auto error = std::exchange(current().read_error, 0);
+    if (error == EIO) {
+      current().failed_read_descriptor = descriptor;
+    }
+    errno = error;
     return -1;
   }
   if (current().data.data() != nullptr) {
@@ -204,7 +216,16 @@ auto __wrap_readdir(DIR *directory) -> dirent * {
 
 // NOLINTEND(bugprone-reserved-identifier,cert-dcl37-c,cert-dcl51-cpp,readability-identifier-naming)
 
-TEST(proc_stat_handles_short_and_malformed_records) {
+namespace {
+constexpr std::string_view STAT_RECORD{
+    "1 (a ) b) S 0 0 0 0 0 0 0 0 0 0 10 5 0 0 0 0 0 0 20 4096 1\n"};
+
+auto expected_cpu_time() -> std::chrono::nanoseconds {
+  return std::chrono::nanoseconds{15000000000LL / sysconf(_SC_CLK_TCK)};
+}
+} // namespace
+
+TEST(proc_stat_does_not_report_measurements_from_malformed_records) {
   for (const std::string_view record :
        {"no command", "1 (x)  ", "1 (x) S", "1 (x) S\n",
         "1 (x) S 0 0 0 0 0 0 0 0 0 0 10 bad"}) {
@@ -215,106 +236,231 @@ TEST(proc_stat_handles_short_and_malformed_records) {
     EXPECT_FALSE(usage.virtual_bytes.has_value());
     EXPECT_FALSE(usage.resident_bytes.has_value());
   }
+}
+
+TEST(proc_stat_does_not_report_measurements_from_full_malformed_buffer) {
   const std::string full(1024, 'x');
   current() = {.data = full};
   const auto usage = sourcemeta::core::process_usage();
   current() = {};
   EXPECT_FALSE(usage.cpu_time.has_value());
+  EXPECT_FALSE(usage.virtual_bytes.has_value());
+  EXPECT_FALSE(usage.resident_bytes.has_value());
 }
 
-TEST(proc_stat_retries_interruptions_and_preserves_independent_measurements) {
-  constexpr std::string_view RECORD{
-      "1 (a ) b) S 0 0 0 0 0 0 0 0 0 0 10 5 0 0 0 0 0 0 20 4096 1\n"};
-  current() = {.data = RECORD, .read_error = EINTR, .unavailable = _SC_CLK_TCK};
+TEST(proc_stat_retries_interrupted_read) {
+  current() = {.data = STAT_RECORD, .read_error = EINTR};
   const auto usage = sourcemeta::core::process_usage();
-  current() = {.data = RECORD, .unavailable = _SC_PAGESIZE};
-  const auto other = sourcemeta::core::process_usage();
+  const auto fault = std::exchange(current(), {});
+  EXPECT_EQ(fault.read_error, 0);
+  EXPECT_EQ(usage.cpu_time.value(), expected_cpu_time());
+  EXPECT_EQ(usage.virtual_bytes.value(), 4096U);
+  EXPECT_EQ(usage.resident_bytes.value(),
+            static_cast<std::uint64_t>(sysconf(_SC_PAGESIZE)));
+}
+
+TEST(proc_stat_without_clock_ticks_still_reports_memory) {
+  current() = {.data = STAT_RECORD, .unavailable = _SC_CLK_TCK};
+  const auto usage = sourcemeta::core::process_usage();
   current() = {};
   EXPECT_FALSE(usage.cpu_time.has_value());
   EXPECT_EQ(usage.virtual_bytes.value(), 4096U);
-  EXPECT_TRUE(usage.resident_bytes.has_value());
-  EXPECT_TRUE(other.cpu_time.has_value());
-  EXPECT_FALSE(other.resident_bytes.has_value());
+  EXPECT_EQ(usage.resident_bytes.value(),
+            static_cast<std::uint64_t>(sysconf(_SC_PAGESIZE)));
 }
 
-TEST(proc_stat_read_errors_release_descriptors) {
+TEST(proc_stat_without_page_size_still_reports_cpu_and_virtual_memory) {
+  current() = {.data = STAT_RECORD, .unavailable = _SC_PAGESIZE};
+  const auto usage = sourcemeta::core::process_usage();
+  current() = {};
+  EXPECT_EQ(usage.cpu_time.value(), expected_cpu_time());
+  EXPECT_EQ(usage.virtual_bytes.value(), 4096U);
+  EXPECT_FALSE(usage.resident_bytes.has_value());
+}
+
+TEST(proc_stat_read_error_releases_descriptor) {
+  current() = {};
   const auto before = sourcemeta::core::process_descriptors();
   current() = {.read_error = EIO};
-  EXPECT_FALSE(sourcemeta::core::process_usage().cpu_time.has_value());
-  current() = {.read_error = EIO};
-  EXPECT_FALSE(sourcemeta::core::process_start_time().has_value());
-  current() = {.data = "btime 1\n", .next_error = EIO};
-  EXPECT_FALSE(sourcemeta::core::process_start_time().has_value());
+  const auto usage = sourcemeta::core::process_usage();
   current() = {};
+  EXPECT_FALSE(usage.cpu_time.has_value());
+  EXPECT_FALSE(usage.virtual_bytes.has_value());
+  EXPECT_FALSE(usage.resident_bytes.has_value());
   EXPECT_EQ(sourcemeta::core::process_descriptors().open.value(),
             before.open.value());
 }
 
-TEST(start_time_requires_boot_time_ticks_and_process_start) {
+TEST(boot_time_read_error_releases_descriptor) {
+  current() = {};
+  const auto before = sourcemeta::core::process_descriptors();
+  current() = {.read_error = EIO};
+  const auto start = sourcemeta::core::process_start_time();
+  current() = {};
+  EXPECT_FALSE(start.has_value());
+  EXPECT_EQ(sourcemeta::core::process_descriptors().open.value(),
+            before.open.value());
+}
+
+TEST(process_start_ticks_read_error_releases_descriptor) {
+  current() = {};
+  const auto before = sourcemeta::core::process_descriptors();
+  current() = {.data = "btime 1\n", .next_error = EIO};
+  const auto start = sourcemeta::core::process_start_time();
+  current() = {};
+  EXPECT_FALSE(start.has_value());
+  EXPECT_EQ(sourcemeta::core::process_descriptors().open.value(),
+            before.open.value());
+}
+
+TEST(start_time_requires_valid_boot_time) {
   for (const std::string_view record :
-       {"\nbt\nbtime x", "btime 999999999999999999999", "cpu 1\n",
-        "btime 1\n"}) {
+       {"\nbt\nbtime x", "btime 999999999999999999999", "cpu 1\n"}) {
     current() = {.data = record};
     const auto start = sourcemeta::core::process_start_time();
     current() = {};
     EXPECT_FALSE(start.has_value());
   }
+}
+
+TEST(start_time_requires_process_start_ticks) {
+  current() = {.data = "btime 1\n"};
+  const auto start = sourcemeta::core::process_start_time();
+  current() = {};
+  EXPECT_FALSE(start.has_value());
+}
+
+TEST(start_time_requires_clock_frequency) {
   current() = {.unavailable = _SC_CLK_TCK};
-  EXPECT_FALSE(sourcemeta::core::process_start_time().has_value());
+  const auto start = sourcemeta::core::process_start_time();
+  current() = {};
+  EXPECT_FALSE(start.has_value());
+}
+
+TEST(start_time_retries_interrupted_boot_time_read) {
+  current() = {};
+  const auto before = sourcemeta::core::process_start_time();
   current() = {.read_error = EINTR};
-  EXPECT_TRUE(sourcemeta::core::process_start_time().has_value());
+  const auto after = sourcemeta::core::process_start_time();
+  const auto fault = std::exchange(current(), {});
+  EXPECT_EQ(fault.read_error, 0);
+  EXPECT_EQ(after.value(), before.value());
 }
 
-TEST(descriptor_counts_do_not_underflow_or_invent_a_limit) {
-  current() = {.fail_limit = true, .empty_directory = true};
-  const auto empty = sourcemeta::core::process_descriptors();
-  EXPECT_EQ(empty.open.value(), 0U);
-  EXPECT_FALSE(empty.maximum.has_value());
+TEST(empty_descriptor_listing_does_not_underflow) {
+  current() = {.empty_directory = true};
+  const auto descriptors = sourcemeta::core::process_descriptors();
+  current() = {};
+  EXPECT_EQ(descriptors.open.value(), 0U);
+}
+
+TEST(descriptor_limit_query_failure_still_reports_open_descriptors) {
+  current() = {};
+  const auto before = sourcemeta::core::process_descriptors();
+  current() = {.fail_limit = true};
+  const auto descriptors = sourcemeta::core::process_descriptors();
+  current() = {};
+  EXPECT_EQ(descriptors.open.value(), before.open.value());
+  EXPECT_FALSE(descriptors.maximum.has_value());
+}
+
+TEST(unlimited_descriptor_ceiling_has_no_maximum) {
+  current() = {};
+  const auto before = sourcemeta::core::process_descriptors();
   current() = {.unlimited = true};
-  EXPECT_FALSE(sourcemeta::core::process_descriptors().maximum.has_value());
+  const auto descriptors = sourcemeta::core::process_descriptors();
+  current() = {};
+  EXPECT_EQ(descriptors.open.value(), before.open.value());
+  EXPECT_FALSE(descriptors.maximum.has_value());
 }
 
-TEST(spawn_setup_failures_release_all_pipes) {
+TEST(spawn_non_blocking_setup_failure_releases_all_pipes) {
+  current() = {};
   const auto before = sourcemeta::core::process_descriptors();
   for (int call = 1; call <= 6; ++call) {
     current() = {.flags_call = call};
     EXPECT_THROW(sourcemeta::core::spawn_and_capture("/bin/true", {}),
                  sourcemeta::core::ProcessSpawnError,
                  "Process terminated abnormally");
+    const auto fault = std::exchange(current(), {});
+    EXPECT_EQ(fault.flags_call, 0);
     EXPECT_EQ(sourcemeta::core::process_descriptors().open.value(),
               before.open.value());
   }
+}
+
+TEST(spawn_duplication_failure_releases_all_pipes) {
+  current() = {};
+  const auto before = sourcemeta::core::process_descriptors();
   for (const int target : {STDIN_FILENO, STDOUT_FILENO, STDERR_FILENO}) {
     current() = {.duplicate = target};
     EXPECT_THROW(sourcemeta::core::spawn_and_capture("/bin/true", {}),
                  sourcemeta::core::ProcessSpawnError,
                  "Process terminated abnormally");
+    const auto fault = std::exchange(current(), {});
+    EXPECT_EQ(fault.duplicate, -1);
     EXPECT_EQ(sourcemeta::core::process_descriptors().open.value(),
               before.open.value());
   }
+}
+
+TEST(spawn_directory_setup_failure_releases_all_pipes) {
+  current() = {};
+  const auto before = sourcemeta::core::process_descriptors();
   current() = {.fail_directory = true};
   EXPECT_THROW(sourcemeta::core::spawn_and_capture("/bin/true", {}),
                sourcemeta::core::ProcessSpawnError,
                "Process terminated abnormally");
+  const auto fault = std::exchange(current(), {});
+  EXPECT_FALSE(fault.fail_directory);
   EXPECT_EQ(sourcemeta::core::process_descriptors().open.value(),
             before.open.value());
 }
 
-TEST(transfer_retries_transient_errors_without_losing_bytes) {
+TEST(transfer_retries_transient_read_errors_without_losing_bytes) {
   for (const int error : {EINTR, EAGAIN}) {
-    current() = {.read_error = error,
-                 .write_error = error,
-                 .poll_error = EINTR,
-                 .interrupt_wait = true};
+    current() = {.read_error = error};
     const auto result = sourcemeta::core::spawn_and_capture(
         "/bin/cat", {}, {.standard_input = "payload"});
+    const auto fault = std::exchange(current(), {});
+    EXPECT_EQ(fault.read_error, 0);
     EXPECT_EQ(result.exit_code.value(), 0);
     EXPECT_EQ(result.standard_output, "payload");
-    EXPECT_EQ(current().read_error, 0);
-    EXPECT_EQ(current().write_error, 0);
-    EXPECT_EQ(current().poll_error, 0);
-    EXPECT_FALSE(current().interrupt_wait);
+    EXPECT_EQ(result.standard_error, "");
   }
+}
+
+TEST(transfer_retries_transient_write_errors_without_losing_bytes) {
+  for (const int error : {EINTR, EAGAIN}) {
+    current() = {.write_error = error};
+    const auto result = sourcemeta::core::spawn_and_capture(
+        "/bin/cat", {}, {.standard_input = "payload"});
+    const auto fault = std::exchange(current(), {});
+    EXPECT_EQ(fault.write_error, 0);
+    EXPECT_EQ(result.exit_code.value(), 0);
+    EXPECT_EQ(result.standard_output, "payload");
+    EXPECT_EQ(result.standard_error, "");
+  }
+}
+
+TEST(transfer_retries_interrupted_poll_without_losing_bytes) {
+  current() = {.poll_error = EINTR};
+  const auto result = sourcemeta::core::spawn_and_capture(
+      "/bin/cat", {}, {.standard_input = "payload"});
+  const auto fault = std::exchange(current(), {});
+  EXPECT_EQ(fault.poll_error, 0);
+  EXPECT_EQ(result.exit_code.value(), 0);
+  EXPECT_EQ(result.standard_output, "payload");
+  EXPECT_EQ(result.standard_error, "");
+}
+
+TEST(interrupted_wait_preserves_child_exit_code) {
+  current() = {.interrupt_wait = true};
+  const std::array<std::string_view, 2> arguments{{"-c", "exit 23"}};
+  const auto result = sourcemeta::core::spawn("/bin/sh", arguments);
+  const auto fault = std::exchange(current(), {});
+  EXPECT_FALSE(fault.interrupt_wait);
+  EXPECT_EQ(result, 23);
 }
 
 TEST(failed_poll_reports_a_spawn_error) {
@@ -322,34 +468,57 @@ TEST(failed_poll_reports_a_spawn_error) {
   EXPECT_THROW(sourcemeta::core::spawn_and_capture("/bin/true", {}),
                sourcemeta::core::ProcessSpawnError,
                "Process terminated abnormally");
+  const auto fault = std::exchange(current(), {});
+  EXPECT_EQ(fault.poll_error, 0);
 }
 
 TEST(broken_input_pipe_does_not_kill_the_caller) {
   current() = {.write_error = EPIPE};
   const auto result = sourcemeta::core::spawn_and_capture(
       "/bin/cat", {}, {.standard_input = "payload"});
+  const auto fault = std::exchange(current(), {});
+  EXPECT_EQ(fault.write_error, 0);
   EXPECT_EQ(result.exit_code.value(), 0);
-  EXPECT_TRUE(result.standard_output.empty());
+  EXPECT_EQ(result.standard_output, "");
+  EXPECT_EQ(result.standard_error, "");
 }
 
-TEST(failed_signal_queries_do_not_prevent_waiting_for_a_child) {
+TEST(failed_signal_mask_does_not_prevent_waiting_for_a_child) {
   current() = {.fail_mask = true};
-  EXPECT_EQ(sourcemeta::core::spawn("/bin/true", {}), 0);
-  current() = {.fail_pending = true};
-  EXPECT_EQ(sourcemeta::core::spawn("/bin/true", {}), 0);
+  const std::array<std::string_view, 2> arguments{{"-c", "exit 23"}};
+  const auto result = sourcemeta::core::spawn("/bin/sh", arguments);
+  const auto fault = std::exchange(current(), {});
+  EXPECT_FALSE(fault.fail_mask);
+  EXPECT_EQ(result, 23);
 }
 
-TEST(pipe_read_error_ends_capture_without_retry) {
+TEST(failed_pending_signal_query_does_not_prevent_waiting_for_a_child) {
+  current() = {.fail_pending = true};
+  const std::array<std::string_view, 2> arguments{{"-c", "exit 23"}};
+  const auto result = sourcemeta::core::spawn("/bin/sh", arguments);
+  const auto fault = std::exchange(current(), {});
+  EXPECT_FALSE(fault.fail_pending);
+  EXPECT_EQ(result, 23);
+}
+
+TEST(permanent_pipe_read_error_closes_the_affected_stream_without_retry) {
   current() = {.read_error = EIO};
   const auto result = sourcemeta::core::spawn_and_capture("/bin/true", {});
+  const auto fault = std::exchange(current(), {});
+  EXPECT_NE(fault.failed_read_descriptor, -1);
+  EXPECT_FALSE(fault.retried_failed_read);
   EXPECT_EQ(result.exit_code.value(), 0);
-  EXPECT_EQ(current().read_error, 0);
+  EXPECT_EQ(result.standard_output, "");
+  EXPECT_EQ(result.standard_error, "");
 }
 
 TEST(zero_length_write_closes_input_instead_of_spinning) {
   current() = {.zero_write = true};
   const auto result = sourcemeta::core::spawn_and_capture(
       "/bin/cat", {}, {.standard_input = "payload"});
+  const auto fault = std::exchange(current(), {});
+  EXPECT_FALSE(fault.zero_write);
   EXPECT_EQ(result.exit_code.value(), 0);
-  EXPECT_TRUE(result.standard_output.empty());
+  EXPECT_EQ(result.standard_output, "");
+  EXPECT_EQ(result.standard_error, "");
 }

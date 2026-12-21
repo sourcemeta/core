@@ -64,9 +64,10 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT BUILD_SHARED_LIBS
     execute_process(COMMAND "${CMAKE_CXX_COMPILER}" -print-runtime-dir
       OUTPUT_VARIABLE asan_runtime_directory OUTPUT_STRIP_TRAILING_WHITESPACE
       COMMAND_ERROR_IS_FATAL ANY)
-    target_link_options(sourcemeta_core_process_faults_unit PRIVATE -shared-libasan)
-    set_property(TARGET sourcemeta_core_process_faults_unit APPEND PROPERTY
-      BUILD_RPATH "${asan_runtime_directory}")
+    # CMake can omit implicit compiler directories from BUILD_RPATH, but
+    # the dynamic loader does not necessarily search the compiler runtime.
+    target_link_options(sourcemeta_core_process_faults_unit PRIVATE
+      -shared-libasan "LINKER:-rpath,${asan_runtime_directory}")
   endif()
   foreach(symbol IN ITEMS read write poll waitpid fcntl pthread_sigmask sigpending
       posix_spawn_file_actions_adddup2 posix_spawn_file_actions_addchdir_np
