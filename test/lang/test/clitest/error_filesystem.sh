@@ -9,25 +9,19 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 cd "$work"
 
-# The runner preserves the diagnostic of the underlying exception.
-# libc++ and libstdc++ spell those diagnostics differently.
+# Obtain the underlying exception's diagnostic from the same standard library
+# as the runner, independently of the runner's error reporting.
 case "$scenario" in
   status)
     ln -s loop loop
     script=loop
-    case "$(uname)" in
-      Darwin) reason='filesystem error: in status: Too many levels of symbolic links [loop]' ;;
-      *) reason='filesystem error: status: Too many levels of symbolic links [loop]' ;;
-    esac
+    reason=$("$stub" --filesystem-status "$script")
     ;;
   directory)
     touch file
     script=conflict.clitest
     printf '%s\n' 'MAKE DIRECTORY $CONFLICT/child' > "$script"
-    case "$(uname)" in
-      Darwin) reason="filesystem error: in create_directories: Not a directory [$work/file/child]" ;;
-      *) reason="filesystem error: cannot create directories: Not a directory [$work/file/child]" ;;
-    esac
+    reason=$("$stub" --filesystem-create-directories "$work/file/child")
     ;;
   *) exit 1 ;;
 esac

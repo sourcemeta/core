@@ -79,6 +79,8 @@ add_clitest_test(unbalanced_quote 1)
 add_clitest_test(unexpanded_checksum 1)
 add_clitest_test(unread_compress 1)
 add_clitest_test(unread_copy 1)
+add_clitest_test(unread_copy_cycle 1)
+add_clitest_test(unread_copy_self_cycle 1)
 add_clitest_test(unread_extract 1)
 add_clitest_test(unread_stat 1)
 add_clitest_test(unread_tree 1)
@@ -148,6 +150,9 @@ add_clitest_run_test(run_compare_failure_shows_a_diff 1)
 add_clitest_run_test(run_compress_and_remove 0)
 add_clitest_run_test(run_compress_roundtrip 0)
 add_clitest_run_test(run_copy_and_tree 0)
+add_clitest_run_test(run_copy_chain_into_extraction 0)
+add_clitest_run_test(run_copy_cycle_with_comparison 0)
+add_clitest_run_test(run_copy_from_runtime_path 0)
 add_clitest_run_test(run_copy_overwrites 0)
 add_clitest_run_test(run_cores 0)
 add_clitest_run_test(run_drop_all_lines 0)
@@ -176,6 +181,15 @@ add_clitest_run_test(run_well_formed_utf8_survives 0)
 add_clitest_run_test(run_working_directory 0)
 add_clitest_run_test(run_write_creates_parents 0)
 
+# CMake runs this case directly so that removing PATH affects only the
+# executable under test, not the platform-specific shell running the harness.
+add_test(NAME core.clitest.run_without_inherited_path COMMAND "${CMAKE_COMMAND}"
+  "-DDRIVER=$<TARGET_FILE:sourcemeta_core_clitest>"
+  "-DSTUB=$<TARGET_FILE:sourcemeta_core_clitest_stub>"
+  -P "${CMAKE_CURRENT_SOURCE_DIR}/run_without_inherited_path.cmake")
+set_tests_properties(core.clitest.run_without_inherited_path PROPERTIES
+  WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+
 # The reason the operating system gives for a failure is part of what gets
 # reported, and Windows words it differently
 if(NOT WIN32)
@@ -195,13 +209,6 @@ if(NOT WIN32)
     set_tests_properties(core.clitest.error_unreadable_${scenario}
       PROPERTIES SKIP_RETURN_CODE 77)
   endforeach()
-  add_test(NAME core.clitest.run_without_inherited_path COMMAND ${SOURCEMETA_CORE_TEST_RUNNER}
-    "${CMAKE_COMMAND}" 0
-    "${CMAKE_CURRENT_SOURCE_DIR}/run_without_inherited_path.txt"
-    -E env --unset=PATH "$<TARGET_FILE:sourcemeta_core_clitest>"
-    "run_without_inherited_path.clitest" --binary "$<TARGET_FILE:sourcemeta_core_clitest_stub>")
-  set_tests_properties(core.clitest.run_without_inherited_path PROPERTIES
-    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
   add_clitest_run_test(error_tree_missing_directory 1)
   add_clitest_run_test(error_stat_mtime_missing_file 1)
   add_test(NAME core.clitest.signal_termination COMMAND sh

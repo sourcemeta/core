@@ -601,8 +601,8 @@ inline auto clitest_check(const std::vector<CLITestStatement> &statements,
     -> std::vector<CLITestProblem> {
   std::vector<CLITestProduction> observations;
   std::vector<CLITestProduction> artifacts;
-  CLITestTargets compared;
   CLITestTargets consumed;
+  std::map<std::string, CLITestTargets, std::less<>> copies;
   std::vector<CLITestDefinition> definitions;
   std::map<std::string, std::vector<std::size_t>, std::less<>> expansions;
   std::vector<CLITestProblem> problems;
@@ -672,8 +672,8 @@ inline auto clitest_check(const std::vector<CLITestStatement> &statements,
       clitest_collect(consumed, operands[operands.size() - 7], bindings);
       clitest_collect(consumed, operands[operands.size() - 5], bindings);
     } else if (statement.keyword == "COMPARE" && operands.size() == 3) {
-      clitest_collect(compared, operands[0], bindings);
-      clitest_collect(compared, operands[2], bindings);
+      clitest_collect(consumed, operands[0], bindings);
+      clitest_collect(consumed, operands[2], bindings);
     } else if (statement.keyword == "COPY" && operands.size() == 3) {
       const auto destination{clitest_target_of(operands[2], bindings)};
 
@@ -684,7 +684,17 @@ inline auto clitest_check(const std::vector<CLITestStatement> &statements,
              .message = "nothing reads the file this copy produced"});
       }
 
-      clitest_collect(consumed, operands[0], bindings);
+      // A copy is not a terminal use: its source is justified only if
+      // something eventually reads its destination. When the destination is
+      // only known at run time, leave that judgement to the interpreter.
+      const auto source{clitest_target_of(operands[0], bindings)};
+      if (source.has_value()) {
+        if (destination.has_value()) {
+          copies[destination.value()].insert(source.value());
+        } else {
+          consumed.insert(source.value());
+        }
+      }
     } else if (statement.keyword == "TREE" && operands.size() == 3) {
       const auto destination{clitest_target_of(operands[2], bindings)};
       if (destination.has_value()) {
@@ -736,14 +746,25 @@ inline auto clitest_check(const std::vector<CLITestStatement> &statements,
     }
   }
 
+  // Work backwards from comparisons and other real consumers through copies.
+  // A path is enqueued only once, so even a cycle is justified only if it
+  // reaches a consumer, and cannot keep the traversal running indefinitely.
+  std::vector<std::string> pending{consumed.cbegin(), consumed.cend()};
+  while (!pending.empty()) {
+    const auto target{std::move(pending.back())};
+    pending.pop_back();
+    const auto sources{copies.find(target)};
+    if (sources != copies.cend()) {
+      for (const auto &source : sources->second) {
+        if (consumed.insert(source).second) {
+          pending.push_back(source);
+        }
+      }
+    }
+  }
+
   for (const auto &observation : observations) {
-    // An observation may legitimately flow onwards as the input of a later
-    // command rather than being compared directly, as a compiled template does.
-    // That later command is itself checked, so the chain still ends in an
-    // assertion. In particular, COPY records its source as consumed, so there
-    // is no need to walk a separate graph of copies here.
-    if (!compared.contains(observation.target) &&
-        !consumed.contains(observation.target)) {
+    if (!consumed.contains(observation.target)) {
       problems.push_back({.line = observation.line,
                           .message = observation.message,
                           .context = observation.target});
@@ -751,8 +772,7 @@ inline auto clitest_check(const std::vector<CLITestStatement> &statements,
   }
 
   for (const auto &artifact : artifacts) {
-    if (!consumed.contains(artifact.target) &&
-        !compared.contains(artifact.target)) {
+    if (!consumed.contains(artifact.target)) {
       problems.push_back({.line = artifact.line,
                           .message = artifact.message,
                           .context = artifact.target});
