@@ -1,5 +1,5 @@
 execute_process(
-  COMMAND "${CMAKE_COMMAND}" -E env --unset=PATH "${DRIVER}"
+  COMMAND "${STUB}" --launch-without-path "${DRIVER}" --
     run_without_inherited_path.clitest --binary "${STUB}"
   RESULT_VARIABLE status OUTPUT_VARIABLE actual ERROR_VARIABLE errors)
 

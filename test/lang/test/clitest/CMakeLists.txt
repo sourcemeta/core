@@ -21,6 +21,8 @@ target_link_libraries(sourcemeta_core_clitest_stub
   PRIVATE sourcemeta::core::io)
 target_link_libraries(sourcemeta_core_clitest_stub
   PRIVATE sourcemeta::core::numeric)
+target_link_libraries(sourcemeta_core_clitest_stub
+  PRIVATE sourcemeta::core::process)
 
 macro(add_clitest_test name code)
   add_test(NAME core.clitest.${name} COMMAND ${SOURCEMETA_CORE_TEST_RUNNER}
@@ -181,8 +183,8 @@ add_clitest_run_test(run_well_formed_utf8_survives 0)
 add_clitest_run_test(run_working_directory 0)
 add_clitest_run_test(run_write_creates_parents 0)
 
-# CMake runs this case directly so that removing PATH affects only the
-# executable under test, not the platform-specific shell running the harness.
+# The stub launches the runner with an explicit environment that omits PATH,
+# regardless of the spelling of the inherited variable on Windows.
 add_test(NAME core.clitest.run_without_inherited_path COMMAND "${CMAKE_COMMAND}"
   "-DDRIVER=$<TARGET_FILE:sourcemeta_core_clitest>"
   "-DSTUB=$<TARGET_FILE:sourcemeta_core_clitest_stub>"
