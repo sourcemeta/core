@@ -302,6 +302,15 @@ auto test_expect_comparison(std::string_view file, int line,
   }
 }
 
+// An operand is handed over as a callable rather than evaluated where it is
+// written, so that a result the caller is meant to read is returned rather than
+// discarded, which is the one spelling that also takes an operand coming to
+// nothing
+template <typename Callable>
+auto test_evaluate(const Callable &callable) -> void {
+  callable();
+}
+
 inline auto test_expect_c_string(std::string_view file, int line,
                                  std::string_view expression,
                                  const std::array<const char *, 2> &operands)
@@ -464,12 +473,13 @@ inline auto test_expect_condition(std::string_view file, int line,
 // this reporting a mismatch it cannot word as well, which also keeps the abort
 // raised by a nested assertion from being read as the operand throwing
 #define EXPECT_THROW(expression, type, message)                                \
-  [&]() -> void {                                                              \
+  {                                                                            \
     ::sourcemeta::core::test_assertions.fetch_add(1,                           \
                                                   std::memory_order_relaxed);  \
     bool sourcemeta_test_threw{false};                                         \
     try {                                                                      \
-      [&]() -> decltype(expression) { return (expression); }();                \
+      ::sourcemeta::core::test_evaluate(                                       \
+          [&]() -> decltype(expression) { return (expression); });             \
     } catch (const type &sourcemeta_test_raised) {                             \
       sourcemeta_test_threw = true;                                            \
       const char *const sourcemeta_test_actual{sourcemeta_test_raised.what()}; \
@@ -490,7 +500,7 @@ inline auto test_expect_condition(std::string_view file, int line,
       ::sourcemeta::core::test_report_failure(                                 \
           __FILE__, __LINE__, "expected " #type " from: " #expression);        \
     }                                                                          \
-  }()
+  }
 
 // This is not counted as an assertion on purpose. Reaching it always fails
 // the test, and a test that never reaches it never checked anything

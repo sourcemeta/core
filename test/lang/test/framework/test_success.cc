@@ -70,10 +70,12 @@ TEST(c_string_comparison_keeps_temporary_operands_alive) {
 }
 
 TEST(exception_message_is_evaluated_once_after_the_throw) {
-  int calls{0};
-  EXPECT_THROW(throws_standard_exception(), std::runtime_error,
-               (++calls, "something went wrong"));
-  EXPECT_EQ(calls, 1);
+  int operand_calls{0};
+  int message_calls{0};
+  EXPECT_THROW((++operand_calls, throws_standard_exception()),
+               std::runtime_error, (++message_calls, "something went wrong"));
+  EXPECT_EQ(operand_calls, 1);
+  EXPECT_EQ(message_calls, 1);
 }
 
 TEST(suite_names_strip_only_a_suffix_after_a_name) {
