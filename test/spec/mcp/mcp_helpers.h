@@ -5,20 +5,10 @@
 #include <sourcemeta/core/test.h>
 
 // Every MCP rejection carries a distinct message, so a test names the
-// rejection it expects instead of accepting any failure. Catching the module's
+// rejection it expects instead of accepting any failure. Naming the module's
 // own error type also asserts that a contract violation is reported as such
-// rather than as a plain invalid argument. The abort thrown by a nested
-// expectation is re-raised so that it is not mistaken for a rejection
+// rather than as a plain invalid argument
 #define EXPECT_MCP_REJECTS(expression, expected_message)                       \
-  try {                                                                        \
-    [&]() -> decltype(expression) { return (expression); }();                  \
-    FAIL();                                                                    \
-  } catch (const ::sourcemeta::core::MCPError &sourcemeta_test_error) {        \
-    EXPECT_STREQ(sourcemeta_test_error.what(), expected_message);              \
-  } catch (const ::sourcemeta::core::TestAbortError &) {                       \
-    throw;                                                                     \
-  } catch (...) {                                                              \
-    FAIL();                                                                    \
-  }
+  EXPECT_THROW(expression, ::sourcemeta::core::MCPError, expected_message)
 
 #endif

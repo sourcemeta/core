@@ -19,6 +19,9 @@ Checks:
   # A helper that earns a name earns a function, and one small enough to go
   # without a name reads better where it is used
   - "custom-avoid-named-lambda"
+  # A lambda called where it is defined is a block of statements wearing a
+  # call, and says the same thing as a free function or as an argument to one
+  - "custom-avoid-self-invoked-lambda"
   # A loop whose body does nothing has either put the work in its header or
   # has none to do, and both read better written as what they are
   - "custom-avoid-empty-loop"
@@ -220,6 +223,23 @@ CustomChecks:
     Diagnostic:
       - BindName: "lambda"
         Message: "prefer a free function, or an unnamed lambda where it is used, over one bound to a name"
+        Level: "Warning"
+  # Two arms for the one call. The first is how it reads once the closure type
+  # is known, and the second how it reads inside a template whose lambda body
+  # depends on a parameter, where the callee is yet to resolve. Matching on the
+  # call rather than on the lambda is what leaves a lambda handed to a call
+  # alone, which is the one place this project writes one
+  - Name: "avoid-self-invoked-lambda"
+    Query: |
+      match expr(anyOf(
+        cxxOperatorCallExpr(
+          hasOverloadedOperatorName("()"),
+          hasArgument(0, expr(ignoringImplicit(lambdaExpr())))),
+        callExpr(callee(expr(ignoringImplicit(lambdaExpr()))))
+      )).bind("call")
+    Diagnostic:
+      - BindName: "call"
+        Message: "prefer a free function over a lambda that is called where it is defined"
         Level: "Warning"
   # Covers both spellings of an empty body, the braces holding nothing and the
   # bare semicolon, across all four kinds of loop. The rule the tool ships with
