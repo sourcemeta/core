@@ -64,6 +64,64 @@ TEST_TABLE(
      .expected = false},
     {.name = "invalid_non_ascii_local_part",
      .value = "caf\xC3\xA9@example.com",
+     .expected = false},
+    {.name = "valid_all_numeric_labels",
+     .value = "a@123.456",
+     .expected = true},
+    {.name = "valid_consecutive_hyphens_inside_label",
+     .value = "a@ab--cd.example",
+     .expected = true},
+    {.name = "valid_a_label_prefix_without_punycode_check",
+     .value = "a@xn--abc.example",
+     .expected = true},
+    {.name = "valid_upper_case_address",
+     .value = "USER@EXAMPLE.COM",
+     .expected = true},
+    {.name = "valid_local_part_of_a_single_dot",
+     .value = ".@example.com",
+     .expected = true},
+    {.name = "valid_label_of_digits_around_a_hyphen",
+     .value = "a@1-2",
+     .expected = true},
+    {.name = "valid_percent_sign_in_local_part",
+     .value = "a%b@example.com",
+     .expected = true},
+    {.name = "invalid_empty_middle_label",
+     .value = "a@b..example",
+     .expected = false},
+    {.name = "invalid_hyphen_only_label", .value = "a@-", .expected = false},
+    {.name = "invalid_non_ascii_domain",
+     .value = "a@caf\xC3\xA9.com",
+     .expected = false},
+    {.name = "invalid_parenthesis_in_local_part",
+     .value = "a(b)@example.com",
+     .expected = false},
+    {.name = "invalid_comma_in_local_part",
+     .value = "a,b@example.com",
+     .expected = false},
+    {.name = "invalid_semicolon_in_local_part",
+     .value = "a;b@example.com",
+     .expected = false},
+    {.name = "invalid_colon_in_local_part",
+     .value = "a:b@example.com",
+     .expected = false},
+    {.name = "invalid_angle_bracket_in_local_part",
+     .value = "a<b@example.com",
+     .expected = false},
+    {.name = "invalid_square_bracket_in_local_part",
+     .value = "a[b@example.com",
+     .expected = false},
+    {.name = "invalid_backslash_in_local_part",
+     .value = "a\\b@example.com",
+     .expected = false},
+    {.name = "invalid_port_after_domain",
+     .value = "a@example.com:25",
+     .expected = false},
+    {.name = "invalid_trailing_space_after_domain",
+     .value = "a@example.com ",
+     .expected = false},
+    {.name = "invalid_trailing_newline_after_domain",
+     .value = "a@example.com\n",
      .expected = false}) {
   EXPECT_EQ(sourcemeta::core::is_html_email(test_case.value),
             test_case.expected);
@@ -87,4 +145,25 @@ TEST_TABLE(HTMLEmailLabelLength,
   EXPECT_EQ(sourcemeta::core::is_html_email(
                 "a@" + std::string(test_case.length, 'b') + ".com"),
             test_case.expected);
+}
+
+// The HTML Standard caps each label but not the domain as a whole, so a domain
+// past the 255 characters that a host name allows still qualifies
+struct HTMLEmailLabelCount {
+  std::string_view name;
+  std::size_t count;
+  bool expected;
+};
+
+TEST_TABLE(
+    HTMLEmailLabelCount,
+    {.name = "valid_domain_of_255_characters", .count = 4, .expected = true},
+    {.name = "valid_domain_of_319_characters", .count = 5, .expected = true}) {
+  std::string domain{std::string(63, 'b')};
+  for (std::size_t index{1}; index < test_case.count; ++index) {
+    domain += '.';
+    domain += std::string(63, 'b');
+  }
+
+  EXPECT_EQ(sourcemeta::core::is_html_email("a@" + domain), test_case.expected);
 }
