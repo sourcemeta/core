@@ -29,3 +29,9 @@ TEST(unexpected_equality) {
 TEST(c_string) {
   EXPECT_STREQ("alpha\nbeta\n", "alpha\ngamma\n");
 }
+
+TEST(only_expected_has_multiple_lines) {
+  const std::string actual{"alpha"};
+  const std::string expected{"alpha\nbeta"};
+  EXPECT_EQ(actual, expected);
+}

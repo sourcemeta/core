@@ -13,9 +13,8 @@
 #include <sourcemeta/core/unicode.h>
 #include <sourcemeta/core/uri.h>
 
-#include <algorithm>    // std::ranges::sort, std::max, std::sort
+#include <algorithm>    // std::ranges::sort, std::max, std::ranges::stable_sort
 #include <cassert>      // assert
-#include <compare>      // std::strong_ordering
 #include <cstddef>      // std::size_t
 #include <cstdint>      // std::uint8_t, std::int64_t
 #include <cstdlib>      // std::getenv, std::free
@@ -360,8 +359,9 @@ inline auto clitest_pattern_variable(const std::string_view pattern)
 }
 
 inline auto clitest_is_word_separator(const char character) noexcept -> bool {
-  return character == ' ' || character == '\t' || character == '\r' ||
-         character == '\n';
+  // The parser already split the script at line feeds.
+  assert(character != '\n');
+  return character == ' ' || character == '\t' || character == '\r';
 }
 
 // Split a line into words the way a POSIX shell would, so that an operand
@@ -440,10 +440,10 @@ inline auto clitest_split_words(const std::string_view line,
     throw CLITestError{"a quote is left open at the end of the line", number};
   }
 
-  if (started) {
-    words.push_back(std::move(current));
-  }
-
+  // The parser supplies a nonempty, trimmed line, so the final character
+  // cannot have ended a word on its own.
+  assert(started);
+  words.push_back(std::move(current));
   return words;
 }
 
@@ -538,22 +538,6 @@ struct CLITestProblem {
   std::size_t line{0};
   StaticString message{""};
   std::string context;
-
-  // Ordered by what a reader sees rather than by where the phrase happens to
-  // live in memory
-  auto operator<(const CLITestProblem &other) const -> bool {
-    if (this->line != other.line) {
-      return this->line < other.line;
-    }
-
-    const auto ordering{
-        std::string_view{this->message.data()}.compare(other.message.data())};
-    if (ordering != 0) {
-      return ordering < 0;
-    }
-
-    return this->context < other.context;
-  }
 };
 
 // The file an operand denotes, as a comparable name rather than as a real path.
@@ -608,36 +592,6 @@ inline auto clitest_is_pattern_operand(const CLITestStatement &statement,
   return false;
 }
 
-// Whether the given file is eventually compared, following the copies that may
-// carry it there
-inline auto clitest_asserted(
-    const std::string &target, const CLITestTargets &compared,
-    const std::map<std::string, CLITestTargets, std::less<>> &copies) -> bool {
-  std::vector<std::string> pending{target};
-  CLITestTargets seen;
-
-  while (!pending.empty()) {
-    const auto current{pending.back()};
-    pending.pop_back();
-
-    if (compared.contains(current)) {
-      return true;
-    }
-    if (seen.contains(current)) {
-      continue;
-    }
-
-    seen.insert(current);
-    const auto destinations{copies.find(current)};
-    if (destinations != copies.cend()) {
-      pending.insert(pending.cend(), destinations->second.cbegin(),
-                     destinations->second.cend());
-    }
-  }
-
-  return false;
-}
-
 // Reject a script that produces something and then never asserts on it. A
 // command whose result nothing reads is a command whose result nobody checked,
 // and without this a script can run the tool and silently throw away everything
@@ -647,7 +601,6 @@ inline auto clitest_check(const std::vector<CLITestStatement> &statements,
     -> std::vector<CLITestProblem> {
   std::vector<CLITestProduction> observations;
   std::vector<CLITestProduction> artifacts;
-  std::map<std::string, CLITestTargets, std::less<>> copies;
   CLITestTargets compared;
   CLITestTargets consumed;
   std::vector<CLITestDefinition> definitions;
@@ -722,11 +675,7 @@ inline auto clitest_check(const std::vector<CLITestStatement> &statements,
       clitest_collect(compared, operands[0], bindings);
       clitest_collect(compared, operands[2], bindings);
     } else if (statement.keyword == "COPY" && operands.size() == 3) {
-      const auto source{clitest_target_of(operands[0], bindings)};
       const auto destination{clitest_target_of(operands[2], bindings)};
-      if (source.has_value() && destination.has_value()) {
-        copies[source.value()].insert(destination.value());
-      }
 
       if (destination.has_value()) {
         artifacts.push_back(
@@ -791,8 +740,9 @@ inline auto clitest_check(const std::vector<CLITestStatement> &statements,
     // An observation may legitimately flow onwards as the input of a later
     // command rather than being compared directly, as a compiled template does.
     // That later command is itself checked, so the chain still ends in an
-    // assertion
-    if (!clitest_asserted(observation.target, compared, copies) &&
+    // assertion. In particular, COPY records its source as consumed, so there
+    // is no need to walk a separate graph of copies here.
+    if (!compared.contains(observation.target) &&
         !consumed.contains(observation.target)) {
       problems.push_back({.line = observation.line,
                           .message = observation.message,
@@ -838,10 +788,9 @@ inline auto clitest_check(const std::vector<CLITestStatement> &statements,
     }
   }
 
-  // The ordering below is a weak order rather than a total one, which the
-  // range form of this call demands
-  // NOLINTNEXTLINE(modernize-use-ranges)
-  std::sort(problems.begin(), problems.end());
+  // Each statement can produce at most one problem. Only its line matters
+  // when restoring the order of diagnostics from the separate checks above.
+  std::ranges::stable_sort(problems, {}, &CLITestProblem::line);
   return problems;
 }
 

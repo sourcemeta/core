@@ -150,6 +150,7 @@ add_clitest_run_test(run_compress_roundtrip 0)
 add_clitest_run_test(run_copy_and_tree 0)
 add_clitest_run_test(run_copy_overwrites 0)
 add_clitest_run_test(run_cores 0)
+add_clitest_run_test(run_drop_all_lines 0)
 add_clitest_run_test(run_drop_lines_containing 0)
 add_clitest_run_test(run_empty_stream_is_absent 0)
 add_clitest_run_test(run_escapes_inside_quotes 0)
@@ -164,6 +165,7 @@ add_clitest_run_test(run_output_without_a_terminator 0)
 add_clitest_run_test(run_remove_a_directory 0)
 add_clitest_run_test(run_replace_and_drop 0)
 add_clitest_run_test(run_sandbox_variables 0)
+add_clitest_run_test(run_sort_empty_file 0)
 add_clitest_run_test(run_sort_keeps_an_open_file_open 0)
 add_clitest_run_test(run_standard_input 0)
 add_clitest_run_test(run_stat_mtime 0)
@@ -178,6 +180,28 @@ add_clitest_run_test(run_write_creates_parents 0)
 # reported, and Windows words it differently
 if(NOT WIN32)
   add_clitest_run_test(error_copy_missing_file 1)
+  add_clitest_run_test(error_remove_path_too_long 1)
+  foreach(scenario IN ITEMS status directory)
+    add_test(NAME core.clitest.error_filesystem_${scenario} COMMAND sh
+      "${CMAKE_CURRENT_SOURCE_DIR}/error_filesystem.sh"
+      ${SOURCEMETA_CORE_TEST_RUNNER} "$<TARGET_FILE:sourcemeta_core_clitest>"
+      "$<TARGET_FILE:sourcemeta_core_clitest_stub>" "${scenario}")
+  endforeach()
+  foreach(scenario IN ITEMS script operand)
+    add_test(NAME core.clitest.error_unreadable_${scenario} COMMAND sh
+      "${CMAKE_CURRENT_SOURCE_DIR}/error_unreadable_file.sh"
+      ${SOURCEMETA_CORE_TEST_RUNNER} "$<TARGET_FILE:sourcemeta_core_clitest>"
+      "$<TARGET_FILE:sourcemeta_core_clitest_stub>" "${scenario}")
+    set_tests_properties(core.clitest.error_unreadable_${scenario}
+      PROPERTIES SKIP_RETURN_CODE 77)
+  endforeach()
+  add_test(NAME core.clitest.run_without_inherited_path COMMAND ${SOURCEMETA_CORE_TEST_RUNNER}
+    "${CMAKE_COMMAND}" 0
+    "${CMAKE_CURRENT_SOURCE_DIR}/run_without_inherited_path.txt"
+    -E env --unset=PATH "$<TARGET_FILE:sourcemeta_core_clitest>"
+    "run_without_inherited_path.clitest" --binary "$<TARGET_FILE:sourcemeta_core_clitest_stub>")
+  set_tests_properties(core.clitest.run_without_inherited_path PROPERTIES
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
   add_clitest_run_test(error_tree_missing_directory 1)
   add_clitest_run_test(error_stat_mtime_missing_file 1)
   add_test(NAME core.clitest.signal_termination COMMAND sh

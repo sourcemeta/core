@@ -1,6 +1,7 @@
-RUN "a\\b" "c\"d" STDIN /dev/null IN . INTO result.txt EXPECTING 0
+RUN"a\\b" "c\"d" "a\q" STDIN /dev/null IN . INTO result.txt EXPECTING 0
 WRITE expected.txt UNTIL END
 1> argument: a\b
 1> argument: c"d
+1> argument: a\q
 END
 COMPARE result.txt AGAINST expected.txt

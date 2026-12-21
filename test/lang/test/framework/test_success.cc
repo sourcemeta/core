@@ -75,3 +75,10 @@ TEST(exception_message_is_evaluated_once_after_the_throw) {
                (++calls, "something went wrong"));
   EXPECT_EQ(calls, 1);
 }
+
+TEST(suite_names_strip_only_a_suffix_after_a_name) {
+  EXPECT_EQ(sourcemeta::core::test_suite_from_path("_test.cc"), "_test");
+  EXPECT_EQ(sourcemeta::core::test_suite_from_path("example_test.cc"),
+            "example");
+  EXPECT_EQ(sourcemeta::core::test_suite_from_path("example.cc"), "example");
+}

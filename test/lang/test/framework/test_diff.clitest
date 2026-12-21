@@ -1,7 +1,7 @@
 RUN STDIN /dev/null IN . INTO result.txt EXPECTING 1
 WRITE expected.txt UNTIL EXPECTED
 1> TAP version 14
-1> 1..5
+1> 1..6
 1> not ok 1 - test_diff.multiple_lines
 1> # test_diff.cc:8: expected actual == expected
 1> # --- actual
@@ -40,6 +40,16 @@ WRITE expected.txt UNTIL EXPECTED
 1> #  alpha
 1> # -beta
 1> # +gamma
-1> # 0 passed, 5 failed
+1> not ok 6 - test_diff.only_expected_has_multiple_lines
+1> # test_diff.cc:36: expected actual == expected
+1> # --- actual
+1> # +++ expected
+1> # @@ -1 +1,2 @@
+1> # -alpha
+1> # \ No newline at end of file
+1> # +alpha
+1> # +beta
+1> # \ No newline at end of file
+1> # 0 passed, 6 failed
 EXPECTED
 COMPARE result.txt AGAINST expected.txt
