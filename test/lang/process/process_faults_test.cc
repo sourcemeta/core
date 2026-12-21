@@ -1,26 +1,24 @@
 #include <sourcemeta/core/process.h>
 #include <sourcemeta/core/test.h>
 
-#include <dirent.h>
-#include <fcntl.h>
-#include <poll.h>
-#include <pthread.h>
-#include <spawn.h>
-#include <sys/resource.h>
-#include <sys/wait.h>
-#include <unistd.h>
+#include <dirent.h>  // DIR, dirent, readdir
+#include <fcntl.h>   // fcntl, F_GETFL
+#include <poll.h>    // poll, pollfd, nfds_t
+#include <pthread.h> // pthread_sigmask
+#include <spawn.h> // posix_spawn_file_actions_t, posix_spawn_file_actions_adddup2, posix_spawn_file_actions_addchdir_np
+#include <sys/resource.h> // getrlimit, rlimit, RLIM_INFINITY
+#include <unistd.h> // read, write, sysconf, ssize_t, _SC_CLK_TCK, _SC_PAGESIZE, STDIN_FILENO, STDOUT_FILENO, STDERR_FILENO
 
-#include <array>
-#include <cerrno>
-#include <chrono>
-#include <csignal>
-#include <cstdarg>
-#include <cstddef>
-#include <cstdint>
-#include <cstdlib>
-#include <string>
-#include <string_view>
-#include <utility>
+#include <array> // std::array
+#include <cerrno> // errno, EIO, EBADF, EINTR, EAGAIN, EINVAL, EFAULT, ENOMEM, EPIPE
+#include <chrono>      // std::chrono::nanoseconds
+#include <csignal>     // sigpending, sigset_t
+#include <cstdarg>     // va_list, va_start, va_arg, va_end
+#include <cstddef>     // std::size_t
+#include <cstdint>     // std::uint64_t
+#include <string>      // std::string
+#include <string_view> // std::string_view
+#include <utility>     // std::exchange
 
 namespace {
 // Each fault applies to one call in the invoking thread. All other calls go
@@ -37,7 +35,6 @@ struct Scenario {
   int unavailable{-1};
   bool retried_failed_read{false};
   bool zero_write{false};
-  bool interrupt_wait{false};
   bool fail_directory{false};
   bool fail_mask{false};
   bool fail_pending{false};
@@ -55,7 +52,7 @@ auto current() -> Scenario & {
 // The relocatable link redirects only Process references to these symbols.
 // NOLINTBEGIN(bugprone-reserved-identifier,cert-dcl37-c,cert-dcl51-cpp,readability-identifier-naming)
 extern "C" {
-auto __wrap_read(int descriptor, void *buffer, size_t size) -> ssize_t {
+auto __wrap_read(int descriptor, void *buffer, std::size_t size) -> ssize_t {
   if (descriptor == current().failed_read_descriptor) {
     current().retried_failed_read = true;
   }
@@ -76,17 +73,13 @@ auto __wrap_read(int descriptor, void *buffer, size_t size) -> ssize_t {
   return ::read(descriptor, buffer, size);
 }
 
-auto __wrap_write(int descriptor, const void *buffer, size_t size) -> ssize_t {
+auto __wrap_write(int descriptor, const void *buffer, std::size_t size)
+    -> ssize_t {
   if (std::exchange(current().zero_write, false)) {
     return 0;
   }
   if (current().write_error != 0) {
     const auto error = std::exchange(current().write_error, 0);
-    if (error == EPIPE) {
-      if (std::raise(SIGPIPE) != 0) {
-        std::abort();
-      }
-    }
     errno = error;
     return -1;
   }
@@ -99,14 +92,6 @@ auto __wrap_poll(pollfd *fds, nfds_t count, int timeout) -> int {
     return -1;
   }
   return ::poll(fds, count, timeout);
-}
-
-auto __wrap_waitpid(pid_t pid, int *status, int options) -> pid_t {
-  if (std::exchange(current().interrupt_wait, false)) {
-    errno = EINTR;
-    return -1;
-  }
-  return ::waitpid(pid, status, options);
 }
 
 auto __wrap_fcntl(int descriptor, int command, ...) -> int {
@@ -202,27 +187,34 @@ auto expected_cpu_time() -> std::chrono::nanoseconds {
 }
 } // namespace
 
-TEST(proc_stat_does_not_report_measurements_from_malformed_records) {
-  for (const std::string_view record :
-       {"no command", "1 (x)  ", "1 (x) S", "1 (x) S\n",
-        "1 (x) S 0 0 0 0 0 0 0 0 0 0 10 bad"}) {
-    current() = {.data = record};
-    const auto usage = sourcemeta::core::process_usage();
-    current() = {};
-    EXPECT_FALSE(usage.cpu_time.has_value());
-    EXPECT_FALSE(usage.virtual_bytes.has_value());
-    EXPECT_FALSE(usage.resident_bytes.has_value());
-  }
-}
-
-TEST(proc_stat_does_not_report_measurements_from_full_malformed_buffer) {
-  const std::string full(1024, 'x');
-  current() = {.data = full};
-  const auto usage = sourcemeta::core::process_usage();
+namespace {
+auto expect_missing_usage(const std::string_view record) -> void {
+  current() = {.data = record};
+  const auto usage{sourcemeta::core::process_usage()};
   current() = {};
   EXPECT_FALSE(usage.cpu_time.has_value());
   EXPECT_FALSE(usage.virtual_bytes.has_value());
   EXPECT_FALSE(usage.resident_bytes.has_value());
+}
+} // namespace
+
+TEST(proc_stat_without_command) { expect_missing_usage("no command"); }
+
+TEST(proc_stat_with_trailing_spaces) { expect_missing_usage("1 (x)  "); }
+
+TEST(proc_stat_with_only_state) { expect_missing_usage("1 (x) S"); }
+
+TEST(proc_stat_with_only_state_and_newline) {
+  expect_missing_usage("1 (x) S\n");
+}
+
+TEST(proc_stat_with_invalid_system_time) {
+  expect_missing_usage("1 (x) S 0 0 0 0 0 0 0 0 0 0 10 bad");
+}
+
+TEST(proc_stat_does_not_report_measurements_from_full_malformed_buffer) {
+  const std::string full(1024, 'x');
+  expect_missing_usage(full);
 }
 
 TEST(proc_stat_retries_interrupted_read) {
@@ -290,14 +282,25 @@ TEST(process_start_ticks_read_error_releases_descriptor) {
             before.open.value());
 }
 
-TEST(start_time_requires_valid_boot_time) {
-  for (const std::string_view record :
-       {"\nbt\nbtime x", "btime 999999999999999999999", "cpu 1\n"}) {
-    current() = {.data = record};
-    const auto start = sourcemeta::core::process_start_time();
-    current() = {};
-    EXPECT_FALSE(start.has_value());
-  }
+TEST(start_time_with_non_numeric_boot_time) {
+  current() = {.data = "\nbt\nbtime x"};
+  const auto start{sourcemeta::core::process_start_time()};
+  current() = {};
+  EXPECT_FALSE(start.has_value());
+}
+
+TEST(start_time_with_overflowing_boot_time) {
+  current() = {.data = "btime 999999999999999999999"};
+  const auto start{sourcemeta::core::process_start_time()};
+  current() = {};
+  EXPECT_FALSE(start.has_value());
+}
+
+TEST(start_time_without_boot_time) {
+  current() = {.data = "cpu 1\n"};
+  const auto start{sourcemeta::core::process_start_time()};
+  current() = {};
+  EXPECT_FALSE(start.has_value());
 }
 
 TEST(start_time_requires_process_start_ticks) {
@@ -351,34 +354,68 @@ TEST(unlimited_descriptor_ceiling_has_no_maximum) {
   EXPECT_FALSE(descriptors.maximum.has_value());
 }
 
-TEST(spawn_non_blocking_setup_failure_releases_all_pipes) {
-  current() = {};
-  const auto before = sourcemeta::core::process_descriptors();
-  for (int call = 1; call <= 6; ++call) {
-    current() = {.flags_call = call};
-    EXPECT_THROW(sourcemeta::core::spawn_and_capture("/bin/true", {}),
-                 sourcemeta::core::ProcessSpawnError,
-                 "Process terminated abnormally");
-    const auto fault = std::exchange(current(), {});
-    EXPECT_EQ(fault.flags_call, 0);
-    EXPECT_EQ(sourcemeta::core::process_descriptors().open.value(),
-              before.open.value());
-  }
+namespace {
+auto expect_non_blocking_setup_failure(const int call) -> void {
+  const auto before{sourcemeta::core::process_descriptors()};
+  current() = {.flags_call = call};
+  EXPECT_THROW(sourcemeta::core::spawn_and_capture(
+                   "/bin/true", {}, {.standard_input = "payload"}),
+               sourcemeta::core::ProcessSpawnError,
+               "Process terminated abnormally");
+  const auto fault{std::exchange(current(), {})};
+  EXPECT_EQ(fault.flags_call, 0);
+  EXPECT_EQ(sourcemeta::core::process_descriptors().open.value(),
+            before.open.value());
 }
 
-TEST(spawn_duplication_failure_releases_all_pipes) {
-  current() = {};
-  const auto before = sourcemeta::core::process_descriptors();
-  for (const int target : {STDIN_FILENO, STDOUT_FILENO, STDERR_FILENO}) {
-    current() = {.duplicate = target};
-    EXPECT_THROW(sourcemeta::core::spawn_and_capture("/bin/true", {}),
-                 sourcemeta::core::ProcessSpawnError,
-                 "Process terminated abnormally");
-    const auto fault = std::exchange(current(), {});
-    EXPECT_EQ(fault.duplicate, -1);
-    EXPECT_EQ(sourcemeta::core::process_descriptors().open.value(),
-              before.open.value());
-  }
+auto expect_duplication_failure(const int target) -> void {
+  const auto before{sourcemeta::core::process_descriptors()};
+  current() = {.duplicate = target};
+  EXPECT_THROW(sourcemeta::core::spawn_and_capture(
+                   "/bin/true", {}, {.standard_input = "payload"}),
+               sourcemeta::core::ProcessSpawnError,
+               "Process terminated abnormally");
+  const auto fault{std::exchange(current(), {})};
+  EXPECT_EQ(fault.duplicate, -1);
+  EXPECT_EQ(sourcemeta::core::process_descriptors().open.value(),
+            before.open.value());
+}
+} // namespace
+
+TEST(spawn_input_get_flags_failure_releases_all_pipes) {
+  expect_non_blocking_setup_failure(1);
+}
+
+TEST(spawn_input_set_flags_failure_releases_all_pipes) {
+  expect_non_blocking_setup_failure(2);
+}
+
+TEST(spawn_output_get_flags_failure_releases_all_pipes) {
+  expect_non_blocking_setup_failure(3);
+}
+
+TEST(spawn_output_set_flags_failure_releases_all_pipes) {
+  expect_non_blocking_setup_failure(4);
+}
+
+TEST(spawn_error_get_flags_failure_releases_all_pipes) {
+  expect_non_blocking_setup_failure(5);
+}
+
+TEST(spawn_error_set_flags_failure_releases_all_pipes) {
+  expect_non_blocking_setup_failure(6);
+}
+
+TEST(spawn_input_duplication_failure_releases_all_pipes) {
+  expect_duplication_failure(STDIN_FILENO);
+}
+
+TEST(spawn_output_duplication_failure_releases_all_pipes) {
+  expect_duplication_failure(STDOUT_FILENO);
+}
+
+TEST(spawn_error_duplication_failure_releases_all_pipes) {
+  expect_duplication_failure(STDERR_FILENO);
 }
 
 TEST(spawn_directory_setup_failure_releases_all_pipes) {
@@ -394,50 +431,44 @@ TEST(spawn_directory_setup_failure_releases_all_pipes) {
             before.open.value());
 }
 
-TEST(transfer_retries_transient_read_errors_without_losing_bytes) {
-  for (const int error : {EINTR, EAGAIN}) {
-    current() = {.read_error = error};
-    const auto result = sourcemeta::core::spawn_and_capture(
-        "/bin/cat", {}, {.standard_input = "payload"});
-    const auto fault = std::exchange(current(), {});
-    EXPECT_EQ(fault.read_error, 0);
-    EXPECT_EQ(result.exit_code.value(), 0);
-    EXPECT_EQ(result.standard_output, "payload");
-    EXPECT_EQ(result.standard_error, "");
-  }
-}
-
-TEST(transfer_retries_transient_write_errors_without_losing_bytes) {
-  for (const int error : {EINTR, EAGAIN}) {
-    current() = {.write_error = error};
-    const auto result = sourcemeta::core::spawn_and_capture(
-        "/bin/cat", {}, {.standard_input = "payload"});
-    const auto fault = std::exchange(current(), {});
-    EXPECT_EQ(fault.write_error, 0);
-    EXPECT_EQ(result.exit_code.value(), 0);
-    EXPECT_EQ(result.standard_output, "payload");
-    EXPECT_EQ(result.standard_error, "");
-  }
-}
-
-TEST(transfer_retries_interrupted_poll_without_losing_bytes) {
-  current() = {.poll_error = EINTR};
-  const auto result = sourcemeta::core::spawn_and_capture(
-      "/bin/cat", {}, {.standard_input = "payload"});
-  const auto fault = std::exchange(current(), {});
-  EXPECT_EQ(fault.poll_error, 0);
+namespace {
+auto expect_read_retry(const int error) -> void {
+  current() = {.read_error = error};
+  const auto result{sourcemeta::core::spawn_and_capture(
+      "/bin/cat", {}, {.standard_input = "payload"})};
+  const auto fault{std::exchange(current(), {})};
+  EXPECT_EQ(fault.read_error, 0);
   EXPECT_EQ(result.exit_code.value(), 0);
   EXPECT_EQ(result.standard_output, "payload");
   EXPECT_EQ(result.standard_error, "");
 }
 
-TEST(interrupted_wait_preserves_child_exit_code) {
-  current() = {.interrupt_wait = true};
-  const std::array<std::string_view, 2> arguments{{"-c", "exit 23"}};
-  const auto result = sourcemeta::core::spawn("/bin/sh", arguments);
-  const auto fault = std::exchange(current(), {});
-  EXPECT_FALSE(fault.interrupt_wait);
-  EXPECT_EQ(result, 23);
+auto expect_write_retry(const int error) -> void {
+  current() = {.write_error = error};
+  const auto result{sourcemeta::core::spawn_and_capture(
+      "/bin/cat", {}, {.standard_input = "payload"})};
+  const auto fault{std::exchange(current(), {})};
+  EXPECT_EQ(fault.write_error, 0);
+  EXPECT_EQ(result.exit_code.value(), 0);
+  EXPECT_EQ(result.standard_output, "payload");
+  EXPECT_EQ(result.standard_error, "");
+}
+} // namespace
+
+TEST(transfer_retries_interrupted_read_without_losing_bytes) {
+  expect_read_retry(EINTR);
+}
+
+TEST(transfer_retries_would_block_read_without_losing_bytes) {
+  expect_read_retry(EAGAIN);
+}
+
+TEST(transfer_retries_interrupted_write_without_losing_bytes) {
+  expect_write_retry(EINTR);
+}
+
+TEST(transfer_retries_would_block_write_without_losing_bytes) {
+  expect_write_retry(EAGAIN);
 }
 
 TEST(failed_poll_reports_a_spawn_error) {
@@ -449,11 +480,11 @@ TEST(failed_poll_reports_a_spawn_error) {
   EXPECT_EQ(fault.poll_error, 0);
 }
 
-TEST(broken_input_pipe_does_not_kill_the_caller) {
+TEST(permanent_pipe_write_error_closes_input_without_retry) {
   current() = {.write_error = EPIPE};
-  const auto result = sourcemeta::core::spawn_and_capture(
-      "/bin/cat", {}, {.standard_input = "payload"});
-  const auto fault = std::exchange(current(), {});
+  const auto result{sourcemeta::core::spawn_and_capture(
+      "/bin/cat", {}, {.standard_input = "payload"})};
+  const auto fault{std::exchange(current(), {})};
   EXPECT_EQ(fault.write_error, 0);
   EXPECT_EQ(result.exit_code.value(), 0);
   EXPECT_EQ(result.standard_output, "");

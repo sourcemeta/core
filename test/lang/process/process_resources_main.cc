@@ -6,10 +6,10 @@
 #include <sys/wait.h>     // waitpid, WNOHANG
 #include <unistd.h> // alarm, close, STDIN_FILENO, STDOUT_FILENO, STDERR_FILENO
 
-#include <array>  // std::array
-#include <cerrno> // errno, EBADF, ECHILD
-#include <csignal> // SIGCHLD, SIG_IGN, SIGPIPE, SIG_BLOCK, sigaction, sigpending, sigwait
-#include <cstddef>     // std::size_t
+#include <array>   // std::array
+#include <cerrno>  // errno, EBADF, ECHILD
+#include <csignal> // SIGCHLD, SIG_IGN, SIGPIPE, SIG_BLOCK, SIG_SETMASK, SIGUSR1, sigaction, sigset_t, sigemptyset, sigaddset, sigismember, sigpending, sigwait, std::raise
+#include <cstddef> // std::size_t
 #include <iostream>    // std::cerr
 #include <string>      // std::string
 #include <string_view> // std::string_view
@@ -163,6 +163,51 @@ auto pending_signal(const std::string &program) -> bool {
   return captured && preserved && restored;
 }
 
+auto generated_signal() -> bool {
+  // The child waits for input, so the caller is already blocking SIGPIPE.
+  const auto result{sourcemeta::core::spawn_and_capture(
+      "/bin/sh",
+      {"-c", R"(read -r input && kill -PIPE "$PPID" && printf '%s' "$input")"},
+      {.standard_input = "payload\n"})};
+  sigset_t pending;
+  sigset_t mask;
+  return result.exit_code == 0 && result.standard_output == "payload" &&
+         result.standard_error.empty() && sigpending(&pending) == 0 &&
+         sigismember(&pending, SIGPIPE) == 0 &&
+         pthread_sigmask(SIG_SETMASK, nullptr, &mask) == 0 &&
+         sigismember(&mask, SIGPIPE) == 0;
+}
+
+auto accept_interrupts() -> bool {
+  struct sigaction action{};
+  action.sa_handler = [](int) {};
+  sigemptyset(&action.sa_mask);
+  return sigaction(SIGUSR1, &action, nullptr) == 0;
+}
+
+auto interrupted_poll() -> bool {
+  if (!accept_interrupts()) {
+    return false;
+  }
+
+  const auto result{sourcemeta::core::spawn_and_capture(
+      "/bin/sh", {"-c", R"(sleep 1 && kill -USR1 "$PPID" && sleep 1 && cat)"},
+      {.standard_input = "payload"})};
+  return result.exit_code == 0 && result.standard_output == "payload" &&
+         result.standard_error.empty();
+}
+
+auto interrupted_wait() -> bool {
+  if (!accept_interrupts()) {
+    return false;
+  }
+
+  return sourcemeta::core::spawn(
+             "/bin/sh",
+             {"-c",
+              R"(sleep 1 && kill -USR1 "$PPID" && sleep 1 && exit 23)"}) == 23;
+}
+
 auto ignored_child(const std::string &program) -> bool {
   struct sigaction ignored{};
   ignored.sa_handler = SIG_IGN;
@@ -274,6 +319,18 @@ auto main(int argc, char *argv[]) -> int {
 
   if (scenario == "ignored-child") {
     return ignored_child(program) ? 0 : 1;
+  }
+
+  if (scenario == "generated-signal") {
+    return generated_signal() ? 0 : 1;
+  }
+
+  if (scenario == "interrupted-poll") {
+    return interrupted_poll() ? 0 : 1;
+  }
+
+  if (scenario == "interrupted-wait") {
+    return interrupted_wait() ? 0 : 1;
   }
 
   if (scenario == "telemetry") {

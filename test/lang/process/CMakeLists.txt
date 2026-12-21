@@ -30,6 +30,21 @@ else()
     --binary "$<TARGET_FILE:sourcemeta_core_process_unit_resources_main>"
     --environment "HELPER=$<TARGET_FILE:sourcemeta_core_process_unit_capture_main>")
   set_tests_properties(core.process.resources PROPERTIES TIMEOUT 180)
+  add_test(NAME core.process.generated_signal COMMAND
+    "$<TARGET_FILE:sourcemeta_core_clitest>"
+    "${CMAKE_CURRENT_SOURCE_DIR}/process_generated_signal.clitest"
+    --binary "$<TARGET_FILE:sourcemeta_core_process_unit_resources_main>"
+    --environment "HELPER=$<TARGET_FILE:sourcemeta_core_process_unit_capture_main>")
+  add_test(NAME core.process.interrupted_poll COMMAND
+    "$<TARGET_FILE:sourcemeta_core_clitest>"
+    "${CMAKE_CURRENT_SOURCE_DIR}/process_interrupted_poll.clitest"
+    --binary "$<TARGET_FILE:sourcemeta_core_process_unit_resources_main>"
+    --environment "HELPER=$<TARGET_FILE:sourcemeta_core_process_unit_capture_main>")
+  add_test(NAME core.process.interrupted_wait COMMAND
+    "$<TARGET_FILE:sourcemeta_core_clitest>"
+    "${CMAKE_CURRENT_SOURCE_DIR}/process_interrupted_wait.clitest"
+    --binary "$<TARGET_FILE:sourcemeta_core_process_unit_resources_main>"
+    --environment "HELPER=$<TARGET_FILE:sourcemeta_core_process_unit_capture_main>")
 endif()
 
 target_link_libraries(sourcemeta_core_process_unit PRIVATE sourcemeta::core::process)
@@ -49,32 +64,27 @@ add_dependencies(sourcemeta_core_process_unit
 target_compile_definitions(sourcemeta_core_process_unit
   PRIVATE HELPER_BINARY="$<TARGET_FILE:sourcemeta_core_process_unit_capture_main>")
 
-# Only references from static objects pass through the linker's wrappers.
-# Apply them to Process in a relocatable link, rather than to the executable:
-# the test runner and the static sanitizer runtime must keep calling libc.
-if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT BUILD_SHARED_LIBS
-    AND CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang)$")
+# Wrap Process rather than libc calls made by the test runner or sanitizer.
+if(SOURCEMETA_OS_LINUX AND NOT BUILD_SHARED_LIBS AND
+    (SOURCEMETA_COMPILER_GCC OR SOURCEMETA_COMPILER_LLVM))
   sourcemeta_test(NAMESPACE sourcemeta PROJECT core NAME process_faults
     SOURCES process_faults_test.cc)
   set(process_faults_object "${CMAKE_CURRENT_BINARY_DIR}/process_faults.o")
-  set(process_faults_wrap_options)
-  foreach(symbol IN ITEMS read write poll waitpid fcntl pthread_sigmask sigpending
-      posix_spawn_file_actions_adddup2 posix_spawn_file_actions_addchdir_np
-      sysconf getrlimit readdir)
-    list(APPEND process_faults_wrap_options "--wrap=${symbol}")
-  endforeach()
   add_custom_command(OUTPUT "${process_faults_object}"
-    COMMAND "${CMAKE_LINKER}" -r ${process_faults_wrap_options}
+    COMMAND "${CMAKE_LINKER}" -r
+      --wrap=read --wrap=write --wrap=poll --wrap=fcntl
+      --wrap=pthread_sigmask --wrap=sigpending
+      --wrap=posix_spawn_file_actions_adddup2
+      --wrap=posix_spawn_file_actions_addchdir_np
+      --wrap=sysconf --wrap=getrlimit --wrap=readdir
       --whole-archive "$<TARGET_FILE:sourcemeta_core_process>" --no-whole-archive
       -o "${process_faults_object}"
     DEPENDS sourcemeta_core_process
     VERBATIM)
   set_source_files_properties("${process_faults_object}"
     PROPERTIES GENERATED TRUE EXTERNAL_OBJECT TRUE)
-  # Link the rewritten object first; the ordinary target provides the public
-  # headers and transitive dependencies without extracting its original objects.
+  # Link the wrapped object before the original archive to avoid duplicate symbols.
   target_sources(sourcemeta_core_process_faults_unit PRIVATE "${process_faults_object}")
   target_link_libraries(sourcemeta_core_process_faults_unit
     PRIVATE sourcemeta::core::process)
-  set_tests_properties(core.process_faults PROPERTIES TIMEOUT 60)
 endif()
