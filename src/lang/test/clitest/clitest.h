@@ -514,6 +514,7 @@ inline auto clitest_parse(const std::vector<std::string_view> &lines)
 }
 
 using CLITestTargets = std::set<std::string, std::less<>>;
+using CLITestCopies = std::map<std::string, CLITestTargets, std::less<>>;
 
 // A statement that produces something, paired with where it did so and with
 // the fixed phrase for it going unread
@@ -592,6 +593,39 @@ inline auto clitest_is_pattern_operand(const CLITestStatement &statement,
   return false;
 }
 
+inline auto clitest_follow_copies(CLITestTargets &consumed,
+                                  const CLITestCopies &copies) -> void {
+  // Work backwards from comparisons and other real consumers through copies.
+  // A path is enqueued only once, so even a cycle is justified only if it
+  // reaches a consumer, and cannot keep the traversal running indefinitely.
+  std::vector<std::string> pending{consumed.cbegin(), consumed.cend()};
+  while (!pending.empty()) {
+    const auto target{std::move(pending.back())};
+    pending.pop_back();
+    const auto sources{copies.find(target)};
+    if (sources != copies.cend()) {
+      for (const auto &source : sources->second) {
+        if (consumed.insert(source).second) {
+          pending.push_back(source);
+        }
+      }
+    }
+  }
+}
+
+inline auto
+clitest_check_productions(const std::vector<CLITestProduction> &productions,
+                          const CLITestTargets &consumed,
+                          std::vector<CLITestProblem> &problems) -> void {
+  for (const auto &production : productions) {
+    if (!consumed.contains(production.target)) {
+      problems.push_back({.line = production.line,
+                          .message = production.message,
+                          .context = production.target});
+    }
+  }
+}
+
 // Reject a script that produces something and then never asserts on it. A
 // command whose result nothing reads is a command whose result nobody checked,
 // and without this a script can run the tool and silently throw away everything
@@ -602,7 +636,7 @@ inline auto clitest_check(const std::vector<CLITestStatement> &statements,
   std::vector<CLITestProduction> observations;
   std::vector<CLITestProduction> artifacts;
   CLITestTargets consumed;
-  std::map<std::string, CLITestTargets, std::less<>> copies;
+  CLITestCopies copies;
   std::vector<CLITestDefinition> definitions;
   std::map<std::string, std::vector<std::size_t>, std::less<>> expansions;
   std::vector<CLITestProblem> problems;
@@ -746,38 +780,9 @@ inline auto clitest_check(const std::vector<CLITestStatement> &statements,
     }
   }
 
-  // Work backwards from comparisons and other real consumers through copies.
-  // A path is enqueued only once, so even a cycle is justified only if it
-  // reaches a consumer, and cannot keep the traversal running indefinitely.
-  std::vector<std::string> pending{consumed.cbegin(), consumed.cend()};
-  while (!pending.empty()) {
-    const auto target{std::move(pending.back())};
-    pending.pop_back();
-    const auto sources{copies.find(target)};
-    if (sources != copies.cend()) {
-      for (const auto &source : sources->second) {
-        if (consumed.insert(source).second) {
-          pending.push_back(source);
-        }
-      }
-    }
-  }
-
-  for (const auto &observation : observations) {
-    if (!consumed.contains(observation.target)) {
-      problems.push_back({.line = observation.line,
-                          .message = observation.message,
-                          .context = observation.target});
-    }
-  }
-
-  for (const auto &artifact : artifacts) {
-    if (!consumed.contains(artifact.target)) {
-      problems.push_back({.line = artifact.line,
-                          .message = artifact.message,
-                          .context = artifact.target});
-    }
-  }
+  clitest_follow_copies(consumed, copies);
+  clitest_check_productions(observations, consumed, problems);
+  clitest_check_productions(artifacts, consumed, problems);
 
   for (std::size_t index{0}; index < definitions.size(); index += 1) {
     // Only a use before the name is bound again can justify this definition.
