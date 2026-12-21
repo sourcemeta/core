@@ -50,30 +50,31 @@ target_compile_definitions(sourcemeta_core_process_unit
   PRIVATE HELPER_BINARY="$<TARGET_FILE:sourcemeta_core_process_unit_capture_main>")
 
 # Only references from static objects pass through the linker's wrappers.
-# Keep fault injection out of the ordinary process suite and its helpers.
+# Apply them to Process in a relocatable link, rather than to the executable:
+# the test runner and the static sanitizer runtime must keep calling libc.
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT BUILD_SHARED_LIBS
     AND CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang)$")
   sourcemeta_test(NAMESPACE sourcemeta PROJECT core NAME process_faults
     SOURCES process_faults_test.cc)
-  target_link_libraries(sourcemeta_core_process_faults_unit
-    PRIVATE sourcemeta::core::process)
-  # A statically linked ASan runtime also has its own libc calls wrapped,
-  # entering instrumented test code before ASan has initialised its shadow.
-  # Keep the runtime outside the wrap boundary, but Core itself static.
-  if(SOURCEMETA_CORE_ADDRESS_SANITIZER AND CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
-    execute_process(COMMAND "${CMAKE_CXX_COMPILER}" -print-runtime-dir
-      OUTPUT_VARIABLE asan_runtime_directory OUTPUT_STRIP_TRAILING_WHITESPACE
-      COMMAND_ERROR_IS_FATAL ANY)
-    # CMake can omit implicit compiler directories from BUILD_RPATH, but
-    # the dynamic loader does not necessarily search the compiler runtime.
-    target_link_options(sourcemeta_core_process_faults_unit PRIVATE
-      -shared-libasan "LINKER:-rpath,${asan_runtime_directory}")
-  endif()
+  set(process_faults_object "${CMAKE_CURRENT_BINARY_DIR}/process_faults.o")
+  set(process_faults_wrap_options)
   foreach(symbol IN ITEMS read write poll waitpid fcntl pthread_sigmask sigpending
       posix_spawn_file_actions_adddup2 posix_spawn_file_actions_addchdir_np
       sysconf getrlimit readdir)
-    target_link_options(sourcemeta_core_process_faults_unit
-      PRIVATE "LINKER:--wrap=${symbol}")
+    list(APPEND process_faults_wrap_options "--wrap=${symbol}")
   endforeach()
+  add_custom_command(OUTPUT "${process_faults_object}"
+    COMMAND "${CMAKE_LINKER}" -r ${process_faults_wrap_options}
+      --whole-archive "$<TARGET_FILE:sourcemeta_core_process>" --no-whole-archive
+      -o "${process_faults_object}"
+    DEPENDS sourcemeta_core_process
+    VERBATIM)
+  set_source_files_properties("${process_faults_object}"
+    PROPERTIES GENERATED TRUE EXTERNAL_OBJECT TRUE)
+  # Link the rewritten object first; the ordinary target provides the public
+  # headers and transitive dependencies without extracting its original objects.
+  target_sources(sourcemeta_core_process_faults_unit PRIVATE "${process_faults_object}")
+  target_link_libraries(sourcemeta_core_process_faults_unit
+    PRIVATE sourcemeta::core::process)
   set_tests_properties(core.process_faults PROPERTIES TIMEOUT 60)
 endif()

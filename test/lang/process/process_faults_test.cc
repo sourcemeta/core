@@ -52,11 +52,9 @@ auto current() -> Scenario & {
 }
 } // namespace
 
-// GNU ld requires the exact __wrap_ and __real_ symbol names.
+// The relocatable link redirects only Process references to these symbols.
 // NOLINTBEGIN(bugprone-reserved-identifier,cert-dcl37-c,cert-dcl51-cpp,readability-identifier-naming)
 extern "C" {
-auto __real_read(int, void *, size_t) -> ssize_t;
-
 auto __wrap_read(int descriptor, void *buffer, size_t size) -> ssize_t {
   if (descriptor == current().failed_read_descriptor) {
     current().retried_failed_read = true;
@@ -75,10 +73,8 @@ auto __wrap_read(int descriptor, void *buffer, size_t size) -> ssize_t {
     current().read_error = std::exchange(current().next_error, 0);
     return static_cast<ssize_t>(count);
   }
-  return __real_read(descriptor, buffer, size);
+  return ::read(descriptor, buffer, size);
 }
-
-auto __real_write(int, const void *, size_t) -> ssize_t;
 
 auto __wrap_write(int descriptor, const void *buffer, size_t size) -> ssize_t {
   if (std::exchange(current().zero_write, false)) {
@@ -94,30 +90,24 @@ auto __wrap_write(int descriptor, const void *buffer, size_t size) -> ssize_t {
     errno = error;
     return -1;
   }
-  return __real_write(descriptor, buffer, size);
+  return ::write(descriptor, buffer, size);
 }
-
-auto __real_poll(pollfd *, nfds_t, int) -> int;
 
 auto __wrap_poll(pollfd *fds, nfds_t count, int timeout) -> int {
   if (current().poll_error != 0) {
     errno = std::exchange(current().poll_error, 0);
     return -1;
   }
-  return __real_poll(fds, count, timeout);
+  return ::poll(fds, count, timeout);
 }
-
-auto __real_waitpid(pid_t, int *, int) -> pid_t;
 
 auto __wrap_waitpid(pid_t pid, int *status, int options) -> pid_t {
   if (std::exchange(current().interrupt_wait, false)) {
     errno = EINTR;
     return -1;
   }
-  return __real_waitpid(pid, status, options);
+  return ::waitpid(pid, status, options);
 }
-
-auto __real_fcntl(int, int, ...) -> int;
 
 auto __wrap_fcntl(int descriptor, int command, ...) -> int {
   if (current().flags_call > 0) {
@@ -128,37 +118,30 @@ auto __wrap_fcntl(int descriptor, int command, ...) -> int {
     }
   }
   if (command == F_GETFL) {
-    return __real_fcntl(descriptor, command);
+    return ::fcntl(descriptor, command);
   }
   va_list arguments;
   va_start(arguments, command);
   const int value = va_arg(arguments, int);
   va_end(arguments);
-  return __real_fcntl(descriptor, command, value);
+  return ::fcntl(descriptor, command, value);
 }
-
-auto __real_pthread_sigmask(int, const sigset_t *, sigset_t *) -> int;
 
 auto __wrap_pthread_sigmask(int how, const sigset_t *set, sigset_t *previous)
     -> int {
   if (std::exchange(current().fail_mask, false)) {
     return EINVAL;
   }
-  return __real_pthread_sigmask(how, set, previous);
+  return ::pthread_sigmask(how, set, previous);
 }
-
-auto __real_sigpending(sigset_t *) -> int;
 
 auto __wrap_sigpending(sigset_t *set) -> int {
   if (std::exchange(current().fail_pending, false)) {
     errno = EFAULT;
     return -1;
   }
-  return __real_sigpending(set);
+  return ::sigpending(set);
 }
-
-auto __real_posix_spawn_file_actions_adddup2(posix_spawn_file_actions_t *, int,
-                                             int) -> int;
 
 auto __wrap_posix_spawn_file_actions_adddup2(
     posix_spawn_file_actions_t *actions, int from, int destination) -> int {
@@ -166,31 +149,27 @@ auto __wrap_posix_spawn_file_actions_adddup2(
     current().duplicate = -1;
     return ENOMEM;
   }
-  return __real_posix_spawn_file_actions_adddup2(actions, from, destination);
+  return ::posix_spawn_file_actions_adddup2(actions, from, destination);
 }
-
-auto __real_posix_spawn_file_actions_addchdir_np(posix_spawn_file_actions_t *,
-                                                 const char *) -> int;
 
 auto __wrap_posix_spawn_file_actions_addchdir_np(
     posix_spawn_file_actions_t *actions, const char *path) -> int {
   if (std::exchange(current().fail_directory, false)) {
     return ENOMEM;
   }
-  return __real_posix_spawn_file_actions_addchdir_np(actions, path);
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+  return ::posix_spawn_file_actions_addchdir_np(actions, path);
+#pragma GCC diagnostic pop
 }
-
-auto __real_sysconf(int) -> long;
 
 auto __wrap_sysconf(int name) -> long {
   if (name == current().unavailable) {
     current().unavailable = -1;
     return -1;
   }
-  return __real_sysconf(name);
+  return ::sysconf(name);
 }
-
-auto __real_getrlimit(int, rlimit *) -> int;
 
 auto __wrap_getrlimit(int resource, rlimit *limit) -> int {
   if (std::exchange(current().fail_limit, false)) {
@@ -201,16 +180,14 @@ auto __wrap_getrlimit(int resource, rlimit *limit) -> int {
     *limit = {.rlim_cur = RLIM_INFINITY, .rlim_max = RLIM_INFINITY};
     return 0;
   }
-  return __real_getrlimit(resource, limit);
+  return ::getrlimit(resource, limit);
 }
-
-auto __real_readdir(DIR *) -> dirent *;
 
 auto __wrap_readdir(DIR *directory) -> dirent * {
   if (std::exchange(current().empty_directory, false)) {
     return nullptr;
   }
-  return __real_readdir(directory);
+  return ::readdir(directory);
 }
 }
 
