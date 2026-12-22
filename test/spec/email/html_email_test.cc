@@ -122,7 +122,22 @@ TEST_TABLE(
      .expected = false},
     {.name = "invalid_trailing_newline_after_domain",
      .value = "a@example.com\n",
-     .expected = false}) {
+     .expected = false},
+    {.name = "valid_domain_of_255_characters",
+     .value =
+         "a@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb."
+         "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb."
+         "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb."
+         "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     .expected = true},
+    {.name = "valid_domain_of_319_characters",
+     .value =
+         "a@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb."
+         "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb."
+         "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb."
+         "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb."
+         "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     .expected = true}) {
   EXPECT_EQ(sourcemeta::core::is_html_email(test_case.value),
             test_case.expected);
 }
@@ -145,25 +160,4 @@ TEST_TABLE(HTMLEmailLabelLength,
   EXPECT_EQ(sourcemeta::core::is_html_email(
                 "a@" + std::string(test_case.length, 'b') + ".com"),
             test_case.expected);
-}
-
-// The HTML Standard caps each label but not the domain as a whole, so a domain
-// past the 255 characters that a host name allows still qualifies
-struct HTMLEmailLabelCount {
-  std::string_view name;
-  std::size_t count;
-  bool expected;
-};
-
-TEST_TABLE(
-    HTMLEmailLabelCount,
-    {.name = "valid_domain_of_255_characters", .count = 4, .expected = true},
-    {.name = "valid_domain_of_319_characters", .count = 5, .expected = true}) {
-  std::string domain{std::string(63, 'b')};
-  for (std::size_t index{1}; index < test_case.count; ++index) {
-    domain += '.';
-    domain += std::string(63, 'b');
-  }
-
-  EXPECT_EQ(sourcemeta::core::is_html_email("a@" + domain), test_case.expected);
 }
