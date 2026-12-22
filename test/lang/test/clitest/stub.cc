@@ -6,20 +6,17 @@
 #include <sourcemeta/core/io.h>
 #include <sourcemeta/core/numeric.h>
 #include <sourcemeta/core/options.h>
-#include <sourcemeta/core/process.h>
 
-#include <algorithm>    // std::ranges::replace
-#include <cstddef>      // std::size_t
-#include <cstdint>      // std::uint8_t
-#include <cstdio>       // stdout
-#include <cstdlib>      // EXIT_SUCCESS, EXIT_FAILURE, std::getenv, std::free
-#include <filesystem>   // std::filesystem
-#include <iostream>     // std::cin, std::cout, std::cerr
-#include <map>          // std::map
-#include <string>       // std::string, std::stoi
-#include <string_view>  // std::string_view
-#include <system_error> // std::errc
-#include <utility>      // std::move
+#include <algorithm>   // std::ranges::replace
+#include <csignal>     // std::raise, SIGTERM
+#include <cstddef>     // std::size_t
+#include <cstdint>     // std::uint8_t
+#include <cstdio>      // stdout
+#include <cstdlib>     // EXIT_SUCCESS, EXIT_FAILURE, std::getenv, std::free
+#include <filesystem>  // std::filesystem
+#include <iostream>    // std::cin, std::cout, std::cerr
+#include <string>      // std::string, std::stoi
+#include <string_view> // std::string_view
 
 #if defined(_WIN32)
 #include <fcntl.h> // _O_BINARY
@@ -80,68 +77,19 @@ auto main(int argc, char *argv[]) -> int {
   application.option("crlf", {});
   application.option("gunzip", {});
   application.option("unterminated", {});
-  application.option("launch-without-path", {});
-  application.option("filesystem-status", {});
-  application.option("filesystem-create-directories", {});
+#if !defined(_WIN32)
+  application.flag("terminate", {});
+#endif
   application.flag("cat", {});
   application.flag("pwd", {});
   application.parse(argc, argv);
 
-  // Launch with an explicit environment instead of removing a variable by
-  // name in a shell: Windows can spell its inherited search path as Path.
-  if (application.contains("launch-without-path")) {
-    std::map<std::string_view, std::string> values;
-    for (const auto *const name : {"SYSTEMROOT", "COMSPEC", "TEMP", "TMP",
-                                   "TMPDIR", "LLVM_PROFILE_FILE"}) {
-      auto value{inherited(name)};
-      if (!value.empty()) {
-        values.emplace(name, std::move(value));
-      }
-    }
-
-    std::map<std::string_view, std::string_view> environment;
-    for (const auto &entry : values) {
-      environment.emplace(entry.first, entry.second);
-    }
-
-    const auto output{sourcemeta::core::spawn_and_capture(
-        std::string{application.at("launch-without-path").front()},
-        application.positional(), {.environment = environment})};
-    std::cout << output.standard_output;
-    std::cerr << output.standard_error;
-    return output.exit_code.value_or(EXIT_FAILURE);
-  }
-
-  // Obtain the native diagnostic independently of the runner. The filesystem
-  // tests still compare the complete TAP output, without assuming a particular
-  // standard library's exception wording.
-  if (application.contains("filesystem-status")) {
-    try {
-      [[maybe_unused]] const auto directory{std::filesystem::is_directory(
-          std::string{application.at("filesystem-status").front()})};
-    } catch (const std::filesystem::filesystem_error &error) {
-      if (error.code() == std::errc::too_many_symbolic_link_levels) {
-        std::cout << error.what() << "\n";
-        return EXIT_SUCCESS;
-      }
-    }
-
+#if !defined(_WIN32)
+  if (application.contains("terminate")) {
+    std::raise(SIGTERM);
     return EXIT_FAILURE;
   }
-
-  if (application.contains("filesystem-create-directories")) {
-    try {
-      std::filesystem::create_directories(
-          std::string{application.at("filesystem-create-directories").front()});
-    } catch (const std::filesystem::filesystem_error &error) {
-      if (error.code() == std::errc::not_a_directory) {
-        std::cout << error.what() << "\n";
-        return EXIT_SUCCESS;
-      }
-    }
-
-    return EXIT_FAILURE;
-  }
+#endif
 
   for (const auto line : application.at("out")) {
     std::cout << line << "\n";

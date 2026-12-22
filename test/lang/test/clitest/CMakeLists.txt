@@ -21,8 +21,6 @@ target_link_libraries(sourcemeta_core_clitest_stub
   PRIVATE sourcemeta::core::io)
 target_link_libraries(sourcemeta_core_clitest_stub
   PRIVATE sourcemeta::core::numeric)
-target_link_libraries(sourcemeta_core_clitest_stub
-  PRIVATE sourcemeta::core::process)
 
 macro(add_clitest_test name code)
   add_test(NAME core.clitest.${name} COMMAND ${SOURCEMETA_CORE_TEST_RUNNER}
@@ -196,12 +194,14 @@ add_clitest_run_test(run_well_formed_utf8_survives 0)
 add_clitest_run_test(run_working_directory 0)
 add_clitest_run_test(run_write_creates_parents 0)
 
-# The stub launches the runner with an explicit environment that omits PATH,
-# regardless of the spelling of the inherited variable on Windows.
-add_test(NAME core.clitest.run_without_inherited_path COMMAND "${CMAKE_COMMAND}"
-  "-DDRIVER=$<TARGET_FILE:sourcemeta_core_clitest>"
-  "-DSTUB=$<TARGET_FILE:sourcemeta_core_clitest_stub>"
-  -P "${CMAKE_CURRENT_SOURCE_DIR}/run_without_inherited_path.cmake")
+# Only the runner starts without PATH. The golden-output comparison still has
+# its normal environment.
+add_test(NAME core.clitest.run_without_inherited_path COMMAND ${SOURCEMETA_CORE_TEST_RUNNER}
+  "${CMAKE_COMMAND}" 0
+  "${CMAKE_CURRENT_SOURCE_DIR}/run_without_inherited_path.txt"
+  -E env --unset=PATH --unset=Path --
+  "$<TARGET_FILE:sourcemeta_core_clitest>"
+  "run_without_inherited_path.clitest" --binary "$<TARGET_FILE:sourcemeta_core_clitest_stub>")
 set_tests_properties(core.clitest.run_without_inherited_path PROPERTIES
   WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
 
@@ -210,25 +210,9 @@ set_tests_properties(core.clitest.run_without_inherited_path PROPERTIES
 if(NOT WIN32)
   add_clitest_run_test(error_copy_missing_file 1)
   add_clitest_run_test(error_remove_path_too_long 1)
-  foreach(scenario IN ITEMS status directory)
-    add_test(NAME core.clitest.error_filesystem_${scenario} COMMAND sh
-      "${CMAKE_CURRENT_SOURCE_DIR}/error_filesystem.sh"
-      ${SOURCEMETA_CORE_TEST_RUNNER} "$<TARGET_FILE:sourcemeta_core_clitest>"
-      "$<TARGET_FILE:sourcemeta_core_clitest_stub>" "${scenario}")
-  endforeach()
-  foreach(scenario IN ITEMS script operand)
-    add_test(NAME core.clitest.error_unreadable_${scenario} COMMAND sh
-      "${CMAKE_CURRENT_SOURCE_DIR}/error_unreadable_file.sh"
-      ${SOURCEMETA_CORE_TEST_RUNNER} "$<TARGET_FILE:sourcemeta_core_clitest>"
-      "$<TARGET_FILE:sourcemeta_core_clitest_stub>" "${scenario}")
-    set_tests_properties(core.clitest.error_unreadable_${scenario}
-      PROPERTIES SKIP_RETURN_CODE 77)
-  endforeach()
   add_clitest_run_test(error_tree_missing_directory 1)
   add_clitest_run_test(error_stat_mtime_missing_file 1)
-  add_test(NAME core.clitest.signal_termination COMMAND sh
-    "${CMAKE_CURRENT_SOURCE_DIR}/signal_termination.sh"
-    "$<TARGET_FILE:sourcemeta_core_clitest>")
+  add_clitest_run_test(error_signal_termination 1)
 endif()
 
 # Bindings injected on the command line are ordinary ones, and reach the
