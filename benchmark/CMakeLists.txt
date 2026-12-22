@@ -52,6 +52,10 @@ if(SOURCEMETA_CORE_MARKDOWN)
   list(APPEND BENCHMARK_SOURCES spec/markdown.cc)
 endif()
 
+if(SOURCEMETA_CORE_MUSTACHE)
+  list(APPEND BENCHMARK_SOURCES spec/mustache.cc)
+endif()
+
 if(SOURCEMETA_CORE_YAML)
   list(APPEND BENCHMARK_SOURCES spec/yaml.cc)
 endif()
@@ -150,6 +154,11 @@ if(BENCHMARK_SOURCES)
   if(SOURCEMETA_CORE_MARKDOWN)
     target_link_libraries(sourcemeta_core_benchmarks
       PRIVATE sourcemeta::core::markdown)
+  endif()
+
+  if(SOURCEMETA_CORE_MUSTACHE)
+    target_link_libraries(sourcemeta_core_benchmarks
+      PRIVATE sourcemeta::core::mustache sourcemeta::core::json)
   endif()
 
   if(SOURCEMETA_CORE_GZIP)

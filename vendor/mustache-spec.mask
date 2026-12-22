@@ -1,0 +1,13 @@
+Changes
+Rakefile
+README.md
+TESTING.md
+specs/~dynamic-names.yml
+specs/~inheritance.yml
+specs/~lambdas.yml
+specs/comments.yml
+specs/delimiters.yml
+specs/interpolation.yml
+specs/inverted.yml
+specs/partials.yml
+specs/sections.yml
