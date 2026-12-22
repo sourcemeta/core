@@ -194,14 +194,21 @@ add_clitest_run_test(run_well_formed_utf8_survives 0)
 add_clitest_run_test(run_working_directory 0)
 add_clitest_run_test(run_write_creates_parents 0)
 
-# Only the runner starts without PATH. The golden-output comparison still has
-# its normal environment.
-add_test(NAME core.clitest.run_without_inherited_path COMMAND ${SOURCEMETA_CORE_TEST_RUNNER}
-  "${CMAKE_COMMAND}" 0
-  "${CMAKE_CURRENT_SOURCE_DIR}/run_without_inherited_path.txt"
-  -E env --unset=PATH --unset=Path --
-  "$<TARGET_FILE:sourcemeta_core_clitest>"
-  "run_without_inherited_path.clitest" --binary "$<TARGET_FILE:sourcemeta_core_clitest_stub>")
+# PowerShell's script parameter binding would interpret CMake's -E as an
+# abbreviated named parameter, so let the Windows runner remove PATH itself.
+if(WIN32)
+  add_test(NAME core.clitest.run_without_inherited_path COMMAND ${SOURCEMETA_CORE_TEST_RUNNER}
+    -WithoutPath "$<TARGET_FILE:sourcemeta_core_clitest>" 0
+    "${CMAKE_CURRENT_SOURCE_DIR}/run_without_inherited_path.txt"
+    "run_without_inherited_path.clitest" --binary "$<TARGET_FILE:sourcemeta_core_clitest_stub>")
+else()
+  add_test(NAME core.clitest.run_without_inherited_path COMMAND ${SOURCEMETA_CORE_TEST_RUNNER}
+    "${CMAKE_COMMAND}" 0
+    "${CMAKE_CURRENT_SOURCE_DIR}/run_without_inherited_path.txt"
+    -E env --unset=PATH --unset=Path --
+    "$<TARGET_FILE:sourcemeta_core_clitest>"
+    "run_without_inherited_path.clitest" --binary "$<TARGET_FILE:sourcemeta_core_clitest_stub>")
+endif()
 set_tests_properties(core.clitest.run_without_inherited_path PROPERTIES
   WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
 

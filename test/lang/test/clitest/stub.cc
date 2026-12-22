@@ -86,7 +86,10 @@ auto main(int argc, char *argv[]) -> int {
 
 #if !defined(_WIN32)
   if (application.contains("terminate")) {
-    std::raise(SIGTERM);
+    if (std::raise(SIGTERM) != 0) {
+      std::cerr << "could not raise SIGTERM\n";
+    }
+
     return EXIT_FAILURE;
   }
 #endif
