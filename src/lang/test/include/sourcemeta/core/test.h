@@ -303,6 +303,15 @@ auto test_expect_comparison(std::string_view file, int line,
   }
 }
 
+// An operand is handed over as a callable rather than evaluated where it is
+// written, so that a result the caller is meant to read is returned rather than
+// discarded, which is the one spelling that also takes an operand coming to
+// nothing
+template <typename Callable>
+auto test_evaluate(const Callable &callable) -> void {
+  callable();
+}
+
 #if defined(_MSC_VER)
 #pragma warning(pop)
 #endif
@@ -471,7 +480,8 @@ auto test_expect_comparison(std::string_view file, int line,
                                                   std::memory_order_relaxed);  \
     bool sourcemeta_test_threw{false};                                         \
     try {                                                                      \
-      [&]() -> decltype(expression) { return (expression); }();                \
+      ::sourcemeta::core::test_evaluate(                                       \
+          [&]() -> decltype(expression) { return (expression); });             \
     } catch (const type &sourcemeta_test_raised) {                             \
       sourcemeta_test_threw = true;                                            \
       const char *const sourcemeta_test_actual{sourcemeta_test_raised.what()}; \
