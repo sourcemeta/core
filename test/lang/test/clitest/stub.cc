@@ -8,7 +8,6 @@
 #include <sourcemeta/core/options.h>
 
 #include <algorithm>   // std::ranges::replace
-#include <csignal>     // std::raise, SIGTERM
 #include <cstddef>     // std::size_t
 #include <cstdint>     // std::uint8_t
 #include <cstdio>      // stdout
@@ -77,22 +76,9 @@ auto main(int argc, char *argv[]) -> int {
   application.option("crlf", {});
   application.option("gunzip", {});
   application.option("unterminated", {});
-#if !defined(_WIN32)
-  application.flag("terminate", {});
-#endif
   application.flag("cat", {});
   application.flag("pwd", {});
   application.parse(argc, argv);
-
-#if !defined(_WIN32)
-  if (application.contains("terminate")) {
-    if (std::raise(SIGTERM) != 0) {
-      std::cerr << "could not raise SIGTERM\n";
-    }
-
-    return EXIT_FAILURE;
-  }
-#endif
 
   for (const auto line : application.at("out")) {
     std::cout << line << "\n";

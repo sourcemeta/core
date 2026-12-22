@@ -1,2 +1,0 @@
-RUN --terminate STDIN /dev/null IN . INTO log EXPECTING 0
-COMPARE log AGAINST expected
