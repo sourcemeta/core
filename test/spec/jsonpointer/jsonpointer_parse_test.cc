@@ -1372,3 +1372,35 @@ TEST(index_opening_with_four) {
   EXPECT_TRUE(pointer.at(0).is_index());
   EXPECT_EQ(pointer.at(0).to_index(), 45);
 }
+
+TEST(utf8_euro_sign) {
+  EXPECT_TRUE(sourcemeta::core::is_pointer("/\xE2\x82\xAC"));
+  const auto pointer = sourcemeta::core::to_pointer("/\xE2\x82\xAC");
+  EXPECT_EQ(pointer.size(), 1);
+  EXPECT_TRUE(pointer.at(0).is_property());
+  EXPECT_EQ(pointer.at(0).to_property(), "\xE2\x82\xAC");
+}
+
+TEST(utf8_highest_code_point) {
+  EXPECT_TRUE(sourcemeta::core::is_pointer("/\xF4\x8F\xBF\xBF"));
+  const auto pointer = sourcemeta::core::to_pointer("/\xF4\x8F\xBF\xBF");
+  EXPECT_EQ(pointer.size(), 1);
+  EXPECT_TRUE(pointer.at(0).is_property());
+  EXPECT_EQ(pointer.at(0).to_property(), "\xF4\x8F\xBF\xBF");
+}
+
+TEST(utf8_multibyte_next_to_escapes) {
+  EXPECT_TRUE(sourcemeta::core::is_pointer("/~0\xC3\xA9~1"));
+  const auto pointer = sourcemeta::core::to_pointer("/~0\xC3\xA9~1");
+  EXPECT_EQ(pointer.size(), 1);
+  EXPECT_TRUE(pointer.at(0).is_property());
+  EXPECT_EQ(pointer.at(0).to_property(), "~\xC3\xA9/");
+}
+
+TEST(utf8_cafe) {
+  EXPECT_TRUE(sourcemeta::core::is_pointer("/caf\xC3\xA9"));
+  const auto pointer = sourcemeta::core::to_pointer("/caf\xC3\xA9");
+  EXPECT_EQ(pointer.size(), 1);
+  EXPECT_TRUE(pointer.at(0).is_property());
+  EXPECT_EQ(pointer.at(0).to_property(), "caf\xC3\xA9");
+}

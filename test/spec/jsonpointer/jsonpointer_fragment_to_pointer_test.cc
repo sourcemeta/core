@@ -267,3 +267,30 @@ TEST(uri_with_a_percent_whose_second_digit_is_not_hex) {
   EXPECT_TRUE(pointer.value().at(0).is_property());
   EXPECT_EQ(pointer.value().at(0).to_property(), "a%4zb");
 }
+
+TEST(uri_with_percent_encoded_invalid_utf8) {
+  const sourcemeta::core::URI uri{"#/%FF"};
+  const auto pointer{sourcemeta::core::fragment_to_pointer(uri)};
+  EXPECT_FALSE(pointer.has_value());
+}
+
+TEST(uri_with_percent_encoded_truncated_utf8) {
+  const sourcemeta::core::URI uri{"#/%C3"};
+  const auto pointer{sourcemeta::core::fragment_to_pointer(uri)};
+  EXPECT_FALSE(pointer.has_value());
+}
+
+TEST(uri_with_percent_encoded_cafe) {
+  const sourcemeta::core::URI uri{"#/caf%C3%A9"};
+  const auto pointer{sourcemeta::core::fragment_to_pointer(uri)};
+  EXPECT_TRUE(pointer.has_value());
+  EXPECT_EQ(pointer.value().size(), 1);
+  EXPECT_TRUE(pointer.value().at(0).is_property());
+  EXPECT_EQ(pointer.value().at(0).to_property(), "caf\xC3\xA9");
+}
+
+TEST(uri_with_percent_encoded_surrogate) {
+  const sourcemeta::core::URI uri{"#/%ED%A0%80"};
+  const auto pointer{sourcemeta::core::fragment_to_pointer(uri)};
+  EXPECT_FALSE(pointer.has_value());
+}
