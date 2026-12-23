@@ -1113,22 +1113,22 @@ TEST(ecma262_quantifier_plus_non_empty) {
             sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
-TEST(ecma262_dot_matches_newline) {
+TEST(ecma262_dot_does_not_match_newline) {
   const auto regex{sourcemeta::core::to_regex(
       ".", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("."));
   EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\n"),
-            sourcemeta::core::RegexMatchResult::Match);
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
-TEST(ecma262_dot_matches_carriage_return) {
+TEST(ecma262_dot_does_not_match_carriage_return) {
   const auto regex{sourcemeta::core::to_regex(
       ".", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("."));
   EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\r"),
-            sourcemeta::core::RegexMatchResult::Match);
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_unicode_range_4byte_deseret) {
@@ -1249,7 +1249,7 @@ TEST(ecma262_anchor_both_multiline_string) {
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^.+$"));
   EXPECT_EQ(sourcemeta::core::matches(regex.value(), "foo\nbar\r"),
-            sourcemeta::core::RegexMatchResult::Match);
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(ecma262_unicode_escape_4digit_arabic_digit_range) {
@@ -5540,4 +5540,327 @@ TEST(ecma262_exponential_backtracking_reaches_no_verdict) {
             sourcemeta::core::RegexMatchResult::Exhausted);
   EXPECT_EQ(sourcemeta::core::matches(regex.value(), std::string(40, 'a')),
             sourcemeta::core::RegexMatchResult::Exhausted);
+}
+
+TEST(ecma262_anchored_dot_matches_any_other_character) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^.$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^.$"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+}
+
+TEST(ecma262_anchored_dot_does_not_match_line_feed) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^.$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^.$"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\n"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(ecma262_anchored_dot_does_not_match_carriage_return) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^.$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^.$"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\r"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(ecma262_anchored_dot_does_not_match_line_separator) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^.$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^.$"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\u2028"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(ecma262_anchored_dot_does_not_match_paragraph_separator) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^.$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^.$"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\u2029"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(ecma262_dot_does_not_match_line_separator) {
+  const auto regex{sourcemeta::core::to_regex(
+      ".", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_TRUE(sourcemeta::core::is_regex_ecma("."));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\u2028"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(ecma262_dot_does_not_match_paragraph_separator) {
+  const auto regex{sourcemeta::core::to_regex(
+      ".", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_TRUE(sourcemeta::core::is_regex_ecma("."));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\u2029"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(ecma262_dot_does_not_match_only_line_terminators) {
+  const auto regex{sourcemeta::core::to_regex(
+      ".", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_TRUE(sourcemeta::core::is_regex_ecma("."));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\n\r\u2028\u2029"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(ecma262_dot_matches_after_a_line_terminator) {
+  const auto regex{sourcemeta::core::to_regex(
+      ".", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_TRUE(sourcemeta::core::is_regex_ecma("."));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\u2029a"),
+            sourcemeta::core::RegexMatchResult::Match);
+}
+
+TEST(ecma262_dot_matches_the_code_point_before_line_separator) {
+  const auto regex{sourcemeta::core::to_regex(
+      ".", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_TRUE(sourcemeta::core::is_regex_ecma("."));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\u2027"),
+            sourcemeta::core::RegexMatchResult::Match);
+}
+
+TEST(ecma262_dot_plus_does_not_match_a_line_feed) {
+  const auto regex{sourcemeta::core::to_regex(
+      ".+", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_TRUE(sourcemeta::core::is_regex_ecma(".+"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\n"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(ecma262_dot_plus_matches_after_a_line_feed) {
+  const auto regex{sourcemeta::core::to_regex(
+      ".+", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_TRUE(sourcemeta::core::is_regex_ecma(".+"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\nx"),
+            sourcemeta::core::RegexMatchResult::Match);
+}
+
+TEST(ecma262_dot_star_matches_a_line_feed) {
+  const auto regex{sourcemeta::core::to_regex(
+      ".*", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_TRUE(sourcemeta::core::is_regex_ecma(".*"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\n"),
+            sourcemeta::core::RegexMatchResult::Match);
+}
+
+TEST(ecma262_anchored_dot_star_matches_the_empty_string) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^.*$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^.*$"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), ""),
+            sourcemeta::core::RegexMatchResult::Match);
+}
+
+TEST(ecma262_anchored_dot_star_does_not_match_a_line_separator) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^.*$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^.*$"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a\u2028b"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(ecma262_anchored_dot_star_group_does_not_match_a_carriage_return) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^(.*)$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^(.*)$"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a\rb"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(ecma262_anchored_dot_plus_does_not_match_a_paragraph_separator) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^.+$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^.+$"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\u2029"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(ecma262_anchored_dot_plus_group_does_not_match_a_line_feed) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^(.+)$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^(.+)$"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a\n"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(ecma262_range_does_not_match_a_carriage_return) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^.{1,3}$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^.{1,3}$"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a\rb"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(ecma262_range_does_not_match_a_line_separator) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^.{1,3}$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^.{1,3}$"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a\u2028"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(ecma262_range_matches_without_line_terminators) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^.{1,3}$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^.{1,3}$"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc"),
+            sourcemeta::core::RegexMatchResult::Match);
+}
+
+TEST(ecma262_dot_in_a_class_is_literal) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^[.]$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^[.]$"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\n"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(ecma262_escaped_dot_is_literal) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^\\.$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^\\.$"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(ecma262_empty_negated_class_matches_a_line_feed) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^[^]$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^[^]$"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\n"),
+            sourcemeta::core::RegexMatchResult::Match);
+}
+
+TEST(ecma262_dot_all_modifier_matches_a_line_feed) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^(?s:.)$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^(?s:.)$"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\n"),
+            sourcemeta::core::RegexMatchResult::Match);
+}
+
+TEST(ecma262_dot_all_modifier_matches_a_line_separator) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^(?s:.)$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^(?s:.)$"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\u2028"),
+            sourcemeta::core::RegexMatchResult::Match);
+}
+
+TEST(ecma262_dot_all_modifier_removed_inside_a_group) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^(?s:(?-s:.))$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^(?s:(?-s:.))$"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\n"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(ecma262_dot_all_modifier_ends_with_its_group) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^(?s:a).$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^(?s:a).$"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a\n"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(ecma262_other_modifiers_keep_dot_all_off) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^(?i:.)$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^(?i:.)$"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\n"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(ecma262_escaped_parenthesis_does_not_end_a_dot_all_group) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^(?s:a\\).)$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_TRUE(sourcemeta::core::is_regex_ecma("^(?s:a\\).)$"));
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a)\n"),
+            sourcemeta::core::RegexMatchResult::Match);
+}
+
+TEST(pcre_inline_dot_all_flag_applies_to_the_rest_of_the_pattern) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^(?s).$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\n"),
+            sourcemeta::core::RegexMatchResult::Match);
+}
+
+TEST(pcre_inline_flag_reset_turns_dot_all_off) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^(?s:(?^:.))$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\n"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(pcre_quoted_dot_is_literal) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^\\Q.\\E$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "."),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(pcre_unterminated_quoted_dot_is_literal) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^\\Q.", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "."),
+            sourcemeta::core::RegexMatchResult::Match);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(
+    ecma262_without_optimise_for_match_anchored_dot_star_does_not_match_a_line_feed) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^.*$", sourcemeta::core::RegexDialect::Permissive, false)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a\nb"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(ecma262_without_optimise_for_match_dot_does_not_match_a_line_separator) {
+  const auto regex{sourcemeta::core::to_regex(
+      ".", sourcemeta::core::RegexDialect::Permissive, false)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\u2028"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }

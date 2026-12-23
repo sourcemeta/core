@@ -231,10 +231,6 @@ TEST(without_optimise_for_match_the_iregexp_dialect_is_unchanged) {
 
 TEST(the_noop_shortcut_accepts_every_spelling) {
   EXPECT_TRUE(std::holds_alternative<sourcemeta::core::RegexTypeNoop>(
-      sourcemeta::core::to_regex("^.*$").value()));
-  EXPECT_TRUE(std::holds_alternative<sourcemeta::core::RegexTypeNoop>(
-      sourcemeta::core::to_regex("^(.*)$").value()));
-  EXPECT_TRUE(std::holds_alternative<sourcemeta::core::RegexTypeNoop>(
       sourcemeta::core::to_regex("(.*)").value()));
   EXPECT_TRUE(std::holds_alternative<sourcemeta::core::RegexTypeNoop>(
       sourcemeta::core::to_regex(R"([\s\S]*)").value()));
@@ -245,10 +241,38 @@ TEST(the_noop_shortcut_accepts_every_spelling) {
 TEST(the_non_empty_shortcut_accepts_every_spelling) {
   EXPECT_TRUE(std::holds_alternative<sourcemeta::core::RegexTypeNonEmpty>(
       sourcemeta::core::to_regex(".+").value()));
-  EXPECT_TRUE(std::holds_alternative<sourcemeta::core::RegexTypeNonEmpty>(
-      sourcemeta::core::to_regex("^.+$").value()));
-  EXPECT_TRUE(std::holds_alternative<sourcemeta::core::RegexTypeNonEmpty>(
-      sourcemeta::core::to_regex("^(.+)$").value()));
+}
+
+TEST(an_anchored_dot_star_is_an_unbounded_range) {
+  const auto regex{sourcemeta::core::to_regex("^.*$")};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_TRUE(
+      std::holds_alternative<sourcemeta::core::RegexTypeRange>(regex.value()));
+  EXPECT_EQ(std::get<sourcemeta::core::RegexTypeRange>(regex.value()).first, 0);
+}
+
+TEST(an_anchored_dot_star_group_is_an_unbounded_range) {
+  const auto regex{sourcemeta::core::to_regex("^(.*)$")};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_TRUE(
+      std::holds_alternative<sourcemeta::core::RegexTypeRange>(regex.value()));
+  EXPECT_EQ(std::get<sourcemeta::core::RegexTypeRange>(regex.value()).first, 0);
+}
+
+TEST(an_anchored_dot_plus_is_a_range_from_one) {
+  const auto regex{sourcemeta::core::to_regex("^.+$")};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_TRUE(
+      std::holds_alternative<sourcemeta::core::RegexTypeRange>(regex.value()));
+  EXPECT_EQ(std::get<sourcemeta::core::RegexTypeRange>(regex.value()).first, 1);
+}
+
+TEST(an_anchored_dot_plus_group_is_a_range_from_one) {
+  const auto regex{sourcemeta::core::to_regex("^(.+)$")};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_TRUE(
+      std::holds_alternative<sourcemeta::core::RegexTypeRange>(regex.value()));
+  EXPECT_EQ(std::get<sourcemeta::core::RegexTypeRange>(regex.value()).first, 1);
 }
 
 TEST(a_range_shortcut_bound_past_the_size_type_is_rejected) {

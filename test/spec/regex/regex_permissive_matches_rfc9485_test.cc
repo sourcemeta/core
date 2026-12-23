@@ -1308,7 +1308,7 @@ TEST(rfc9485_edge_multiple_dots) {
   EXPECT_EQ(sourcemeta::core::matches(regex.value(), "123"),
             sourcemeta::core::RegexMatchResult::Match);
   EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a\nb"),
-            sourcemeta::core::RegexMatchResult::Match);
+            sourcemeta::core::RegexMatchResult::NoMatch);
   EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ab"),
             sourcemeta::core::RegexMatchResult::NoMatch);
 }
@@ -1597,22 +1597,22 @@ TEST(rfc9485_quantifier_plus_non_empty) {
             sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
-TEST(rfc9485_dot_matches_newline) {
+TEST(rfc9485_dot_does_not_match_newline) {
   const auto regex{sourcemeta::core::to_regex(
       ".", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("."));
   EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\n"),
-            sourcemeta::core::RegexMatchResult::Match);
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
-TEST(rfc9485_dot_matches_carriage_return) {
+TEST(rfc9485_dot_does_not_match_carriage_return) {
   const auto regex{sourcemeta::core::to_regex(
       ".", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
   EXPECT_TRUE(sourcemeta::core::is_regex_ecma("."));
   EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\r"),
-            sourcemeta::core::RegexMatchResult::Match);
+            sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
 TEST(rfc9485_unicode_range_4byte_deseret) {

@@ -12,6 +12,7 @@
 #include <charconv>     // std::from_chars
 #include <cstddef>      // std::size_t
 #include <cstdint>      // std::uint32_t
+#include <limits>       // std::numeric_limits
 #include <regex>        // std::regex, std::smatch, std::cmatch,
                         // std::regex_match
 #include <string>       // std::string
@@ -43,11 +44,58 @@ auto to_match_result(const bool matched) -> RegexMatchResult {
   return matched ? RegexMatchResult::Match : RegexMatchResult::NoMatch;
 }
 
+// An ECMA-262 dot matches any code point but a line feed, a carriage return,
+// a line separator, or a paragraph separator, the last two of which take three
+// bytes in UTF-8. Answers how many bytes the one at the given index takes, if
+// there is one there
+auto line_terminator_length(const std::string_view value,
+                            const std::size_t index) -> std::size_t {
+  if (value[index] == '\n' || value[index] == '\r') {
+    return 1;
+  }
+
+  if (static_cast<unsigned char>(value[index]) == 0xE2 &&
+      index + 2 < value.size() &&
+      static_cast<unsigned char>(value[index + 1]) == 0x80 &&
+      (static_cast<unsigned char>(value[index + 2]) == 0xA8 ||
+       static_cast<unsigned char>(value[index + 2]) == 0xA9)) {
+    return 3;
+  }
+
+  return 0;
+}
+
+auto contains_line_terminator(const std::string_view value) -> bool {
+  for (std::size_t index = 0; index < value.size(); ++index) {
+    if (line_terminator_length(value, index) > 0) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+auto contains_other_than_line_terminators(const std::string_view value)
+    -> bool {
+  std::size_t index{0};
+  while (index < value.size()) {
+    const auto length{line_terminator_length(value, index)};
+    if (length == 0) {
+      return true;
+    }
+
+    index += length;
+  }
+
+  return false;
+}
+
 auto matches_range(const RegexTypeRange &range, const std::string_view value)
     -> bool {
   // ECMA-262 "." matches a single code point, not a single byte, so the
   // bounds are compared against the number of code points
-  return utf8_codepoint_within(value, range.first, range.second);
+  return utf8_codepoint_within(value, range.first, range.second) &&
+         !contains_line_terminator(value);
 }
 
 // Only a definite no match is a verdict. Every other way of not matching
@@ -195,18 +243,23 @@ auto to_regex(const std::string_view pattern, const RegexDialect dialect,
   // but they cannot report what a match covered, so rewriting a subject with
   // one is impossible and they are skipped when the caller needs that
   if (optimise_for_match) {
-    if (pattern == ".*" || pattern == "^.*$" || pattern == "^(.*)$" ||
-        pattern == "(.*)" || pattern == "[\\s\\S]*" ||
+    if (pattern == ".*" || pattern == "(.*)" || pattern == "[\\s\\S]*" ||
         pattern == "^[\\s\\S]*$") {
       return RegexTypeNoop{};
-
-      // Note that the JSON Schema specification does not impose the use of any
-      // regular expression flag. Given popular adoption, we assume `.` matches
-      // new line characters (as in the `DOTALL`) option
     }
-    if (pattern == ".+" || pattern == "^.+$" || pattern == "^(.+)$" ||
-        pattern == ".") {
+
+    if (pattern == ".+" || pattern == ".") {
       return RegexTypeNonEmpty{};
+    }
+
+    // Anchored at both ends, a dot has to match every code point of the
+    // subject, so these are only a bound on its length
+    if (pattern == "^.*$" || pattern == "^(.*)$") {
+      return RegexTypeRange{0, std::numeric_limits<std::size_t>::max()};
+    }
+
+    if (pattern == "^.+$" || pattern == "^(.+)$") {
+      return RegexTypeRange{1, std::numeric_limits<std::size_t>::max()};
     }
 
     const char *const pattern_data{pattern.empty() ? "" : pattern.data()};
@@ -255,9 +308,9 @@ auto to_regex(const std::string_view pattern, const RegexDialect dialect,
   // Capturing groups are kept enabled so that ECMA-262 numbered
   // backreferences like (a)\1 compile and match, at a small tracking cost
   return compile_pcre2(translated.value(),
-                       PCRE2_UTF | PCRE2_UCP | PCRE2_DOTALL |
-                           PCRE2_DOLLAR_ENDONLY | PCRE2_NEVER_BACKSLASH_C |
-                           PCRE2_MATCH_INVALID_UTF | PCRE2_ALLOW_EMPTY_CLASS);
+                       PCRE2_UTF | PCRE2_UCP | PCRE2_DOLLAR_ENDONLY |
+                           PCRE2_NEVER_BACKSLASH_C | PCRE2_MATCH_INVALID_UTF |
+                           PCRE2_ALLOW_EMPTY_CLASS);
 }
 
 // Clang reads an exhaustive switch as carrying an arm for the value that never
@@ -280,7 +333,7 @@ auto matches(const Regex &regex, const std::string_view value)
       return to_match_result(
           value.starts_with(*std::get_if<RegexTypePrefix>(&regex)));
     case RegexIndex::NonEmpty:
-      return to_match_result(!value.empty());
+      return to_match_result(contains_other_than_line_terminators(value));
     case RegexIndex::Range:
       return to_match_result(
           matches_range(*std::get_if<RegexTypeRange>(&regex), value));

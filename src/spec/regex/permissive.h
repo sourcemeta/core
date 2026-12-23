@@ -11,6 +11,7 @@
 #include <string>      // std::string
 #include <string_view> // std::string_view
 #include <utility>     // std::move, std::pair
+#include <vector>      // std::vector
 
 namespace sourcemeta::core {
 
@@ -658,6 +659,54 @@ inline auto find_shorthand(char escape) -> const ShorthandExpansion * {
   return nullptr;
 }
 
+// Without the dotAll flag, an ECMA-262 dot matches any code point but the line
+// terminators, a set that no newline convention of the engine spells exactly
+constexpr std::string_view DOT_WITHOUT_DOT_ALL{R"([^\n\r\x{2028}\x{2029}])"};
+
+// A group that opens with a run of flags, as in `(?s:` or `(?-s:`, or a run
+// that applies to the rest of its enclosing group, as in `(?s)`. Answers where
+// the run ends, at the colon or at the closing parenthesis
+inline auto modifier_run_end(const std::string &pattern,
+                             const std::size_t position)
+    -> std::optional<std::size_t> {
+  if (position + 2 >= pattern.size() || pattern[position + 1] != '?') {
+    return std::nullopt;
+  }
+
+  for (auto index{position + 2}; index < pattern.size(); ++index) {
+    const char character{pattern[index]};
+    if (character == ':' || character == ')') {
+      return index;
+    }
+
+    if ((character < 'a' || character > 'z') &&
+        (character < 'A' || character > 'Z') && character != '-' &&
+        character != '^') {
+      return std::nullopt;
+    }
+  }
+
+  return std::nullopt;
+}
+
+inline auto apply_dot_all_modifiers(const std::string &pattern,
+                                    const std::size_t start,
+                                    const std::size_t end, bool dot_all)
+    -> bool {
+  bool removing{false};
+  for (auto index{start + 2}; index < end; ++index) {
+    if (pattern[index] == '^') {
+      dot_all = false;
+    } else if (pattern[index] == '-') {
+      removing = true;
+    } else if (pattern[index] == 's') {
+      dot_all = !removing;
+    }
+  }
+
+  return dot_all;
+}
+
 } // namespace
 
 // Character classes nest through set operations and the expansion below is
@@ -748,6 +797,8 @@ inline auto translate_permissive(const std::string &pattern)
   std::string result;
   result.reserve(pattern.size() * 2);
   bool in_class = false;
+  bool dot_all{false};
+  std::vector<bool> enclosing_dot_all;
 
   for (std::size_t position = 0; position < pattern.size(); ++position) {
     const char current = pattern[position];
@@ -815,6 +866,36 @@ inline auto translate_permissive(const std::string &pattern)
       in_class = false;
     }
 
+    if (!in_class && current == '.') {
+      if (dot_all) {
+        result += current;
+      } else {
+        result += DOT_WITHOUT_DOT_ALL;
+      }
+
+      continue;
+    }
+
+    if (!in_class && current == '(') {
+      const auto run_end{modifier_run_end(pattern, position)};
+      if (run_end.has_value() && pattern[run_end.value()] == ')') {
+        dot_all = apply_dot_all_modifiers(pattern, position, run_end.value(),
+                                          dot_all);
+        result.append(pattern, position, run_end.value() - position + 1);
+        position = run_end.value();
+        continue;
+      }
+
+      enclosing_dot_all.push_back(dot_all);
+      if (run_end.has_value()) {
+        dot_all = apply_dot_all_modifiers(pattern, position, run_end.value(),
+                                          dot_all);
+      }
+    } else if (!in_class && current == ')' && !enclosing_dot_all.empty()) {
+      dot_all = enclosing_dot_all.back();
+      enclosing_dot_all.pop_back();
+    }
+
     if (current != '\\' || position + 1 >= pattern.size()) {
       result += current;
       continue;
@@ -875,8 +956,20 @@ inline auto translate_permissive(const std::string &pattern)
       }
 
       ++position;
+    } else if (next == 'Q') {
+      // Everything up to the end of a quotation is literal, so none of it is a
+      // dot, a group, or a class
+      const auto quotation_end{pattern.find("\\E", position + 2)};
+      const auto stop{quotation_end == std::string::npos ? pattern.size()
+                                                         : quotation_end + 2};
+      result.append(pattern, position, stop - position);
+      position = stop - 1;
     } else {
+      // Taken whole so that an escaped dot or parenthesis is not read as
+      // standing for itself
       result += current;
+      result += next;
+      ++position;
     }
   }
 
