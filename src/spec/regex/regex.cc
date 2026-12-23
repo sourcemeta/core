@@ -8,6 +8,7 @@
 
 #include <pcre2.h> // pcre2_*, PCRE2_*
 
+#include <bit>          // std::popcount
 #include <cassert>      // assert
 #include <charconv>     // std::from_chars
 #include <cstddef>      // std::size_t
@@ -66,9 +67,39 @@ auto line_terminator_length(const std::string_view value,
   return 0;
 }
 
+auto contains_other_than_line_terminators(const std::string_view value)
+    -> bool {
+  std::size_t index{0};
+  while (index < value.size()) {
+    const auto length{line_terminator_length(value, index)};
+    if (length == 0) {
+      return true;
+    }
+
+    index += length;
+  }
+
+  return false;
+}
+
+constexpr std::uint64_t LOW_BITS{0x0101010101010101ULL};
+constexpr std::uint64_t HIGH_BITS{0x8080808080808080ULL};
+
+// A byte of a word equals another when subtracting from their difference
+// borrows, which also flags the byte right after a genuine match, and that is
+// harmless when only asking whether the word has a match at all. The separators
+// are only ever flagged by the byte they all start with
+auto may_hold_line_terminator(const std::uint64_t word) -> bool {
+  const auto line_feeds{word ^ (LOW_BITS * '\n')};
+  const auto carriage_returns{word ^ (LOW_BITS * '\r')};
+  const auto leads{word ^ (LOW_BITS * 0xE2)};
+  const auto matches{((line_feeds - LOW_BITS) & ~line_feeds) |
+                     ((carriage_returns - LOW_BITS) & ~carriage_returns) |
+                     ((leads - LOW_BITS) & ~leads)};
+  return (matches & HIGH_BITS) != 0;
+}
+
 auto contains_line_terminator(const std::string_view value) -> bool {
-  constexpr std::uint64_t LOW_BITS{0x0101010101010101ULL};
-  constexpr std::uint64_t HIGH_BITS{0x8080808080808080ULL};
   const auto size{value.size()};
   std::size_t position{0};
   while (position < size) {
@@ -76,17 +107,7 @@ auto contains_line_terminator(const std::string_view value) -> bool {
     if (size - position >= 8) {
       std::uint64_t word{0};
       std::memcpy(&word, value.data() + position, 8);
-      // A byte of a word equals another when subtracting from their difference
-      // borrows, which also flags the byte right after a genuine match, and
-      // that is harmless when only asking whether the word has a match at all.
-      // The separators are only ever flagged by the byte they all start with
-      const auto line_feeds{word ^ (LOW_BITS * '\n')};
-      const auto carriage_returns{word ^ (LOW_BITS * '\r')};
-      const auto leads{word ^ (LOW_BITS * 0xE2)};
-      const auto matches{((line_feeds - LOW_BITS) & ~line_feeds) |
-                         ((carriage_returns - LOW_BITS) & ~carriage_returns) |
-                         ((leads - LOW_BITS) & ~leads)};
-      if ((matches & HIGH_BITS) == 0) {
+      if (!may_hold_line_terminator(word)) {
         position += 8;
         continue;
       }
@@ -104,27 +125,73 @@ auto contains_line_terminator(const std::string_view value) -> bool {
   return false;
 }
 
-auto contains_other_than_line_terminators(const std::string_view value)
-    -> bool {
-  std::size_t index{0};
-  while (index < value.size()) {
-    const auto length{line_terminator_length(value, index)};
-    if (length == 0) {
-      return true;
+// Counts code points in the same pass that looks for line terminators, giving
+// up once the count goes past the maximum
+auto code_points_without_line_terminators(const std::string_view value,
+                                          const std::size_t maximum)
+    -> std::optional<std::size_t> {
+  const auto size{value.size()};
+  std::size_t code_points{0};
+  std::size_t position{0};
+  while (position < size) {
+    auto end{size};
+    if (size - position >= 8) {
+      std::uint64_t word{0};
+      std::memcpy(&word, value.data() + position, 8);
+      if (!may_hold_line_terminator(word)) {
+        // A continuation byte has its highest bit set and the one below it
+        // clear, and every other byte starts a code point
+        const auto continuations{word & ~(word << 1U) & HIGH_BITS};
+        code_points +=
+            8 - static_cast<std::size_t>(std::popcount(continuations));
+        if (code_points > maximum) {
+          return std::nullopt;
+        }
+
+        position += 8;
+        continue;
+      }
+
+      end = position + 8;
     }
 
-    index += length;
+    for (; position < end; ++position) {
+      if (line_terminator_length(value, position) > 0) {
+        return std::nullopt;
+      }
+
+      if (!is_utf8_continuation(static_cast<unsigned char>(value[position]))) {
+        code_points += 1;
+      }
+    }
+
+    if (code_points > maximum) {
+      return std::nullopt;
+    }
   }
 
-  return false;
+  return code_points;
 }
 
+// ECMA-262 "." matches a single code point, not a single byte, so the bounds
+// are compared against the number of code points
 auto matches_range(const RegexTypeRange &range, const std::string_view value)
     -> bool {
-  // ECMA-262 "." matches a single code point, not a single byte, so the
-  // bounds are compared against the number of code points
-  return utf8_codepoint_within(value, range.first, range.second) &&
-         !contains_line_terminator(value);
+  const auto size{value.size()};
+  // A code point takes between one and four bytes, so the byte length alone
+  // often settles the bounds, leaving only the line terminators to look for
+  const auto fewest_code_points{(size + 3) / 4};
+  if (size < range.first || fewest_code_points > range.second) {
+    return false;
+  }
+
+  if (size <= range.second && fewest_code_points >= range.first) {
+    return !contains_line_terminator(value);
+  }
+
+  const auto code_points{
+      code_points_without_line_terminators(value, range.second)};
+  return code_points.has_value() && code_points.value() >= range.first;
 }
 
 // Only a definite no match is a verdict. Every other way of not matching

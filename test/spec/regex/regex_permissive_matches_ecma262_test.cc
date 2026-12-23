@@ -5997,3 +5997,74 @@ TEST(pcre_extended_comment_running_to_the_end) {
   EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
             sourcemeta::core::RegexMatchResult::Match);
 }
+
+TEST(ecma262_range_counts_two_byte_code_points_across_words) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^.{10,10}$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(
+                regex.value(),
+                "\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9"),
+            sourcemeta::core::RegexMatchResult::Match);
+}
+
+TEST(ecma262_range_counts_two_byte_code_points_below_the_minimum) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^.{11,20}$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(
+                regex.value(),
+                "\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(ecma262_range_counts_two_byte_code_points_above_the_maximum) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^.{1,9}$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(
+                regex.value(),
+                "\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(ecma262_range_counts_four_byte_code_points_in_a_word) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^.{4,4}$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(
+                regex.value(), "\U0001F600\U0001F600\U0001F600\U0001F600"),
+            sourcemeta::core::RegexMatchResult::Match);
+}
+
+TEST(ecma262_range_finds_a_line_feed_inside_a_word) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^.{1,20}$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc\ndefgh"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(ecma262_range_finds_a_line_feed_after_a_word) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^.{1,20}$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abcdefgh\n"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(ecma262_range_finds_a_line_separator_across_words) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^.{1,20}$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abcdefg\u2028"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(ecma262_range_counts_after_a_lead_byte_that_is_not_a_separator) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^.{9,9}$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abcdefg\u2014z"),
+            sourcemeta::core::RegexMatchResult::Match);
+}
