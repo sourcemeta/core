@@ -104,8 +104,9 @@ enum class RegexMatchResult : std::uint8_t {
 /// invalid, no value is returned. In this function:
 ///
 /// - Permissive regexes are NOT automatically anchored
-/// - Permissive regexes do not assume `DOTALL`, so `.` matches neither a line
-///   feed, a carriage return, a line separator, nor a paragraph separator
+/// - Permissive regexes do not assume `DOTALL`, so unless a pattern turns it on
+///   through a modifier, `.` matches neither a line feed, a carriage return, a
+///   line separator, nor a paragraph separator
 /// - RFC 9485 regexes match the whole input, except in the search dialect,
 ///   which matches any substring
 /// - Regexes assume Unicode

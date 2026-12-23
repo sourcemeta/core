@@ -689,22 +689,31 @@ inline auto modifier_run_end(const std::string &pattern,
   return std::nullopt;
 }
 
-inline auto apply_dot_all_modifiers(const std::string &pattern,
-                                    const std::size_t start,
-                                    const std::size_t end, bool dot_all)
-    -> bool {
+// The flags that change how the rest of a group reads: whether a dot matches
+// line terminators, and whether a hash opens a comment that runs to the end of
+// the line
+struct GroupFlags {
+  bool dot_all;
+  bool extended;
+};
+
+inline auto apply_modifiers(const std::string &pattern, const std::size_t start,
+                            const std::size_t end, GroupFlags flags)
+    -> GroupFlags {
   bool removing{false};
   for (auto index{start + 2}; index < end; ++index) {
     if (pattern[index] == '^') {
-      dot_all = false;
+      flags = {.dot_all = false, .extended = false};
     } else if (pattern[index] == '-') {
       removing = true;
     } else if (pattern[index] == 's') {
-      dot_all = !removing;
+      flags.dot_all = !removing;
+    } else if (pattern[index] == 'x') {
+      flags.extended = !removing;
     }
   }
 
-  return dot_all;
+  return flags;
 }
 
 } // namespace
@@ -797,8 +806,8 @@ inline auto translate_permissive(const std::string &pattern)
   std::string result;
   result.reserve(pattern.size() * 2);
   bool in_class = false;
-  bool dot_all{false};
-  std::vector<bool> enclosing_dot_all;
+  GroupFlags flags{.dot_all = false, .extended = false};
+  std::vector<GroupFlags> enclosing_flags;
 
   for (std::size_t position = 0; position < pattern.size(); ++position) {
     const char current = pattern[position];
@@ -866,8 +875,31 @@ inline auto translate_permissive(const std::string &pattern)
       in_class = false;
     }
 
+    // A class name such as the one for digits ends on a bracket that leaves the
+    // enclosing class open
+    if (in_class && current == '[' && position + 1 < pattern.size() &&
+        pattern[position + 1] == ':') {
+      const auto name_end{pattern.find(":]", position + 2)};
+      if (name_end != std::string::npos) {
+        result.append(pattern, position, name_end + 2 - position);
+        position = name_end + 1;
+        continue;
+      }
+    }
+
+    // In extended mode a comment runs to the end of the line, so nothing in it
+    // is a dot, a group, or a run of flags
+    if (!in_class && flags.extended && current == '#') {
+      const auto line_end{pattern.find('\n', position + 1)};
+      const auto stop{line_end == std::string::npos ? pattern.size()
+                                                    : line_end + 1};
+      result.append(pattern, position, stop - position);
+      position = stop - 1;
+      continue;
+    }
+
     if (!in_class && current == '.') {
-      if (dot_all) {
+      if (flags.dot_all) {
         result += current;
       } else {
         result += DOT_WITHOUT_DOT_ALL;
@@ -891,21 +923,19 @@ inline auto translate_permissive(const std::string &pattern)
     if (!in_class && current == '(') {
       const auto run_end{modifier_run_end(pattern, position)};
       if (run_end.has_value() && pattern[run_end.value()] == ')') {
-        dot_all = apply_dot_all_modifiers(pattern, position, run_end.value(),
-                                          dot_all);
+        flags = apply_modifiers(pattern, position, run_end.value(), flags);
         result.append(pattern, position, run_end.value() - position + 1);
         position = run_end.value();
         continue;
       }
 
-      enclosing_dot_all.push_back(dot_all);
+      enclosing_flags.push_back(flags);
       if (run_end.has_value()) {
-        dot_all = apply_dot_all_modifiers(pattern, position, run_end.value(),
-                                          dot_all);
+        flags = apply_modifiers(pattern, position, run_end.value(), flags);
       }
-    } else if (!in_class && current == ')' && !enclosing_dot_all.empty()) {
-      dot_all = enclosing_dot_all.back();
-      enclosing_dot_all.pop_back();
+    } else if (!in_class && current == ')' && !enclosing_flags.empty()) {
+      flags = enclosing_flags.back();
+      enclosing_flags.pop_back();
     }
 
     if (current != '\\' || position + 1 >= pattern.size()) {

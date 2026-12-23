@@ -65,6 +65,21 @@ TEST(ecma262_replace_all_dot_does_not_cover_a_line_break) {
   EXPECT_EQ(sourcemeta::core::replace_all(regex, "a\nb", "#"), "a\nb");
 }
 
+TEST(ecma262_replace_all_dot_does_not_cover_a_carriage_return) {
+  const auto regex{compile("a.b")};
+  EXPECT_EQ(sourcemeta::core::replace_all(regex, "a\rb", "#"), "a\rb");
+}
+
+TEST(ecma262_replace_all_dot_does_not_cover_a_line_separator) {
+  const auto regex{compile("a.b")};
+  EXPECT_EQ(sourcemeta::core::replace_all(regex, "a\u2028b", "#"), "a\u2028b");
+}
+
+TEST(ecma262_replace_all_dot_does_not_cover_a_paragraph_separator) {
+  const auto regex{compile("a.b")};
+  EXPECT_EQ(sourcemeta::core::replace_all(regex, "a\u2029b", "#"), "a\u2029b");
+}
+
 TEST(ecma262_replace_all_across_line_breaks) {
   const auto regex{compile("[0-9]+")};
   EXPECT_EQ(sourcemeta::core::replace_all(regex, "a1\nb2\n", "#"), "a#\nb#\n");

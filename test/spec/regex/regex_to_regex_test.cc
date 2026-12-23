@@ -1,7 +1,9 @@
 #include <sourcemeta/core/regex.h>
 #include <sourcemeta/core/test.h>
 
-#include <string> // std::string
+#include <cstddef> // std::size_t
+#include <limits>  // std::numeric_limits
+#include <string>  // std::string
 
 TEST(valid_1) {
   const auto regex{sourcemeta::core::to_regex("^foo")};
@@ -249,6 +251,8 @@ TEST(an_anchored_dot_star_is_an_unbounded_range) {
   EXPECT_TRUE(
       std::holds_alternative<sourcemeta::core::RegexTypeRange>(regex.value()));
   EXPECT_EQ(std::get<sourcemeta::core::RegexTypeRange>(regex.value()).first, 0);
+  EXPECT_EQ(std::get<sourcemeta::core::RegexTypeRange>(regex.value()).second,
+            std::numeric_limits<std::size_t>::max());
 }
 
 TEST(an_anchored_dot_star_group_is_an_unbounded_range) {
@@ -257,6 +261,8 @@ TEST(an_anchored_dot_star_group_is_an_unbounded_range) {
   EXPECT_TRUE(
       std::holds_alternative<sourcemeta::core::RegexTypeRange>(regex.value()));
   EXPECT_EQ(std::get<sourcemeta::core::RegexTypeRange>(regex.value()).first, 0);
+  EXPECT_EQ(std::get<sourcemeta::core::RegexTypeRange>(regex.value()).second,
+            std::numeric_limits<std::size_t>::max());
 }
 
 TEST(an_anchored_dot_plus_is_a_range_from_one) {
@@ -265,6 +271,8 @@ TEST(an_anchored_dot_plus_is_a_range_from_one) {
   EXPECT_TRUE(
       std::holds_alternative<sourcemeta::core::RegexTypeRange>(regex.value()));
   EXPECT_EQ(std::get<sourcemeta::core::RegexTypeRange>(regex.value()).first, 1);
+  EXPECT_EQ(std::get<sourcemeta::core::RegexTypeRange>(regex.value()).second,
+            std::numeric_limits<std::size_t>::max());
 }
 
 TEST(an_anchored_dot_plus_group_is_a_range_from_one) {
@@ -273,6 +281,8 @@ TEST(an_anchored_dot_plus_group_is_a_range_from_one) {
   EXPECT_TRUE(
       std::holds_alternative<sourcemeta::core::RegexTypeRange>(regex.value()));
   EXPECT_EQ(std::get<sourcemeta::core::RegexTypeRange>(regex.value()).first, 1);
+  EXPECT_EQ(std::get<sourcemeta::core::RegexTypeRange>(regex.value()).second,
+            std::numeric_limits<std::size_t>::max());
 }
 
 TEST(a_range_shortcut_bound_past_the_size_type_is_rejected) {

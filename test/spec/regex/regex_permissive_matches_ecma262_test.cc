@@ -5941,3 +5941,59 @@ TEST(ecma262_range_matches_a_neighbour_of_the_paragraph_separator) {
   EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a\u202Fb"),
             sourcemeta::core::RegexMatchResult::Match);
 }
+
+TEST(pcre_posix_class_does_not_close_its_enclosing_class) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^[[:digit:].]+$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "1.2"),
+            sourcemeta::core::RegexMatchResult::Match);
+}
+
+TEST(pcre_posix_class_keeps_a_dot_in_its_enclosing_class_literal) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^[[:digit:].]+$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "1a2"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(pcre_extended_comment_does_not_close_a_dot_all_group) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^(?sx:# )\n.)$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\n"),
+            sourcemeta::core::RegexMatchResult::Match);
+}
+
+TEST(pcre_extended_comment_holding_a_dot_all_flag_does_not_set_it) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^(?x)# (?s)\n.$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\u2028"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(pcre_extended_flag_ends_with_its_group) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^(?x:a)#(?s).$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a#\n"),
+            sourcemeta::core::RegexMatchResult::Match);
+}
+
+TEST(pcre_extended_flag_removed_keeps_a_hash_literal) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^(?x)(?-x:#(?s).)$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "#\n"),
+            sourcemeta::core::RegexMatchResult::Match);
+}
+
+TEST(pcre_extended_comment_running_to_the_end) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^a(?x)# (.", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a"),
+            sourcemeta::core::RegexMatchResult::Match);
+}
