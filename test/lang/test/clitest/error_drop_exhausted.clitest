@@ -1,0 +1,4 @@
+WRITE data UNTIL END
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+END
+DROP LINES MATCHING '^(?:(a+)+b|a+)$' IN data

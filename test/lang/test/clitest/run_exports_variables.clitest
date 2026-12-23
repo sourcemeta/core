@@ -1,6 +1,8 @@
 ENV GREETING hello
-RUN --env GREETING STDIN /dev/null IN . INTO result.txt EXPECTING 0
+ENV MESSAGE "$GREETING world"
+RUN --env GREETING --env MESSAGE STDIN /dev/null IN . INTO result.txt EXPECTING 0
 WRITE expected.txt UNTIL END
 1> GREETING=hello
+1> MESSAGE=hello world
 END
 COMPARE result.txt AGAINST expected.txt

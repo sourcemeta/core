@@ -13,9 +13,8 @@
 #include <sourcemeta/core/unicode.h>
 #include <sourcemeta/core/uri.h>
 
-#include <algorithm>    // std::ranges::sort, std::max, std::sort
+#include <algorithm>    // std::ranges::sort, std::max, std::ranges::stable_sort
 #include <cassert>      // assert
-#include <compare>      // std::strong_ordering
 #include <cstddef>      // std::size_t
 #include <cstdint>      // std::uint8_t, std::int64_t
 #include <cstdlib>      // std::getenv, std::free
@@ -252,13 +251,21 @@ inline auto clitest_normalise_path(const std::string_view path) -> std::string {
       continue;
     }
 
-    // A leading upwards traversal has nothing to cancel, and neither has one
-    // that follows a component it cannot cancel, so both stay as written
-    if (component != ".." || (leading_slashes == 0 && components.empty()) ||
-        (!components.empty() && !clitest_cancellable(components.back()))) {
+    if (component != "..") {
       components.push_back(component);
-    } else if (!components.empty()) {
+      continue;
+    }
+
+    // A leading traversal stays on a relative path. A preceding parent or
+    // unresolved reference cannot be cancelled, even on an absolute path.
+    if (components.empty()) {
+      if (leading_slashes == 0) {
+        components.push_back(component);
+      }
+    } else if (clitest_cancellable(components.back())) {
       components.pop_back();
+    } else {
+      components.push_back(component);
     }
   }
 
@@ -426,8 +433,9 @@ inline auto clitest_pattern_variable(const std::string_view pattern)
 }
 
 inline auto clitest_is_word_separator(const char character) noexcept -> bool {
-  return character == ' ' || character == '\t' || character == '\r' ||
-         character == '\n';
+  // The parser already split the script at line feeds.
+  assert(character != '\n');
+  return character == ' ' || character == '\t' || character == '\r';
 }
 
 // Split a line into words the way a POSIX shell would, so that an operand
@@ -506,10 +514,10 @@ inline auto clitest_split_words(const std::string_view line,
     throw CLITestError{"a quote is left open at the end of the line", number};
   }
 
-  if (started) {
-    words.push_back(std::move(current));
-  }
-
+  // The parser supplies a nonempty, trimmed line, so the final character
+  // cannot have ended a word on its own.
+  assert(started);
+  words.push_back(std::move(current));
   return words;
 }
 
@@ -580,6 +588,7 @@ inline auto clitest_parse(const std::vector<std::string_view> &lines)
 }
 
 using CLITestTargets = std::set<std::string, std::less<>>;
+using CLITestCopies = std::map<std::string, CLITestTargets, std::less<>>;
 
 // A statement that produces something, paired with where it did so and with
 // the fixed phrase for it going unread
@@ -604,22 +613,6 @@ struct CLITestProblem {
   std::size_t line{0};
   StaticString message{""};
   std::string context;
-
-  // Ordered by what a reader sees rather than by where the phrase happens to
-  // live in memory
-  auto operator<(const CLITestProblem &other) const -> bool {
-    if (this->line != other.line) {
-      return this->line < other.line;
-    }
-
-    const auto ordering{
-        std::string_view{this->message.data()}.compare(other.message.data())};
-    if (ordering != 0) {
-      return ordering < 0;
-    }
-
-    return this->context < other.context;
-  }
 };
 
 // The file an operand denotes, as a comparable name rather than as a real path.
@@ -671,34 +664,37 @@ inline auto clitest_is_pattern_operand(const CLITestStatement &statement,
   return false;
 }
 
-// Whether the given file is eventually compared, following the copies that may
-// carry it there
-inline auto clitest_asserted(
-    const std::string &target, const CLITestTargets &compared,
-    const std::map<std::string, CLITestTargets, std::less<>> &copies) -> bool {
-  std::vector<std::string> pending{target};
-  CLITestTargets seen;
-
+inline auto clitest_follow_copies(CLITestTargets &consumed,
+                                  const CLITestCopies &copies) -> void {
+  // Work backwards from comparisons and other real consumers through copies.
+  // A path is enqueued only once, so even a cycle is justified only if it
+  // reaches a consumer, and cannot keep the traversal running indefinitely.
+  std::vector<std::string> pending{consumed.cbegin(), consumed.cend()};
   while (!pending.empty()) {
-    const auto current{pending.back()};
+    const auto target{std::move(pending.back())};
     pending.pop_back();
-
-    if (compared.contains(current)) {
-      return true;
-    }
-    if (seen.contains(current)) {
-      continue;
-    }
-
-    seen.insert(current);
-    const auto destinations{copies.find(current)};
-    if (destinations != copies.cend()) {
-      pending.insert(pending.cend(), destinations->second.cbegin(),
-                     destinations->second.cend());
+    const auto sources{copies.find(target)};
+    if (sources != copies.cend()) {
+      for (const auto &source : sources->second) {
+        if (consumed.insert(source).second) {
+          pending.push_back(source);
+        }
+      }
     }
   }
+}
 
-  return false;
+inline auto
+clitest_check_productions(const std::vector<CLITestProduction> &productions,
+                          const CLITestTargets &consumed,
+                          std::vector<CLITestProblem> &problems) -> void {
+  for (const auto &production : productions) {
+    if (!consumed.contains(production.target)) {
+      problems.push_back({.line = production.line,
+                          .message = production.message,
+                          .context = production.target});
+    }
+  }
 }
 
 // Reject a script that produces something and then never asserts on it. A
@@ -717,9 +713,8 @@ inline auto clitest_check(const std::vector<CLITestStatement> &statements,
 
   std::vector<CLITestProduction> observations;
   std::vector<CLITestProduction> artifacts;
-  std::map<std::string, CLITestTargets, std::less<>> copies;
-  CLITestTargets compared;
   CLITestTargets consumed;
+  CLITestCopies copies;
   std::vector<CLITestDefinition> definitions;
   std::map<std::string, std::vector<std::size_t>, std::less<>> expansions;
   std::vector<CLITestProblem> problems;
@@ -786,18 +781,19 @@ inline auto clitest_check(const std::vector<CLITestStatement> &statements,
       clitest_collect(consumed, operands[operands.size() - 7], bindings);
       clitest_collect(consumed, operands[operands.size() - 5], bindings);
     } else if (statement.keyword == "COMPARE" && operands.size() == 3) {
-      clitest_collect(compared, operands[0], bindings);
-      clitest_collect(compared, operands[2], bindings);
+      clitest_collect(consumed, operands[0], bindings);
+      clitest_collect(consumed, operands[2], bindings);
     } else if (statement.keyword == "COPY" && operands.size() == 3) {
-      const auto source{clitest_target_of(operands[0], bindings)};
       const auto destination{clitest_target_of(operands[2], bindings)};
-      copies[source].insert(destination);
       artifacts.push_back({.target = destination,
                            .line = statement.line,
                            .message = "nothing reads the file this copy "
                                       "produced"});
 
-      clitest_collect(consumed, operands[0], bindings);
+      // A copy is not a terminal use: its source is justified only if
+      // something eventually reads its destination, including runtime paths.
+      const auto source{clitest_target_of(operands[0], bindings)};
+      copies[destination].insert(source);
     } else if (statement.keyword == "TREE" && operands.size() == 3) {
       artifacts.push_back(
           {.target = clitest_target_of(operands[2], bindings),
@@ -850,27 +846,9 @@ inline auto clitest_check(const std::vector<CLITestStatement> &statements,
     }
   }
 
-  for (const auto &observation : observations) {
-    // An observation may legitimately flow onwards as the input of a later
-    // command rather than being compared directly, as a compiled template does.
-    // That later command is itself checked, so the chain still ends in an
-    // assertion
-    if (!clitest_asserted(observation.target, compared, copies) &&
-        !consumed.contains(observation.target)) {
-      problems.push_back({.line = observation.line,
-                          .message = observation.message,
-                          .context = observation.target});
-    }
-  }
-
-  for (const auto &artifact : artifacts) {
-    if (!consumed.contains(artifact.target) &&
-        !compared.contains(artifact.target)) {
-      problems.push_back({.line = artifact.line,
-                          .message = artifact.message,
-                          .context = artifact.target});
-    }
-  }
+  clitest_follow_copies(consumed, copies);
+  clitest_check_productions(observations, consumed, problems);
+  clitest_check_productions(artifacts, consumed, problems);
 
   for (std::size_t index{0}; index < definitions.size(); index += 1) {
     // Only a use before the name is bound again can justify this definition.
@@ -901,10 +879,9 @@ inline auto clitest_check(const std::vector<CLITestStatement> &statements,
     }
   }
 
-  // The ordering below is a weak order rather than a total one, which the
-  // range form of this call demands
-  // NOLINTNEXTLINE(modernize-use-ranges)
-  std::sort(problems.begin(), problems.end());
+  // Each statement can produce at most one problem. Only its line matters
+  // when restoring the order of diagnostics from the separate checks above.
+  std::ranges::stable_sort(problems, {}, &CLITestProblem::line);
   return problems;
 }
 
@@ -960,12 +937,8 @@ inline auto clitest_resolve(const CLITestEnvironment &environment,
     return {expanded};
   }
 
-  std::filesystem::path path{expanded};
-  if (path.is_absolute()) {
-    return path;
-  }
-
-  return environment.sandbox / path;
+  // A native absolute path replaces the left operand of path::operator/.
+  return environment.sandbox / std::filesystem::path{expanded};
 }
 
 /// The lines of a file, without their terminators, and whether the last of them

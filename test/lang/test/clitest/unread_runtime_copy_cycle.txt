@@ -1,0 +1,7 @@
+TAP version 14
+1..1
+not ok 1 - unread_runtime_copy_cycle.clitest
+# unread_runtime_copy_cycle.clitest:2: nothing compares this file, so the run asserts only its exit code: $SUM.log
+# unread_runtime_copy_cycle.clitest:3: nothing reads the file this copy produced: intermediate.txt
+# unread_runtime_copy_cycle.clitest:4: nothing reads the file this copy produced: $SUM.log
+# 0 passed, 1 failed

@@ -1,0 +1,7 @@
+RUN --out hello STDIN /dev/null IN . INTO result.txt EXPECTING 0
+COPY result.txt TO intermediate.txt
+COPY intermediate.txt TO result.txt
+WRITE expected.txt UNTIL END
+1> hello
+END
+COMPARE result.txt AGAINST expected.txt

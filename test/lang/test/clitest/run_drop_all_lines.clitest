@@ -1,0 +1,8 @@
+WRITE input UNTIL END
+remove
+remove
+END
+DROP LINES CONTAINING remove IN input
+WRITE expected UNTIL END
+END
+COMPARE input AGAINST expected

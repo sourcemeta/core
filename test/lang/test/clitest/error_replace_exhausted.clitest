@@ -1,0 +1,4 @@
+WRITE data UNTIL END
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+END
+REPLACE MATCHING '^(?:(a+)+b|a+)$' WITH x IN data

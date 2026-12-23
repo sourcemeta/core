@@ -1,0 +1,6 @@
+TAP version 14
+1..1
+not ok 1 - unread_copy_self_cycle.clitest
+# unread_copy_self_cycle.clitest:1: nothing compares this file, so the run asserts only its exit code: result.txt
+# unread_copy_self_cycle.clitest:2: nothing reads the file this copy produced: result.txt
+# 0 passed, 1 failed

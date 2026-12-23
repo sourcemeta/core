@@ -1,0 +1,6 @@
+WRITE empty UNTIL END
+END
+SORT empty
+WRITE expected UNTIL END
+END
+COMPARE empty AGAINST expected

@@ -1,0 +1,2 @@
+RUN --code 2 STDIN /dev/null IN . INTO result EXPECTING 0
+COMPARE result AGAINST expected

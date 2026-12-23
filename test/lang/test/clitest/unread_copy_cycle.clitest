@@ -1,0 +1,3 @@
+RUN --out hello STDIN /dev/null IN . INTO result.txt EXPECTING 0
+COPY result.txt TO intermediate.txt
+COPY intermediate.txt TO result.txt

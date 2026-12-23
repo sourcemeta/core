@@ -1,0 +1,4 @@
+TAP version 14
+1..1
+ok 1 - run_copy_chain_into_extraction.clitest
+# 1 passed, 0 failed

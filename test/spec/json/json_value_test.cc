@@ -781,10 +781,11 @@ TEST(copy_assigns_deeply_nested_array_without_stack_overflow) {
   deep.append(DEPTH, '[');
   deep.push_back('0');
   deep.append(DEPTH, ']');
-  auto source = sourcemeta::core::parse_json(deep);
+  const auto source = sourcemeta::core::parse_json(deep);
   auto target = sourcemeta::core::parse_json(deep);
   target = source;
   EXPECT_TRUE(target.is_array());
+  EXPECT_TRUE(source.is_array());
 }
 
 TEST(copy_assigns_deeply_nested_object_without_stack_overflow) {
@@ -796,10 +797,11 @@ TEST(copy_assigns_deeply_nested_object_without_stack_overflow) {
   }
   deep.push_back('0');
   deep.append(DEPTH, '}');
-  auto source = sourcemeta::core::parse_json(deep);
+  const auto source = sourcemeta::core::parse_json(deep);
   auto target = sourcemeta::core::parse_json(deep);
   target = source;
   EXPECT_TRUE(target.is_object());
+  EXPECT_TRUE(source.is_object());
 }
 
 TEST(move_assigns_deeply_nested_array_without_stack_overflow) {

@@ -1,5 +1,7 @@
 #include <sourcemeta/core/test.h>
 
+#include <stdexcept>
+
 namespace {
 
 // Compares but does not stream, which is what it takes to reach the arm that
@@ -11,6 +13,22 @@ struct Opaque {
     return this->value == other.value;
   }
 };
+
+auto throwing_int() -> int {
+  throw std::runtime_error{"boom"};
+}
+
+auto throwing_double() -> double {
+  throw std::runtime_error{"boom"};
+}
+
+auto throwing_cstr() -> const char * {
+  throw std::runtime_error{"boom"};
+}
+
+auto throwing_bool() -> bool {
+  throw std::runtime_error{"boom"};
+}
 
 } // namespace
 
@@ -54,4 +72,56 @@ TEST(unprintable) {
   const Opaque actual{1};
   const Opaque expected{2};
   EXPECT_EQ(actual, expected);
+}
+
+TEST(throwing_eq_operand_counted) {
+  const auto before{sourcemeta::core::test_assertions.load()};
+  bool caught{false};
+  try {
+    EXPECT_EQ(throwing_int(), 1);
+  } catch (const std::runtime_error &) {
+    caught = true;
+  }
+  if (!caught || sourcemeta::core::test_assertions.load() != before + 1) {
+    FAIL();
+  }
+}
+
+TEST(throwing_double_eq_operand_counted) {
+  const auto before{sourcemeta::core::test_assertions.load()};
+  bool caught{false};
+  try {
+    EXPECT_DOUBLE_EQ(throwing_double(), 1.0);
+  } catch (const std::runtime_error &) {
+    caught = true;
+  }
+  if (!caught || sourcemeta::core::test_assertions.load() != before + 1) {
+    FAIL();
+  }
+}
+
+TEST(throwing_streq_operand_counted) {
+  const auto before{sourcemeta::core::test_assertions.load()};
+  bool caught{false};
+  try {
+    EXPECT_STREQ(throwing_cstr(), "a");
+  } catch (const std::runtime_error &) {
+    caught = true;
+  }
+  if (!caught || sourcemeta::core::test_assertions.load() != before + 1) {
+    FAIL();
+  }
+}
+
+TEST(throwing_true_operand_counted) {
+  const auto before{sourcemeta::core::test_assertions.load()};
+  bool caught{false};
+  try {
+    EXPECT_TRUE(throwing_bool());
+  } catch (const std::runtime_error &) {
+    caught = true;
+  }
+  if (!caught || sourcemeta::core::test_assertions.load() != before + 1) {
+    FAIL();
+  }
 }
