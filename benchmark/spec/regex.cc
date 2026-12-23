@@ -1,15 +1,18 @@
 #include <sourcemeta/core/benchmark.h>
 #include <sourcemeta/core/regex.h>
 
-#include <cassert> // assert
-#include <string>  // std::string
+#include <cassert>     // assert
+#include <string>      // std::string
+#include <string_view> // std::string_view
 
 #define BENCHMARK_REGEX_RESULT(name, pattern, input, expected)                 \
   BENCHMARK(name) {                                                            \
     const auto regex{sourcemeta::core::to_regex(pattern)};                     \
     assert(regex.has_value());                                                 \
+    std::string_view value{input};                                             \
     for (auto iteration : state) {                                             \
-      auto result{sourcemeta::core::matches(regex.value(), input)};            \
+      sourcemeta::core::benchmark_do_not_optimize(value);                      \
+      auto result{sourcemeta::core::matches(regex.value(), value)};            \
       assert(result == (expected));                                            \
       sourcemeta::core::benchmark_do_not_optimize(result);                     \
     }                                                                          \
@@ -24,8 +27,9 @@
   BENCHMARK(name) {                                                            \
     const auto regex{sourcemeta::core::to_regex(pattern)};                     \
     assert(regex.has_value());                                                 \
-    const std::string value{subject};                                          \
+    std::string value{subject};                                                \
     for (auto iteration : state) {                                             \
+      sourcemeta::core::benchmark_do_not_optimize(value);                      \
       auto result{sourcemeta::core::matches(regex.value(), value)};            \
       assert(result == (expected));                                            \
       sourcemeta::core::benchmark_do_not_optimize(result);                     \
@@ -74,4 +78,27 @@ BENCHMARK_REGEX_RESULT(Regex_Caret_Lower_A_To_Z_Plus_Dollar_Without_Match,
 // the fixed cost of a call, as a control on the two above
 BENCHMARK_REGEX_SUBJECT(Regex_Caret_Lower_A_To_Z_Plus_Dollar_Long_Subject,
                         "^[a-z]+$", std::string(4096, 'a'),
+                        sourcemeta::core::RegexMatchResult::Match)
+
+// A dot excludes the line terminators, so these shortcuts read every byte of a
+// subject that has none, which is where the cost of that check shows
+BENCHMARK_REGEX_SUBJECT(Regex_Caret_Period_Asterisk_Dollar_Long_Subject, "^.*$",
+                        std::string(4096, 'a'),
+                        sourcemeta::core::RegexMatchResult::Match)
+BENCHMARK_REGEX_SUBJECT(Regex_Caret_Period_Plus_Dollar_Long_Subject, "^.+$",
+                        std::string(4096, 'a'),
+                        sourcemeta::core::RegexMatchResult::Match)
+BENCHMARK_REGEX_SUBJECT(Regex_Caret_Period_Range_Dollar_Long_Subject,
+                        "^.{1,8192}$", std::string(4096, 'a'),
+                        sourcemeta::core::RegexMatchResult::Match)
+
+// The byte length alone does not settle these bounds, so the code points are
+// counted as well
+BENCHMARK_REGEX_SUBJECT(Regex_Caret_Period_Counted_Range_Dollar_Long_Subject,
+                        "^.{2048,8192}$", std::string(4096, 'a'),
+                        sourcemeta::core::RegexMatchResult::Match)
+
+// Every line terminator before the first other code point is skipped over
+BENCHMARK_REGEX_SUBJECT(Regex_Period_After_Line_Feeds, ".",
+                        std::string(4096, '\n') + "a",
                         sourcemeta::core::RegexMatchResult::Match)

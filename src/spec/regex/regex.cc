@@ -65,11 +65,20 @@ auto line_terminator_length(const std::string_view value,
   return 0;
 }
 
+// Each search is a library scan over many bytes at a time, which a subject
+// without line terminators, the one that matches, has to be read through
 auto contains_line_terminator(const std::string_view value) -> bool {
-  for (std::size_t index = 0; index < value.size(); ++index) {
-    if (line_terminator_length(value, index) > 0) {
+  if (value.contains('\n') || value.contains('\r')) {
+    return true;
+  }
+
+  auto position{value.find('\xE2')};
+  while (position != std::string_view::npos) {
+    if (line_terminator_length(value, position) > 0) {
       return true;
     }
+
+    position = value.find('\xE2', position + 1);
   }
 
   return false;

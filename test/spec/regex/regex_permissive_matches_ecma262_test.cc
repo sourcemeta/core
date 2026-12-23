@@ -5864,3 +5864,80 @@ TEST(ecma262_without_optimise_for_match_dot_does_not_match_a_line_separator) {
   EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\u2028"),
             sourcemeta::core::RegexMatchResult::NoMatch);
 }
+
+TEST(pcre_inline_dot_all_flag_ends_with_its_group) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^((?s).)b.$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\nb\n"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\nbx"),
+            sourcemeta::core::RegexMatchResult::Match);
+}
+
+TEST(pcre_inline_dot_all_flag_removed_for_the_rest_of_the_pattern) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^(?s:.(?-s).)$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\n\n"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\nx"),
+            sourcemeta::core::RegexMatchResult::Match);
+}
+
+TEST(pcre_comment_holding_a_dot_all_flag_does_not_set_it) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^(?#(?s).$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\r"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(pcre_comment_holding_a_dot_all_flag_keeps_the_line_separator_out) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^(?#(?s).$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\u2028"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(ecma262_dot_plus_matches_after_a_line_separator) {
+  const auto regex{sourcemeta::core::to_regex(
+      ".+", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\u2028a"),
+            sourcemeta::core::RegexMatchResult::Match);
+}
+
+TEST(ecma262_dot_plus_does_not_match_only_paragraph_separators) {
+  const auto regex{sourcemeta::core::to_regex(
+      ".+", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\u2029\u2029"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(
+    ecma262_anchored_dot_plus_does_not_match_a_paragraph_separator_among_others) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^.+$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "ab\u2029cd"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(ecma262_range_does_not_match_a_paragraph_separator_among_others) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^.{1,8}$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a\u2029b"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(ecma262_range_matches_a_neighbour_of_the_paragraph_separator) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^.{1,8}$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "a\u202Fb"),
+            sourcemeta::core::RegexMatchResult::Match);
+}

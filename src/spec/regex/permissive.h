@@ -876,6 +876,18 @@ inline auto translate_permissive(const std::string &pattern)
       continue;
     }
 
+    // A comment runs to the first closing parenthesis whatever it holds, so
+    // nothing in it is a dot, a group, or a run of flags
+    if (!in_class && current == '(' && position + 2 < pattern.size() &&
+        pattern[position + 1] == '?' && pattern[position + 2] == '#') {
+      const auto comment_end{pattern.find(')', position + 3)};
+      const auto stop{comment_end == std::string::npos ? pattern.size()
+                                                       : comment_end + 1};
+      result.append(pattern, position, stop - position);
+      position = stop - 1;
+      continue;
+    }
+
     if (!in_class && current == '(') {
       const auto run_end{modifier_run_end(pattern, position)};
       if (run_end.has_value() && pattern[run_end.value()] == ')') {
