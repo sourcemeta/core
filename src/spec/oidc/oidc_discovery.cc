@@ -5,7 +5,7 @@
 #include <sourcemeta/core/uri.h>
 
 #include <optional>    // std::optional, std::nullopt
-#include <string>      // std::string, std::to_string
+#include <string>      // std::string
 #include <string_view> // std::string_view
 
 namespace sourcemeta::core {
@@ -167,7 +167,7 @@ auto oidc_webfinger_request(const std::string_view identifier)
       // non-default port on the resource is preserved rather than dropped
       if (resource.port().has_value()) {
         host.push_back(':');
-        host.append(std::to_string(resource.port().value()));
+        host.append(resource.port().value());
       }
     } catch (const URIParseError &) {
       return std::nullopt;

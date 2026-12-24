@@ -1633,22 +1633,27 @@ TEST(well_known_url_rejects_an_empty_host) {
   EXPECT_TRUE(url.empty());
 }
 
-TEST(server_metadata_rejects_a_port_above_the_limit) {
+// RFC 3986 Section 3.2.3: "port = *DIGIT" sets no bound on the number of digits
+TEST(server_metadata_accepts_a_port_beyond_thirty_two_bits) {
   auto document{sourcemeta::core::parse_json(R"JSON({
     "issuer": "https://example.com:99999999999999",
     "response_types_supported": [ "code" ]
   })JSON")};
+  const auto expected{document};
   const auto metadata{sourcemeta::core::OAuthServerMetadata::from(
       std::move(document), "https://example.com:99999999999999")};
-  EXPECT_FALSE(metadata.has_value());
+  EXPECT_TRUE(metadata.has_value());
+  EXPECT_EQ(metadata.value().data(), expected);
+  EXPECT_EQ(metadata.value().issuer(), "https://example.com:99999999999999");
 }
 
-TEST(well_known_url_rejects_a_port_above_the_limit) {
+TEST(well_known_url_keeps_a_port_beyond_thirty_two_bits) {
   std::string url;
-  EXPECT_FALSE(sourcemeta::core::oauth_well_known_url(
+  EXPECT_TRUE(sourcemeta::core::oauth_well_known_url(
       "https://example.com:99999999999999",
       sourcemeta::core::OAuthWellKnownKind::ProtectedResource, url));
-  EXPECT_TRUE(url.empty());
+  EXPECT_EQ(url, "https://example.com:99999999999999/.well-known/"
+                 "oauth-protected-resource");
 }
 
 TEST(make_server_metadata_emits_the_required_members) {

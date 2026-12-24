@@ -2,7 +2,6 @@
 #include <sourcemeta/core/text.h>
 #include <sourcemeta/core/uri.h>
 
-#include <cstdint>     // std::uint32_t
 #include <optional>    // std::optional, std::nullopt
 #include <string_view> // std::string_view
 
@@ -125,7 +124,7 @@ auto URI::host() const -> std::optional<std::string_view> {
   return this->host_;
 }
 
-auto URI::port() const -> std::optional<std::uint32_t> {
+auto URI::port() const -> std::optional<std::string_view> {
   return this->port_;
 }
 

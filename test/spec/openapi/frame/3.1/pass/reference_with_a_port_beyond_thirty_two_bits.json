@@ -20,7 +20,7 @@
   "frame": {
     "version": "3.1",
     "base": "",
-    "standalone": true,
+    "standalone": false,
     "schemas": {
       "mode": "references",
       "locations": {
@@ -73,7 +73,10 @@
       "#/paths/~1pets/get/responses/200": {
         "type": "reference",
         "pointer": "/paths/~1pets/get/responses/200",
-        "parent": "#/paths/~1pets/get/responses"
+        "parent": "#/paths/~1pets/get/responses",
+        "original": "http://example.com:99999999999/a.json#/components/responses/Pet",
+        "destination": "http://example.com:99999999999/a.json#/components/responses/Pet",
+        "dangling": true
       }
     },
     "operations": [

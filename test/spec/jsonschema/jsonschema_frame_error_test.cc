@@ -3255,7 +3255,7 @@ TEST(subschema_dialect_that_is_not_a_uri) {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$defs": {
       "inner": {
-        "$schema": "http://example.com:99999999999/"
+        "$schema": "http://example.com:80x/"
       }
     }
   })JSON");
@@ -3267,7 +3267,7 @@ TEST(subschema_dialect_that_is_not_a_uri) {
     FAIL();
   } catch (const sourcemeta::core::SchemaKeywordError &error) {
     EXPECT_EQ(error.keyword(), "$schema");
-    EXPECT_EQ(error.value(), "http://example.com:99999999999/");
+    EXPECT_EQ(error.value(), "http://example.com:80x/");
   } catch (...) {
     FAIL();
   }

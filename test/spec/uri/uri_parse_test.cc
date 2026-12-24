@@ -291,32 +291,27 @@ TEST(syntax_error_port_trailing_range) {
       sourcemeta::core::URI::is_uri_reference("http://example.com:80-90"));
 }
 
-TEST(syntax_error_port_exceeds_uint32) {
-  try {
-    sourcemeta::core::URI uri{"http://example.com:4294967296"};
-    FAIL();
-  } catch (const sourcemeta::core::URIParseError &error) {
-    EXPECT_EQ(error.column(), 20);
-  }
-  // RFC 3986: port = *DIGIT, so any digit sequence is syntactically valid
+// RFC 3986 Section 3.2.3: "port = *DIGIT", which sets no bound on the number
+// of digits
+TEST(rfc3986_port_beyond_thirty_two_bits) {
   EXPECT_TRUE(sourcemeta::core::URI::is_uri("http://example.com:4294967296"));
   EXPECT_TRUE(
       sourcemeta::core::URI::is_uri_reference("http://example.com:4294967296"));
+  const sourcemeta::core::URI uri{"http://example.com:4294967296"};
+  EXPECT_EQ(uri.port().value(), "4294967296");
+  EXPECT_EQ(uri.recompose(), "http://example.com:4294967296");
 }
 
-TEST(syntax_error_port_overflow_unsigned_long) {
-  try {
-    sourcemeta::core::URI uri{
-        "http://example.com:999999999999999999999999999999"};
-    FAIL();
-  } catch (const sourcemeta::core::URIParseError &error) {
-    EXPECT_EQ(error.column(), 20);
-  }
-  // RFC 3986: port = *DIGIT, so any digit sequence is syntactically valid
+TEST(rfc3986_port_beyond_sixty_four_bits) {
   EXPECT_TRUE(sourcemeta::core::URI::is_uri(
       "http://example.com:999999999999999999999999999999"));
   EXPECT_TRUE(sourcemeta::core::URI::is_uri_reference(
       "http://example.com:999999999999999999999999999999"));
+  const sourcemeta::core::URI uri{
+      "http://example.com:999999999999999999999999999999"};
+  EXPECT_EQ(uri.port().value(), "999999999999999999999999999999");
+  EXPECT_EQ(uri.recompose(),
+            "http://example.com:999999999999999999999999999999");
 }
 
 TEST(rfc3986_port_max_uint32) {
@@ -324,7 +319,7 @@ TEST(rfc3986_port_max_uint32) {
   EXPECT_TRUE(
       sourcemeta::core::URI::is_uri_reference("http://example.com:4294967295"));
   sourcemeta::core::URI uri{"http://example.com:4294967295"};
-  EXPECT_EQ(uri.port().value(), 4294967295U);
+  EXPECT_EQ(uri.port().value(), "4294967295");
 }
 
 TEST(syntax_error_bare_ipv6_no_brackets) {
@@ -754,7 +749,7 @@ TEST(rfc3986_complete_uri) {
   EXPECT_EQ(uri.scheme().value(), "http");
   EXPECT_EQ(uri.userinfo().value(), "user:pass");
   EXPECT_EQ(uri.host().value(), "example.com");
-  EXPECT_EQ(uri.port().value(), 8080);
+  EXPECT_EQ(uri.port().value(), "8080");
   EXPECT_EQ(uri.path().value(), "/path/to/resource");
   EXPECT_EQ(uri.query().value().raw(), "query=value&key=data");
   EXPECT_EQ(uri.fragment().value(), "section");
@@ -880,7 +875,7 @@ TEST(rfc3986_authority_with_port_no_path) {
   sourcemeta::core::URI uri{"//example.com:8080"};
   EXPECT_FALSE(uri.scheme().has_value());
   EXPECT_EQ(uri.host().value(), "example.com");
-  EXPECT_EQ(uri.port().value(), 8080);
+  EXPECT_EQ(uri.port().value(), "8080");
   EXPECT_EQ(uri.recompose(), "//example.com:8080");
 }
 

@@ -18,7 +18,7 @@ TEST(ipv4_with_port) {
   const sourcemeta::core::URI uri{"http://10.0.0.1:8080/api"};
   EXPECT_TRUE(uri.is_ipv4());
   EXPECT_EQ(uri.host().value(), "10.0.0.1");
-  EXPECT_EQ(uri.port().value(), 8080);
+  EXPECT_EQ(uri.port().value(), "8080");
 }
 
 TEST(ipv4_with_query) {

@@ -1333,7 +1333,7 @@ TEST(openapi_base_of_a_self_that_resolves_to_no_scheme) {
   EXPECT_EQ(sourcemeta::core::openapi_base(document, ""), "");
 }
 
-TEST(openapi_base_of_a_self_with_a_port_beyond_what_a_port_can_be) {
+TEST(openapi_base_of_a_self_with_a_port_beyond_thirty_two_bits) {
   const auto document{sourcemeta::core::parse_json(R"JSON({
     "openapi": "3.2.0",
     "$self": "http://example.com:99999999999/api",
@@ -1341,12 +1341,11 @@ TEST(openapi_base_of_a_self_with_a_port_beyond_what_a_port_can_be) {
     "paths": {}
   })JSON")};
 
-  // RFC 3986 Section 3.2.3 writes a port as digits, which the check this
-  // field is held to admits however many there are, while reading one out
-  // holds it to what a port can be
+  // RFC 3986 Section 3.2.3: "port = *DIGIT" sets no bound on the number of
+  // digits, so the self identifier is a URI like any other
   EXPECT_EQ(sourcemeta::core::openapi_base(document,
                                            "https://example.com/openapi.json"),
-            "https://example.com/openapi.json");
+            "http://example.com:99999999999/api");
 }
 
 TEST(openapi_base_of_a_revision_that_reads_a_self_without_one) {
