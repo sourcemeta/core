@@ -99,26 +99,44 @@ auto may_hold_line_terminator(const std::uint64_t word) -> bool {
   return (matches & HIGH_BITS) != 0;
 }
 
+// The bytes left at the end of a subject fill the low end of a word and the
+// rest stays zero, which is neither a line terminator nor a byte that starts
+// one or that continues a code point
+auto load_partial_word(const std::string_view value, const std::size_t position)
+    -> std::uint64_t {
+  std::uint64_t word{0};
+  for (std::size_t offset = 0; position + offset < value.size(); ++offset) {
+    word |= static_cast<std::uint64_t>(
+                static_cast<unsigned char>(value[position + offset]))
+            << (8U * offset);
+  }
+
+  return word;
+}
+
 auto contains_line_terminator(const std::string_view value) -> bool {
   const auto size{value.size()};
   std::size_t position{0};
-  while (position < size) {
-    auto end{size};
-    if (size - position >= 8) {
-      std::uint64_t word{0};
-      std::memcpy(&word, value.data() + position, 8);
-      if (!may_hold_line_terminator(word)) {
-        position += 8;
-        continue;
+  for (; position + 8 <= size; position += 8) {
+    std::uint64_t word{0};
+    std::memcpy(&word, value.data() + position, 8);
+    if (may_hold_line_terminator(word)) {
+      for (std::size_t offset = 0; offset < 8; ++offset) {
+        if (line_terminator_length(value, position + offset) > 0) {
+          return true;
+        }
       }
-
-      end = position + 8;
     }
+  }
 
-    for (; position < end; ++position) {
-      if (line_terminator_length(value, position) > 0) {
-        return true;
-      }
+  if (position == size ||
+      !may_hold_line_terminator(load_partial_word(value, position))) {
+    return false;
+  }
+
+  for (; position < size; ++position) {
+    if (line_terminator_length(value, position) > 0) {
+      return true;
     }
   }
 
@@ -133,41 +151,38 @@ auto code_points_without_line_terminators(const std::string_view value,
   const auto size{value.size()};
   std::size_t code_points{0};
   std::size_t position{0};
-  while (position < size) {
-    auto end{size};
-    if (size - position >= 8) {
-      std::uint64_t word{0};
-      std::memcpy(&word, value.data() + position, 8);
-      if (!may_hold_line_terminator(word)) {
-        // A continuation byte has its highest bit set and the one below it
-        // clear, and every other byte starts a code point
-        const auto continuations{word & ~(word << 1U) & HIGH_BITS};
-        code_points +=
-            8 - static_cast<std::size_t>(std::popcount(continuations));
-        if (code_points > maximum) {
+  for (; position + 8 <= size; position += 8) {
+    std::uint64_t word{0};
+    std::memcpy(&word, value.data() + position, 8);
+    if (may_hold_line_terminator(word)) {
+      for (std::size_t offset = 0; offset < 8; ++offset) {
+        if (line_terminator_length(value, position + offset) > 0) {
           return std::nullopt;
         }
-
-        position += 8;
-        continue;
-      }
-
-      end = position + 8;
-    }
-
-    for (; position < end; ++position) {
-      if (line_terminator_length(value, position) > 0) {
-        return std::nullopt;
-      }
-
-      if (!is_utf8_continuation(static_cast<unsigned char>(value[position]))) {
-        code_points += 1;
       }
     }
 
+    // A continuation byte has its highest bit set and the one below it clear,
+    // and every other byte starts a code point
+    const auto continuations{word & ~(word << 1U) & HIGH_BITS};
+    code_points += 8 - static_cast<std::size_t>(std::popcount(continuations));
     if (code_points > maximum) {
       return std::nullopt;
     }
+  }
+
+  for (; position < size; ++position) {
+    if (line_terminator_length(value, position) > 0) {
+      return std::nullopt;
+    }
+
+    if (!is_utf8_continuation(static_cast<unsigned char>(value[position]))) {
+      code_points += 1;
+    }
+  }
+
+  if (code_points > maximum) {
+    return std::nullopt;
   }
 
   return code_points;
@@ -175,8 +190,8 @@ auto code_points_without_line_terminators(const std::string_view value,
 
 // ECMA-262 "." matches a single code point, not a single byte, so the bounds
 // are compared against the number of code points
-auto matches_range(const RegexTypeRange &range, const std::string_view value)
-    -> bool {
+SOURCEMETA_NOINLINE auto matches_range(const RegexTypeRange &range,
+                                       const std::string_view value) -> bool {
   const auto size{value.size()};
   // A code point takes between one and four bytes, so the byte length alone
   // often settles the bounds, leaving only the line terminators to look for
