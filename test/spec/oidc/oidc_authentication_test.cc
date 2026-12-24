@@ -546,6 +546,40 @@ TEST(parse_drops_offline_access_from_a_scope_borrowed_from_the_query) {
   EXPECT_EQ(request.response_mode, "");
 }
 
+// OpenID Connect Core 1.0 Section 11 has the offline_access request ignored
+// under a none prompt, so every occurrence of it is dropped from the scope
+TEST(parse_drops_every_offline_access_when_a_scope_repeats_it) {
+  std::string storage;
+  sourcemeta::core::OIDCAuthenticationRequest request;
+  EXPECT_TRUE(sourcemeta::core::oidc_parse_authentication_request(
+      "response_type=code&client_id=s6BhdRkqt3&"
+      "redirect_uri=https%3A%2F%2Fclient.example%2Fcb&"
+      "scope=openid%20offline_access%20profile%20offline_access&prompt=none&"
+      "code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_"
+      "challenge_method=S256",
+      storage, request));
+  EXPECT_EQ(request.scope, "openid profile");
+  EXPECT_EQ(request.prompt, "none");
+}
+
+// Dropping offline_access leaves the other decoded values as they were
+TEST(parse_drops_offline_access_without_disturbing_other_decoded_values) {
+  std::string storage;
+  sourcemeta::core::OIDCAuthenticationRequest request;
+  EXPECT_TRUE(sourcemeta::core::oidc_parse_authentication_request(
+      "response_type=code&client_id=s6BhdRkqt3&"
+      "redirect_uri=https%3A%2F%2Fclient.example%2Fcb%3Fnext%3D1&"
+      "state=af0i%20jsl&login_hint=jane%40example.com&"
+      "scope=openid%20offline_access%20profile&prompt=none&"
+      "code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_"
+      "challenge_method=S256",
+      storage, request));
+  EXPECT_EQ(request.redirect_uri, "https://client.example/cb?next=1");
+  EXPECT_EQ(request.state, "af0i jsl");
+  EXPECT_EQ(request.login_hint, "jane@example.com");
+  EXPECT_EQ(request.scope, "openid profile");
+}
+
 TEST(parse_accepts_offline_access_with_a_consent_prompt) {
   std::string storage;
   sourcemeta::core::OIDCAuthenticationRequest request;
@@ -739,4 +773,66 @@ TEST(parse_drops_offline_access_from_a_scope_with_adjacent_separators) {
   EXPECT_EQ(request.code_challenge,
             "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM");
   EXPECT_EQ(request.code_challenge_method, "S256");
+}
+
+// A query carrying nothing percent-encoded is read without decoding anything
+// into the arena, so the arena is still empty when the scope borrowed from the
+// query is compacted, and that compaction is the first thing written to it
+TEST(parse_drops_offline_access_from_a_query_with_nothing_encoded) {
+  std::string storage;
+  sourcemeta::core::OIDCAuthenticationRequest request;
+  EXPECT_TRUE(sourcemeta::core::oidc_parse_authentication_request(
+      "response_type=code&client_id=s6BhdRkqt3&"
+      "redirect_uri=https://client.example/cb&"
+      "scope=openid  offline_access profile&prompt=none&"
+      "code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_"
+      "challenge_method=S256",
+      storage, request));
+  EXPECT_EQ(request.client_id, "s6BhdRkqt3");
+  EXPECT_EQ(request.redirect_uri, "https://client.example/cb");
+  EXPECT_EQ(request.scope, "openid profile");
+  EXPECT_EQ(request.response_type, "code");
+  EXPECT_EQ(request.prompt, "none");
+  EXPECT_EQ(request.code_challenge,
+            "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM");
+  EXPECT_EQ(request.code_challenge_method, "S256");
+}
+
+// The scope a parse compacts is decoded into the arena when the query escapes
+// it, and the compaction rewrites only what that parse wrote, leaving what the
+// arena already held before the parse untouched
+TEST(parse_drops_offline_access_from_a_decoded_scope_after_earlier_storage) {
+  std::string storage{"earlier"};
+  sourcemeta::core::OIDCAuthenticationRequest request;
+  EXPECT_TRUE(sourcemeta::core::oidc_parse_authentication_request(
+      "response_type=code&client_id=s6BhdRkqt3&"
+      "redirect_uri=https%3A%2F%2Fclient.example%2Fcb&"
+      "scope=openid%20%20offline_access%20profile&prompt=none&"
+      "code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_"
+      "challenge_method=S256",
+      storage, request));
+  EXPECT_EQ(request.client_id, "s6BhdRkqt3");
+  EXPECT_EQ(request.redirect_uri, "https://client.example/cb");
+  EXPECT_EQ(request.scope, "openid profile");
+  EXPECT_EQ(request.prompt, "none");
+  EXPECT_TRUE(storage.starts_with("earlier"));
+}
+
+// A scope borrowed from the query is compacted into the arena after whatever
+// the arena already held
+TEST(parse_drops_offline_access_from_a_borrowed_scope_after_earlier_storage) {
+  std::string storage{"earlier"};
+  sourcemeta::core::OIDCAuthenticationRequest request;
+  EXPECT_TRUE(sourcemeta::core::oidc_parse_authentication_request(
+      "response_type=code&client_id=s6BhdRkqt3&"
+      "redirect_uri=https://client.example/cb&"
+      "scope=openid  offline_access profile&prompt=none&"
+      "code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_"
+      "challenge_method=S256",
+      storage, request));
+  EXPECT_EQ(request.client_id, "s6BhdRkqt3");
+  EXPECT_EQ(request.redirect_uri, "https://client.example/cb");
+  EXPECT_EQ(request.scope, "openid profile");
+  EXPECT_EQ(request.prompt, "none");
+  EXPECT_TRUE(storage.starts_with("earlier"));
 }

@@ -87,3 +87,66 @@ TEST(token_hash_of_a_code_uses_the_same_function) {
   EXPECT_TRUE(hash.has_value());
   EXPECT_EQ(hash.value(), "LDktKdoQak3Pk0cnXxCltA");
 }
+
+TEST(token_hash_rs384) {
+  const auto hash{sourcemeta::core::oidc_token_hash(
+      REFERENCE_TOKEN, sourcemeta::core::JWSAlgorithm::RS384)};
+  EXPECT_TRUE(hash.has_value());
+  EXPECT_EQ(hash.value(), "_ILKVQjbEzFKNJjUKC2kz9eReYi0A9Of");
+}
+
+TEST(token_hash_rs512) {
+  const auto hash{sourcemeta::core::oidc_token_hash(
+      REFERENCE_TOKEN, sourcemeta::core::JWSAlgorithm::RS512)};
+  EXPECT_TRUE(hash.has_value());
+  EXPECT_EQ(hash.value(), "Spa_APgwBrarSeQbxI-rbragXho6dqFpH5x9PqaPfUI");
+}
+
+TEST(token_hash_ps256) {
+  const auto hash{sourcemeta::core::oidc_token_hash(
+      REFERENCE_TOKEN, sourcemeta::core::JWSAlgorithm::PS256)};
+  EXPECT_TRUE(hash.has_value());
+  EXPECT_EQ(hash.value(), "piwt8oCH-K2D9pXlaS1Y-w");
+}
+
+TEST(token_hash_ps384) {
+  const auto hash{sourcemeta::core::oidc_token_hash(
+      REFERENCE_TOKEN, sourcemeta::core::JWSAlgorithm::PS384)};
+  EXPECT_TRUE(hash.has_value());
+  EXPECT_EQ(hash.value(), "_ILKVQjbEzFKNJjUKC2kz9eReYi0A9Of");
+}
+
+TEST(token_hash_es256) {
+  const auto hash{sourcemeta::core::oidc_token_hash(
+      REFERENCE_TOKEN, sourcemeta::core::JWSAlgorithm::ES256)};
+  EXPECT_TRUE(hash.has_value());
+  EXPECT_EQ(hash.value(), "piwt8oCH-K2D9pXlaS1Y-w");
+}
+
+TEST(token_hash_es512) {
+  const auto hash{sourcemeta::core::oidc_token_hash(
+      REFERENCE_TOKEN, sourcemeta::core::JWSAlgorithm::ES512)};
+  EXPECT_TRUE(hash.has_value());
+  EXPECT_EQ(hash.value(), "Spa_APgwBrarSeQbxI-rbragXho6dqFpH5x9PqaPfUI");
+}
+
+TEST(token_hash_hs256) {
+  const auto hash{sourcemeta::core::oidc_token_hash(
+      REFERENCE_TOKEN, sourcemeta::core::JWSAlgorithm::HS256)};
+  EXPECT_TRUE(hash.has_value());
+  EXPECT_EQ(hash.value(), "piwt8oCH-K2D9pXlaS1Y-w");
+}
+
+TEST(token_hash_hs384) {
+  const auto hash{sourcemeta::core::oidc_token_hash(
+      REFERENCE_TOKEN, sourcemeta::core::JWSAlgorithm::HS384)};
+  EXPECT_TRUE(hash.has_value());
+  EXPECT_EQ(hash.value(), "_ILKVQjbEzFKNJjUKC2kz9eReYi0A9Of");
+}
+
+TEST(token_hash_hs512) {
+  const auto hash{sourcemeta::core::oidc_token_hash(
+      REFERENCE_TOKEN, sourcemeta::core::JWSAlgorithm::HS512)};
+  EXPECT_TRUE(hash.has_value());
+  EXPECT_EQ(hash.value(), "Spa_APgwBrarSeQbxI-rbragXho6dqFpH5x9PqaPfUI");
+}

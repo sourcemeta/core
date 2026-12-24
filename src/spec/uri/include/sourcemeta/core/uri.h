@@ -206,6 +206,18 @@ public:
   /// ```
   [[nodiscard]] auto is_ipv6() const -> bool;
 
+  /// Check if the host is an IP literal, which RFC 3986 Section 3.2.2 writes in
+  /// brackets as either an IPv6 address or an IPvFuture address. For example:
+  ///
+  /// ```cpp
+  /// #include <sourcemeta/core/uri.h>
+  /// #include <cassert>
+  ///
+  /// sourcemeta::core::URI uri{"http://[v1.fe]"};
+  /// assert(uri.is_ip_literal());
+  /// ```
+  [[nodiscard]] auto is_ip_literal() const -> bool;
+
   /// Check if the host is a loopback IP literal, any address in `127.0.0.0/8`
   /// (RFC 1122 Section 3.2.1.3), `::1` (RFC 4291 Section 2.5.3), or an
   /// IPv4-mapped or IPv4-compatible IPv6 address embedding a `127.0.0.0/8`

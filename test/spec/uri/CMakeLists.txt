@@ -24,6 +24,7 @@ sourcemeta_test(NAMESPACE sourcemeta PROJECT core NAME uri
     uri_is_file_test.cc
     uri_is_ipv4_test.cc
     uri_is_ipv6_test.cc
+    uri_is_ip_literal_test.cc
     uri_is_loopback_test.cc
     uri_is_localhost_test.cc
     uri_is_http_test.cc

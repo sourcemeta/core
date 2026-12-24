@@ -1,3 +1,4 @@
+#include <sourcemeta/core/crypto.h>
 #include <sourcemeta/core/jose.h>
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/oidc.h>
@@ -134,13 +135,80 @@ TEST(verify_userinfo_rejects_a_substituted_subject) {
   EXPECT_FALSE(claims.has_value());
 }
 
+// A header naming a key the set carries by that identifier is verified
+// against that key and returns the claims
+TEST(verify_userinfo_accepts_a_kid_naming_a_key_in_the_set) {
+  const auto compact{sourcemeta::core::jwt_sign(
+      sourcemeta::core::parse_json(
+          R"JSON({ "alg": "HS256", "kid": "k1" })JSON"),
+      sourcemeta::core::parse_json(R"JSON({
+        "sub": "user-1",
+        "iss": "https://issuer.example",
+        "aud": "client-id",
+        "email": "a@b.example"
+      })JSON"),
+      sourcemeta::core::JWKPrivate::from(sourcemeta::core::parse_json(OCT_JWK))
+          .value())};
+  const auto token{sourcemeta::core::JWT::from(compact.value())};
+  EXPECT_TRUE(token.has_value());
+
+  auto keys{sourcemeta::core::JSON::make_array()};
+  auto key{sourcemeta::core::parse_json(OCT_JWK)};
+  key.assign("kid", sourcemeta::core::JSON{"k1"});
+  keys.push_back(std::move(key));
+  auto document{sourcemeta::core::JSON::make_object()};
+  document.assign("keys", std::move(keys));
+  const auto key_set{sourcemeta::core::JWKS::from(std::move(document))};
+  EXPECT_TRUE(key_set.has_value());
+
+  const auto claims{sourcemeta::core::oidc_verify_userinfo(
+      token.value(), key_set.value(), ALLOWED_HS256, "user-1",
+      "https://issuer.example", "client-id")};
+  EXPECT_TRUE(claims.has_value());
+  EXPECT_EQ(claims.value().at("sub").to_string(), "user-1");
+  EXPECT_EQ(claims.value().at("email").to_string(), "a@b.example");
+}
+
+// Without a key identifier every key in the set is tried, so a response
+// signed by a key that follows a non-matching one is still verified
+TEST(verify_userinfo_tries_every_key_without_a_key_identifier) {
+  const auto compact{sign_userinfo(R"JSON({
+    "sub": "user-1",
+    "iss": "https://issuer.example",
+    "aud": "client-id"
+  })JSON")};
+  const auto token{sourcemeta::core::JWT::from(compact)};
+  EXPECT_TRUE(token.has_value());
+
+  auto keys{sourcemeta::core::JSON::make_array()};
+  keys.push_back(sourcemeta::core::parse_json(R"JSON({
+    "kty": "oct",
+    "k": "b3RoZXItc2VjcmV0LXZhbHVlLXRoYXQtaXMtbG9uZy1lbm91Z2gtMzI"
+  })JSON"));
+  keys.push_back(sourcemeta::core::parse_json(OCT_JWK));
+  auto document{sourcemeta::core::JSON::make_object()};
+  document.assign("keys", std::move(keys));
+  const auto key_set{sourcemeta::core::JWKS::from(std::move(document))};
+  EXPECT_TRUE(key_set.has_value());
+
+  const auto claims{sourcemeta::core::oidc_verify_userinfo(
+      token.value(), key_set.value(), ALLOWED_HS256, "user-1",
+      "https://issuer.example", "client-id")};
+  EXPECT_TRUE(claims.has_value());
+  EXPECT_EQ(claims.value().at("sub").to_string(), "user-1");
+}
+
 TEST(verify_userinfo_rejects_an_unknown_kid) {
   // The key set carries no key identifier, so a response naming one is not
   // accepted on the strength of another key verifying its signature
   const auto compact{sourcemeta::core::jwt_sign(
       sourcemeta::core::parse_json(
           R"JSON({ "alg": "HS256", "kid": "unknown" })JSON"),
-      sourcemeta::core::parse_json(R"JSON({ "sub": "user-1" })JSON"),
+      sourcemeta::core::parse_json(R"JSON({
+        "sub": "user-1",
+        "iss": "https://issuer.example",
+        "aud": "client-id"
+      })JSON"),
       sourcemeta::core::JWKPrivate::from(sourcemeta::core::parse_json(OCT_JWK))
           .value())};
   const auto token{sourcemeta::core::JWT::from(compact.value())};
@@ -152,7 +220,11 @@ TEST(verify_userinfo_rejects_an_unknown_kid) {
 }
 
 TEST(verify_userinfo_rejects_an_algorithm_outside_the_allow_list) {
-  const auto compact{sign_userinfo(R"JSON({ "sub": "user-1" })JSON")};
+  const auto compact{sign_userinfo(R"JSON({
+    "sub": "user-1",
+    "iss": "https://issuer.example",
+    "aud": "client-id"
+  })JSON")};
   const auto token{sourcemeta::core::JWT::from(compact)};
   EXPECT_TRUE(token.has_value());
   const std::array<sourcemeta::core::JWSAlgorithm, 1> only_rs256{
@@ -160,6 +232,22 @@ TEST(verify_userinfo_rejects_an_algorithm_outside_the_allow_list) {
   const auto claims{sourcemeta::core::oidc_verify_userinfo(
       token.value(), oct_key_set(), only_rs256, "user-1",
       "https://issuer.example", "client-id")};
+  EXPECT_FALSE(claims.has_value());
+}
+
+// An empty allow-list admits no algorithm, so even a response that verifies
+// under the file's key set is refused
+TEST(verify_userinfo_rejects_every_algorithm_with_an_empty_allow_list) {
+  const auto compact{sign_userinfo(R"JSON({
+    "sub": "user-1",
+    "iss": "https://issuer.example",
+    "aud": "client-id"
+  })JSON")};
+  const auto token{sourcemeta::core::JWT::from(compact)};
+  EXPECT_TRUE(token.has_value());
+  const auto claims{sourcemeta::core::oidc_verify_userinfo(
+      token.value(), oct_key_set(), {}, "user-1", "https://issuer.example",
+      "client-id")};
   EXPECT_FALSE(claims.has_value());
 }
 
@@ -290,4 +378,82 @@ TEST(merge_claims_refuses_half_of_an_aggregated_pair) {
   EXPECT_TRUE(claims.has_value());
   EXPECT_FALSE(claims.value().defines("_claim_names"));
   EXPECT_FALSE(claims.value().defines("_claim_sources"));
+}
+
+// RFC 8725 Section 3.1: the algorithm is taken from the allow-list rather than
+// from the header, so an unsecured response whose claims are otherwise in order
+// is turned away before any of them is used
+TEST(verify_userinfo_rejects_an_unsecured_response) {
+  const std::string_view payload{R"JSON({
+    "sub": "user-1",
+    "iss": "https://issuer.example",
+    "aud": "client-id",
+    "email": "a@b.example"
+  })JSON"};
+  const auto compact{
+      sourcemeta::core::base64url_encode(R"JSON({ "alg": "none" })JSON") + "." +
+      sourcemeta::core::base64url_encode(payload) + "."};
+  const auto token{sourcemeta::core::JWT::from(compact)};
+  EXPECT_TRUE(token.has_value());
+  EXPECT_FALSE(token.value().algorithm().has_value());
+  const auto claims{sourcemeta::core::oidc_verify_userinfo(
+      token.value(), oct_key_set(), ALLOWED_HS256, "user-1",
+      "https://issuer.example", "client-id")};
+  EXPECT_FALSE(claims.has_value());
+}
+
+// The same holds for a header naming an algorithm this library has no
+// implementation of, which reads as no algorithm at all
+TEST(verify_userinfo_rejects_an_unrecognized_algorithm) {
+  const std::string_view payload{R"JSON({
+    "sub": "user-1",
+    "iss": "https://issuer.example",
+    "aud": "client-id",
+    "email": "a@b.example"
+  })JSON"};
+  const auto compact{
+      sourcemeta::core::base64url_encode(R"JSON({ "alg": "XS256" })JSON") +
+      "." + sourcemeta::core::base64url_encode(payload) + "." +
+      sourcemeta::core::base64url_encode("signature")};
+  const auto token{sourcemeta::core::JWT::from(compact)};
+  EXPECT_TRUE(token.has_value());
+  EXPECT_FALSE(token.value().algorithm().has_value());
+  const auto claims{sourcemeta::core::oidc_verify_userinfo(
+      token.value(), oct_key_set(), ALLOWED_HS256, "user-1",
+      "https://issuer.example", "client-id")};
+  EXPECT_FALSE(claims.has_value());
+}
+
+// OpenID Connect Core 1.0 Section 5.3.2: the sub must match the ID Token sub,
+// which a response that is otherwise in order still fails on its own
+TEST(
+    verify_userinfo_rejects_a_substituted_subject_beside_a_valid_issuer_and_audience) {
+  const auto compact{sign_userinfo(R"JSON({
+    "sub": "attacker",
+    "iss": "https://issuer.example",
+    "aud": "client-id",
+    "email": "a@b.example"
+  })JSON")};
+  const auto token{sourcemeta::core::JWT::from(compact)};
+  EXPECT_TRUE(token.has_value());
+  const auto claims{sourcemeta::core::oidc_verify_userinfo(
+      token.value(), oct_key_set(), ALLOWED_HS256, "user-1",
+      "https://issuer.example", "client-id")};
+  EXPECT_FALSE(claims.has_value());
+}
+
+// The same holds for a response that carries no sub at all
+TEST(
+    verify_userinfo_rejects_a_missing_subject_beside_a_valid_issuer_and_audience) {
+  const auto compact{sign_userinfo(R"JSON({
+    "iss": "https://issuer.example",
+    "aud": "client-id",
+    "email": "a@b.example"
+  })JSON")};
+  const auto token{sourcemeta::core::JWT::from(compact)};
+  EXPECT_TRUE(token.has_value());
+  const auto claims{sourcemeta::core::oidc_verify_userinfo(
+      token.value(), oct_key_set(), ALLOWED_HS256, "user-1",
+      "https://issuer.example", "client-id")};
+  EXPECT_FALSE(claims.has_value());
 }

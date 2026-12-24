@@ -538,3 +538,32 @@ TEST(claims_parameter_is_essential_without_the_member) {
   EXPECT_FALSE(sourcemeta::core::oidc_claims_parameter_is_essential(
       claims, "userinfo", "email"));
 }
+
+// A scope is a space-delimited list (RFC 6749 Section 3.3), so an empty one
+// carries no token and requests no claim
+TEST(scope_to_claims_of_an_empty_scope) {
+  EXPECT_TRUE(collect("").empty());
+}
+
+TEST(scope_to_claims_of_separators_alone) {
+  EXPECT_TRUE(collect("   ").empty());
+}
+
+// Separators at either end or side by side carry no token between them, and
+// the tokens around them are each still read, the last one included
+TEST(scope_to_claims_across_leading_adjacent_and_trailing_separators) {
+  EXPECT_EQ(collect(" openid  email "),
+            (std::vector<std::string>{"sub", "email", "email_verified"}));
+}
+
+// A scope named twice requests its claims once
+TEST(scope_to_claims_reports_a_repeated_scope_once) {
+  EXPECT_EQ(collect("email openid email"),
+            (std::vector<std::string>{"sub", "email", "email_verified"}));
+}
+
+// A token is matched as a whole, so one that only begins or ends with a scope
+// name is a different scope
+TEST(scope_to_claims_matches_whole_tokens) {
+  EXPECT_TRUE(collect("openidx xemail profile_extra phone2").empty());
+}

@@ -1,3 +1,4 @@
+#include <sourcemeta/core/crypto.h>
 #include <sourcemeta/core/jose.h>
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/oidc.h>
@@ -51,6 +52,9 @@ static auto sign_id_token(const std::string_view payload) -> std::string {
 
 static constexpr std::array<sourcemeta::core::JWSAlgorithm, 1> ALLOWED_HS256{
     {sourcemeta::core::JWSAlgorithm::HS256}};
+
+static constexpr std::array<sourcemeta::core::JWSAlgorithm, 1> ALLOWED_HS512{
+    {sourcemeta::core::JWSAlgorithm::HS512}};
 
 // A fixed reference time, 2023-11-14T22:13:20Z
 static const auto REFERENCE_NOW{
@@ -668,6 +672,50 @@ TEST(validate_enforces_the_access_token_hash) {
       token.value(), oct_key_set(), ALLOWED_HS256, "https://issuer.example",
       "client-id", REFERENCE_NOW, mismatched)};
   EXPECT_FALSE(rejected.has_value());
+}
+
+// OpenID Connect Core 1.0 Section 3.3.2.11: both hashes use the hash
+// algorithm of the token's own alg header, here the SHA-512 of HS512
+TEST(validate_enforces_both_hashes_under_the_token_algorithm) {
+  sourcemeta::core::OIDCIdTokenClaims claims;
+  claims.issuer = "https://issuer.example";
+  claims.subject = "user-1";
+  claims.audience = "client-id";
+  claims.issued_at = REFERENCE_NOW;
+  claims.expiration = REFERENCE_NOW + std::chrono::hours{1};
+  claims.access_token = "the-access-token";
+  claims.code = "the-code";
+  const auto compact{sourcemeta::core::oidc_mint_id_token(
+      claims, oct_private_key(), sourcemeta::core::JWSAlgorithm::HS512)};
+  const auto token{sourcemeta::core::JWT::from(compact.value())};
+  EXPECT_TRUE(token.has_value());
+
+  sourcemeta::core::OIDCValidationOptions matching;
+  matching.access_token = "the-access-token";
+  matching.code = "the-code";
+  matching.require_access_token_hash = true;
+  matching.require_code_hash = true;
+  EXPECT_TRUE(sourcemeta::core::oidc_validate_id_token(
+                  token.value(), oct_key_set(), ALLOWED_HS512,
+                  "https://issuer.example", "client-id", REFERENCE_NOW,
+                  matching)
+                  .has_value());
+
+  auto wrong_access_token{matching};
+  wrong_access_token.access_token = "the-wrong-access-token";
+  EXPECT_FALSE(sourcemeta::core::oidc_validate_id_token(
+                   token.value(), oct_key_set(), ALLOWED_HS512,
+                   "https://issuer.example", "client-id", REFERENCE_NOW,
+                   wrong_access_token)
+                   .has_value());
+
+  auto wrong_code{matching};
+  wrong_code.code = "the-wrong-code";
+  EXPECT_FALSE(sourcemeta::core::oidc_validate_id_token(
+                   token.value(), oct_key_set(), ALLOWED_HS512,
+                   "https://issuer.example", "client-id", REFERENCE_NOW,
+                   wrong_code)
+                   .has_value());
 }
 
 TEST(validate_requires_the_access_token_hash_when_configured) {
@@ -1481,4 +1529,247 @@ TEST(validate_treats_an_auth_time_past_the_double_range_as_absent) {
       token.value(), oct_key_set(), ALLOWED_HS256, "https://issuer.example",
       "client-id", REFERENCE_NOW, options)};
   EXPECT_FALSE(rejected.has_value());
+}
+
+// OpenID Connect Core 1.0 Section 2 makes the audience REQUIRED, so a token
+// that names no audience at all is turned away rather than read as addressed
+// to any client
+TEST(validate_rejects_a_token_without_an_audience) {
+  const auto compact{sign_id_token(R"JSON({
+    "iss": "https://issuer.example",
+    "sub": "user-1",
+    "iat": 1699996400,
+    "exp": 2000000000
+  })JSON")};
+  const auto token{sourcemeta::core::JWT::from(compact)};
+  EXPECT_TRUE(token.has_value());
+  const auto identity{sourcemeta::core::oidc_validate_id_token(
+      token.value(), oct_key_set(), ALLOWED_HS256, "https://issuer.example",
+      "client-id", REFERENCE_NOW)};
+  EXPECT_FALSE(identity.has_value());
+}
+
+// RFC 8725 Section 3.1: the algorithm is taken from the allow-list rather than
+// from the header, so an unsecured token whose claims are otherwise in order is
+// turned away before any of them is trusted
+TEST(validate_rejects_an_unsecured_token) {
+  const std::string_view payload{R"JSON({
+    "iss": "https://issuer.example",
+    "sub": "user-1",
+    "aud": "client-id",
+    "iat": 1699996400,
+    "exp": 2000000000
+  })JSON"};
+  const auto compact{
+      sourcemeta::core::base64url_encode(R"JSON({ "alg": "none" })JSON") + "." +
+      sourcemeta::core::base64url_encode(payload) + "."};
+  const auto token{sourcemeta::core::JWT::from(compact)};
+  EXPECT_TRUE(token.has_value());
+  EXPECT_FALSE(token.value().algorithm().has_value());
+  const auto identity{sourcemeta::core::oidc_validate_id_token(
+      token.value(), oct_key_set(), ALLOWED_HS256, "https://issuer.example",
+      "client-id", REFERENCE_NOW)};
+  EXPECT_FALSE(identity.has_value());
+}
+
+// An audience array carrying a member that is not a string is malformed
+// whichever overload reads it, including the one that takes its keys from a
+// provider
+TEST(validate_through_a_provider_rejects_a_malformed_audience_array) {
+  const auto compact{sign_id_token(R"JSON({
+    "iss": "https://issuer.example",
+    "sub": "user-1",
+    "aud": [ "client-id", 123 ],
+    "azp": "client-id",
+    "iat": 1699996400,
+    "exp": 2000000000
+  })JSON")};
+  const auto token{sourcemeta::core::JWT::from(compact)};
+  EXPECT_TRUE(token.has_value());
+  sourcemeta::core::JWKSProvider provider{
+      "https://issuer.example/jwks",
+      [](const std::string_view)
+          -> std::optional<sourcemeta::core::JWKSProvider::FetchResult> {
+        return sourcemeta::core::JWKSProvider::FetchResult{
+            .body = oct_key_set_document(), .max_age = std::nullopt};
+      },
+      sourcemeta::core::JWKSProvider::Options{}, [] { return REFERENCE_NOW; }};
+  const auto identity{sourcemeta::core::oidc_validate_id_token(
+      provider, token.value(), ALLOWED_HS256, "https://issuer.example",
+      "client-id")};
+  EXPECT_FALSE(identity.has_value());
+}
+
+// The audience stays REQUIRED whichever overload reads the token, including
+// the one that takes its keys from a provider
+TEST(validate_through_a_provider_rejects_a_token_without_an_audience) {
+  const auto compact{sign_id_token(R"JSON({
+    "iss": "https://issuer.example",
+    "sub": "user-1",
+    "iat": 1699996400,
+    "exp": 2000000000
+  })JSON")};
+  const auto token{sourcemeta::core::JWT::from(compact)};
+  EXPECT_TRUE(token.has_value());
+  sourcemeta::core::JWKSProvider provider{
+      "https://issuer.example/jwks",
+      [](const std::string_view)
+          -> std::optional<sourcemeta::core::JWKSProvider::FetchResult> {
+        return sourcemeta::core::JWKSProvider::FetchResult{
+            .body = oct_key_set_document(), .max_age = std::nullopt};
+      },
+      sourcemeta::core::JWKSProvider::Options{}, [] { return REFERENCE_NOW; }};
+  const auto identity{sourcemeta::core::oidc_validate_id_token(
+      provider, token.value(), ALLOWED_HS256, "https://issuer.example",
+      "client-id")};
+  EXPECT_FALSE(identity.has_value());
+}
+
+// An unsecured token is turned away through a provider too
+TEST(validate_through_a_provider_rejects_an_unsecured_token) {
+  const std::string_view payload{R"JSON({
+    "iss": "https://issuer.example",
+    "sub": "user-1",
+    "aud": "client-id",
+    "iat": 1699996400,
+    "exp": 2000000000
+  })JSON"};
+  const auto compact{
+      sourcemeta::core::base64url_encode(R"JSON({ "alg": "none" })JSON") + "." +
+      sourcemeta::core::base64url_encode(payload) + "."};
+  const auto token{sourcemeta::core::JWT::from(compact)};
+  EXPECT_TRUE(token.has_value());
+  EXPECT_FALSE(token.value().algorithm().has_value());
+  sourcemeta::core::JWKSProvider provider{
+      "https://issuer.example/jwks",
+      [](const std::string_view)
+          -> std::optional<sourcemeta::core::JWKSProvider::FetchResult> {
+        return sourcemeta::core::JWKSProvider::FetchResult{
+            .body = oct_key_set_document(), .max_age = std::nullopt};
+      },
+      sourcemeta::core::JWKSProvider::Options{}, [] { return REFERENCE_NOW; }};
+  const auto identity{sourcemeta::core::oidc_validate_id_token(
+      provider, token.value(), ALLOWED_HS256, "https://issuer.example",
+      "client-id")};
+  EXPECT_FALSE(identity.has_value());
+}
+
+// The validation options reach the checks through a provider, so the access
+// token binding is enforced there as well
+TEST(validate_through_a_provider_enforces_the_access_token_hash) {
+  sourcemeta::core::OIDCIdTokenClaims claims;
+  claims.issuer = "https://issuer.example";
+  claims.subject = "user-1";
+  claims.audience = "client-id";
+  claims.issued_at = REFERENCE_NOW;
+  claims.expiration = REFERENCE_NOW + std::chrono::hours{1};
+  claims.access_token = "the-access-token";
+  const auto compact{sourcemeta::core::oidc_mint_id_token(
+      claims, oct_private_key(), sourcemeta::core::JWSAlgorithm::HS256)};
+  const auto token{sourcemeta::core::JWT::from(compact.value())};
+  EXPECT_TRUE(token.has_value());
+  sourcemeta::core::JWKSProvider provider{
+      "https://issuer.example/jwks",
+      [](const std::string_view)
+          -> std::optional<sourcemeta::core::JWKSProvider::FetchResult> {
+        return sourcemeta::core::JWKSProvider::FetchResult{
+            .body = oct_key_set_document(), .max_age = std::nullopt};
+      },
+      sourcemeta::core::JWKSProvider::Options{}, [] { return REFERENCE_NOW; }};
+
+  sourcemeta::core::OIDCValidationOptions matching;
+  matching.access_token = "the-access-token";
+  const auto accepted{sourcemeta::core::oidc_validate_id_token(
+      provider, token.value(), ALLOWED_HS256, "https://issuer.example",
+      "client-id", matching)};
+  EXPECT_TRUE(accepted.has_value());
+  EXPECT_EQ(accepted.value().subject, "user-1");
+
+  sourcemeta::core::OIDCValidationOptions mismatched;
+  mismatched.access_token = "the-wrong-access-token";
+  const auto rejected{sourcemeta::core::oidc_validate_id_token(
+      provider, token.value(), ALLOWED_HS256, "https://issuer.example",
+      "client-id", mismatched)};
+  EXPECT_FALSE(rejected.has_value());
+}
+
+// An identity token can bind both an access token and a code, and with both
+// bindings required each one is checked against what the caller holds
+TEST(validate_accepts_both_required_bindings_when_both_match) {
+  sourcemeta::core::OIDCIdTokenClaims claims;
+  claims.issuer = "https://issuer.example";
+  claims.subject = "user-1";
+  claims.audience = "client-id";
+  claims.issued_at = REFERENCE_NOW;
+  claims.expiration = REFERENCE_NOW + std::chrono::hours{1};
+  claims.access_token = "the-access-token";
+  claims.code = "the-authorization-code";
+  const auto compact{sourcemeta::core::oidc_mint_id_token(
+      claims, oct_private_key(), sourcemeta::core::JWSAlgorithm::HS256)};
+  const auto token{sourcemeta::core::JWT::from(compact.value())};
+  EXPECT_TRUE(token.has_value());
+
+  sourcemeta::core::OIDCValidationOptions options;
+  options.access_token = "the-access-token";
+  options.require_access_token_hash = true;
+  options.code = "the-authorization-code";
+  options.require_code_hash = true;
+  const auto identity{sourcemeta::core::oidc_validate_id_token(
+      token.value(), oct_key_set(), ALLOWED_HS256, "https://issuer.example",
+      "client-id", REFERENCE_NOW, options)};
+  EXPECT_TRUE(identity.has_value());
+  EXPECT_EQ(identity.value().subject, "user-1");
+  EXPECT_EQ(identity.value().issuer, "https://issuer.example");
+}
+
+// Either binding failing refuses the token, even with the other one matching
+TEST(validate_rejects_both_required_bindings_when_the_access_token_differs) {
+  sourcemeta::core::OIDCIdTokenClaims claims;
+  claims.issuer = "https://issuer.example";
+  claims.subject = "user-1";
+  claims.audience = "client-id";
+  claims.issued_at = REFERENCE_NOW;
+  claims.expiration = REFERENCE_NOW + std::chrono::hours{1};
+  claims.access_token = "the-access-token";
+  claims.code = "the-authorization-code";
+  const auto compact{sourcemeta::core::oidc_mint_id_token(
+      claims, oct_private_key(), sourcemeta::core::JWSAlgorithm::HS256)};
+  const auto token{sourcemeta::core::JWT::from(compact.value())};
+  EXPECT_TRUE(token.has_value());
+
+  sourcemeta::core::OIDCValidationOptions options;
+  options.access_token = "the-wrong-access-token";
+  options.require_access_token_hash = true;
+  options.code = "the-authorization-code";
+  options.require_code_hash = true;
+  const auto identity{sourcemeta::core::oidc_validate_id_token(
+      token.value(), oct_key_set(), ALLOWED_HS256, "https://issuer.example",
+      "client-id", REFERENCE_NOW, options)};
+  EXPECT_FALSE(identity.has_value());
+}
+
+// The same holds when the code is the one that differs
+TEST(validate_rejects_both_required_bindings_when_the_code_differs) {
+  sourcemeta::core::OIDCIdTokenClaims claims;
+  claims.issuer = "https://issuer.example";
+  claims.subject = "user-1";
+  claims.audience = "client-id";
+  claims.issued_at = REFERENCE_NOW;
+  claims.expiration = REFERENCE_NOW + std::chrono::hours{1};
+  claims.access_token = "the-access-token";
+  claims.code = "the-authorization-code";
+  const auto compact{sourcemeta::core::oidc_mint_id_token(
+      claims, oct_private_key(), sourcemeta::core::JWSAlgorithm::HS256)};
+  const auto token{sourcemeta::core::JWT::from(compact.value())};
+  EXPECT_TRUE(token.has_value());
+
+  sourcemeta::core::OIDCValidationOptions options;
+  options.access_token = "the-access-token";
+  options.require_access_token_hash = true;
+  options.code = "the-wrong-authorization-code";
+  options.require_code_hash = true;
+  const auto identity{sourcemeta::core::oidc_validate_id_token(
+      token.value(), oct_key_set(), ALLOWED_HS256, "https://issuer.example",
+      "client-id", REFERENCE_NOW, options)};
+  EXPECT_FALSE(identity.has_value());
 }
