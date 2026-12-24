@@ -717,3 +717,47 @@ TEST(static_try_keeps_a_relative_reference) {
   EXPECT_TRUE(result.has_value());
   EXPECT_EQ(result.value(), "../entry");
 }
+
+// RFC 9110 Section 4.3.1 normalizes "the port to remove any leading zeros"
+TEST(port_leading_zeros_are_removed) {
+  sourcemeta::core::URI uri{"http://example.com:08080/path"};
+  uri.canonicalize();
+  EXPECT_EQ(uri.recompose(), "http://example.com:8080/path");
+}
+
+TEST(port_of_zeros_keeps_one) {
+  sourcemeta::core::URI uri{"http://example.com:000/path"};
+  uri.canonicalize();
+  EXPECT_EQ(uri.recompose(), "http://example.com:0/path");
+}
+
+// A default port written with leading zeros is still the default port
+TEST(default_port_with_leading_zeros_is_removed) {
+  sourcemeta::core::URI uri{"http://example.com:0080/path"};
+  uri.canonicalize();
+  EXPECT_EQ(uri.recompose(), "http://example.com/path");
+}
+
+TEST(https_default_port_with_leading_zeros_is_removed) {
+  sourcemeta::core::URI uri{"https://example.com:00443/path"};
+  uri.canonicalize();
+  EXPECT_EQ(uri.recompose(), "https://example.com/path");
+}
+
+// RFC 3986 Section 6.2.3 leaves any further port rule to the scheme, and
+// Section 6.1 has comparison "strictly avoiding false positives", so a scheme
+// with no such rule keeps its leading zeros
+TEST(port_leading_zeros_are_kept_for_other_schemes) {
+  sourcemeta::core::URI uri{"foo://example.com:0080/path"};
+  uri.canonicalize();
+  EXPECT_EQ(uri.recompose(), "foo://example.com:0080/path");
+}
+
+// RFC 3986 Section 3.2.3: "port = *DIGIT" sets no bound on the number of digits
+TEST(port_beyond_sixty_four_bits_is_kept) {
+  sourcemeta::core::URI uri{
+      "http://example.com:0999999999999999999999999999999/path"};
+  uri.canonicalize();
+  EXPECT_EQ(uri.recompose(),
+            "http://example.com:999999999999999999999999999999/path");
+}

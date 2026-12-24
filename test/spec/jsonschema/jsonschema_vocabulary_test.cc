@@ -2065,10 +2065,10 @@ TEST(embedded_metaschema_beside_a_base_identifier_that_is_no_string) {
   }
 }
 
-// RFC 3986 Section 3.2.3 writes a port as digits, and one past the range a
-// port number reaches reads as a URI while settling as none, which leaves the
-// dialect it names unreadable
-TEST(embedded_metaschema_named_by_a_uri_that_settles_as_none) {
+// RFC 3986 Section 3.2.3: "port = *DIGIT" sets no bound on the number of
+// digits, so the dialect is a URI like any other, and nothing embedded or
+// resolvable declares it
+TEST(embedded_metaschema_named_by_a_uri_with_a_port_beyond_thirty_two_bits) {
   const auto document{sourcemeta::core::parse_json(R"JSON({
     "$schema": "http://example.com:99999999999999/meta",
     "$defs": {
@@ -2085,14 +2085,18 @@ TEST(embedded_metaschema_named_by_a_uri_that_settles_as_none) {
   try {
     vocabularies(document, sourcemeta::core::schema_resolver);
     FAIL();
-  } catch (const sourcemeta::core::SchemaKeywordError &error) {
-    EXPECT_STREQ(error.what(), "The dialect is not a valid URI");
-    EXPECT_EQ(error.keyword(), "$schema");
-    EXPECT_EQ(error.value(), "http://example.com:99999999999999/meta");
+  } catch (const sourcemeta::core::SchemaResolutionError &error) {
+    EXPECT_STREQ(error.what(),
+                 "Could not resolve the metaschema of the schema");
+    EXPECT_TRUE(error.location().empty());
+    EXPECT_FALSE(error.fragment().has_value());
   }
 }
 
-TEST(embedded_metaschema_declaring_a_uri_that_settles_as_none) {
+// The same holds when the embedded metaschema is the one declaring a port
+// beyond thirty-two bits, as it then names a different resource than the
+// dialect does
+TEST(embedded_metaschema_declaring_a_uri_with_a_port_beyond_thirty_two_bits) {
   const auto document{sourcemeta::core::parse_json(R"JSON({
     "$schema": "https://example.com/meta",
     "$defs": {

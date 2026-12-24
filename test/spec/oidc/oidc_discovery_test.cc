@@ -483,3 +483,17 @@ TEST(webfinger_issuer_skips_a_matching_link_without_an_href) {
   EXPECT_TRUE(issuer.has_value());
   EXPECT_EQ(issuer.value(), "https://example.com");
 }
+
+// OpenID Connect Discovery 1.0 Section 2.1.2 makes the WebFinger Host the
+// authority component, and RFC 3986 Section 3.2.3 sets no bound on the digits
+// of its port, so the port is carried over as written
+TEST(webfinger_request_keeps_the_port_of_a_url_identifier_as_written) {
+  const auto request{sourcemeta::core::oidc_webfinger_request(
+      "https://example.com:08443/joe")};
+  EXPECT_TRUE(request.has_value());
+  EXPECT_EQ(request.value().resource, "https://example.com:08443/joe");
+  EXPECT_EQ(request.value().url,
+            "https://example.com:08443/.well-known/"
+            "webfinger?resource=https%3A%2F%2Fexample.com%3A08443%2Fjoe&rel="
+            "http%3A%2F%2Fopenid.net%2Fspecs%2Fconnect%2F1.0%2Fissuer");
+}

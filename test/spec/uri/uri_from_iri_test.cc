@@ -122,15 +122,12 @@ TEST(empty_port) {
   EXPECT_EQ(uri.path().value(), "/foo");
 }
 
-// The port this class reads is bounded by the width it answers with, which is
-// narrower than the unbounded `port = *DIGIT` of RFC 3986 Section 3.2.3
-TEST(rejects_a_port_wider_than_thirty_two_bits) {
-  try {
-    sourcemeta::core::URI::from_iri("http://e:4294967296/foo");
-    FAIL();
-  } catch (const sourcemeta::core::URIParseError &error) {
-    EXPECT_EQ(error.column(), 10);
-  }
+// RFC 3987 Section 2.2 takes the port from RFC 3986 Section 3.2.3, whose
+// "port = *DIGIT" sets no bound on the number of digits
+TEST(accepts_a_port_wider_than_thirty_two_bits) {
+  const auto uri{sourcemeta::core::URI::from_iri("http://e:4294967296/foo")};
+  EXPECT_EQ(uri.port().value(), "4294967296");
+  EXPECT_EQ(uri.recompose(), "http://e:4294967296/foo");
 }
 
 // RFC 3986 Section 3.2 writes `authority = [ userinfo "@" ] host [ ":" port

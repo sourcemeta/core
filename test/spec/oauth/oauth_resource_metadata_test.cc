@@ -783,16 +783,18 @@ TEST(resource_metadata_rejects_an_empty_host_with_userinfo) {
   EXPECT_FALSE(metadata.has_value());
 }
 
-TEST(resource_metadata_rejects_a_port_above_the_limit) {
-  // The port fits the RFC 3986 grammar but exceeds what a URI can hold, so
-  // parsing must be reported as an invalid document rather than escaping as an
-  // exception
+// RFC 3986 Section 3.2.3: "port = *DIGIT" sets no bound on the number of digits
+TEST(resource_metadata_accepts_a_port_beyond_thirty_two_bits) {
   auto document{sourcemeta::core::parse_json(R"JSON({
     "resource": "https://api.example.com:99999999999999/path"
   })JSON")};
+  const auto expected{document};
   const auto metadata{sourcemeta::core::OAuthResourceMetadata::from(
       std::move(document), "https://api.example.com:99999999999999/path")};
-  EXPECT_FALSE(metadata.has_value());
+  EXPECT_TRUE(metadata.has_value());
+  EXPECT_EQ(metadata.value().data(), expected);
+  EXPECT_EQ(metadata.value().resource(),
+            "https://api.example.com:99999999999999/path");
 }
 
 TEST(resource_metadata_accepts_the_maximum_port) {
