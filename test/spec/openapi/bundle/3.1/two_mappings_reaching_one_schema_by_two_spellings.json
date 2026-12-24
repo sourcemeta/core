@@ -69,7 +69,7 @@
     "https://example.com/fetch": 1,
     "https://example.com/real": 1
   },
-  "standalone": true,
-  "relocatable": true,
+  "standalone": false,
+  "relocatable": false,
   "operations": []
 }

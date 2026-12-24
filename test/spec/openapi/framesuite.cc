@@ -1,5 +1,6 @@
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/jsonpointer.h>
+#include <sourcemeta/core/jsonschema.h>
 #include <sourcemeta/core/openapi.h>
 #include <sourcemeta/core/test.h>
 #include <sourcemeta/core/uri.h>
@@ -269,17 +270,20 @@ auto check_known_keys(const sourcemeta::core::JSON &test) -> void {
 }
 
 // Whether everything the Schema Objects reference is among the places framing
-// them found, which is what standing alone comes to on that side. The dialect
-// a schema names is the exception, as a schema is under no obligation to
-// carry the meta-schema it is written against
+// them found, which is what standing alone comes to on that side. A dialect
+// the JSON Schema organisation released is the exception, as a schema is
+// under no obligation to carry one every reader of those specifications is
+// expected to know already. The dialects of other specifications carry like
+// anything else
 auto schemas_stand_alone(const sourcemeta::core::JSON &schemas) -> bool {
   const auto &locations{schemas.at("locations")};
   for (const auto &reference : schemas.at("references").as_array()) {
-    if (reference.at("origin").to_string().ends_with("/$schema")) {
+    const auto &destination{reference.at("destination").to_string()};
+    if (reference.at("origin").to_string().ends_with("/$schema") &&
+        sourcemeta::core::schema_is_official(destination)) {
       continue;
     }
 
-    const auto &destination{reference.at("destination").to_string()};
     if (!locations.at("static").defines(destination) &&
         !locations.at("dynamic").defines(destination)) {
       return false;
@@ -852,6 +856,12 @@ auto run_pass_test(const sourcemeta::core::JSON &test) -> void {
   const auto result{frame.to_json()};
   check_frame_invariants(result);
   check_window_invariants(frame, result);
+
+  // Setting dialects aside can only ever forgive a reference, so whatever
+  // stands alone once a dialect is held against it stands alone without that
+  if (frame.standalone()) {
+    EXPECT_TRUE(frame.standalone_ignoring_metaschemas());
+  }
   EXPECT_EQ(result, test.at("frame"));
 
   check_formatting(test.at("document"), resolver, default_base, max_locations,

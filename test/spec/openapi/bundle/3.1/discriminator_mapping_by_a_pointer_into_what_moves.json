@@ -100,7 +100,7 @@
     "https://example.com/shared/api.json": 1
   },
   "schemaReads": {},
-  "standalone": true,
-  "relocatable": true,
+  "standalone": false,
+  "relocatable": false,
   "operations": []
 }

@@ -111,7 +111,7 @@
   "schemaReads": {
     "https://example.com/shared/kind.json": 1
   },
-  "standalone": true,
-  "relocatable": true,
+  "standalone": false,
+  "relocatable": false,
   "operations": []
 }
