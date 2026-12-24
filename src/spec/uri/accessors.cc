@@ -62,6 +62,10 @@ auto URI::is_ipv6() const -> bool {
          sourcemeta::core::is_ipv6(this->host_.value());
 }
 
+auto URI::is_ip_literal() const -> bool {
+  return this->host_.has_value() && this->ip_literal_;
+}
+
 auto URI::is_loopback() const -> bool {
   if (!this->host_.has_value()) {
     return false;

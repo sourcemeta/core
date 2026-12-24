@@ -223,6 +223,28 @@ TEST(
   EXPECT_TRUE(metadata.value().has_redirect_uri("http://localhost/cb"));
 }
 
+// A web client that does not use the implicit grant carries no restriction on
+// the host of its redirection URIs, which sets it apart from the implicit
+// clients that are refused for the same callbacks
+TEST(from_accepts_a_web_authorization_code_client_with_hostless_redirect_uris) {
+  auto document{sourcemeta::core::parse_json(R"JSON({
+    "application_type": "web",
+    "grant_types": [ "authorization_code" ],
+    "redirect_uris": [ "https:///cb", "https:cb" ]
+  })JSON")};
+  const auto expected{sourcemeta::core::parse_json(R"JSON({
+    "application_type": "web",
+    "grant_types": [ "authorization_code" ],
+    "redirect_uris": [ "https:///cb", "https:cb" ]
+  })JSON")};
+  const auto metadata{
+      sourcemeta::core::OIDCClientMetadata::from(std::move(document))};
+  EXPECT_TRUE(metadata.has_value());
+  EXPECT_EQ(metadata.value().data(), expected);
+  EXPECT_TRUE(metadata.value().has_redirect_uri("https:///cb"));
+  EXPECT_TRUE(metadata.value().has_redirect_uri("https:cb"));
+}
+
 TEST(from_rejects_a_wrong_typed_require_auth_time) {
   auto document{sourcemeta::core::parse_json(R"JSON({
     "redirect_uris": [ "https://client.example/cb" ],
@@ -648,6 +670,47 @@ TEST(from_rejects_a_native_client_with_a_cleartext_remote_redirect_uri) {
   auto document{sourcemeta::core::parse_json(R"JSON({
     "application_type": "native",
     "redirect_uris": [ "http://client.example/cb" ]
+  })JSON")};
+  EXPECT_FALSE(sourcemeta::core::OIDCClientMetadata::from(std::move(document))
+                   .has_value());
+}
+
+// OpenID Connect Dynamic Client Registration 1.0 Section 2 has every registered
+// callback conform, so a valid callback does not carry a forbidden one after it
+TEST(
+    from_rejects_a_native_client_with_a_forbidden_redirect_uri_after_a_valid_one) {
+  auto document{sourcemeta::core::parse_json(R"JSON({
+    "application_type": "native",
+    "redirect_uris": [ "http://127.0.0.1/cb", "https://client.example/cb" ]
+  })JSON")};
+  EXPECT_FALSE(sourcemeta::core::OIDCClientMetadata::from(std::move(document))
+                   .has_value());
+}
+
+// An IPv6 loopback literal is as much a loopback URL as an IPv4 one
+TEST(from_accepts_a_native_client_with_an_ipv6_loopback_redirect_uri) {
+  auto document{sourcemeta::core::parse_json(R"JSON({
+    "application_type": "native",
+    "redirect_uris": [ "http://[::1]/cb" ]
+  })JSON")};
+  const auto expected{sourcemeta::core::parse_json(R"JSON({
+    "application_type": "native",
+    "redirect_uris": [ "http://[::1]/cb" ]
+  })JSON")};
+  const auto metadata{
+      sourcemeta::core::OIDCClientMetadata::from(std::move(document))};
+  EXPECT_TRUE(metadata.has_value());
+  EXPECT_EQ(metadata.value().data(), expected);
+  EXPECT_EQ(metadata.value().application_type(), "native");
+  EXPECT_TRUE(metadata.value().has_redirect_uri("http://[::1]/cb"));
+}
+
+// The sector_identifier_uri is fetched like the jwks_uri, so one that carries
+// no authority names no host to fetch it from
+TEST(from_rejects_a_sector_identifier_uri_without_an_authority) {
+  auto document{sourcemeta::core::parse_json(R"JSON({
+    "redirect_uris": [ "https://client.example/cb" ],
+    "sector_identifier_uri": "https:/sector.json"
   })JSON")};
   EXPECT_FALSE(sourcemeta::core::OIDCClientMetadata::from(std::move(document))
                    .has_value());

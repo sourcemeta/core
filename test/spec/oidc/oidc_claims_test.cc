@@ -55,12 +55,15 @@ TEST(build_claims_parameter_marks_essential_and_voluntary) {
       {{.name = "auth_time", .essential = true}}};
   const auto document{
       sourcemeta::core::oidc_build_claims_parameter(userinfo, id_token)};
-  EXPECT_TRUE(document.defines("userinfo"));
-  EXPECT_TRUE(document.defines("id_token"));
-  EXPECT_TRUE(document.at("userinfo").at("email").at("essential").to_boolean());
-  EXPECT_TRUE(document.at("userinfo").at("name").is_null());
-  EXPECT_TRUE(
-      document.at("id_token").at("auth_time").at("essential").to_boolean());
+  EXPECT_EQ(document, sourcemeta::core::parse_json(R"JSON({
+    "userinfo": {
+      "email": { "essential": true },
+      "name": null
+    },
+    "id_token": {
+      "auth_time": { "essential": true }
+    }
+  })JSON"));
 }
 
 TEST(build_claims_parameter_omits_an_empty_target) {
@@ -68,8 +71,11 @@ TEST(build_claims_parameter_omits_an_empty_target) {
       {{.name = "email", .essential = false}}};
   const auto document{
       sourcemeta::core::oidc_build_claims_parameter(userinfo, {})};
-  EXPECT_TRUE(document.defines("userinfo"));
-  EXPECT_FALSE(document.defines("id_token"));
+  EXPECT_EQ(document, sourcemeta::core::parse_json(R"JSON({
+    "userinfo": {
+      "email": null
+    }
+  })JSON"));
 }
 
 TEST(claims_parameter_requests_detects_a_requested_claim) {
@@ -128,15 +134,12 @@ TEST(build_claims_parameter_emits_value_and_values) {
        {.name = "amr", .values = amr_values}}};
   const auto document{
       sourcemeta::core::oidc_build_claims_parameter({}, id_token)};
-  EXPECT_TRUE(document.at("id_token").at("acr").at("essential").to_boolean());
-  EXPECT_EQ(document.at("id_token").at("acr").at("value").to_string(),
-            "urn:mace:incommon:iap:silver");
-  EXPECT_TRUE(document.at("id_token").at("amr").at("values").is_array());
-  EXPECT_EQ(document.at("id_token").at("amr").at("values").size(), 2);
-  EXPECT_EQ(document.at("id_token").at("amr").at("values").at(0).to_string(),
-            "pwd");
-  EXPECT_EQ(document.at("id_token").at("amr").at("values").at(1).to_string(),
-            "otp");
+  EXPECT_EQ(document, sourcemeta::core::parse_json(R"JSON({
+    "id_token": {
+      "acr": { "essential": true, "value": "urn:mace:incommon:iap:silver" },
+      "amr": { "values": [ "pwd", "otp" ] }
+    }
+  })JSON"));
 }
 
 TEST(claims_parameter_value_reads_the_requested_value) {
@@ -509,10 +512,11 @@ TEST(build_claims_parameter_carries_a_requested_value) {
       {{.name = "acr", .value = &value}}};
   const auto document{
       sourcemeta::core::oidc_build_claims_parameter({}, id_token)};
-  EXPECT_TRUE(document.defines("id_token"));
-  EXPECT_EQ(document.at("id_token").at("acr").at("value").to_string(),
-            "urn:example:acr");
-  EXPECT_FALSE(document.at("id_token").at("acr").defines("essential"));
+  EXPECT_EQ(document, sourcemeta::core::parse_json(R"JSON({
+    "id_token": {
+      "acr": { "value": "urn:example:acr" }
+    }
+  })JSON"));
 }
 
 TEST(claims_parameter_is_essential_without_the_target_member) {
@@ -537,4 +541,33 @@ TEST(claims_parameter_is_essential_without_the_member) {
   })JSON")};
   EXPECT_FALSE(sourcemeta::core::oidc_claims_parameter_is_essential(
       claims, "userinfo", "email"));
+}
+
+// A scope is a space-delimited list (RFC 6749 Section 3.3), so an empty one
+// carries no token and requests no claim
+TEST(scope_to_claims_of_an_empty_scope) {
+  EXPECT_TRUE(collect("").empty());
+}
+
+TEST(scope_to_claims_of_separators_alone) {
+  EXPECT_TRUE(collect("   ").empty());
+}
+
+// Separators at either end or side by side carry no token between them, and
+// the tokens around them are each still read, the last one included
+TEST(scope_to_claims_across_leading_adjacent_and_trailing_separators) {
+  EXPECT_EQ(collect(" openid  email "),
+            (std::vector<std::string>{"sub", "email", "email_verified"}));
+}
+
+// A scope named twice requests its claims once
+TEST(scope_to_claims_reports_a_repeated_scope_once) {
+  EXPECT_EQ(collect("email openid email"),
+            (std::vector<std::string>{"sub", "email", "email_verified"}));
+}
+
+// A token is matched as a whole, so one that only begins or ends with a scope
+// name is a different scope
+TEST(scope_to_claims_matches_whole_tokens) {
+  EXPECT_TRUE(collect("openidx xemail profile_extra phone2").empty());
 }

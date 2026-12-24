@@ -546,16 +546,15 @@ TEST(make_builds_a_minimal_provider_document) {
 
   const auto document{sourcemeta::core::oidc_make_provider_metadata(config)};
   EXPECT_TRUE(document.has_value());
-  EXPECT_EQ(document.value().at("issuer").to_string(),
-            "https://server.example");
-  EXPECT_EQ(document.value().at("jwks_uri").to_string(),
-            "https://server.example/jwks");
-  EXPECT_TRUE(document.value().defines("subject_types_supported"));
-  EXPECT_TRUE(
-      document.value().defines("id_token_signing_alg_values_supported"));
-  EXPECT_FALSE(document.value().defines("userinfo_endpoint"));
-  EXPECT_FALSE(document.value().defines("claims_parameter_supported"));
-  EXPECT_FALSE(document.value().defines("request_uri_parameter_supported"));
+  EXPECT_EQ(document.value(), sourcemeta::core::parse_json(R"JSON({
+    "issuer": "https://server.example",
+    "authorization_endpoint": "https://server.example/authorize",
+    "token_endpoint": "https://server.example/token",
+    "jwks_uri": "https://server.example/jwks",
+    "response_types_supported": [ "code" ],
+    "subject_types_supported": [ "public" ],
+    "id_token_signing_alg_values_supported": [ "RS256" ]
+  })JSON"));
 }
 
 TEST(make_emits_capability_flags_that_differ_from_default) {
@@ -576,12 +575,18 @@ TEST(make_emits_capability_flags_that_differ_from_default) {
 
   const auto document{sourcemeta::core::oidc_make_provider_metadata(config)};
   EXPECT_TRUE(document.has_value());
-  EXPECT_TRUE(document.value().at("claims_parameter_supported").to_boolean());
-  EXPECT_FALSE(
-      document.value().at("request_uri_parameter_supported").to_boolean());
-  EXPECT_TRUE(
-      document.value().at("require_request_uri_registration").to_boolean());
-  EXPECT_FALSE(document.value().defines("request_parameter_supported"));
+  EXPECT_EQ(document.value(), sourcemeta::core::parse_json(R"JSON({
+    "issuer": "https://server.example",
+    "authorization_endpoint": "https://server.example/authorize",
+    "token_endpoint": "https://server.example/token",
+    "jwks_uri": "https://server.example/jwks",
+    "response_types_supported": [ "code" ],
+    "subject_types_supported": [ "public" ],
+    "id_token_signing_alg_values_supported": [ "RS256" ],
+    "claims_parameter_supported": true,
+    "request_uri_parameter_supported": false,
+    "require_request_uri_registration": true
+  })JSON"));
 }
 
 TEST(make_round_trips_through_from) {
@@ -912,7 +917,16 @@ TEST(make_emits_the_request_parameter_capability_when_supported) {
 
   const auto document{sourcemeta::core::oidc_make_provider_metadata(config)};
   EXPECT_TRUE(document.has_value());
-  EXPECT_TRUE(document.value().at("request_parameter_supported").to_boolean());
+  EXPECT_EQ(document.value(), sourcemeta::core::parse_json(R"JSON({
+    "issuer": "https://server.example",
+    "authorization_endpoint": "https://server.example/authorize",
+    "token_endpoint": "https://server.example/token",
+    "jwks_uri": "https://server.example/jwks",
+    "response_types_supported": [ "code" ],
+    "subject_types_supported": [ "public" ],
+    "id_token_signing_alg_values_supported": [ "RS256" ],
+    "request_parameter_supported": true
+  })JSON"));
 }
 
 // RFC 8414 Section 2 makes the issuer a REQUIRED issuer identifier, which the
@@ -1018,9 +1032,16 @@ TEST(make_emits_the_end_session_endpoint) {
 
   const auto document{sourcemeta::core::oidc_make_provider_metadata(config)};
   EXPECT_TRUE(document.has_value());
-  EXPECT_EQ(document.value().at("end_session_endpoint").to_string(),
-            "https://server.example/logout");
-  EXPECT_FALSE(document.value().defines("check_session_iframe"));
+  EXPECT_EQ(document.value(), sourcemeta::core::parse_json(R"JSON({
+    "issuer": "https://server.example",
+    "authorization_endpoint": "https://server.example/authorize",
+    "token_endpoint": "https://server.example/token",
+    "jwks_uri": "https://server.example/jwks",
+    "response_types_supported": [ "code" ],
+    "subject_types_supported": [ "public" ],
+    "id_token_signing_alg_values_supported": [ "RS256" ],
+    "end_session_endpoint": "https://server.example/logout"
+  })JSON"));
 }
 
 // And the session iframe on its own terms, each endpoint asked for by itself
@@ -1041,7 +1062,280 @@ TEST(make_emits_the_check_session_iframe) {
 
   const auto document{sourcemeta::core::oidc_make_provider_metadata(config)};
   EXPECT_TRUE(document.has_value());
-  EXPECT_EQ(document.value().at("check_session_iframe").to_string(),
+  EXPECT_EQ(document.value(), sourcemeta::core::parse_json(R"JSON({
+    "issuer": "https://server.example",
+    "authorization_endpoint": "https://server.example/authorize",
+    "token_endpoint": "https://server.example/token",
+    "jwks_uri": "https://server.example/jwks",
+    "response_types_supported": [ "code" ],
+    "subject_types_supported": [ "public" ],
+    "id_token_signing_alg_values_supported": [ "RS256" ],
+    "check_session_iframe": "https://server.example/session"
+  })JSON"));
+}
+
+// A document built with the logout endpoint alone reads back with that
+// endpoint and without the session iframe
+TEST(make_round_trips_the_end_session_endpoint_alone) {
+  const std::array<std::string_view, 1> response_types{{"code"}};
+  const std::array<std::string_view, 1> subject_types{{"public"}};
+  const std::array<std::string_view, 1> id_token_algs{{"RS256"}};
+  sourcemeta::core::OIDCProviderMetadataConfig config;
+  config.base.issuer = "https://server.example";
+  config.base.authorization_endpoint = "https://server.example/authorize";
+  config.base.token_endpoint = "https://server.example/token";
+  config.base.jwks_uri = "https://server.example/jwks";
+  config.base.response_types_supported = response_types;
+  config.subject_types_supported = subject_types;
+  config.id_token_signing_alg_values_supported = id_token_algs;
+  config.end_session_endpoint = "https://server.example/logout";
+
+  auto document{sourcemeta::core::oidc_make_provider_metadata(config)};
+  EXPECT_TRUE(document.has_value());
+  const auto metadata{sourcemeta::core::OIDCProviderMetadata::from(
+      std::move(document).value(), "https://server.example")};
+  EXPECT_TRUE(metadata.has_value());
+  EXPECT_EQ(metadata.value().end_session_endpoint(),
+            "https://server.example/logout");
+  EXPECT_FALSE(metadata.value().check_session_iframe().has_value());
+  EXPECT_FALSE(metadata.value().userinfo_endpoint().has_value());
+}
+
+// And the session iframe alone reads back without the logout endpoint
+TEST(make_round_trips_the_check_session_iframe_alone) {
+  const std::array<std::string_view, 1> response_types{{"code"}};
+  const std::array<std::string_view, 1> subject_types{{"public"}};
+  const std::array<std::string_view, 1> id_token_algs{{"RS256"}};
+  sourcemeta::core::OIDCProviderMetadataConfig config;
+  config.base.issuer = "https://server.example";
+  config.base.authorization_endpoint = "https://server.example/authorize";
+  config.base.token_endpoint = "https://server.example/token";
+  config.base.jwks_uri = "https://server.example/jwks";
+  config.base.response_types_supported = response_types;
+  config.subject_types_supported = subject_types;
+  config.id_token_signing_alg_values_supported = id_token_algs;
+  config.check_session_iframe = "https://server.example/session";
+
+  auto document{sourcemeta::core::oidc_make_provider_metadata(config)};
+  EXPECT_TRUE(document.has_value());
+  const auto metadata{sourcemeta::core::OIDCProviderMetadata::from(
+      std::move(document).value(), "https://server.example")};
+  EXPECT_TRUE(metadata.has_value());
+  EXPECT_EQ(metadata.value().check_session_iframe(),
             "https://server.example/session");
-  EXPECT_FALSE(document.value().defines("end_session_endpoint"));
+  EXPECT_FALSE(metadata.value().end_session_endpoint().has_value());
+  EXPECT_FALSE(metadata.value().userinfo_endpoint().has_value());
+}
+
+// Every optional endpoint given together reads back as given
+TEST(make_round_trips_every_optional_endpoint) {
+  const std::array<std::string_view, 1> response_types{{"code"}};
+  const std::array<std::string_view, 1> subject_types{{"public"}};
+  const std::array<std::string_view, 1> id_token_algs{{"RS256"}};
+  sourcemeta::core::OIDCProviderMetadataConfig config;
+  config.base.issuer = "https://server.example";
+  config.base.authorization_endpoint = "https://server.example/authorize";
+  config.base.token_endpoint = "https://server.example/token";
+  config.base.jwks_uri = "https://server.example/jwks";
+  config.base.response_types_supported = response_types;
+  config.subject_types_supported = subject_types;
+  config.id_token_signing_alg_values_supported = id_token_algs;
+  config.userinfo_endpoint = "https://server.example/userinfo";
+  config.end_session_endpoint = "https://server.example/logout";
+  config.check_session_iframe = "https://server.example/session";
+
+  auto document{sourcemeta::core::oidc_make_provider_metadata(config)};
+  EXPECT_TRUE(document.has_value());
+  const auto metadata{sourcemeta::core::OIDCProviderMetadata::from(
+      std::move(document).value(), "https://server.example")};
+  EXPECT_TRUE(metadata.has_value());
+  EXPECT_EQ(metadata.value().userinfo_endpoint(),
+            "https://server.example/userinfo");
+  EXPECT_EQ(metadata.value().end_session_endpoint(),
+            "https://server.example/logout");
+  EXPECT_EQ(metadata.value().check_session_iframe(),
+            "https://server.example/session");
+}
+
+// OpenID Connect Discovery 1.0 Section 3: every optional capability list is
+// published under its own member with the values it was given
+TEST(make_emits_every_optional_capability_list) {
+  const std::array<std::string_view, 1> response_types{{"code"}};
+  const std::array<std::string_view, 1> subject_types{{"public"}};
+  const std::array<std::string_view, 1> id_token_algs{{"RS256"}};
+  const std::array<std::string_view, 1>
+      id_token_encryption_alg_values_supported{{"RSA-OAEP"}};
+  const std::array<std::string_view, 1>
+      id_token_encryption_enc_values_supported{{"A128GCM"}};
+  const std::array<std::string_view, 1> userinfo_signing_alg_values_supported{
+      {"ES256"}};
+  const std::array<std::string_view, 1>
+      userinfo_encryption_alg_values_supported{{"RSA-OAEP-256"}};
+  const std::array<std::string_view, 1>
+      userinfo_encryption_enc_values_supported{{"A256GCM"}};
+  const std::array<std::string_view, 1>
+      request_object_signing_alg_values_supported{{"PS256"}};
+  const std::array<std::string_view, 1>
+      request_object_encryption_alg_values_supported{{"ECDH-ES"}};
+  const std::array<std::string_view, 1>
+      request_object_encryption_enc_values_supported{{"A192GCM"}};
+  const std::array<std::string_view, 1> claims_supported{{"email"}};
+  const std::array<std::string_view, 1> acr_values_supported{
+      {"urn:mace:incommon:iap:silver"}};
+  const std::array<std::string_view, 1> claim_types_supported{{"normal"}};
+  const std::array<std::string_view, 1> display_values_supported{{"page"}};
+  const std::array<std::string_view, 1> claims_locales_supported{{"en-US"}};
+  const std::array<std::string_view, 1> ui_locales_supported{{"fr-CA"}};
+  sourcemeta::core::OIDCProviderMetadataConfig config;
+  config.base.issuer = "https://server.example";
+  config.base.authorization_endpoint = "https://server.example/authorize";
+  config.base.token_endpoint = "https://server.example/token";
+  config.base.jwks_uri = "https://server.example/jwks";
+  config.base.response_types_supported = response_types;
+  config.subject_types_supported = subject_types;
+  config.id_token_signing_alg_values_supported = id_token_algs;
+  config.id_token_encryption_alg_values_supported =
+      id_token_encryption_alg_values_supported;
+  config.id_token_encryption_enc_values_supported =
+      id_token_encryption_enc_values_supported;
+  config.userinfo_signing_alg_values_supported =
+      userinfo_signing_alg_values_supported;
+  config.userinfo_encryption_alg_values_supported =
+      userinfo_encryption_alg_values_supported;
+  config.userinfo_encryption_enc_values_supported =
+      userinfo_encryption_enc_values_supported;
+  config.request_object_signing_alg_values_supported =
+      request_object_signing_alg_values_supported;
+  config.request_object_encryption_alg_values_supported =
+      request_object_encryption_alg_values_supported;
+  config.request_object_encryption_enc_values_supported =
+      request_object_encryption_enc_values_supported;
+  config.claims_supported = claims_supported;
+  config.acr_values_supported = acr_values_supported;
+  config.claim_types_supported = claim_types_supported;
+  config.display_values_supported = display_values_supported;
+  config.claims_locales_supported = claims_locales_supported;
+  config.ui_locales_supported = ui_locales_supported;
+
+  const auto document{sourcemeta::core::oidc_make_provider_metadata(config)};
+  EXPECT_TRUE(document.has_value());
+  EXPECT_EQ(document.value(), sourcemeta::core::parse_json(R"JSON({
+    "issuer": "https://server.example",
+    "authorization_endpoint": "https://server.example/authorize",
+    "token_endpoint": "https://server.example/token",
+    "jwks_uri": "https://server.example/jwks",
+    "response_types_supported": [ "code" ],
+    "subject_types_supported": [ "public" ],
+    "id_token_signing_alg_values_supported": [ "RS256" ],
+    "id_token_encryption_alg_values_supported": [ "RSA-OAEP" ],
+    "id_token_encryption_enc_values_supported": [ "A128GCM" ],
+    "userinfo_signing_alg_values_supported": [ "ES256" ],
+    "userinfo_encryption_alg_values_supported": [ "RSA-OAEP-256" ],
+    "userinfo_encryption_enc_values_supported": [ "A256GCM" ],
+    "request_object_signing_alg_values_supported": [ "PS256" ],
+    "request_object_encryption_alg_values_supported": [ "ECDH-ES" ],
+    "request_object_encryption_enc_values_supported": [ "A192GCM" ],
+    "claims_supported": [ "email" ],
+    "acr_values_supported": [ "urn:mace:incommon:iap:silver" ],
+    "claim_types_supported": [ "normal" ],
+    "display_values_supported": [ "page" ],
+    "claims_locales_supported": [ "en-US" ],
+    "ui_locales_supported": [ "fr-CA" ]
+  })JSON"));
+}
+
+// A cleartext endpoint is refused even where the other optional endpoints
+// beside it are in order, whichever of them it is
+TEST(make_rejects_a_non_https_userinfo_endpoint_beside_valid_ones) {
+  const std::array<std::string_view, 1> response_types{{"code"}};
+  const std::array<std::string_view, 1> subject_types{{"public"}};
+  const std::array<std::string_view, 1> id_token_algs{{"RS256"}};
+  sourcemeta::core::OIDCProviderMetadataConfig config;
+  config.base.issuer = "https://server.example";
+  config.base.authorization_endpoint = "https://server.example/authorize";
+  config.base.token_endpoint = "https://server.example/token";
+  config.base.jwks_uri = "https://server.example/jwks";
+  config.base.response_types_supported = response_types;
+  config.subject_types_supported = subject_types;
+  config.id_token_signing_alg_values_supported = id_token_algs;
+  config.userinfo_endpoint = "http://server.example/userinfo";
+  config.end_session_endpoint = "https://server.example/logout";
+  config.check_session_iframe = "https://server.example/session";
+
+  EXPECT_FALSE(
+      sourcemeta::core::oidc_make_provider_metadata(config).has_value());
+}
+
+TEST(make_rejects_a_non_https_end_session_endpoint_beside_valid_ones) {
+  const std::array<std::string_view, 1> response_types{{"code"}};
+  const std::array<std::string_view, 1> subject_types{{"public"}};
+  const std::array<std::string_view, 1> id_token_algs{{"RS256"}};
+  sourcemeta::core::OIDCProviderMetadataConfig config;
+  config.base.issuer = "https://server.example";
+  config.base.authorization_endpoint = "https://server.example/authorize";
+  config.base.token_endpoint = "https://server.example/token";
+  config.base.jwks_uri = "https://server.example/jwks";
+  config.base.response_types_supported = response_types;
+  config.subject_types_supported = subject_types;
+  config.id_token_signing_alg_values_supported = id_token_algs;
+  config.userinfo_endpoint = "https://server.example/userinfo";
+  config.end_session_endpoint = "http://server.example/logout";
+  config.check_session_iframe = "https://server.example/session";
+
+  EXPECT_FALSE(
+      sourcemeta::core::oidc_make_provider_metadata(config).has_value());
+}
+
+TEST(make_rejects_a_non_https_check_session_iframe_beside_valid_ones) {
+  const std::array<std::string_view, 1> response_types{{"code"}};
+  const std::array<std::string_view, 1> subject_types{{"public"}};
+  const std::array<std::string_view, 1> id_token_algs{{"RS256"}};
+  sourcemeta::core::OIDCProviderMetadataConfig config;
+  config.base.issuer = "https://server.example";
+  config.base.authorization_endpoint = "https://server.example/authorize";
+  config.base.token_endpoint = "https://server.example/token";
+  config.base.jwks_uri = "https://server.example/jwks";
+  config.base.response_types_supported = response_types;
+  config.subject_types_supported = subject_types;
+  config.id_token_signing_alg_values_supported = id_token_algs;
+  config.userinfo_endpoint = "https://server.example/userinfo";
+  config.end_session_endpoint = "https://server.example/logout";
+  config.check_session_iframe = "http://server.example/session";
+
+  EXPECT_FALSE(
+      sourcemeta::core::oidc_make_provider_metadata(config).has_value());
+}
+
+// OpenID Connect Discovery 1.0 Section 3 has subject_types_supported be a JSON
+// array of strings, so a non-string beside a valid entry makes it malformed
+TEST(from_rejects_a_subject_types_supported_with_a_non_string_entry) {
+  auto document{sourcemeta::core::parse_json(R"JSON({
+    "issuer": "https://example.com",
+    "authorization_endpoint": "https://example.com/authorize",
+    "token_endpoint": "https://example.com/token",
+    "jwks_uri": "https://example.com/jwks",
+    "response_types_supported": [ "code" ],
+    "subject_types_supported": [ "public", 1 ],
+    "id_token_signing_alg_values_supported": [ "RS256" ]
+  })JSON")};
+  EXPECT_FALSE(sourcemeta::core::OIDCProviderMetadata::from(
+                   std::move(document), "https://example.com")
+                   .has_value());
+}
+
+// The same holds for id_token_signing_alg_values_supported, even when it
+// carries the RS256 it is required to include
+TEST(from_rejects_an_id_token_signing_alg_list_with_a_non_string_entry) {
+  auto document{sourcemeta::core::parse_json(R"JSON({
+    "issuer": "https://example.com",
+    "authorization_endpoint": "https://example.com/authorize",
+    "token_endpoint": "https://example.com/token",
+    "jwks_uri": "https://example.com/jwks",
+    "response_types_supported": [ "code" ],
+    "subject_types_supported": [ "public" ],
+    "id_token_signing_alg_values_supported": [ "RS256", 1 ]
+  })JSON")};
+  EXPECT_FALSE(sourcemeta::core::OIDCProviderMetadata::from(
+                   std::move(document), "https://example.com")
+                   .has_value());
 }

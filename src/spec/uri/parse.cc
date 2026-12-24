@@ -163,7 +163,7 @@ auto parse_port(const std::string_view input,
 
 // RFC 3986 Section 3.2.2: IP-literal = "[" ( IPv6address / IPvFuture ) "]",
 // with IPvFuture = "v" 1*HEXDIG "." 1*( unreserved / sub-delims / ":" )
-auto is_ip_literal(const std::string_view content) -> bool {
+auto is_ip_literal_content(const std::string_view content) -> bool {
   if (content.empty()) {
     return false;
   }
@@ -721,7 +721,7 @@ auto URI::ip_literal_brackets(const std::string_view input) noexcept
   }
 
   // Brackets around anything else cannot appear in a URI reference
-  if (!is_ip_literal(input.substr(host + 1, closing - host - 1))) {
+  if (!is_ip_literal_content(input.substr(host + 1, closing - host - 1))) {
     return none;
   }
 

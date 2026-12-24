@@ -1,3 +1,4 @@
+#include <sourcemeta/core/crypto.h>
 #include <sourcemeta/core/jose.h>
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/oidc.h>
@@ -162,6 +163,22 @@ TEST(validate_logout_token_rejects_an_unknown_kid) {
   EXPECT_TRUE(token.has_value());
   EXPECT_FALSE(sourcemeta::core::oidc_validate_logout_token(
       token.value(), oct_key_set(), ALLOWED_HS256, "https://issuer.example",
+      "client-id", REFERENCE_NOW));
+}
+
+// The same token is accepted under its own algorithm and refused once the
+// caller's allow-list excludes it, so the list rather than the header decides
+TEST(validate_logout_token_rejects_an_algorithm_outside_the_allow_list) {
+  const auto compact{sign_logout_token(VALID_HEADER, VALID_PAYLOAD)};
+  const auto token{sourcemeta::core::JWT::from(compact)};
+  EXPECT_TRUE(token.has_value());
+  EXPECT_TRUE(sourcemeta::core::oidc_validate_logout_token(
+      token.value(), oct_key_set(), ALLOWED_HS256, "https://issuer.example",
+      "client-id", REFERENCE_NOW));
+  const std::array<sourcemeta::core::JWSAlgorithm, 1> only_rs256{
+      {sourcemeta::core::JWSAlgorithm::RS256}};
+  EXPECT_FALSE(sourcemeta::core::oidc_validate_logout_token(
+      token.value(), oct_key_set(), only_rs256, "https://issuer.example",
       "client-id", REFERENCE_NOW));
 }
 
@@ -675,4 +692,20 @@ TEST(build_logout_url_on_an_endpoint_ending_in_an_ampersand) {
   sourcemeta::core::oidc_build_logout_url("https://server.example/logout?a=1&",
                                           request, url);
   EXPECT_EQ(url, "https://server.example/logout?a=1&client_id=client-id");
+}
+
+// RFC 8725 Section 3.1: the algorithm is taken from the allow-list rather than
+// from the header, so an unsecured logout token whose claims are otherwise in
+// order is turned away before any session is ended on its say
+TEST(validate_logout_token_rejects_an_unsecured_token) {
+  const auto compact{sourcemeta::core::base64url_encode(
+                         R"JSON({ "alg": "none", "typ": "logout+jwt" })JSON") +
+                     "." + sourcemeta::core::base64url_encode(VALID_PAYLOAD) +
+                     "."};
+  const auto token{sourcemeta::core::JWT::from(compact)};
+  EXPECT_TRUE(token.has_value());
+  EXPECT_FALSE(token.value().algorithm().has_value());
+  EXPECT_FALSE(sourcemeta::core::oidc_validate_logout_token(
+      token.value(), oct_key_set(), ALLOWED_HS256, "https://issuer.example",
+      "client-id", REFERENCE_NOW));
 }

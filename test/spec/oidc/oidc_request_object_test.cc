@@ -59,7 +59,7 @@ TEST(build_and_verify_round_trip) {
       token.value(), oct_key_set(), ALLOWED_HS256, "client",
       "https://op.example")};
   EXPECT_TRUE(verified.has_value());
-  EXPECT_EQ(verified.value().at("state").to_string(), "xyz");
+  EXPECT_EQ(verified.value(), parameters);
 }
 
 TEST(verify_rejects_a_wrong_issuer) {
@@ -113,7 +113,7 @@ TEST(verify_accepts_a_missing_issuer) {
       token.value(), oct_key_set(), ALLOWED_HS256, "client",
       "https://op.example")};
   EXPECT_TRUE(verified.has_value());
-  EXPECT_EQ(verified.value().at("state").to_string(), "xyz");
+  EXPECT_EQ(verified.value(), parameters);
 }
 
 TEST(verify_rejects_a_missing_audience) {
