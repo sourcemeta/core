@@ -1514,6 +1514,10 @@ private:
   std::optional<std::string> path_{};
   std::optional<std::string> userinfo_{};
   std::optional<std::string> host_{};
+  // RFC 3986 Section 3.2.3 writes the port as "*DIGIT" with no bound, and
+  // leaves its range to the scheme (TCP and UDP ports are 16 bits), so it is
+  // held as the digits it is written with. A fixed-width integer would refuse
+  // ports the grammar admits and drop leading zeros on recomposition
   std::optional<std::string> port_{};
   std::optional<std::string> scheme_{};
   std::optional<std::string> fragment_{};

@@ -2093,12 +2093,11 @@ TEST(embedded_metaschema_named_by_a_uri_with_a_port_beyond_thirty_two_bits) {
   }
 }
 
-// The same holds when the embedded metaschema is the one declaring a port
-// beyond thirty-two bits, as it then names a different resource than the
-// dialect does
+// The same reading lets an embedded metaschema declare that identifier, so a
+// dialect naming it resolves to the embedded resource
 TEST(embedded_metaschema_declaring_a_uri_with_a_port_beyond_thirty_two_bits) {
   const auto document{sourcemeta::core::parse_json(R"JSON({
-    "$schema": "https://example.com/meta",
+    "$schema": "http://example.com:99999999999999/meta",
     "$defs": {
       "meta": {
         "$id": "http://example.com:99999999999999/meta",
@@ -2110,15 +2109,10 @@ TEST(embedded_metaschema_declaring_a_uri_with_a_port_beyond_thirty_two_bits) {
     }
   })JSON")};
 
-  try {
-    vocabularies(document, sourcemeta::core::schema_resolver);
-    FAIL();
-  } catch (const sourcemeta::core::SchemaResolutionError &error) {
-    EXPECT_STREQ(error.what(),
-                 "Could not resolve the metaschema of the schema");
-    EXPECT_TRUE(error.location().empty());
-    EXPECT_FALSE(error.fragment().has_value());
-  }
+  const auto result{vocabularies(document, sourcemeta::core::schema_resolver)};
+  EXPECT_EQ(result.size(), 1);
+  EXPECT_TRUE(result.contains(
+      sourcemeta::core::SchemaVocabularies::Known::JSON_SCHEMA_2020_12_CORE));
 }
 
 // A link of an embedded chain is answered for by whatever the resolver holds
