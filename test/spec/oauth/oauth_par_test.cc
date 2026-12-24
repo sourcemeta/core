@@ -270,9 +270,9 @@ TEST(parse_par_request_treats_an_empty_value_as_omitted) {
   // RFC 6749 Section 3.1: "Parameters sent without a value MUST be treated as
   // if they were omitted"
   EXPECT_TRUE(sourcemeta::core::oauth_parse_par_request(
-      "response_type=code&client_id=s6BhdRkqt3&scope=", storage, request,
-      [](std::string_view, std::string_view) {}));
-  EXPECT_TRUE(request.scope.empty());
+      "response_type=code&client_id=s6BhdRkqt3&scope=&scope=read", storage,
+      request, [](std::string_view, std::string_view) {}));
+  EXPECT_EQ(request.scope, "read");
 }
 
 TEST(parse_par_request_rejects_a_repeated_parameter) {

@@ -407,11 +407,19 @@ TEST(verify_assertion_tracks_a_span_wider_than_the_clock_can_measure) {
                    distant_past, options)
                    .has_value());
   // RFC 7523 Section 3 tracks the identifier for as long as the assertion is
-  // accepted, however far off its expiration lies, so a reuse is a replay
+  // accepted, however far off its expiration lies, so a reuse anywhere before
+  // then is a replay
   EXPECT_EQ(store.size(distant_past), 1);
   EXPECT_EQ(sourcemeta::core::oauth_verify_client_assertion(
                 assertion.value(), AUDIENCES, "s6BhdRkqt3", keys.value(),
                 distant_past, options)
+                .value(),
+            sourcemeta::core::OAuthAssertionError::Replay);
+  const auto later{std::chrono::system_clock::time_point{REACH / 2}};
+  EXPECT_EQ(store.size(later), 1);
+  EXPECT_EQ(sourcemeta::core::oauth_verify_client_assertion(
+                assertion.value(), AUDIENCES, "s6BhdRkqt3", keys.value(), later,
+                options)
                 .value(),
             sourcemeta::core::OAuthAssertionError::Replay);
 }
