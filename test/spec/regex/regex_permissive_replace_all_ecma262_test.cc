@@ -60,9 +60,24 @@ TEST(ecma262_replace_all_dollar_does_not_anchor_before_a_trailing_newline) {
   EXPECT_EQ(sourcemeta::core::replace_all(regex, "ab\n", "#"), "ab\n");
 }
 
-TEST(ecma262_replace_all_dot_covers_a_line_break) {
+TEST(ecma262_replace_all_dot_does_not_cover_a_line_break) {
   const auto regex{compile("a.b")};
-  EXPECT_EQ(sourcemeta::core::replace_all(regex, "a\nb", "#"), "#");
+  EXPECT_EQ(sourcemeta::core::replace_all(regex, "a\nb", "#"), "a\nb");
+}
+
+TEST(ecma262_replace_all_dot_does_not_cover_a_carriage_return) {
+  const auto regex{compile("a.b")};
+  EXPECT_EQ(sourcemeta::core::replace_all(regex, "a\rb", "#"), "a\rb");
+}
+
+TEST(ecma262_replace_all_dot_does_not_cover_a_line_separator) {
+  const auto regex{compile("a.b")};
+  EXPECT_EQ(sourcemeta::core::replace_all(regex, "a\u2028b", "#"), "a\u2028b");
+}
+
+TEST(ecma262_replace_all_dot_does_not_cover_a_paragraph_separator) {
+  const auto regex{compile("a.b")};
+  EXPECT_EQ(sourcemeta::core::replace_all(regex, "a\u2029b", "#"), "a\u2029b");
 }
 
 TEST(ecma262_replace_all_across_line_breaks) {
