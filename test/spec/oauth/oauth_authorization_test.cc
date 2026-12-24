@@ -967,6 +967,11 @@ TEST(default_response_mode_rejects_consecutive_spaces) {
       sourcemeta::core::oauth_default_response_mode("code  token").has_value());
 }
 
+TEST(default_response_mode_rejects_a_trailing_space) {
+  EXPECT_FALSE(
+      sourcemeta::core::oauth_default_response_mode("code ").has_value());
+}
+
 TEST(default_response_mode_rejects_none_in_a_combination) {
   EXPECT_FALSE(
       sourcemeta::core::oauth_default_response_mode("code none").has_value());
@@ -1119,6 +1124,18 @@ TEST(build_authorization_error_redirect_fragment_mode_emits_error_and_state) {
       "https://client.example/cb", response,
       sourcemeta::core::OAuthResponseMode::Fragment, url));
   EXPECT_EQ(url, "https://client.example/cb#error=access_denied&state=xyz");
+}
+
+TEST(build_authorization_error_redirect_fragment_mode_keeps_an_existing_query) {
+  sourcemeta::core::OAuthAuthorizationResponse response;
+  response.state = "xyz";
+  response.error = "access_denied";
+  std::string url;
+  EXPECT_TRUE(sourcemeta::core::oauth_build_authorization_error_redirect(
+      "https://client.example/cb?foo=bar", response,
+      sourcemeta::core::OAuthResponseMode::Fragment, url));
+  EXPECT_EQ(url,
+            "https://client.example/cb?foo=bar#error=access_denied&state=xyz");
 }
 
 TEST(build_authorization_error_redirect_rejects_the_form_post_mode) {

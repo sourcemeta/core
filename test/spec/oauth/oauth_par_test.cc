@@ -236,6 +236,95 @@ TEST(parse_par_request_rejects_an_empty_request_uri) {
       [](std::string_view, std::string_view) {}));
 }
 
+TEST(parse_par_request_decodes_several_values_into_the_arena) {
+  sourcemeta::core::SecureString storage;
+  sourcemeta::core::OAuthAuthorizationRequest request;
+  // The arena a pushed request decodes into appends rather than borrows, so
+  // each decoded value must still read back as its own span of it
+  EXPECT_TRUE(sourcemeta::core::oauth_parse_par_request(
+      "response_type=code&client_id=s6BhdRkqt3&scope=read%20write&"
+      "redirect_uri=https%3A%2F%2Fclient.example.org%2Fcb&state=x%2Fy",
+      storage, request, [](std::string_view, std::string_view) {}));
+  EXPECT_EQ(request.response_type, "code");
+  EXPECT_EQ(request.client_id, "s6BhdRkqt3");
+  EXPECT_EQ(request.scope, "read write");
+  EXPECT_EQ(request.redirect_uri, "https://client.example.org/cb");
+  EXPECT_EQ(request.state, "x/y");
+}
+
+TEST(parse_par_request_appends_an_unescaped_value) {
+  sourcemeta::core::SecureString storage;
+  sourcemeta::core::OAuthAuthorizationRequest request;
+  const std::string body{"response_type=code&client_id=s6BhdRkqt3"};
+  EXPECT_TRUE(sourcemeta::core::oauth_parse_par_request(
+      body, storage, request, [](std::string_view, std::string_view) {}));
+  // A body may carry a secret, so a value with no escape appends to the wiping
+  // arena rather than borrowing from the input
+  EXPECT_TRUE(request.client_id.data() >= storage.data());
+  EXPECT_TRUE(request.client_id.data() < storage.data() + storage.size());
+}
+
+TEST(parse_par_request_treats_an_empty_value_as_omitted) {
+  sourcemeta::core::SecureString storage;
+  sourcemeta::core::OAuthAuthorizationRequest request;
+  // RFC 6749 Section 3.1: "Parameters sent without a value MUST be treated as
+  // if they were omitted"
+  EXPECT_TRUE(sourcemeta::core::oauth_parse_par_request(
+      "response_type=code&client_id=s6BhdRkqt3&scope=", storage, request,
+      [](std::string_view, std::string_view) {}));
+  EXPECT_TRUE(request.scope.empty());
+}
+
+TEST(parse_par_request_rejects_a_repeated_parameter) {
+  sourcemeta::core::SecureString storage;
+  sourcemeta::core::OAuthAuthorizationRequest request;
+  // RFC 6749 Section 3.1: "Request and response parameters MUST NOT be
+  // included more than once"
+  EXPECT_FALSE(sourcemeta::core::oauth_parse_par_request(
+      "response_type=code&client_id=s6BhdRkqt3&client_id=other", storage,
+      request, [](std::string_view, std::string_view) {}));
+}
+
+TEST(parse_par_request_rejects_a_malformed_percent_encoding) {
+  sourcemeta::core::SecureString storage;
+  sourcemeta::core::OAuthAuthorizationRequest request;
+  EXPECT_FALSE(sourcemeta::core::oauth_parse_par_request(
+      "response_type=code&client_id=s6BhdRkqt3&scope=read%2", storage, request,
+      [](std::string_view, std::string_view) {}));
+}
+
+TEST(parse_par_request_rejects_a_malformed_percent_encoding_in_a_name) {
+  sourcemeta::core::SecureString storage;
+  sourcemeta::core::OAuthAuthorizationRequest request;
+  bool called{false};
+  EXPECT_FALSE(sourcemeta::core::oauth_parse_par_request(
+      "response_type=code&client_id=s6BhdRkqt3&sco%2pe=read", storage, request,
+      [&called](std::string_view, std::string_view) { called = true; }));
+  EXPECT_FALSE(called);
+}
+
+TEST(parse_par_request_rejects_a_malformed_percent_encoding_in_an_extension) {
+  sourcemeta::core::SecureString storage;
+  sourcemeta::core::OAuthAuthorizationRequest request;
+  bool called{false};
+  EXPECT_FALSE(sourcemeta::core::oauth_parse_par_request(
+      "response_type=code&client_id=s6BhdRkqt3&resource=https%3A%2", storage,
+      request,
+      [&called](std::string_view, std::string_view) { called = true; }));
+  EXPECT_FALSE(called);
+}
+
+TEST(parse_par_request_defaults_the_challenge_method) {
+  sourcemeta::core::SecureString storage;
+  sourcemeta::core::OAuthAuthorizationRequest request;
+  // RFC 7636 Section 4.3: the default code_challenge_method value is plain
+  EXPECT_TRUE(sourcemeta::core::oauth_parse_par_request(
+      "response_type=code&client_id=s6BhdRkqt3&"
+      "code_challenge=dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk",
+      storage, request, [](std::string_view, std::string_view) {}));
+  EXPECT_EQ(request.code_challenge_method, "plain");
+}
+
 TEST(parse_par_request_surfaces_client_authentication_parameters) {
   std::string collected;
   sourcemeta::core::SecureString storage;

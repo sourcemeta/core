@@ -79,6 +79,15 @@ TEST(well_known_url_openid_configuration_appended_without_a_path) {
   EXPECT_EQ(url, "https://example.com/.well-known/openid-configuration");
 }
 
+TEST(well_known_url_openid_configuration_appended_strips_a_terminating_slash) {
+  std::string url;
+  EXPECT_TRUE(sourcemeta::core::oauth_well_known_url(
+      "https://example.com/issuer1/",
+      sourcemeta::core::OAuthWellKnownKind::OpenIDConfigurationAppended, url));
+  EXPECT_EQ(url,
+            "https://example.com/issuer1/.well-known/openid-configuration");
+}
+
 // The underlying type is fixed, so every value it can hold is a value of the
 // enumeration whether or not an enumerator names it, and the answer such a
 // value is given must not depend on which compiler read the switch
@@ -89,6 +98,31 @@ TEST(well_known_url_of_a_kind_no_enumerator_names) {
       static_cast<sourcemeta::core::OAuthWellKnownKind>(255), url));
   EXPECT_EQ(url,
             "https://example.com/.well-known/openid-configuration/issuer1");
+}
+
+TEST(well_known_url_of_a_kind_no_enumerator_names_without_a_path) {
+  std::string url;
+  EXPECT_TRUE(sourcemeta::core::oauth_well_known_url(
+      "https://example.com",
+      static_cast<sourcemeta::core::OAuthWellKnownKind>(255), url));
+  EXPECT_EQ(url, "https://example.com/.well-known/openid-configuration");
+}
+
+TEST(well_known_url_of_a_kind_no_enumerator_names_strips_a_terminating_slash) {
+  std::string url;
+  EXPECT_TRUE(sourcemeta::core::oauth_well_known_url(
+      "https://example.com/issuer1/",
+      static_cast<sourcemeta::core::OAuthWellKnownKind>(255), url));
+  EXPECT_EQ(url,
+            "https://example.com/.well-known/openid-configuration/issuer1");
+}
+
+TEST(well_known_url_of_a_kind_no_enumerator_names_rejects_a_query) {
+  std::string url;
+  EXPECT_FALSE(sourcemeta::core::oauth_well_known_url(
+      "https://example.com?resource=foo",
+      static_cast<sourcemeta::core::OAuthWellKnownKind>(255), url));
+  EXPECT_TRUE(url.empty());
 }
 
 TEST(well_known_url_rejects_a_non_https_scheme) {

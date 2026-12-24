@@ -375,6 +375,47 @@ TEST(verify_assertion_rejects_a_replayed_identifier) {
             sourcemeta::core::OAuthAssertionError::Replay);
 }
 
+TEST(verify_assertion_tracks_a_span_wider_than_the_clock_can_measure) {
+  auto key{sourcemeta::core::JWKPrivate::from(
+      sourcemeta::core::parse_json(EC_PRIVATE_JWK))};
+  EXPECT_TRUE(key.has_value());
+  // The expiration and the clock below are each representable while the span
+  // between them is not, wherever the project builds, and no issuance or
+  // not-before claim stands in the way of reaching the identifier
+  constexpr auto REACH{std::chrono::duration_cast<std::chrono::seconds>(
+                           std::chrono::system_clock::duration::max()) /
+                       4 * 3};
+  auto payload{
+      sourcemeta::core::parse_json(R"({"iss":"s6BhdRkqt3","sub":"s6BhdRkqt3",)"
+                                   R"("aud":"https://server.example/token",)"
+                                   R"("jti":"identifier"})")};
+  payload.assign("exp", sourcemeta::core::JSON{REACH.count()});
+  const auto assertion{sourcemeta::core::jwt_sign(
+      sourcemeta::core::parse_json(R"({"alg":"ES256"})"), payload,
+      key.value())};
+  EXPECT_TRUE(assertion.has_value());
+  const auto keys{
+      sourcemeta::core::JWKS::from(sourcemeta::core::parse_json(JWKS_JSON))};
+  EXPECT_TRUE(keys.has_value());
+  sourcemeta::core::OAuthDPoPReplayStore store;
+  sourcemeta::core::OAuthAssertionVerifyOptions options;
+  options.allowed_algorithms = ALLOWED;
+  options.replay_store = &store;
+  const auto distant_past{std::chrono::system_clock::time_point{-REACH}};
+  EXPECT_FALSE(sourcemeta::core::oauth_verify_client_assertion(
+                   assertion.value(), AUDIENCES, "s6BhdRkqt3", keys.value(),
+                   distant_past, options)
+                   .has_value());
+  // RFC 7523 Section 3 tracks the identifier for as long as the assertion is
+  // accepted, however far off its expiration lies, so a reuse is a replay
+  EXPECT_EQ(store.size(distant_past), 1);
+  EXPECT_EQ(sourcemeta::core::oauth_verify_client_assertion(
+                assertion.value(), AUDIENCES, "s6BhdRkqt3", keys.value(),
+                distant_past, options)
+                .value(),
+            sourcemeta::core::OAuthAssertionError::Replay);
+}
+
 TEST(verify_assertion_detects_a_replay_in_the_final_sub_second) {
   auto key{sourcemeta::core::JWKPrivate::from(
       sourcemeta::core::parse_json(EC_PRIVATE_JWK))};
@@ -622,6 +663,57 @@ TEST(verify_client_assertion_rejects_a_replay_within_clock_skew) {
             sourcemeta::core::OAuthAssertionError::Replay);
 }
 
+TEST(verify_client_assertion_rejects_a_replay_at_the_last_accepted_instant) {
+  auto key{sourcemeta::core::JWKPrivate::from(
+      sourcemeta::core::parse_json(EC_PRIVATE_JWK))};
+  EXPECT_TRUE(key.has_value());
+  const auto assertion{sourcemeta::core::oauth_build_client_assertion(
+      "s6BhdRkqt3", "https://server.example/token", std::chrono::seconds{300},
+      FIXED_TIME, key.value(), sourcemeta::core::JWSAlgorithm::ES256)};
+  EXPECT_TRUE(assertion.has_value());
+  const auto keys{
+      sourcemeta::core::JWKS::from(sourcemeta::core::parse_json(JWKS_JSON))};
+  EXPECT_TRUE(keys.has_value());
+  sourcemeta::core::OAuthDPoPReplayStore store;
+  sourcemeta::core::OAuthAssertionVerifyOptions options;
+  options.allowed_algorithms = ALLOWED;
+  options.clock_skew = std::chrono::seconds{60};
+  options.replay_store = &store;
+  // The grace window ends once the clock reaches the expiration shifted by the
+  // whole skew, so the second before it is the last the assertion is accepted
+  // at, and the entry recorded there must still catch a reuse at that instant
+  EXPECT_FALSE(sourcemeta::core::oauth_verify_client_assertion(
+                   assertion.value(), AUDIENCES, "s6BhdRkqt3", keys.value(),
+                   FIXED_TIME + std::chrono::seconds{359}, options)
+                   .has_value());
+  EXPECT_EQ(sourcemeta::core::oauth_verify_client_assertion(
+                assertion.value(), AUDIENCES, "s6BhdRkqt3", keys.value(),
+                FIXED_TIME + std::chrono::seconds{359}, options)
+                .value(),
+            sourcemeta::core::OAuthAssertionError::Replay);
+}
+
+TEST(verify_client_assertion_rejects_an_assertion_as_the_skew_elapses) {
+  auto key{sourcemeta::core::JWKPrivate::from(
+      sourcemeta::core::parse_json(EC_PRIVATE_JWK))};
+  EXPECT_TRUE(key.has_value());
+  const auto assertion{sourcemeta::core::oauth_build_client_assertion(
+      "s6BhdRkqt3", "https://server.example/token", std::chrono::seconds{300},
+      FIXED_TIME, key.value(), sourcemeta::core::JWSAlgorithm::ES256)};
+  EXPECT_TRUE(assertion.has_value());
+  const auto keys{
+      sourcemeta::core::JWKS::from(sourcemeta::core::parse_json(JWKS_JSON))};
+  EXPECT_TRUE(keys.has_value());
+  sourcemeta::core::OAuthAssertionVerifyOptions options;
+  options.allowed_algorithms = ALLOWED;
+  options.clock_skew = std::chrono::seconds{60};
+  EXPECT_EQ(sourcemeta::core::oauth_verify_client_assertion(
+                assertion.value(), AUDIENCES, "s6BhdRkqt3", keys.value(),
+                FIXED_TIME + std::chrono::seconds{360}, options)
+                .value(),
+            sourcemeta::core::OAuthAssertionError::Expired);
+}
+
 TEST(verify_client_assertion_allows_reuse_without_an_identifier) {
   auto key{sourcemeta::core::JWKPrivate::from(
       sourcemeta::core::parse_json(EC_PRIVATE_JWK))};
@@ -808,6 +900,33 @@ TEST(verify_client_assertion_rejects_a_lifetime_past_the_bound) {
       options)};
   EXPECT_TRUE(error.has_value());
   EXPECT_EQ(error.value(), sourcemeta::core::OAuthAssertionError::Lifetime);
+}
+
+TEST(verify_client_assertion_rejects_an_assertion_without_an_expiration) {
+  auto key{sourcemeta::core::JWKPrivate::from(
+      sourcemeta::core::parse_json(EC_PRIVATE_JWK))};
+  EXPECT_TRUE(key.has_value());
+  const auto payload{
+      sourcemeta::core::parse_json(R"({"iss":"s6BhdRkqt3","sub":"s6BhdRkqt3",)"
+                                   R"("aud":"https://server.example/token",)"
+                                   R"("iat":1562262616,"jti":"identifier"})")};
+  const auto assertion{sourcemeta::core::jwt_sign(
+      sourcemeta::core::parse_json(R"({"alg":"ES256"})"), payload,
+      key.value())};
+  EXPECT_TRUE(assertion.has_value());
+  const auto keys{
+      sourcemeta::core::JWKS::from(sourcemeta::core::parse_json(JWKS_JSON))};
+  EXPECT_TRUE(keys.has_value());
+  sourcemeta::core::OAuthDPoPReplayStore store;
+  sourcemeta::core::OAuthAssertionVerifyOptions options;
+  options.allowed_algorithms = ALLOWED;
+  options.replay_store = &store;
+  const auto error{sourcemeta::core::oauth_verify_client_assertion(
+      assertion.value(), AUDIENCES, "s6BhdRkqt3", keys.value(), FIXED_TIME,
+      options)};
+  EXPECT_TRUE(error.has_value());
+  EXPECT_EQ(error.value(), sourcemeta::core::OAuthAssertionError::Expired);
+  EXPECT_EQ(store.size(FIXED_TIME), 0);
 }
 
 // An unset bound leaves the interval unexamined, so nothing an existing caller

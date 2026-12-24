@@ -1472,6 +1472,12 @@ TEST(proofer_roots_an_empty_path_under_another_scheme) {
   EXPECT_TRUE(token.has_value());
   EXPECT_EQ(token.value().payload().at("htu").to_string(),
             "coap://server.example.com/");
+
+  const sourcemeta::core::OAuthDPoPVerifyOptions options;
+  EXPECT_FALSE(sourcemeta::core::oauth_dpop_verify(proof, "POST",
+                                                   "coap://server.example.com",
+                                                   FIXED_TIME, options)
+                   .has_value());
 }
 
 TEST(proofer_rejects_a_target_without_an_authority) {

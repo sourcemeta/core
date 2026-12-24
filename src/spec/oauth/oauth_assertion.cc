@@ -164,9 +164,18 @@ auto verify_assertion(
       // The remaining lifetime is rounded up to the next whole second so the
       // stored entry never expires before the sub-second interval during which
       // the assertion itself is still accepted, which a truncating cast would
-      // collapse to zero in the final fractional second
+      // collapse to zero in the final fractional second. Two instants the clock
+      // holds can lie further apart than its ticks can count, so each is split
+      // into whole seconds, whose difference always fits, and a sub-second
+      // remainder, whose difference stays under two seconds
+      const auto expiration_ticks{expiration.value().time_since_epoch()};
+      const auto now_ticks{now.time_since_epoch()};
       const auto remaining{
-          std::chrono::ceil<std::chrono::seconds>(expiration.value() - now) +
+          (std::chrono::duration_cast<std::chrono::seconds>(expiration_ticks) -
+           std::chrono::duration_cast<std::chrono::seconds>(now_ticks)) +
+          std::chrono::ceil<std::chrono::seconds>(
+              (expiration_ticks % std::chrono::seconds{1}) -
+              (now_ticks % std::chrono::seconds{1})) +
           skew};
       // Every accepted assertion outlives the tolerance by which it was
       // accepted, so the two together come to at least one second
