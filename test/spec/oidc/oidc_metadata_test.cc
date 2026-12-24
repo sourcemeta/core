@@ -546,16 +546,15 @@ TEST(make_builds_a_minimal_provider_document) {
 
   const auto document{sourcemeta::core::oidc_make_provider_metadata(config)};
   EXPECT_TRUE(document.has_value());
-  EXPECT_EQ(document.value().at("issuer").to_string(),
-            "https://server.example");
-  EXPECT_EQ(document.value().at("jwks_uri").to_string(),
-            "https://server.example/jwks");
-  EXPECT_TRUE(document.value().defines("subject_types_supported"));
-  EXPECT_TRUE(
-      document.value().defines("id_token_signing_alg_values_supported"));
-  EXPECT_FALSE(document.value().defines("userinfo_endpoint"));
-  EXPECT_FALSE(document.value().defines("claims_parameter_supported"));
-  EXPECT_FALSE(document.value().defines("request_uri_parameter_supported"));
+  EXPECT_EQ(document.value(), sourcemeta::core::parse_json(R"JSON({
+    "issuer": "https://server.example",
+    "authorization_endpoint": "https://server.example/authorize",
+    "token_endpoint": "https://server.example/token",
+    "jwks_uri": "https://server.example/jwks",
+    "response_types_supported": [ "code" ],
+    "subject_types_supported": [ "public" ],
+    "id_token_signing_alg_values_supported": [ "RS256" ]
+  })JSON"));
 }
 
 TEST(make_emits_capability_flags_that_differ_from_default) {
@@ -576,12 +575,18 @@ TEST(make_emits_capability_flags_that_differ_from_default) {
 
   const auto document{sourcemeta::core::oidc_make_provider_metadata(config)};
   EXPECT_TRUE(document.has_value());
-  EXPECT_TRUE(document.value().at("claims_parameter_supported").to_boolean());
-  EXPECT_FALSE(
-      document.value().at("request_uri_parameter_supported").to_boolean());
-  EXPECT_TRUE(
-      document.value().at("require_request_uri_registration").to_boolean());
-  EXPECT_FALSE(document.value().defines("request_parameter_supported"));
+  EXPECT_EQ(document.value(), sourcemeta::core::parse_json(R"JSON({
+    "issuer": "https://server.example",
+    "authorization_endpoint": "https://server.example/authorize",
+    "token_endpoint": "https://server.example/token",
+    "jwks_uri": "https://server.example/jwks",
+    "response_types_supported": [ "code" ],
+    "subject_types_supported": [ "public" ],
+    "id_token_signing_alg_values_supported": [ "RS256" ],
+    "claims_parameter_supported": true,
+    "request_uri_parameter_supported": false,
+    "require_request_uri_registration": true
+  })JSON"));
 }
 
 TEST(make_round_trips_through_from) {
@@ -912,7 +917,16 @@ TEST(make_emits_the_request_parameter_capability_when_supported) {
 
   const auto document{sourcemeta::core::oidc_make_provider_metadata(config)};
   EXPECT_TRUE(document.has_value());
-  EXPECT_TRUE(document.value().at("request_parameter_supported").to_boolean());
+  EXPECT_EQ(document.value(), sourcemeta::core::parse_json(R"JSON({
+    "issuer": "https://server.example",
+    "authorization_endpoint": "https://server.example/authorize",
+    "token_endpoint": "https://server.example/token",
+    "jwks_uri": "https://server.example/jwks",
+    "response_types_supported": [ "code" ],
+    "subject_types_supported": [ "public" ],
+    "id_token_signing_alg_values_supported": [ "RS256" ],
+    "request_parameter_supported": true
+  })JSON"));
 }
 
 // RFC 8414 Section 2 makes the issuer a REQUIRED issuer identifier, which the
@@ -1018,9 +1032,16 @@ TEST(make_emits_the_end_session_endpoint) {
 
   const auto document{sourcemeta::core::oidc_make_provider_metadata(config)};
   EXPECT_TRUE(document.has_value());
-  EXPECT_EQ(document.value().at("end_session_endpoint").to_string(),
-            "https://server.example/logout");
-  EXPECT_FALSE(document.value().defines("check_session_iframe"));
+  EXPECT_EQ(document.value(), sourcemeta::core::parse_json(R"JSON({
+    "issuer": "https://server.example",
+    "authorization_endpoint": "https://server.example/authorize",
+    "token_endpoint": "https://server.example/token",
+    "jwks_uri": "https://server.example/jwks",
+    "response_types_supported": [ "code" ],
+    "subject_types_supported": [ "public" ],
+    "id_token_signing_alg_values_supported": [ "RS256" ],
+    "end_session_endpoint": "https://server.example/logout"
+  })JSON"));
 }
 
 // And the session iframe on its own terms, each endpoint asked for by itself
@@ -1041,9 +1062,16 @@ TEST(make_emits_the_check_session_iframe) {
 
   const auto document{sourcemeta::core::oidc_make_provider_metadata(config)};
   EXPECT_TRUE(document.has_value());
-  EXPECT_EQ(document.value().at("check_session_iframe").to_string(),
-            "https://server.example/session");
-  EXPECT_FALSE(document.value().defines("end_session_endpoint"));
+  EXPECT_EQ(document.value(), sourcemeta::core::parse_json(R"JSON({
+    "issuer": "https://server.example",
+    "authorization_endpoint": "https://server.example/authorize",
+    "token_endpoint": "https://server.example/token",
+    "jwks_uri": "https://server.example/jwks",
+    "response_types_supported": [ "code" ],
+    "subject_types_supported": [ "public" ],
+    "id_token_signing_alg_values_supported": [ "RS256" ],
+    "check_session_iframe": "https://server.example/session"
+  })JSON"));
 }
 
 // A document built with the logout endpoint alone reads back with that
@@ -1191,37 +1219,29 @@ TEST(make_emits_every_optional_capability_list) {
 
   const auto document{sourcemeta::core::oidc_make_provider_metadata(config)};
   EXPECT_TRUE(document.has_value());
-  EXPECT_EQ(document.value().at("id_token_encryption_alg_values_supported"),
-            sourcemeta::core::parse_json(R"JSON([ "RSA-OAEP" ])JSON"));
-  EXPECT_EQ(document.value().at("id_token_encryption_enc_values_supported"),
-            sourcemeta::core::parse_json(R"JSON([ "A128GCM" ])JSON"));
-  EXPECT_EQ(document.value().at("userinfo_signing_alg_values_supported"),
-            sourcemeta::core::parse_json(R"JSON([ "ES256" ])JSON"));
-  EXPECT_EQ(document.value().at("userinfo_encryption_alg_values_supported"),
-            sourcemeta::core::parse_json(R"JSON([ "RSA-OAEP-256" ])JSON"));
-  EXPECT_EQ(document.value().at("userinfo_encryption_enc_values_supported"),
-            sourcemeta::core::parse_json(R"JSON([ "A256GCM" ])JSON"));
-  EXPECT_EQ(document.value().at("request_object_signing_alg_values_supported"),
-            sourcemeta::core::parse_json(R"JSON([ "PS256" ])JSON"));
-  EXPECT_EQ(
-      document.value().at("request_object_encryption_alg_values_supported"),
-      sourcemeta::core::parse_json(R"JSON([ "ECDH-ES" ])JSON"));
-  EXPECT_EQ(
-      document.value().at("request_object_encryption_enc_values_supported"),
-      sourcemeta::core::parse_json(R"JSON([ "A192GCM" ])JSON"));
-  EXPECT_EQ(document.value().at("claims_supported"),
-            sourcemeta::core::parse_json(R"JSON([ "email" ])JSON"));
-  EXPECT_EQ(document.value().at("acr_values_supported"),
-            sourcemeta::core::parse_json(
-                R"JSON([ "urn:mace:incommon:iap:silver" ])JSON"));
-  EXPECT_EQ(document.value().at("claim_types_supported"),
-            sourcemeta::core::parse_json(R"JSON([ "normal" ])JSON"));
-  EXPECT_EQ(document.value().at("display_values_supported"),
-            sourcemeta::core::parse_json(R"JSON([ "page" ])JSON"));
-  EXPECT_EQ(document.value().at("claims_locales_supported"),
-            sourcemeta::core::parse_json(R"JSON([ "en-US" ])JSON"));
-  EXPECT_EQ(document.value().at("ui_locales_supported"),
-            sourcemeta::core::parse_json(R"JSON([ "fr-CA" ])JSON"));
+  EXPECT_EQ(document.value(), sourcemeta::core::parse_json(R"JSON({
+    "issuer": "https://server.example",
+    "authorization_endpoint": "https://server.example/authorize",
+    "token_endpoint": "https://server.example/token",
+    "jwks_uri": "https://server.example/jwks",
+    "response_types_supported": [ "code" ],
+    "subject_types_supported": [ "public" ],
+    "id_token_signing_alg_values_supported": [ "RS256" ],
+    "id_token_encryption_alg_values_supported": [ "RSA-OAEP" ],
+    "id_token_encryption_enc_values_supported": [ "A128GCM" ],
+    "userinfo_signing_alg_values_supported": [ "ES256" ],
+    "userinfo_encryption_alg_values_supported": [ "RSA-OAEP-256" ],
+    "userinfo_encryption_enc_values_supported": [ "A256GCM" ],
+    "request_object_signing_alg_values_supported": [ "PS256" ],
+    "request_object_encryption_alg_values_supported": [ "ECDH-ES" ],
+    "request_object_encryption_enc_values_supported": [ "A192GCM" ],
+    "claims_supported": [ "email" ],
+    "acr_values_supported": [ "urn:mace:incommon:iap:silver" ],
+    "claim_types_supported": [ "normal" ],
+    "display_values_supported": [ "page" ],
+    "claims_locales_supported": [ "en-US" ],
+    "ui_locales_supported": [ "fr-CA" ]
+  })JSON"));
 }
 
 // A cleartext endpoint is refused even where the other optional endpoints

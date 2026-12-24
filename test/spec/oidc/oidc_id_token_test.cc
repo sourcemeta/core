@@ -109,7 +109,15 @@ TEST(mint_and_validate_round_trip) {
 
   const auto token{sourcemeta::core::JWT::from(compact.value())};
   EXPECT_TRUE(token.has_value());
-  EXPECT_TRUE(token.value().payload().defines("at_hash"));
+  EXPECT_EQ(token.value().payload(), sourcemeta::core::parse_json(R"JSON({
+    "iss": "https://issuer.example",
+    "sub": "user-1",
+    "aud": "client-id",
+    "iat": 1700000000,
+    "exp": 1700003600,
+    "nonce": "n-abc",
+    "at_hash": "uby9Z8Gb_H_x4fPjwNzguw"
+  })JSON"));
 
   sourcemeta::core::OIDCValidationOptions options;
   options.nonce = "n-abc";
@@ -1081,7 +1089,14 @@ TEST(mint_embeds_a_code_hash) {
   EXPECT_TRUE(compact.has_value());
   const auto token{sourcemeta::core::JWT::from(compact.value())};
   EXPECT_TRUE(token.has_value());
-  EXPECT_TRUE(token.value().payload().defines("c_hash"));
+  EXPECT_EQ(token.value().payload(), sourcemeta::core::parse_json(R"JSON({
+    "iss": "https://issuer.example",
+    "sub": "user-1",
+    "aud": "client-id",
+    "iat": 1700000000,
+    "exp": 1700003600,
+    "c_hash": "-g-VLvioVgAH6fH6YzcqJQ"
+  })JSON"));
   EXPECT_TRUE(sourcemeta::core::oidc_verify_token_hash(
       "the-authorization-code", sourcemeta::core::JWSAlgorithm::HS256,
       token.value().payload().at("c_hash").to_string()));
@@ -1115,16 +1130,16 @@ TEST(mint_emits_optional_claims) {
 
   const auto token{sourcemeta::core::JWT::from(compact.value())};
   EXPECT_TRUE(token.has_value());
-  EXPECT_EQ(token.value().payload().at("iss").to_string(),
-            "https://issuer.example");
-  EXPECT_EQ(token.value().payload().at("sub").to_string(), "user-1");
-  EXPECT_EQ(token.value().payload().at("aud").to_string(), "client-id");
-  EXPECT_EQ(token.value().payload().at("iat").to_integer(), 1700000000);
-  EXPECT_EQ(token.value().payload().at("exp").to_integer(), 1700003600);
-  EXPECT_EQ(token.value().payload().at("azp").to_string(), "client-id");
-  EXPECT_EQ(token.value().payload().at("acr").to_string(),
-            "urn:mace:incommon:iap:silver");
-  EXPECT_EQ(token.value().payload().at("auth_time").to_integer(), 1699999700);
+  EXPECT_EQ(token.value().payload(), sourcemeta::core::parse_json(R"JSON({
+    "iss": "https://issuer.example",
+    "sub": "user-1",
+    "aud": "client-id",
+    "iat": 1700000000,
+    "exp": 1700003600,
+    "azp": "client-id",
+    "acr": "urn:mace:incommon:iap:silver",
+    "auth_time": 1699999700
+  })JSON"));
 }
 
 TEST(validate_rejects_a_missing_acr_when_a_set_was_requested) {

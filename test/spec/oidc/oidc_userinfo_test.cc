@@ -39,9 +39,10 @@ TEST(build_userinfo_ensures_the_subject) {
   const auto claims{
       sourcemeta::core::parse_json(R"JSON({ "email": "a@b.example" })JSON")};
   const auto document{sourcemeta::core::oidc_build_userinfo("user-1", claims)};
-  EXPECT_TRUE(document.defines("sub"));
-  EXPECT_EQ(document.at("sub").to_string(), "user-1");
-  EXPECT_EQ(document.at("email").to_string(), "a@b.example");
+  EXPECT_EQ(document, sourcemeta::core::parse_json(R"JSON({
+    "sub": "user-1",
+    "email": "a@b.example"
+  })JSON"));
 }
 
 TEST(build_userinfo_overrides_a_conflicting_subject) {
@@ -85,7 +86,12 @@ TEST(verify_userinfo_accepts_a_valid_signed_response) {
       token.value(), oct_key_set(), ALLOWED_HS256, "user-1",
       "https://issuer.example", "client-id")};
   EXPECT_TRUE(claims.has_value());
-  EXPECT_EQ(claims.value().at("email").to_string(), "a@b.example");
+  EXPECT_EQ(claims.value(), sourcemeta::core::parse_json(R"JSON({
+    "sub": "user-1",
+    "iss": "https://issuer.example",
+    "aud": "client-id",
+    "email": "a@b.example"
+  })JSON"));
 }
 
 TEST(verify_userinfo_rejects_a_missing_issuer) {
@@ -165,8 +171,12 @@ TEST(verify_userinfo_accepts_a_kid_naming_a_key_in_the_set) {
       token.value(), key_set.value(), ALLOWED_HS256, "user-1",
       "https://issuer.example", "client-id")};
   EXPECT_TRUE(claims.has_value());
-  EXPECT_EQ(claims.value().at("sub").to_string(), "user-1");
-  EXPECT_EQ(claims.value().at("email").to_string(), "a@b.example");
+  EXPECT_EQ(claims.value(), sourcemeta::core::parse_json(R"JSON({
+    "sub": "user-1",
+    "iss": "https://issuer.example",
+    "aud": "client-id",
+    "email": "a@b.example"
+  })JSON"));
 }
 
 // Without a key identifier every key in the set is tried, so a response
@@ -195,7 +205,11 @@ TEST(verify_userinfo_tries_every_key_without_a_key_identifier) {
       token.value(), key_set.value(), ALLOWED_HS256, "user-1",
       "https://issuer.example", "client-id")};
   EXPECT_TRUE(claims.has_value());
-  EXPECT_EQ(claims.value().at("sub").to_string(), "user-1");
+  EXPECT_EQ(claims.value(), sourcemeta::core::parse_json(R"JSON({
+    "sub": "user-1",
+    "iss": "https://issuer.example",
+    "aud": "client-id"
+  })JSON"));
 }
 
 TEST(verify_userinfo_rejects_an_unknown_kid) {
@@ -363,8 +377,7 @@ TEST(merge_claims_keeps_aggregated_claims_of_the_id_token) {
   })JSON")};
   const auto claims{sourcemeta::core::oidc_merge_claims(id_token, userinfo)};
   EXPECT_TRUE(claims.has_value());
-  EXPECT_FALSE(claims.value().defines("_claim_names"));
-  EXPECT_TRUE(claims.value().at("_claim_sources").defines("src1"));
+  EXPECT_EQ(claims.value(), id_token);
 }
 
 TEST(merge_claims_refuses_half_of_an_aggregated_pair) {
@@ -376,8 +389,7 @@ TEST(merge_claims_refuses_half_of_an_aggregated_pair) {
   })JSON")};
   const auto claims{sourcemeta::core::oidc_merge_claims(id_token, userinfo)};
   EXPECT_TRUE(claims.has_value());
-  EXPECT_FALSE(claims.value().defines("_claim_names"));
-  EXPECT_FALSE(claims.value().defines("_claim_sources"));
+  EXPECT_EQ(claims.value(), id_token);
 }
 
 // RFC 8725 Section 3.1: the algorithm is taken from the allow-list rather than
