@@ -1,0 +1,16 @@
+{
+  "status": "complete",
+  "consumed": 52,
+  "method": "GET",
+  "target": "/empty",
+  "headers": [
+    [
+      "Host",
+      "example.com"
+    ],
+    [
+      "X-Empty",
+      ""
+    ]
+  ]
+}

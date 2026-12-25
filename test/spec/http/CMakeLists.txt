@@ -49,3 +49,12 @@ target_link_libraries(sourcemeta_core_aws_sigv4_suite_unit
   PRIVATE sourcemeta::core::io)
 target_link_libraries(sourcemeta_core_aws_sigv4_suite_unit
   PRIVATE sourcemeta::core::text)
+
+sourcemeta_test(NAMESPACE sourcemeta PROJECT core NAME http_request_suite
+  SOURCES requestsuite.cc)
+target_compile_definitions(sourcemeta_core_http_request_suite_unit
+  PRIVATE REQUEST_SUITE_PATH="${PROJECT_SOURCE_DIR}/test/spec/http/request")
+target_link_libraries(sourcemeta_core_http_request_suite_unit
+  PRIVATE sourcemeta::core::http)
+target_link_libraries(sourcemeta_core_http_request_suite_unit
+  PRIVATE sourcemeta::core::json)
