@@ -7,12 +7,10 @@ namespace {
 
 using Clock = std::chrono::system_clock;
 
-// A second is a whole number of ticks, and more than one, for every standard
-// library this builds against. That makes a span of seconds convert to ticks
-// exactly, piece by piece, and the clock's widest span in seconds a division
-// rather than a multiplication that overflows, so the assumption is stated
-// here rather than left to be discovered
-static_assert(Clock::period::num == 1 && Clock::period::den > 1);
+// A second must be a whole number of ticks, so that a span of seconds converts
+// to ticks exactly, piece by piece, and the clock's widest span in seconds is a
+// division rather than a multiplication that overflows
+static_assert(Clock::period::num == 1);
 
 // The widest span, in whole seconds, that the clock can hold as ticks, which
 // must be positive for a shift to make progress
