@@ -2,21 +2,23 @@
 
 #include <algorithm> // std::min
 #include <chrono> // std::chrono::system_clock, std::chrono::seconds, std::chrono::duration_cast
-#include <ratio> // std::ratio, std::ratio_less_equal_v
 
 namespace {
 
 using Clock = std::chrono::system_clock;
 
-// Expressing the clock's widest span in seconds is a division only while a tick
-// is no coarser than a second, which holds for every standard library this
-// builds against. A coarser tick would turn it into a multiplication that
-// overflows, so the assumption is stated here rather than left to be discovered
-static_assert(std::ratio_less_equal_v<Clock::period, std::ratio<1>>);
+// A second is a whole number of ticks, and more than one, for every standard
+// library this builds against. That makes a span of seconds convert to ticks
+// exactly, piece by piece, and the clock's widest span in seconds a division
+// rather than a multiplication that overflows, so the assumption is stated
+// here rather than left to be discovered
+static_assert(Clock::period::num == 1 && Clock::period::den > 1);
 
-// The widest span, in whole seconds, that the clock can hold as ticks
+// The widest span, in whole seconds, that the clock can hold as ticks, which
+// must be positive for a shift to make progress
 constexpr auto LIMIT{
     std::chrono::duration_cast<std::chrono::seconds>(Clock::duration::max())};
+static_assert(LIMIT > std::chrono::seconds::zero());
 
 } // namespace
 

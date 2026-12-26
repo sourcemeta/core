@@ -384,6 +384,12 @@ auto OAuthDPoPReplayStore::check_and_insert(
     const std::chrono::system_clock::time_point now,
     const std::chrono::system_clock::time_point expiry,
     const bool normalize_target) -> bool {
+  // An entry that has already elapsed would be pruned before it could guard
+  // against anything, so it cannot be admitted (RFC 9449 Section 11.1)
+  if (expiry <= now) {
+    return false;
+  }
+
   // RFC 9449 Section 11.1: the identifier is tracked in the context of the
   // target, so the digest covers both and one store safely spans targets. A
   // DPoP target is normalized the same way the verifier compares the htu claim

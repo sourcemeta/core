@@ -994,6 +994,41 @@ TEST(replay_store_prunes_an_expired_entry) {
   EXPECT_EQ(store.size(FIXED_TIME + std::chrono::seconds{20}), 1);
 }
 
+TEST(replay_store_refuses_an_elapsed_expiry) {
+  sourcemeta::core::OAuthDPoPReplayStore store;
+  EXPECT_FALSE(store.check_and_insert("id", "https://server.example.com/token",
+                                      FIXED_TIME,
+                                      FIXED_TIME - std::chrono::seconds{1}));
+  EXPECT_EQ(store.size(FIXED_TIME), 0);
+}
+
+TEST(replay_store_refuses_an_expiry_at_the_given_time) {
+  sourcemeta::core::OAuthDPoPReplayStore store;
+  EXPECT_FALSE(store.check_and_insert("id", "https://server.example.com/token",
+                                      FIXED_TIME, FIXED_TIME));
+  EXPECT_EQ(store.size(FIXED_TIME), 0);
+}
+
+TEST(replay_store_refuses_an_empty_window) {
+  sourcemeta::core::OAuthDPoPReplayStore store;
+  EXPECT_FALSE(store.check_and_insert("id", "https://server.example.com/token",
+                                      FIXED_TIME, std::chrono::seconds{0}));
+  EXPECT_EQ(store.size(FIXED_TIME), 0);
+}
+
+TEST(replay_store_accepts_then_rejects_until_an_expiry) {
+  sourcemeta::core::OAuthDPoPReplayStore store;
+  EXPECT_TRUE(store.check_and_insert("id", "https://server.example.com/token",
+                                     FIXED_TIME,
+                                     FIXED_TIME + std::chrono::seconds{10}));
+  EXPECT_FALSE(store.check_and_insert("id", "https://server.example.com/token",
+                                      FIXED_TIME + std::chrono::seconds{9},
+                                      FIXED_TIME + std::chrono::seconds{19}));
+  EXPECT_TRUE(store.check_and_insert("id", "https://server.example.com/token",
+                                     FIXED_TIME + std::chrono::seconds{10},
+                                     FIXED_TIME + std::chrono::seconds{20}));
+}
+
 TEST(replay_store_size_counts_live_entries) {
   sourcemeta::core::OAuthDPoPReplayStore store;
   EXPECT_EQ(store.size(FIXED_TIME), 0);

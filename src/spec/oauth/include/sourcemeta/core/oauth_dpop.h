@@ -296,7 +296,9 @@ public:
 
   /// Record a proof identifier at a target until the given instant, rather
   /// than for a window from the given time, which suits an entry tied to the
-  /// expiration of a token. Otherwise the same as the variant above.
+  /// expiration of a token. An instant that is not after the given time is
+  /// refused, as such an entry could not guard against anything. Otherwise the
+  /// same as the variant above.
   [[nodiscard]] auto
   check_and_insert(const std::string_view identifier,
                    const std::string_view target,

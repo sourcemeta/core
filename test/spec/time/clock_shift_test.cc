@@ -13,6 +13,11 @@ static auto representable_span() -> std::chrono::seconds {
       Clock::duration::max());
 }
 
+// The cases below reach past the clock with spans of seconds, which a span of
+// seconds can only do while it is wider than the clock
+static_assert(std::chrono::duration_cast<std::chrono::seconds>(
+                  Clock::duration::max()) <= std::chrono::seconds::max() / 2);
+
 TEST(clock_shift_backward_moves_by_the_span) {
   EXPECT_EQ(sourcemeta::core::clock_shift_backward(REFERENCE,
                                                    std::chrono::seconds{40}),
