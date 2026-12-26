@@ -189,6 +189,16 @@ TEST(verify_rejects_a_plain_challenge_over_the_maximum_length) {
             sourcemeta::core::OAuthPKCEOutcome::MalformedChallenge);
 }
 
+TEST(verify_accepts_a_plain_challenge_at_the_maximum_length) {
+  // The 128 character maximum of RFC 7636 Section 4.2, which only the plain
+  // method can reach, since an S256 challenge is held to exactly 43
+  const std::string verifier(128, 'a');
+  EXPECT_EQ(sourcemeta::core::oauth_pkce_verify(
+                verifier, verifier, sourcemeta::core::OAuthPKCEMethod::Plain,
+                sourcemeta::core::OAuthProfile::Compatible),
+            sourcemeta::core::OAuthPKCEOutcome::Match);
+}
+
 TEST(verify_accepts_a_verifier_with_all_unreserved_punctuation) {
   // RFC 7636 Section 4.1 draws the verifier from the RFC 3986 unreserved set,
   // so
@@ -230,6 +240,16 @@ TEST(pkce_method_code_of_a_value_no_enumerator_names) {
 }
 
 TEST(verify_of_a_method_no_enumerator_names_hashes_the_verifier) {
+  EXPECT_EQ(sourcemeta::core::oauth_pkce_verify(
+                APPENDIX_B_VERIFIER, APPENDIX_B_CHALLENGE,
+                static_cast<sourcemeta::core::OAuthPKCEMethod>(255),
+                sourcemeta::core::OAuthProfile::Compatible),
+            sourcemeta::core::OAuthPKCEOutcome::Match);
+  EXPECT_EQ(sourcemeta::core::oauth_pkce_verify(
+                APPENDIX_B_VERIFIER, APPENDIX_B_VERIFIER,
+                static_cast<sourcemeta::core::OAuthPKCEMethod>(255),
+                sourcemeta::core::OAuthProfile::Compatible),
+            sourcemeta::core::OAuthPKCEOutcome::Mismatch);
   EXPECT_EQ(sourcemeta::core::oauth_pkce_verify(
                 APPENDIX_B_VERIFIER, OTHER_VERIFIER,
                 static_cast<sourcemeta::core::OAuthPKCEMethod>(255),

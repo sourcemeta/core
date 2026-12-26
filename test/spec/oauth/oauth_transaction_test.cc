@@ -266,6 +266,28 @@ TEST(transaction_check_of_a_support_value_no_enumerator_names) {
   EXPECT_EQ(code, "abc");
 }
 
+TEST(transaction_check_declines_under_a_support_value_no_enumerator_names) {
+  const sourcemeta::core::OAuthTransaction transaction{
+      .state = "xyz",
+      .code_verifier = "",
+      .issuer = "https://server.example",
+      .redirect_uri = ""};
+  const sourcemeta::core::OAuthAuthorizationResponse response{
+      .code = "",
+      .state = "xyz",
+      .iss = "",
+      .error = "access_denied",
+      .error_description = "",
+      .error_uri = ""};
+  std::string_view code;
+  const auto error{sourcemeta::core::oauth_transaction_check(
+      transaction, response,
+      static_cast<sourcemeta::core::OAuthIssuerSupport>(255), "", code)};
+  EXPECT_TRUE(error.has_value());
+  EXPECT_EQ(error.value(), sourcemeta::core::OAuthCallbackError::Declined);
+  EXPECT_TRUE(code.empty());
+}
+
 TEST(transaction_check_reports_a_decline) {
   const sourcemeta::core::OAuthTransaction transaction{
       .state = "xyz", .code_verifier = "", .issuer = "", .redirect_uri = ""};

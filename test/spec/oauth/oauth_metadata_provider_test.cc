@@ -250,6 +250,45 @@ TEST(metadata_provider_openid_both_forms_fail) {
   EXPECT_EQ(provider.metadata(), nullptr);
 }
 
+TEST(metadata_provider_of_a_kind_no_enumerator_names_uses_the_inserted_form) {
+  int fetch_count{0};
+  std::string seen;
+  sourcemeta::core::OAuthMetadataProvider provider{
+      "https://example.com/issuer1",
+      static_cast<sourcemeta::core::OAuthWellKnownKind>(255),
+      [&fetch_count, &seen](std::string_view url) -> Fetch {
+        fetch_count += 1;
+        seen = std::string{url};
+        return sourcemeta::core::OAuthMetadataProvider::FetchResult{
+            .body = R"JSON({
+              "issuer": "https://example.com/issuer1",
+              "response_types_supported": [ "code" ],
+              "token_endpoint": "https://example.com/token"
+            })JSON",
+            .max_age = std::nullopt};
+      }};
+  const auto metadata{provider.metadata()};
+  EXPECT_NE(metadata, nullptr);
+  EXPECT_EQ(metadata->issuer(), "https://example.com/issuer1");
+  EXPECT_EQ(metadata->token_endpoint().value(), "https://example.com/token");
+  EXPECT_EQ(seen,
+            "https://example.com/.well-known/openid-configuration/issuer1");
+  EXPECT_EQ(fetch_count, 1);
+}
+
+TEST(metadata_provider_of_a_kind_no_enumerator_names_does_not_fall_back) {
+  int fetch_count{0};
+  sourcemeta::core::OAuthMetadataProvider provider{
+      "https://example.com/issuer1",
+      static_cast<sourcemeta::core::OAuthWellKnownKind>(255),
+      [&fetch_count](std::string_view) -> Fetch {
+        fetch_count += 1;
+        return std::nullopt;
+      }};
+  EXPECT_EQ(provider.metadata(), nullptr);
+  EXPECT_EQ(fetch_count, 1);
+}
+
 TEST(metadata_provider_clamps_a_huge_ttl_to_the_maximum) {
   int fetch_count{0};
   const auto clock_now{std::make_shared<std::chrono::system_clock::time_point>(
