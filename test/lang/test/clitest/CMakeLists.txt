@@ -201,6 +201,7 @@ if(NOT WIN32)
   add_clitest_run_test(error_remove_path_too_long 1)
   add_clitest_run_test(error_tree_missing_directory 1)
   add_clitest_run_test(error_stat_mtime_missing_file 1)
+  add_clitest_run_test(error_signal_termination 1)
 endif()
 
 # Bindings injected on the command line are ordinary ones, and reach the
