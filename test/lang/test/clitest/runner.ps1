@@ -5,9 +5,14 @@ param(
   [int]$ExpectedExit,
   [Parameter(Mandatory=$true)]
   [string]$ExpectedOutput,
+  [switch]$WithoutPath,
   [Parameter(ValueFromRemainingArguments=$true)]
   [string[]]$Rest
 )
+
+if ($WithoutPath) {
+  $env:PATH = $null
+}
 
 $Output = & $Driver @Rest 2>&1 | ForEach-Object { "$_" } | Out-String
 $ExitCode = $LASTEXITCODE
