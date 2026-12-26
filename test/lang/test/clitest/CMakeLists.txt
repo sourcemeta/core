@@ -199,6 +199,20 @@ add_clitest_run_test(run_write_creates_parents 0)
 if(NOT WIN32)
   add_clitest_run_test(error_copy_missing_file 1)
   add_clitest_run_test(error_remove_path_too_long 1)
+  foreach(scenario IN ITEMS status directory)
+    add_test(NAME core.clitest.error_filesystem_${scenario} COMMAND sh
+      "${CMAKE_CURRENT_SOURCE_DIR}/error_filesystem.sh"
+      ${SOURCEMETA_CORE_TEST_RUNNER} "$<TARGET_FILE:sourcemeta_core_clitest>"
+      "$<TARGET_FILE:sourcemeta_core_clitest_stub>" "${scenario}")
+  endforeach()
+  foreach(scenario IN ITEMS script operand)
+    add_test(NAME core.clitest.error_unreadable_${scenario} COMMAND sh
+      "${CMAKE_CURRENT_SOURCE_DIR}/error_unreadable_file.sh"
+      ${SOURCEMETA_CORE_TEST_RUNNER} "$<TARGET_FILE:sourcemeta_core_clitest>"
+      "$<TARGET_FILE:sourcemeta_core_clitest_stub>" "${scenario}")
+    set_tests_properties(core.clitest.error_unreadable_${scenario}
+      PROPERTIES SKIP_RETURN_CODE 77)
+  endforeach()
   add_clitest_run_test(error_tree_missing_directory 1)
   add_clitest_run_test(error_stat_mtime_missing_file 1)
 endif()
