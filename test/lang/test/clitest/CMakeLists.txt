@@ -199,22 +199,9 @@ add_clitest_run_test(run_write_creates_parents 0)
 if(NOT WIN32)
   add_clitest_run_test(error_copy_missing_file 1)
   add_clitest_run_test(error_remove_path_too_long 1)
-  foreach(scenario IN ITEMS status directory)
-    add_test(NAME core.clitest.error_filesystem_${scenario} COMMAND sh
-      "${CMAKE_CURRENT_SOURCE_DIR}/error_filesystem.sh"
-      ${SOURCEMETA_CORE_TEST_RUNNER} "$<TARGET_FILE:sourcemeta_core_clitest>"
-      "$<TARGET_FILE:sourcemeta_core_clitest_stub>" "${scenario}")
-  endforeach()
-  foreach(scenario IN ITEMS script operand)
-    add_test(NAME core.clitest.error_unreadable_${scenario} COMMAND sh
-      "${CMAKE_CURRENT_SOURCE_DIR}/error_unreadable_file.sh"
-      ${SOURCEMETA_CORE_TEST_RUNNER} "$<TARGET_FILE:sourcemeta_core_clitest>"
-      "$<TARGET_FILE:sourcemeta_core_clitest_stub>" "${scenario}")
-    set_tests_properties(core.clitest.error_unreadable_${scenario}
-      PROPERTIES SKIP_RETURN_CODE 77)
-  endforeach()
   add_clitest_run_test(error_tree_missing_directory 1)
   add_clitest_run_test(error_stat_mtime_missing_file 1)
+  add_clitest_run_test(error_signal_termination 1)
 endif()
 
 # Bindings injected on the command line are ordinary ones, and reach the
@@ -322,3 +309,34 @@ add_test(NAME core.clitest.help COMMAND ${SOURCEMETA_CORE_TEST_RUNNER}
   "${CMAKE_CURRENT_SOURCE_DIR}/help.txt" --help)
 set_tests_properties(core.clitest.help PROPERTIES
   WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+
+# These cases need files that cannot be checked into the repository in the
+# state the test requires. Prepare them before running the normal comparison.
+if(NOT WIN32)
+  add_test(NAME core.clitest.error_filesystem_status COMMAND ${SOURCEMETA_CORE_TEST_RUNNER}
+    --before "${CMAKE_CURRENT_SOURCE_DIR}/error_filesystem_status_before.sh"
+    "$<TARGET_FILE:sourcemeta_core_clitest_stub>"
+    "$<TARGET_FILE:sourcemeta_core_clitest>" 1 expected.txt
+    "loop.clitest" --check)
+
+  add_test(NAME core.clitest.error_filesystem_directory COMMAND ${SOURCEMETA_CORE_TEST_RUNNER}
+    --before "${CMAKE_CURRENT_SOURCE_DIR}/error_filesystem_directory_before.sh"
+    "$<TARGET_FILE:sourcemeta_core_clitest_stub>"
+    "$<TARGET_FILE:sourcemeta_core_clitest>" 1 expected.txt
+    "error_filesystem_directory.clitest" --binary "$<TARGET_FILE:sourcemeta_core_clitest_stub>")
+
+  add_test(NAME core.clitest.error_unreadable_script COMMAND ${SOURCEMETA_CORE_TEST_RUNNER}
+    --before "${CMAKE_CURRENT_SOURCE_DIR}/error_unreadable_script_before.sh"
+    "$<TARGET_FILE:sourcemeta_core_clitest_stub>"
+    "$<TARGET_FILE:sourcemeta_core_clitest>" 1
+    "${CMAKE_CURRENT_SOURCE_DIR}/error_unreadable_script.txt"
+    "private" --check)
+  set_tests_properties(core.clitest.error_unreadable_script PROPERTIES SKIP_RETURN_CODE 77)
+
+  add_test(NAME core.clitest.error_unreadable_operand COMMAND ${SOURCEMETA_CORE_TEST_RUNNER}
+    --before "${CMAKE_CURRENT_SOURCE_DIR}/error_unreadable_operand_before.sh"
+    "$<TARGET_FILE:sourcemeta_core_clitest_stub>"
+    "$<TARGET_FILE:sourcemeta_core_clitest>" 1 expected.txt
+    "error_unreadable_operand.clitest" --binary "$<TARGET_FILE:sourcemeta_core_clitest_stub>")
+  set_tests_properties(core.clitest.error_unreadable_operand PROPERTIES SKIP_RETURN_CODE 77)
+endif()

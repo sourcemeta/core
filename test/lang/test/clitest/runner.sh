@@ -3,6 +3,21 @@
 set -o errexit
 set -o nounset
 
+# Prepare fixtures outside the sandbox before running the script. The
+# preparation script receives the stub so it can obtain native diagnostics.
+if [ "${1-}" = "--before" ]
+then
+  BEFORE="$2"
+  STUB="$3"
+  shift 3
+
+  WORK=$(mktemp -d)
+  trap 'rm -rf "$WORK"' EXIT
+  cd "$WORK"
+  sh "$BEFORE" "$STUB"
+  set -- "$@" --environment "FIXTURE=$(pwd -P)"
+fi
+
 DRIVER="$1"
 EXPECTED_EXIT="$2"
 EXPECTED_OUTPUT="$3"

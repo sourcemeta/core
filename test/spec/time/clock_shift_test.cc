@@ -13,6 +13,11 @@ static auto representable_span() -> std::chrono::seconds {
       Clock::duration::max());
 }
 
+// The cases below reach past the clock with spans of seconds, which a span of
+// seconds can only do while it is wider than the clock
+static_assert(std::chrono::duration_cast<std::chrono::seconds>(
+                  Clock::duration::max()) <= std::chrono::seconds::max() / 2);
+
 TEST(clock_shift_backward_moves_by_the_span) {
   EXPECT_EQ(sourcemeta::core::clock_shift_backward(REFERENCE,
                                                    std::chrono::seconds{40}),
@@ -49,14 +54,10 @@ TEST(clock_shift_forward_treats_a_negative_span_as_none) {
             REFERENCE);
 }
 
-TEST(clock_shift_backward_of_an_enormous_span_does_not_underflow) {
-  // The span is bounded to what the clock can express before it is applied, so
-  // from a present-day reading the result lands short of the oldest instant
-  // rather than wrapping past it
-  const auto result{sourcemeta::core::clock_shift_backward(
-      REFERENCE, std::chrono::seconds::max())};
-  EXPECT_TRUE(result < REFERENCE);
-  EXPECT_TRUE(result >= Clock::time_point{Clock::duration::min()});
+TEST(clock_shift_backward_of_an_enormous_span_saturates) {
+  EXPECT_EQ(sourcemeta::core::clock_shift_backward(REFERENCE,
+                                                   std::chrono::seconds::max()),
+            Clock::time_point{Clock::duration::min()});
 }
 
 TEST(clock_shift_forward_saturates_at_the_newest_instant) {
@@ -142,4 +143,42 @@ TEST(clock_shift_forward_of_the_minimum_span_saturates) {
   EXPECT_EQ(sourcemeta::core::clock_shift_forward(REFERENCE,
                                                   std::chrono::seconds::min()),
             REFERENCE);
+}
+
+TEST(clock_shift_forward_of_a_span_wider_than_the_clock_from_before_the_epoch) {
+  // The span exceeds what the clock counts in ticks, while the instant it leads
+  // to from before the epoch is still one the clock holds
+  const Clock::time_point start{
+      std::chrono::duration_cast<Clock::duration>(-(representable_span() / 2))};
+  EXPECT_EQ(sourcemeta::core::clock_shift_forward(
+                start, representable_span() + representable_span() / 4),
+            Clock::time_point{std::chrono::duration_cast<Clock::duration>(
+                representable_span() / 4 + representable_span() -
+                representable_span() / 2)});
+}
+
+TEST(clock_shift_backward_of_a_span_wider_than_the_clock_from_after_the_epoch) {
+  const Clock::time_point start{
+      std::chrono::duration_cast<Clock::duration>(representable_span() / 2)};
+  EXPECT_EQ(sourcemeta::core::clock_shift_backward(
+                start, representable_span() + representable_span() / 4),
+            Clock::time_point{std::chrono::duration_cast<Clock::duration>(
+                representable_span() / 2 - representable_span() -
+                representable_span() / 4)});
+}
+
+TEST(
+    clock_shift_forward_of_an_enormous_span_from_the_oldest_instant_saturates) {
+  EXPECT_EQ(sourcemeta::core::clock_shift_forward(
+                Clock::time_point{Clock::duration::min()},
+                std::chrono::seconds::max()),
+            Clock::time_point{Clock::duration::max()});
+}
+
+TEST(
+    clock_shift_backward_of_an_enormous_span_from_the_newest_instant_saturates) {
+  EXPECT_EQ(sourcemeta::core::clock_shift_backward(
+                Clock::time_point{Clock::duration::max()},
+                std::chrono::seconds::max()),
+            Clock::time_point{Clock::duration::min()});
 }

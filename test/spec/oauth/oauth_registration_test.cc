@@ -509,8 +509,9 @@ TEST(make_registration_request_accepts_a_logo_uri_on_its_own) {
   config.logo_uri = "https://client.example.org/logo.png";
   const auto body{sourcemeta::core::oauth_make_registration_request(config)};
   EXPECT_TRUE(body.has_value());
-  EXPECT_EQ(body.value().at("logo_uri").to_string(),
-            "https://client.example.org/logo.png");
+  EXPECT_EQ(body.value(), sourcemeta::core::parse_json(R"JSON({
+    "logo_uri": "https://client.example.org/logo.png"
+  })JSON"));
 }
 
 TEST(make_registration_request_accepts_a_tos_uri_on_its_own) {
@@ -518,8 +519,9 @@ TEST(make_registration_request_accepts_a_tos_uri_on_its_own) {
   config.tos_uri = "https://client.example.org/tos";
   const auto body{sourcemeta::core::oauth_make_registration_request(config)};
   EXPECT_TRUE(body.has_value());
-  EXPECT_EQ(body.value().at("tos_uri").to_string(),
-            "https://client.example.org/tos");
+  EXPECT_EQ(body.value(), sourcemeta::core::parse_json(R"JSON({
+    "tos_uri": "https://client.example.org/tos"
+  })JSON"));
 }
 
 TEST(make_registration_request_accepts_a_policy_uri_on_its_own) {
@@ -527,8 +529,9 @@ TEST(make_registration_request_accepts_a_policy_uri_on_its_own) {
   config.policy_uri = "https://client.example.org/policy";
   const auto body{sourcemeta::core::oauth_make_registration_request(config)};
   EXPECT_TRUE(body.has_value());
-  EXPECT_EQ(body.value().at("policy_uri").to_string(),
-            "https://client.example.org/policy");
+  EXPECT_EQ(body.value(), sourcemeta::core::parse_json(R"JSON({
+    "policy_uri": "https://client.example.org/policy"
+  })JSON"));
 }
 
 TEST(make_registration_request_rejects_a_malformed_redirect_uri) {
