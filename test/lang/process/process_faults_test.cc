@@ -21,8 +21,8 @@
 #include <utility>     // std::exchange
 
 namespace {
-// Each fault applies to one call in the invoking thread. All other calls go
-// through to libc, including the retry and cleanup paths under test.
+// These tests run sequentially. Each injected error is consumed once, so
+// retries and cleanup go through to libc.
 struct Scenario {
   std::string_view data{};
   int next_error{0};
@@ -44,9 +44,47 @@ struct Scenario {
 };
 
 auto current() -> Scenario & {
-  static thread_local Scenario state;
+  static Scenario state;
   return state;
 }
+
+constexpr std::string_view STAT_RECORD{
+    "1 (a ) b) S 0 0 0 0 0 0 0 0 0 0 10 5 0 0 0 0 0 0 20 4096 1\n"};
+
+auto expected_cpu_time() -> std::chrono::nanoseconds {
+  return std::chrono::nanoseconds{15000000000LL / sysconf(_SC_CLK_TCK)};
+}
+
+struct ProcStatWithoutUsage {
+  std::string_view name;
+  std::string_view record;
+  std::size_t padding{0};
+};
+
+struct MissingStartTime {
+  std::string_view name;
+  std::string_view record;
+};
+
+struct NonBlockingSetupFailure {
+  std::string_view name;
+  int call;
+};
+
+struct DuplicationFailure {
+  std::string_view name;
+  int target;
+};
+
+struct ReadRetry {
+  std::string_view name;
+  int error;
+};
+
+struct WriteRetry {
+  std::string_view name;
+  int error;
+};
 } // namespace
 
 // The relocatable link redirects only Process references to these symbols.
@@ -178,49 +216,22 @@ auto __wrap_readdir(DIR *directory) -> dirent * {
 
 // NOLINTEND(bugprone-reserved-identifier,cert-dcl37-c,cert-dcl51-cpp,readability-identifier-naming)
 
-namespace {
-constexpr std::string_view STAT_RECORD{
-    "1 (a ) b) S 0 0 0 0 0 0 0 0 0 0 10 5 0 0 0 0 0 0 20 4096 1\n"};
-
-auto expected_cpu_time() -> std::chrono::nanoseconds {
-  return std::chrono::nanoseconds{15000000000LL / sysconf(_SC_CLK_TCK)};
-}
-} // namespace
-
-namespace {
-auto expect_missing_usage(const std::string_view record) -> void {
+TEST_TABLE(ProcStatWithoutUsage,
+           {.name = "without_command", .record = "no command"},
+           {.name = "with_trailing_spaces", .record = "1 (x)  "},
+           {.name = "with_only_state", .record = "1 (x) S"},
+           {.name = "with_only_state_and_newline", .record = "1 (x) S\n"},
+           {.name = "with_invalid_system_time",
+            .record = "1 (x) S 0 0 0 0 0 0 0 0 0 0 10 bad"},
+           {.name = "full_malformed_buffer", .record = "", .padding = 1024}) {
+  std::string record{test_case.record};
+  record.append(test_case.padding, 'x');
   current() = {.data = record};
   const auto usage{sourcemeta::core::process_usage()};
   current() = {};
   EXPECT_FALSE(usage.cpu_time.has_value());
   EXPECT_FALSE(usage.virtual_bytes.has_value());
   EXPECT_FALSE(usage.resident_bytes.has_value());
-}
-} // namespace
-
-TEST(proc_stat_without_command) {
-  expect_missing_usage("no command");
-}
-
-TEST(proc_stat_with_trailing_spaces) {
-  expect_missing_usage("1 (x)  ");
-}
-
-TEST(proc_stat_with_only_state) {
-  expect_missing_usage("1 (x) S");
-}
-
-TEST(proc_stat_with_only_state_and_newline) {
-  expect_missing_usage("1 (x) S\n");
-}
-
-TEST(proc_stat_with_invalid_system_time) {
-  expect_missing_usage("1 (x) S 0 0 0 0 0 0 0 0 0 0 10 bad");
-}
-
-TEST(proc_stat_does_not_report_measurements_from_full_malformed_buffer) {
-  const std::string full(1024, 'x');
-  expect_missing_usage(full);
 }
 
 TEST(proc_stat_retries_interrupted_read) {
@@ -288,30 +299,14 @@ TEST(process_start_ticks_read_error_releases_descriptor) {
             before.open.value());
 }
 
-TEST(start_time_with_non_numeric_boot_time) {
-  current() = {.data = "\nbt\nbtime x"};
+TEST_TABLE(MissingStartTime,
+           {.name = "non_numeric_boot_time", .record = "\nbt\nbtime x"},
+           {.name = "overflowing_boot_time",
+            .record = "btime 999999999999999999999"},
+           {.name = "without_boot_time", .record = "cpu 1\n"},
+           {.name = "without_process_start_ticks", .record = "btime 1\n"}) {
+  current() = {.data = test_case.record};
   const auto start{sourcemeta::core::process_start_time()};
-  current() = {};
-  EXPECT_FALSE(start.has_value());
-}
-
-TEST(start_time_with_overflowing_boot_time) {
-  current() = {.data = "btime 999999999999999999999"};
-  const auto start{sourcemeta::core::process_start_time()};
-  current() = {};
-  EXPECT_FALSE(start.has_value());
-}
-
-TEST(start_time_without_boot_time) {
-  current() = {.data = "cpu 1\n"};
-  const auto start{sourcemeta::core::process_start_time()};
-  current() = {};
-  EXPECT_FALSE(start.has_value());
-}
-
-TEST(start_time_requires_process_start_ticks) {
-  current() = {.data = "btime 1\n"};
-  const auto start = sourcemeta::core::process_start_time();
   current() = {};
   EXPECT_FALSE(start.has_value());
 }
@@ -360,10 +355,14 @@ TEST(unlimited_descriptor_ceiling_has_no_maximum) {
   EXPECT_FALSE(descriptors.maximum.has_value());
 }
 
-namespace {
-auto expect_non_blocking_setup_failure(const int call) -> void {
+TEST_TABLE(NonBlockingSetupFailure, {.name = "input_get_flags", .call = 1},
+           {.name = "input_set_flags", .call = 2},
+           {.name = "output_get_flags", .call = 3},
+           {.name = "output_set_flags", .call = 4},
+           {.name = "error_get_flags", .call = 5},
+           {.name = "error_set_flags", .call = 6}) {
   const auto before{sourcemeta::core::process_descriptors()};
-  current() = {.flags_call = call};
+  current() = {.flags_call = test_case.call};
   EXPECT_THROW(sourcemeta::core::spawn_and_capture(
                    "/bin/true", {}, {.standard_input = "payload"}),
                sourcemeta::core::ProcessSpawnError,
@@ -374,9 +373,11 @@ auto expect_non_blocking_setup_failure(const int call) -> void {
             before.open.value());
 }
 
-auto expect_duplication_failure(const int target) -> void {
+TEST_TABLE(DuplicationFailure, {.name = "input", .target = STDIN_FILENO},
+           {.name = "output", .target = STDOUT_FILENO},
+           {.name = "error", .target = STDERR_FILENO}) {
   const auto before{sourcemeta::core::process_descriptors()};
-  current() = {.duplicate = target};
+  current() = {.duplicate = test_case.target};
   EXPECT_THROW(sourcemeta::core::spawn_and_capture(
                    "/bin/true", {}, {.standard_input = "payload"}),
                sourcemeta::core::ProcessSpawnError,
@@ -385,43 +386,6 @@ auto expect_duplication_failure(const int target) -> void {
   EXPECT_EQ(fault.duplicate, -1);
   EXPECT_EQ(sourcemeta::core::process_descriptors().open.value(),
             before.open.value());
-}
-} // namespace
-
-TEST(spawn_input_get_flags_failure_releases_all_pipes) {
-  expect_non_blocking_setup_failure(1);
-}
-
-TEST(spawn_input_set_flags_failure_releases_all_pipes) {
-  expect_non_blocking_setup_failure(2);
-}
-
-TEST(spawn_output_get_flags_failure_releases_all_pipes) {
-  expect_non_blocking_setup_failure(3);
-}
-
-TEST(spawn_output_set_flags_failure_releases_all_pipes) {
-  expect_non_blocking_setup_failure(4);
-}
-
-TEST(spawn_error_get_flags_failure_releases_all_pipes) {
-  expect_non_blocking_setup_failure(5);
-}
-
-TEST(spawn_error_set_flags_failure_releases_all_pipes) {
-  expect_non_blocking_setup_failure(6);
-}
-
-TEST(spawn_input_duplication_failure_releases_all_pipes) {
-  expect_duplication_failure(STDIN_FILENO);
-}
-
-TEST(spawn_output_duplication_failure_releases_all_pipes) {
-  expect_duplication_failure(STDOUT_FILENO);
-}
-
-TEST(spawn_error_duplication_failure_releases_all_pipes) {
-  expect_duplication_failure(STDERR_FILENO);
 }
 
 TEST(spawn_directory_setup_failure_releases_all_pipes) {
@@ -437,9 +401,9 @@ TEST(spawn_directory_setup_failure_releases_all_pipes) {
             before.open.value());
 }
 
-namespace {
-auto expect_read_retry(const int error) -> void {
-  current() = {.read_error = error};
+TEST_TABLE(ReadRetry, {.name = "interrupted", .error = EINTR},
+           {.name = "would_block", .error = EAGAIN}) {
+  current() = {.read_error = test_case.error};
   const auto result{sourcemeta::core::spawn_and_capture(
       "/bin/cat", {}, {.standard_input = "payload"})};
   const auto fault{std::exchange(current(), {})};
@@ -449,8 +413,9 @@ auto expect_read_retry(const int error) -> void {
   EXPECT_EQ(result.standard_error, "");
 }
 
-auto expect_write_retry(const int error) -> void {
-  current() = {.write_error = error};
+TEST_TABLE(WriteRetry, {.name = "interrupted", .error = EINTR},
+           {.name = "would_block", .error = EAGAIN}) {
+  current() = {.write_error = test_case.error};
   const auto result{sourcemeta::core::spawn_and_capture(
       "/bin/cat", {}, {.standard_input = "payload"})};
   const auto fault{std::exchange(current(), {})};
@@ -458,23 +423,6 @@ auto expect_write_retry(const int error) -> void {
   EXPECT_EQ(result.exit_code.value(), 0);
   EXPECT_EQ(result.standard_output, "payload");
   EXPECT_EQ(result.standard_error, "");
-}
-} // namespace
-
-TEST(transfer_retries_interrupted_read_without_losing_bytes) {
-  expect_read_retry(EINTR);
-}
-
-TEST(transfer_retries_would_block_read_without_losing_bytes) {
-  expect_read_retry(EAGAIN);
-}
-
-TEST(transfer_retries_interrupted_write_without_losing_bytes) {
-  expect_write_retry(EINTR);
-}
-
-TEST(transfer_retries_would_block_write_without_losing_bytes) {
-  expect_write_retry(EAGAIN);
 }
 
 TEST(failed_poll_reports_a_spawn_error) {
