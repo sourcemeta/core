@@ -207,9 +207,6 @@ add_clitest_run_test(run_stream_of_one_terminator_is_one_empty_line 0)
 add_clitest_run_test(run_surrogate_utf8_is_replaced 0)
 add_clitest_run_test(run_truncated_utf8_is_one_replacement 0)
 add_clitest_run_test(run_well_formed_utf8_survives 0)
-add_clitest_run_test(run_without_inherited_path 0)
-set_tests_properties(core.clitest.run_without_inherited_path PROPERTIES
-  ENVIRONMENT_MODIFICATION "PATH=unset:;Path=unset:")
 add_clitest_run_test(run_working_directory 0)
 add_clitest_run_test(run_write_creates_parents 0)
 
@@ -222,6 +219,17 @@ if(NOT WIN32)
   add_clitest_run_test(error_stat_mtime_missing_file 1)
   add_clitest_run_test(error_signal_termination 1)
 endif()
+
+# CTest's libuv restores PATH on Windows. Run clitest itself through the DSL
+# so the second runner starts without inheriting PATH.
+add_test(NAME core.clitest.run_without_inherited_path COMMAND ${SOURCEMETA_CORE_TEST_RUNNER}
+  "$<TARGET_FILE:sourcemeta_core_clitest>" 0
+  "${CMAKE_CURRENT_SOURCE_DIR}/run_without_inherited_path.txt"
+  "run_without_inherited_path.clitest"
+  --binary "$<TARGET_FILE:sourcemeta_core_clitest>"
+  --environment "STUB=$<TARGET_FILE:sourcemeta_core_clitest_stub>")
+set_tests_properties(core.clitest.run_without_inherited_path PROPERTIES
+  WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
 
 # Bindings injected on the command line are ordinary ones, and reach the
 # program that a script starts like any other

@@ -1,5 +1,16 @@
+WRITE child.clitest UNTIL SCRIPT
 RUN --env PATH STDIN /dev/null IN . INTO result.txt EXPECTING 0
 WRITE expected UNTIL END
 1> PATH=<unset>
+END
+COMPARE result.txt AGAINST expected
+SCRIPT
+ENV UNSET PATH
+RUN child.clitest --binary $STUB STDIN /dev/null IN . INTO result.txt EXPECTING 0
+WRITE expected UNTIL END
+1> TAP version 14
+1> 1..1
+1> ok 1 - child.clitest
+1> # 1 passed, 0 failed
 END
 COMPARE result.txt AGAINST expected
