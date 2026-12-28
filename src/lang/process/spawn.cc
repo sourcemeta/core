@@ -236,9 +236,6 @@ class Descriptor {
 public:
   Descriptor() = default;
 
-  explicit Descriptor(const int value) : value_{value} {
-  }
-
   ~Descriptor() {
     this->close();
   }
@@ -248,14 +245,11 @@ public:
 
   Descriptor(Descriptor &&) = delete;
 
-  auto operator=(Descriptor &&other) noexcept -> Descriptor & {
-    if (this != &other) {
-      this->close();
-      this->value_ = other.value_;
-      other.value_ = -1;
-    }
+  auto operator=(Descriptor &&) -> Descriptor & = delete;
 
-    return *this;
+  auto reset(const int value) noexcept -> void {
+    this->close();
+    this->value_ = value;
   }
 
   [[nodiscard]] auto get() const noexcept -> int {
@@ -350,7 +344,7 @@ auto relocate_above_standard(Descriptor &descriptor) -> bool {
     return false;
   }
 
-  descriptor = Descriptor{moved};
+  descriptor.reset(moved);
   return true;
 }
 
@@ -368,8 +362,8 @@ auto make_pipe(Descriptor &read_end, Descriptor &write_end) -> bool {
     return false;
   }
 
-  read_end = Descriptor{descriptors[0]};
-  write_end = Descriptor{descriptors[1]};
+  read_end.reset(descriptors[0]);
+  write_end.reset(descriptors[1]);
 #else
   // Without an atomic creation the flag has to be set afterwards, which leaves
   // a window that only matters to a program spawned by another thread in
@@ -378,8 +372,8 @@ auto make_pipe(Descriptor &read_end, Descriptor &write_end) -> bool {
     return false;
   }
 
-  read_end = Descriptor{descriptors[0]};
-  write_end = Descriptor{descriptors[1]};
+  read_end.reset(descriptors[0]);
+  write_end.reset(descriptors[1]);
   if (!set_close_on_exec(read_end.get()) ||
       !set_close_on_exec(write_end.get())) {
     return false;

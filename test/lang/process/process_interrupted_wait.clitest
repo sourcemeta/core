@@ -1,0 +1,4 @@
+RUN interrupted-wait "$HELPER" STDIN /dev/null IN . INTO result.txt EXPECTING 0
+WRITE empty.txt UNTIL END
+END
+COMPARE result.txt AGAINST empty.txt

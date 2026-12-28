@@ -5,11 +5,22 @@
 #include <sys/resource.h> // RLIMIT_NOFILE, getrlimit, rlimit, setrlimit
 
 #include <csignal>    // SIGPIPE, sigaddset, sigemptyset, sigset_t
+#include <cstddef>    // std::size_t
 #include <filesystem> // std::filesystem::path
+#include <string>     // std::string
 
 TEST(usr_bin_true_returns_zero) {
   const int exit_code{sourcemeta::core::spawn("/usr/bin/true", {})};
   EXPECT_EQ(exit_code, 0);
+}
+
+TEST(a_program_exiting_without_reading_input_does_not_kill_the_caller) {
+  const std::string payload(std::size_t{1024} * 1024, 'x');
+  const auto result{sourcemeta::core::spawn_and_capture(
+      "/usr/bin/true", {}, {.standard_input = payload})};
+  EXPECT_EQ(result.exit_code.value(), 0);
+  EXPECT_EQ(result.standard_output, "");
+  EXPECT_EQ(result.standard_error, "");
 }
 
 TEST(usr_bin_false_returns_one) {
