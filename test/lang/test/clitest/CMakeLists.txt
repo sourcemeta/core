@@ -63,6 +63,7 @@ add_clitest_test(accepts_separator_runs_and_escapes 0)
 add_clitest_test(accepts_the_sandbox_named_as_the_directory 0)
 add_clitest_test(accepts_unusual_path_forms 0)
 add_clitest_test(accepts_variables 0)
+add_clitest_test(accepts_checksum_used_in_env_rebinding 0)
 add_clitest_test(error_quote_left_open_after_an_escape 1)
 add_clitest_test(body_is_not_an_expansion 1)
 add_clitest_test(checksum_use_before_rebinding 1)
@@ -80,6 +81,8 @@ add_clitest_test(trailing_backslash 1)
 add_clitest_test(unasserted_observation 1)
 add_clitest_test(unbalanced_quote 1)
 add_clitest_test(unexpanded_checksum 1)
+add_clitest_test(unexpanded_checksum_after_env_unset 1)
+add_clitest_test(unexpanded_checksum_after_env_set 1)
 add_clitest_test(unread_compress 1)
 add_clitest_test(unread_copy 1)
 add_clitest_test(unread_after_a_checksum_rebinds 1)
@@ -125,6 +128,10 @@ add_clitest_run_test(error_drop_target_preposition 1)
 add_clitest_run_test(error_drop_too_few_operands 1)
 add_clitest_run_test(error_drop_usage 1)
 add_clitest_run_test(error_env_usage 1)
+add_clitest_run_test(error_env_unset_usage 1)
+add_clitest_run_test(error_env_old_syntax 1)
+add_clitest_run_test(error_env_unset_reserved 1)
+add_clitest_run_test(error_env_unset_expansion 1)
 add_clitest_run_test(error_extract_destination_preposition 1)
 add_clitest_run_test(error_extract_source_preposition 1)
 add_clitest_run_test(error_extract_stream_is_not_stdout 1)
@@ -175,6 +182,14 @@ add_clitest_run_test(run_escapes_inside_quotes 0)
 add_clitest_run_test(run_exit_code_mismatch 1)
 add_clitest_run_test(run_expecting_a_variable 0)
 add_clitest_run_test(run_exports_variables 0)
+add_clitest_run_test(run_env_set_path 0)
+add_clitest_run_test(run_env_unset_binding 0)
+add_clitest_run_test(run_env_unset_missing 0)
+add_clitest_run_test(run_env_set_after_unset 0)
+add_clitest_run_test(run_env_empty_value 0)
+if(WIN32)
+  add_clitest_run_test(run_env_unset_path_windows_case 0)
+endif()
 add_clitest_run_test(run_extract_and_sort 0)
 add_clitest_run_test(run_invalid_utf8_is_replaced 0)
 add_clitest_run_test(run_observation_format 0)
@@ -191,26 +206,9 @@ add_clitest_run_test(run_stream_of_one_terminator_is_one_empty_line 0)
 add_clitest_run_test(run_surrogate_utf8_is_replaced 0)
 add_clitest_run_test(run_truncated_utf8_is_one_replacement 0)
 add_clitest_run_test(run_well_formed_utf8_survives 0)
+add_clitest_run_test(run_without_inherited_path 0)
 add_clitest_run_test(run_working_directory 0)
 add_clitest_run_test(run_write_creates_parents 0)
-
-# PowerShell's script parameter binding would interpret CMake's -E as an
-# abbreviated named parameter, so let the Windows runner remove PATH itself.
-if(WIN32)
-  add_test(NAME core.clitest.run_without_inherited_path COMMAND ${SOURCEMETA_CORE_TEST_RUNNER}
-    -WithoutPath "$<TARGET_FILE:sourcemeta_core_clitest>" 0
-    "${CMAKE_CURRENT_SOURCE_DIR}/run_without_inherited_path.txt"
-    "run_without_inherited_path.clitest" --binary "$<TARGET_FILE:sourcemeta_core_clitest_stub>")
-else()
-  add_test(NAME core.clitest.run_without_inherited_path COMMAND ${SOURCEMETA_CORE_TEST_RUNNER}
-    "${CMAKE_COMMAND}" 0
-    "${CMAKE_CURRENT_SOURCE_DIR}/run_without_inherited_path.txt"
-    -E env --unset=PATH --unset=Path --
-    "$<TARGET_FILE:sourcemeta_core_clitest>"
-    "run_without_inherited_path.clitest" --binary "$<TARGET_FILE:sourcemeta_core_clitest_stub>")
-endif()
-set_tests_properties(core.clitest.run_without_inherited_path PROPERTIES
-  WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
 
 # The reason the operating system gives for a failure is part of what gets
 # reported, and Windows words it differently
@@ -310,6 +308,16 @@ add_test(NAME core.clitest.many_scripts_all_valid COMMAND ${SOURCEMETA_CORE_TEST
   "${CMAKE_CURRENT_SOURCE_DIR}/many_scripts_all_valid.txt"
   "accepts_comparison.clitest" "accepts_paths.clitest" --check)
 set_tests_properties(core.clitest.many_scripts_all_valid PROPERTIES
+  WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+
+# Unsetting an injected variable in one script must not affect the next
+add_test(NAME core.clitest.environment_isolation COMMAND ${SOURCEMETA_CORE_TEST_RUNNER}
+  "$<TARGET_FILE:sourcemeta_core_clitest>" 0
+  "${CMAKE_CURRENT_SOURCE_DIR}/environment_isolation.txt"
+  "run_without_inherited_path.clitest" "run_env_injected_path.clitest"
+  --binary "$<TARGET_FILE:sourcemeta_core_clitest_stub>"
+  --environment PATH=from-cmake)
+set_tests_properties(core.clitest.environment_isolation PROPERTIES
   WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
 
 # A binding given on the command line is known to the check, so a destination

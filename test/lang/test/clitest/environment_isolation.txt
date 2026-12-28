@@ -1,0 +1,5 @@
+TAP version 14
+1..2
+ok 1 - run_without_inherited_path.clitest
+ok 2 - run_env_injected_path.clitest
+# 2 passed, 0 failed

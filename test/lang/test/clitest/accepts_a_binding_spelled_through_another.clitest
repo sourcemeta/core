@@ -1,4 +1,4 @@
-ENV BASE out
-ENV DEST $BASE/result.txt
+ENV SET BASE out
+ENV SET DEST $BASE/result.txt
 COPY input TO $DEST
 COMPARE out/result.txt AGAINST input

@@ -1,5 +1,5 @@
-ENV NAM wrong
-ENV NAME result
+ENV SET NAM wrong
+ENV SET NAME result
 RUN validate STDIN /dev/null IN . INTO $CWD/$NAME.txt EXPECTING 0
 COMPARE result.txt AGAINST expected.txt
 CHECKSUM SHA256 result.txt AS HASH

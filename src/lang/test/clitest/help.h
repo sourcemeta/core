@@ -43,7 +43,8 @@ ignored. Lines are split with POSIX shell quoting.
   COMPRESS GZIP <source> INTO <destination>
   CHECKSUM SHA256 <path> AS <variable>
   STAT MTIME <path> INTO <destination>
-  ENV <name> <value>
+  ENV SET <name> <value>
+  ENV UNSET <name>
   MAKE DIRECTORY <path>
   REMOVE <path>
 
@@ -67,8 +68,10 @@ a file:// URI. $CORES is the online processor count. These three are reserved.
 A reference is written $NAME, matched greedily, and $$ is one literal dollar
 sign. Anything else after a dollar sign, ${NAME} included, is ordinary text.
 Operands are expanded, WRITE bodies are not, so a fixture may hold $schema, $id
-and $defs unescaped. ENV and CHECKSUM bind more names, and every variable except
-$CWD reaches the process that RUN starts.
+and $defs unescaped. ENV SET and CHECKSUM bind more names, and every variable
+except $CWD reaches the process that RUN starts. ENV UNSET removes a binding
+or an inherited environment variable. Changes apply only to the current script.
+An explicitly set value takes precedence over an inherited one.
 
 LITERALS AND PATTERNS
 

@@ -1,1 +1,1 @@
-ENV CWD_URI elsewhere
+ENV SET CWD_URI elsewhere
