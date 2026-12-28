@@ -1,5 +1,4 @@
 TAP version 14
 1..1
-not ok 1 - private
-# private: cannot be read
-# 0 passed, 1 failed
+ok 1 - error_unreadable_script.clitest
+# 1 passed, 0 failed

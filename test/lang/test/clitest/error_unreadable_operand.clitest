@@ -1,1 +1,13 @@
+WRITE child.clitest UNTIL SCRIPT
 COMPARE $FIXTURE/private AGAINST missing
+SCRIPT
+RUN child.clitest --binary $STUB --environment FIXTURE=$FIXTURE STDIN /dev/null IN . INTO result.txt EXPECTING 1
+REPLACE $FIXTURE WITH '[FIXTURE]' IN result.txt
+WRITE expected.txt UNTIL END
+1> TAP version 14
+1> 1..1
+1> not ok 1 - child.clitest
+1> # child.clitest:1: cannot be read: [FIXTURE]/private
+1> # 0 passed, 1 failed
+END
+COMPARE result.txt AGAINST expected.txt
