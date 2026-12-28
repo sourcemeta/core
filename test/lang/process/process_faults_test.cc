@@ -43,69 +43,29 @@ struct Scenario {
   bool empty_directory{false};
 };
 
-auto current() -> Scenario & {
-  static Scenario state;
-  return state;
-}
-
-constexpr std::string_view STAT_RECORD{
-    "1 (a ) b) S 0 0 0 0 0 0 0 0 0 0 10 5 0 0 0 0 0 0 20 4096 1\n"};
-
-auto expected_cpu_time() -> std::chrono::nanoseconds {
-  return std::chrono::nanoseconds{15000000000LL / sysconf(_SC_CLK_TCK)};
-}
-
-struct ProcStatWithoutUsage {
-  std::string_view name;
-  std::string_view record;
-  std::size_t padding{0};
-};
-
-struct MissingStartTime {
-  std::string_view name;
-  std::string_view record;
-};
-
-struct NonBlockingSetupFailure {
-  std::string_view name;
-  int call;
-};
-
-struct DuplicationFailure {
-  std::string_view name;
-  int target;
-};
-
-struct ReadRetry {
-  std::string_view name;
-  int error;
-};
-
-struct WriteRetry {
-  std::string_view name;
-  int error;
-};
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
+Scenario scenario{};
 } // namespace
 
 // The relocatable link redirects only Process references to these symbols.
 // NOLINTBEGIN(bugprone-reserved-identifier,cert-dcl37-c,cert-dcl51-cpp,readability-identifier-naming)
 extern "C" {
 auto __wrap_read(int descriptor, void *buffer, std::size_t size) -> ssize_t {
-  if (descriptor == current().failed_read_descriptor) {
-    current().retried_failed_read = true;
+  if (descriptor == scenario.failed_read_descriptor) {
+    scenario.retried_failed_read = true;
   }
-  if (current().read_error != 0) {
-    const auto error = std::exchange(current().read_error, 0);
+  if (scenario.read_error != 0) {
+    const auto error = std::exchange(scenario.read_error, 0);
     if (error == EIO) {
-      current().failed_read_descriptor = descriptor;
+      scenario.failed_read_descriptor = descriptor;
     }
     errno = error;
     return -1;
   }
-  if (current().data.data() != nullptr) {
-    const auto count = current().data.copy(static_cast<char *>(buffer), size);
-    current().data.remove_prefix(count);
-    current().read_error = std::exchange(current().next_error, 0);
+  if (scenario.data.data() != nullptr) {
+    const auto count = scenario.data.copy(static_cast<char *>(buffer), size);
+    scenario.data.remove_prefix(count);
+    scenario.read_error = std::exchange(scenario.next_error, 0);
     return static_cast<ssize_t>(count);
   }
   return ::read(descriptor, buffer, size);
@@ -113,11 +73,11 @@ auto __wrap_read(int descriptor, void *buffer, std::size_t size) -> ssize_t {
 
 auto __wrap_write(int descriptor, const void *buffer, std::size_t size)
     -> ssize_t {
-  if (std::exchange(current().zero_write, false)) {
+  if (std::exchange(scenario.zero_write, false)) {
     return 0;
   }
-  if (current().write_error != 0) {
-    const auto error = std::exchange(current().write_error, 0);
+  if (scenario.write_error != 0) {
+    const auto error = std::exchange(scenario.write_error, 0);
     errno = error;
     return -1;
   }
@@ -125,17 +85,17 @@ auto __wrap_write(int descriptor, const void *buffer, std::size_t size)
 }
 
 auto __wrap_poll(pollfd *fds, nfds_t count, int timeout) -> int {
-  if (current().poll_error != 0) {
-    errno = std::exchange(current().poll_error, 0);
+  if (scenario.poll_error != 0) {
+    errno = std::exchange(scenario.poll_error, 0);
     return -1;
   }
   return ::poll(fds, count, timeout);
 }
 
 auto __wrap_fcntl(int descriptor, int command, ...) -> int {
-  if (current().flags_call > 0) {
-    current().flags_call -= 1;
-    if (current().flags_call == 0) {
+  if (scenario.flags_call > 0) {
+    scenario.flags_call -= 1;
+    if (scenario.flags_call == 0) {
       errno = EBADF;
       return -1;
     }
@@ -152,14 +112,14 @@ auto __wrap_fcntl(int descriptor, int command, ...) -> int {
 
 auto __wrap_pthread_sigmask(int how, const sigset_t *set, sigset_t *previous)
     -> int {
-  if (std::exchange(current().fail_mask, false)) {
+  if (std::exchange(scenario.fail_mask, false)) {
     return EINVAL;
   }
   return ::pthread_sigmask(how, set, previous);
 }
 
 auto __wrap_sigpending(sigset_t *set) -> int {
-  if (std::exchange(current().fail_pending, false)) {
+  if (std::exchange(scenario.fail_pending, false)) {
     errno = EFAULT;
     return -1;
   }
@@ -168,8 +128,8 @@ auto __wrap_sigpending(sigset_t *set) -> int {
 
 auto __wrap_posix_spawn_file_actions_adddup2(
     posix_spawn_file_actions_t *actions, int from, int destination) -> int {
-  if (current().duplicate == destination) {
-    current().duplicate = -1;
+  if (scenario.duplicate == destination) {
+    scenario.duplicate = -1;
     return ENOMEM;
   }
   return ::posix_spawn_file_actions_adddup2(actions, from, destination);
@@ -177,7 +137,7 @@ auto __wrap_posix_spawn_file_actions_adddup2(
 
 auto __wrap_posix_spawn_file_actions_addchdir_np(
     posix_spawn_file_actions_t *actions, const char *path) -> int {
-  if (std::exchange(current().fail_directory, false)) {
+  if (std::exchange(scenario.fail_directory, false)) {
     return ENOMEM;
   }
 #pragma GCC diagnostic push
@@ -187,19 +147,19 @@ auto __wrap_posix_spawn_file_actions_addchdir_np(
 }
 
 auto __wrap_sysconf(int name) -> long {
-  if (name == current().unavailable) {
-    current().unavailable = -1;
+  if (name == scenario.unavailable) {
+    scenario.unavailable = -1;
     return -1;
   }
   return ::sysconf(name);
 }
 
 auto __wrap_getrlimit(int resource, rlimit *limit) -> int {
-  if (std::exchange(current().fail_limit, false)) {
+  if (std::exchange(scenario.fail_limit, false)) {
     errno = EINVAL;
     return -1;
   }
-  if (std::exchange(current().unlimited, false)) {
+  if (std::exchange(scenario.unlimited, false)) {
     *limit = {.rlim_cur = RLIM_INFINITY, .rlim_max = RLIM_INFINITY};
     return 0;
   }
@@ -207,7 +167,7 @@ auto __wrap_getrlimit(int resource, rlimit *limit) -> int {
 }
 
 auto __wrap_readdir(DIR *directory) -> dirent * {
-  if (std::exchange(current().empty_directory, false)) {
+  if (std::exchange(scenario.empty_directory, false)) {
     return nullptr;
   }
   return ::readdir(directory);
@@ -215,6 +175,12 @@ auto __wrap_readdir(DIR *directory) -> dirent * {
 }
 
 // NOLINTEND(bugprone-reserved-identifier,cert-dcl37-c,cert-dcl51-cpp,readability-identifier-naming)
+
+struct ProcStatWithoutUsage {
+  std::string_view name;
+  std::string_view record;
+  std::size_t padding{0};
+};
 
 TEST_TABLE(ProcStatWithoutUsage,
            {.name = "without_command", .record = "no command"},
@@ -226,78 +192,18 @@ TEST_TABLE(ProcStatWithoutUsage,
            {.name = "full_malformed_buffer", .record = "", .padding = 1024}) {
   std::string record{test_case.record};
   record.append(test_case.padding, 'x');
-  current() = {.data = record};
+  scenario = {.data = record};
   const auto usage{sourcemeta::core::process_usage()};
-  current() = {};
+  scenario = {};
   EXPECT_FALSE(usage.cpu_time.has_value());
   EXPECT_FALSE(usage.virtual_bytes.has_value());
   EXPECT_FALSE(usage.resident_bytes.has_value());
 }
 
-TEST(proc_stat_retries_interrupted_read) {
-  current() = {.data = STAT_RECORD, .read_error = EINTR};
-  const auto usage = sourcemeta::core::process_usage();
-  const auto fault = std::exchange(current(), {});
-  EXPECT_EQ(fault.read_error, 0);
-  EXPECT_EQ(usage.cpu_time.value(), expected_cpu_time());
-  EXPECT_EQ(usage.virtual_bytes.value(), 4096U);
-  EXPECT_EQ(usage.resident_bytes.value(),
-            static_cast<std::uint64_t>(sysconf(_SC_PAGESIZE)));
-}
-
-TEST(proc_stat_without_clock_ticks_still_reports_memory) {
-  current() = {.data = STAT_RECORD, .unavailable = _SC_CLK_TCK};
-  const auto usage = sourcemeta::core::process_usage();
-  current() = {};
-  EXPECT_FALSE(usage.cpu_time.has_value());
-  EXPECT_EQ(usage.virtual_bytes.value(), 4096U);
-  EXPECT_EQ(usage.resident_bytes.value(),
-            static_cast<std::uint64_t>(sysconf(_SC_PAGESIZE)));
-}
-
-TEST(proc_stat_without_page_size_still_reports_cpu_and_virtual_memory) {
-  current() = {.data = STAT_RECORD, .unavailable = _SC_PAGESIZE};
-  const auto usage = sourcemeta::core::process_usage();
-  current() = {};
-  EXPECT_EQ(usage.cpu_time.value(), expected_cpu_time());
-  EXPECT_EQ(usage.virtual_bytes.value(), 4096U);
-  EXPECT_FALSE(usage.resident_bytes.has_value());
-}
-
-TEST(proc_stat_read_error_releases_descriptor) {
-  current() = {};
-  const auto before = sourcemeta::core::process_descriptors();
-  current() = {.read_error = EIO};
-  const auto usage = sourcemeta::core::process_usage();
-  current() = {};
-  EXPECT_FALSE(usage.cpu_time.has_value());
-  EXPECT_FALSE(usage.virtual_bytes.has_value());
-  EXPECT_FALSE(usage.resident_bytes.has_value());
-  EXPECT_EQ(sourcemeta::core::process_descriptors().open.value(),
-            before.open.value());
-}
-
-TEST(boot_time_read_error_releases_descriptor) {
-  current() = {};
-  const auto before = sourcemeta::core::process_descriptors();
-  current() = {.read_error = EIO};
-  const auto start = sourcemeta::core::process_start_time();
-  current() = {};
-  EXPECT_FALSE(start.has_value());
-  EXPECT_EQ(sourcemeta::core::process_descriptors().open.value(),
-            before.open.value());
-}
-
-TEST(process_start_ticks_read_error_releases_descriptor) {
-  current() = {};
-  const auto before = sourcemeta::core::process_descriptors();
-  current() = {.data = "btime 1\n", .next_error = EIO};
-  const auto start = sourcemeta::core::process_start_time();
-  current() = {};
-  EXPECT_FALSE(start.has_value());
-  EXPECT_EQ(sourcemeta::core::process_descriptors().open.value(),
-            before.open.value());
-}
+struct MissingStartTime {
+  std::string_view name;
+  std::string_view record;
+};
 
 TEST_TABLE(MissingStartTime,
            {.name = "non_numeric_boot_time", .record = "\nbt\nbtime x"},
@@ -305,55 +211,16 @@ TEST_TABLE(MissingStartTime,
             .record = "btime 999999999999999999999"},
            {.name = "without_boot_time", .record = "cpu 1\n"},
            {.name = "without_process_start_ticks", .record = "btime 1\n"}) {
-  current() = {.data = test_case.record};
+  scenario = {.data = test_case.record};
   const auto start{sourcemeta::core::process_start_time()};
-  current() = {};
+  scenario = {};
   EXPECT_FALSE(start.has_value());
 }
 
-TEST(start_time_requires_clock_frequency) {
-  current() = {.unavailable = _SC_CLK_TCK};
-  const auto start = sourcemeta::core::process_start_time();
-  current() = {};
-  EXPECT_FALSE(start.has_value());
-}
-
-TEST(start_time_retries_interrupted_boot_time_read) {
-  current() = {};
-  const auto before = sourcemeta::core::process_start_time();
-  current() = {.read_error = EINTR};
-  const auto after = sourcemeta::core::process_start_time();
-  const auto fault = std::exchange(current(), {});
-  EXPECT_EQ(fault.read_error, 0);
-  EXPECT_EQ(after.value(), before.value());
-}
-
-TEST(empty_descriptor_listing_does_not_underflow) {
-  current() = {.empty_directory = true};
-  const auto descriptors = sourcemeta::core::process_descriptors();
-  current() = {};
-  EXPECT_EQ(descriptors.open.value(), 0U);
-}
-
-TEST(descriptor_limit_query_failure_still_reports_open_descriptors) {
-  current() = {};
-  const auto before = sourcemeta::core::process_descriptors();
-  current() = {.fail_limit = true};
-  const auto descriptors = sourcemeta::core::process_descriptors();
-  current() = {};
-  EXPECT_EQ(descriptors.open.value(), before.open.value());
-  EXPECT_FALSE(descriptors.maximum.has_value());
-}
-
-TEST(unlimited_descriptor_ceiling_has_no_maximum) {
-  current() = {};
-  const auto before = sourcemeta::core::process_descriptors();
-  current() = {.unlimited = true};
-  const auto descriptors = sourcemeta::core::process_descriptors();
-  current() = {};
-  EXPECT_EQ(descriptors.open.value(), before.open.value());
-  EXPECT_FALSE(descriptors.maximum.has_value());
-}
+struct NonBlockingSetupFailure {
+  std::string_view name;
+  int call;
+};
 
 TEST_TABLE(NonBlockingSetupFailure, {.name = "input_get_flags", .call = 1},
            {.name = "input_set_flags", .call = 2},
@@ -362,83 +229,215 @@ TEST_TABLE(NonBlockingSetupFailure, {.name = "input_get_flags", .call = 1},
            {.name = "error_get_flags", .call = 5},
            {.name = "error_set_flags", .call = 6}) {
   const auto before{sourcemeta::core::process_descriptors()};
-  current() = {.flags_call = test_case.call};
+  scenario = {.flags_call = test_case.call};
   EXPECT_THROW(sourcemeta::core::spawn_and_capture(
                    "/bin/true", {}, {.standard_input = "payload"}),
                sourcemeta::core::ProcessSpawnError,
                "Process terminated abnormally");
-  const auto fault{std::exchange(current(), {})};
+  const auto fault{std::exchange(scenario, {})};
   EXPECT_EQ(fault.flags_call, 0);
   EXPECT_EQ(sourcemeta::core::process_descriptors().open.value(),
             before.open.value());
 }
 
+struct DuplicationFailure {
+  std::string_view name;
+  int target;
+};
+
 TEST_TABLE(DuplicationFailure, {.name = "input", .target = STDIN_FILENO},
            {.name = "output", .target = STDOUT_FILENO},
            {.name = "error", .target = STDERR_FILENO}) {
   const auto before{sourcemeta::core::process_descriptors()};
-  current() = {.duplicate = test_case.target};
+  scenario = {.duplicate = test_case.target};
   EXPECT_THROW(sourcemeta::core::spawn_and_capture(
                    "/bin/true", {}, {.standard_input = "payload"}),
                sourcemeta::core::ProcessSpawnError,
                "Process terminated abnormally");
-  const auto fault{std::exchange(current(), {})};
+  const auto fault{std::exchange(scenario, {})};
   EXPECT_EQ(fault.duplicate, -1);
   EXPECT_EQ(sourcemeta::core::process_descriptors().open.value(),
             before.open.value());
 }
 
-TEST(spawn_directory_setup_failure_releases_all_pipes) {
-  current() = {};
-  const auto before = sourcemeta::core::process_descriptors();
-  current() = {.fail_directory = true};
-  EXPECT_THROW(sourcemeta::core::spawn_and_capture("/bin/true", {}),
-               sourcemeta::core::ProcessSpawnError,
-               "Process terminated abnormally");
-  const auto fault = std::exchange(current(), {});
-  EXPECT_FALSE(fault.fail_directory);
-  EXPECT_EQ(sourcemeta::core::process_descriptors().open.value(),
-            before.open.value());
-}
+struct ReadRetry {
+  std::string_view name;
+  int error;
+};
 
 TEST_TABLE(ReadRetry, {.name = "interrupted", .error = EINTR},
            {.name = "would_block", .error = EAGAIN}) {
-  current() = {.read_error = test_case.error};
+  scenario = {.read_error = test_case.error};
   const auto result{sourcemeta::core::spawn_and_capture(
       "/bin/cat", {}, {.standard_input = "payload"})};
-  const auto fault{std::exchange(current(), {})};
+  const auto fault{std::exchange(scenario, {})};
   EXPECT_EQ(fault.read_error, 0);
   EXPECT_EQ(result.exit_code.value(), 0);
   EXPECT_EQ(result.standard_output, "payload");
   EXPECT_EQ(result.standard_error, "");
 }
 
+struct WriteRetry {
+  std::string_view name;
+  int error;
+};
+
 TEST_TABLE(WriteRetry, {.name = "interrupted", .error = EINTR},
            {.name = "would_block", .error = EAGAIN}) {
-  current() = {.write_error = test_case.error};
+  scenario = {.write_error = test_case.error};
   const auto result{sourcemeta::core::spawn_and_capture(
       "/bin/cat", {}, {.standard_input = "payload"})};
-  const auto fault{std::exchange(current(), {})};
+  const auto fault{std::exchange(scenario, {})};
   EXPECT_EQ(fault.write_error, 0);
   EXPECT_EQ(result.exit_code.value(), 0);
   EXPECT_EQ(result.standard_output, "payload");
   EXPECT_EQ(result.standard_error, "");
 }
 
-TEST(failed_poll_reports_a_spawn_error) {
-  current() = {.poll_error = EIO};
+TEST(proc_stat_retries_interrupted_read) {
+  scenario = {
+      .data = "1 (a ) b) S 0 0 0 0 0 0 0 0 0 0 10 5 0 0 0 0 0 0 20 4096 1\n",
+      .read_error = EINTR};
+  const auto usage = sourcemeta::core::process_usage();
+  const auto fault = std::exchange(scenario, {});
+  EXPECT_EQ(fault.read_error, 0);
+  EXPECT_EQ(usage.cpu_time.value(),
+            std::chrono::nanoseconds{15000000000LL / sysconf(_SC_CLK_TCK)});
+  EXPECT_EQ(usage.virtual_bytes.value(), 4096U);
+  EXPECT_EQ(usage.resident_bytes.value(),
+            static_cast<std::uint64_t>(sysconf(_SC_PAGESIZE)));
+}
+
+TEST(proc_stat_without_clock_ticks_still_reports_memory) {
+  scenario = {
+      .data = "1 (a ) b) S 0 0 0 0 0 0 0 0 0 0 10 5 0 0 0 0 0 0 20 4096 1\n",
+      .unavailable = _SC_CLK_TCK};
+  const auto usage = sourcemeta::core::process_usage();
+  scenario = {};
+  EXPECT_FALSE(usage.cpu_time.has_value());
+  EXPECT_EQ(usage.virtual_bytes.value(), 4096U);
+  EXPECT_EQ(usage.resident_bytes.value(),
+            static_cast<std::uint64_t>(sysconf(_SC_PAGESIZE)));
+}
+
+TEST(proc_stat_without_page_size_still_reports_cpu_and_virtual_memory) {
+  scenario = {
+      .data = "1 (a ) b) S 0 0 0 0 0 0 0 0 0 0 10 5 0 0 0 0 0 0 20 4096 1\n",
+      .unavailable = _SC_PAGESIZE};
+  const auto usage = sourcemeta::core::process_usage();
+  scenario = {};
+  EXPECT_EQ(usage.cpu_time.value(),
+            std::chrono::nanoseconds{15000000000LL / sysconf(_SC_CLK_TCK)});
+  EXPECT_EQ(usage.virtual_bytes.value(), 4096U);
+  EXPECT_FALSE(usage.resident_bytes.has_value());
+}
+
+TEST(proc_stat_read_error_releases_descriptor) {
+  scenario = {};
+  const auto before = sourcemeta::core::process_descriptors();
+  scenario = {.read_error = EIO};
+  const auto usage = sourcemeta::core::process_usage();
+  scenario = {};
+  EXPECT_FALSE(usage.cpu_time.has_value());
+  EXPECT_FALSE(usage.virtual_bytes.has_value());
+  EXPECT_FALSE(usage.resident_bytes.has_value());
+  EXPECT_EQ(sourcemeta::core::process_descriptors().open.value(),
+            before.open.value());
+}
+
+TEST(boot_time_read_error_releases_descriptor) {
+  scenario = {};
+  const auto before = sourcemeta::core::process_descriptors();
+  scenario = {.read_error = EIO};
+  const auto start = sourcemeta::core::process_start_time();
+  scenario = {};
+  EXPECT_FALSE(start.has_value());
+  EXPECT_EQ(sourcemeta::core::process_descriptors().open.value(),
+            before.open.value());
+}
+
+TEST(process_start_ticks_read_error_releases_descriptor) {
+  scenario = {};
+  const auto before = sourcemeta::core::process_descriptors();
+  scenario = {.data = "btime 1\n", .next_error = EIO};
+  const auto start = sourcemeta::core::process_start_time();
+  scenario = {};
+  EXPECT_FALSE(start.has_value());
+  EXPECT_EQ(sourcemeta::core::process_descriptors().open.value(),
+            before.open.value());
+}
+
+TEST(start_time_requires_clock_frequency) {
+  scenario = {.unavailable = _SC_CLK_TCK};
+  const auto start = sourcemeta::core::process_start_time();
+  scenario = {};
+  EXPECT_FALSE(start.has_value());
+}
+
+TEST(start_time_retries_interrupted_boot_time_read) {
+  scenario = {};
+  const auto before = sourcemeta::core::process_start_time();
+  scenario = {.read_error = EINTR};
+  const auto after = sourcemeta::core::process_start_time();
+  const auto fault = std::exchange(scenario, {});
+  EXPECT_EQ(fault.read_error, 0);
+  EXPECT_EQ(after.value(), before.value());
+}
+
+TEST(empty_descriptor_listing_does_not_underflow) {
+  scenario = {.empty_directory = true};
+  const auto descriptors = sourcemeta::core::process_descriptors();
+  scenario = {};
+  EXPECT_EQ(descriptors.open.value(), 0U);
+}
+
+TEST(descriptor_limit_query_failure_still_reports_open_descriptors) {
+  scenario = {};
+  const auto before = sourcemeta::core::process_descriptors();
+  scenario = {.fail_limit = true};
+  const auto descriptors = sourcemeta::core::process_descriptors();
+  scenario = {};
+  EXPECT_EQ(descriptors.open.value(), before.open.value());
+  EXPECT_FALSE(descriptors.maximum.has_value());
+}
+
+TEST(unlimited_descriptor_ceiling_has_no_maximum) {
+  scenario = {};
+  const auto before = sourcemeta::core::process_descriptors();
+  scenario = {.unlimited = true};
+  const auto descriptors = sourcemeta::core::process_descriptors();
+  scenario = {};
+  EXPECT_EQ(descriptors.open.value(), before.open.value());
+  EXPECT_FALSE(descriptors.maximum.has_value());
+}
+
+TEST(spawn_directory_setup_failure_releases_all_pipes) {
+  scenario = {};
+  const auto before = sourcemeta::core::process_descriptors();
+  scenario = {.fail_directory = true};
   EXPECT_THROW(sourcemeta::core::spawn_and_capture("/bin/true", {}),
                sourcemeta::core::ProcessSpawnError,
                "Process terminated abnormally");
-  const auto fault = std::exchange(current(), {});
+  const auto fault = std::exchange(scenario, {});
+  EXPECT_FALSE(fault.fail_directory);
+  EXPECT_EQ(sourcemeta::core::process_descriptors().open.value(),
+            before.open.value());
+}
+
+TEST(failed_poll_reports_a_spawn_error) {
+  scenario = {.poll_error = EIO};
+  EXPECT_THROW(sourcemeta::core::spawn_and_capture("/bin/true", {}),
+               sourcemeta::core::ProcessSpawnError,
+               "Process terminated abnormally");
+  const auto fault = std::exchange(scenario, {});
   EXPECT_EQ(fault.poll_error, 0);
 }
 
 TEST(permanent_pipe_write_error_closes_input_without_retry) {
-  current() = {.write_error = EPIPE};
+  scenario = {.write_error = EPIPE};
   const auto result{sourcemeta::core::spawn_and_capture(
       "/bin/cat", {}, {.standard_input = "payload"})};
-  const auto fault{std::exchange(current(), {})};
+  const auto fault{std::exchange(scenario, {})};
   EXPECT_EQ(fault.write_error, 0);
   EXPECT_EQ(result.exit_code.value(), 0);
   EXPECT_EQ(result.standard_output, "");
@@ -446,27 +445,27 @@ TEST(permanent_pipe_write_error_closes_input_without_retry) {
 }
 
 TEST(failed_signal_mask_does_not_prevent_waiting_for_a_child) {
-  current() = {.fail_mask = true};
+  scenario = {.fail_mask = true};
   const std::array<std::string_view, 2> arguments{{"-c", "exit 23"}};
   const auto result = sourcemeta::core::spawn("/bin/sh", arguments);
-  const auto fault = std::exchange(current(), {});
+  const auto fault = std::exchange(scenario, {});
   EXPECT_FALSE(fault.fail_mask);
   EXPECT_EQ(result, 23);
 }
 
 TEST(failed_pending_signal_query_does_not_prevent_waiting_for_a_child) {
-  current() = {.fail_pending = true};
+  scenario = {.fail_pending = true};
   const std::array<std::string_view, 2> arguments{{"-c", "exit 23"}};
   const auto result = sourcemeta::core::spawn("/bin/sh", arguments);
-  const auto fault = std::exchange(current(), {});
+  const auto fault = std::exchange(scenario, {});
   EXPECT_FALSE(fault.fail_pending);
   EXPECT_EQ(result, 23);
 }
 
 TEST(permanent_pipe_read_error_closes_the_affected_stream_without_retry) {
-  current() = {.read_error = EIO};
+  scenario = {.read_error = EIO};
   const auto result = sourcemeta::core::spawn_and_capture("/bin/true", {});
-  const auto fault = std::exchange(current(), {});
+  const auto fault = std::exchange(scenario, {});
   EXPECT_NE(fault.failed_read_descriptor, -1);
   EXPECT_FALSE(fault.retried_failed_read);
   EXPECT_EQ(result.exit_code.value(), 0);
@@ -475,10 +474,10 @@ TEST(permanent_pipe_read_error_closes_the_affected_stream_without_retry) {
 }
 
 TEST(zero_length_write_closes_input_instead_of_spinning) {
-  current() = {.zero_write = true};
+  scenario = {.zero_write = true};
   const auto result = sourcemeta::core::spawn_and_capture(
       "/bin/cat", {}, {.standard_input = "payload"});
-  const auto fault = std::exchange(current(), {});
+  const auto fault = std::exchange(scenario, {});
   EXPECT_FALSE(fault.zero_write);
   EXPECT_EQ(result.exit_code.value(), 0);
   EXPECT_EQ(result.standard_output, "");
