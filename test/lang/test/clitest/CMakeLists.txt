@@ -322,13 +322,13 @@ set_tests_properties(core.clitest.many_scripts_all_valid PROPERTIES
   WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
 
 # Unsetting an injected variable in one script must not affect the next
-add_test(NAME core.clitest.environment_isolation COMMAND ${SOURCEMETA_CORE_TEST_RUNNER}
+add_test(NAME core.clitest.run_env_unset_path_isolation COMMAND ${SOURCEMETA_CORE_TEST_RUNNER}
   "$<TARGET_FILE:sourcemeta_core_clitest>" 0
-  "${CMAKE_CURRENT_SOURCE_DIR}/environment_isolation.txt"
+  "${CMAKE_CURRENT_SOURCE_DIR}/run_env_unset_path_isolation.txt"
   "run_env_unset_path.clitest" "run_env_injected_path.clitest"
   --binary "$<TARGET_FILE:sourcemeta_core_clitest_stub>"
   --environment PATH=from-cmake)
-set_tests_properties(core.clitest.environment_isolation PROPERTIES
+set_tests_properties(core.clitest.run_env_unset_path_isolation PROPERTIES
   WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
 
 # A binding given on the command line is known to the check, so a destination
