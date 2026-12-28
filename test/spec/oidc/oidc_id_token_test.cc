@@ -604,20 +604,22 @@ TEST(validate_accepts_a_recent_issued_at_under_an_unbounded_age) {
   EXPECT_EQ(accepted.value().issuer, "https://issuer.example");
 }
 
-TEST(validate_rejects_an_ancient_issued_at_under_an_unbounded_age) {
-  // Even the widest window the clock can express is measured back from now, so
-  // its oldest instant is later than the oldest the clock can represent and a
-  // claim at that floor stays too old rather than wrapping into acceptance
+TEST(validate_accepts_an_ancient_issued_at_under_an_unbounded_age) {
+  // OpenID Connect Core 1.0 Section 3.1.3.7 step 10 leaves the acceptable age
+  // to the client, and the widest one reaches past the oldest instant the clock
+  // can represent, so even a claim at that floor is within it
   const auto compact{
       sign_id_token(id_token_issued_at(lowest_representable_second()))};
   const auto token{sourcemeta::core::JWT::from(compact)};
   EXPECT_TRUE(token.has_value());
   sourcemeta::core::OIDCValidationOptions options;
   options.maximum_issued_at_age = std::chrono::seconds::max();
-  const auto rejected{sourcemeta::core::oidc_validate_id_token(
+  const auto accepted{sourcemeta::core::oidc_validate_id_token(
       token.value(), oct_key_set(), ALLOWED_HS256, "https://issuer.example",
       "client-id", REFERENCE_NOW, options)};
-  EXPECT_FALSE(rejected.has_value());
+  EXPECT_TRUE(accepted.has_value());
+  EXPECT_EQ(accepted.value().subject, "user-1");
+  EXPECT_EQ(accepted.value().issuer, "https://issuer.example");
 }
 
 TEST(validate_rejects_a_stale_issued_at_under_a_negative_age) {

@@ -4,6 +4,7 @@
 #include <sourcemeta/core/json_value.h>
 #include <sourcemeta/core/jsonpointer.h>
 #include <sourcemeta/core/jsonpointer_error.h>
+#include <sourcemeta/core/unicode.h>
 
 #include "grammar.h"
 
@@ -26,6 +27,51 @@ reset(std::basic_stringstream<CharT, Traits, Allocator<CharT>> &stream)
     -> void {
   stream.str("");
   stream.clear();
+}
+
+// The lead byte is already out of the stream and counted. ASCII is left alone.
+// Anything else must finish a well-formed UTF-8 sequence, and the column of the
+// first octet that breaks it is what PointerParseError reports, matching how a
+// dangling tilde escape is reported
+template <bool CheckOnly, typename CharT, typename Traits,
+          template <typename T> typename Allocator>
+inline auto consume_utf8_sequence(
+    std::basic_istream<CharT, Traits> &stream, const CharT lead,
+    std::uint64_t &column,
+    std::basic_stringstream<CharT, Traits, Allocator<CharT>> &string) -> void {
+  const auto lead_byte{static_cast<unsigned char>(lead)};
+  if (lead_byte < 0x80U) {
+    if constexpr (!CheckOnly) {
+      string.put(lead);
+    }
+    return;
+  }
+
+  const auto size{utf8_lead_byte_size(lead_byte)};
+  if (size == 0) {
+    throw PointerParseError(column);
+  }
+
+  if constexpr (!CheckOnly) {
+    string.put(lead);
+  }
+
+  for (std::size_t index{1}; index < size; index += 1) {
+    const auto code{stream.get()};
+    column += 1;
+    if (Traits::eq_int_type(code, Traits::eof())) {
+      throw PointerParseError(column);
+    }
+
+    const auto byte{Traits::to_char_type(code)};
+    if (!is_utf8_tail(lead_byte, index, static_cast<unsigned char>(byte))) {
+      throw PointerParseError(column);
+    }
+
+    if constexpr (!CheckOnly) {
+      string.put(byte);
+    }
+  }
 }
 
 template <typename CharT, typename Traits,
@@ -134,9 +180,9 @@ parse_token_content:
     default:
       column += 1;
       stream.ignore();
-      if constexpr (!CheckOnly) {
-        string.put(character);
-      }
+      // RFC 6901 Section 3: a JSON Pointer is a Unicode string
+      internal::consume_utf8_sequence<CheckOnly>(stream, character, column,
+                                                 string);
       goto parse_token_property_rest_any;
   }
 
@@ -240,9 +286,9 @@ parse_token_property_rest_any:
     case internal::TOKEN_POINTER_TILDE<JSON::Char>:
       goto parse_token_escape_tilde;
     default:
-      if constexpr (!CheckOnly) {
-        string.put(character);
-      }
+      // RFC 6901 Section 3: a JSON Pointer is a Unicode string
+      internal::consume_utf8_sequence<CheckOnly>(stream, character, column,
+                                                 string);
       goto parse_token_property_rest_any;
   }
 

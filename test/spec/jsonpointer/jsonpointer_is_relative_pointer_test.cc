@@ -340,6 +340,18 @@ TEST_TABLE(
     {.name = "invalid_nul_before_integer",
      .value = "\x00"
               "0"sv,
+     .expected = false},
+
+    // The pointer suffix is a Unicode string, so its octets must decode as
+    // UTF-8
+    {.name = "valid_multibyte_sequence_in_pointer",
+     .value = "0/caf\xC3\xA9",
+     .expected = true},
+    {.name = "invalid_truncated_sequence_in_pointer",
+     .value = "0/\xC3",
+     .expected = false},
+    {.name = "invalid_encoded_surrogate_in_pointer",
+     .value = "1/\xED\xA0\x80",
      .expected = false}) {
   EXPECT_EQ(sourcemeta::core::is_relative_pointer(test_case.value),
             test_case.expected);
