@@ -994,7 +994,7 @@ inline auto clitest_environment(const std::filesystem::path &sandbox,
       {"PATH", "LLVM_PROFILE_FILE"}};
 #endif
   CLITestBindings inherited;
-  for (const auto name : ESSENTIALS) {
+  for (const auto *const name : ESSENTIALS) {
     const auto value{clitest_inherited(name)};
     if (value.has_value()) {
       inherited.emplace(name, value.value());

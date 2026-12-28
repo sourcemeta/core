@@ -183,6 +183,7 @@ add_clitest_run_test(run_exit_code_mismatch 1)
 add_clitest_run_test(run_expecting_a_variable 0)
 add_clitest_run_test(run_exports_variables 0)
 add_clitest_run_test(run_env_set_path 0)
+add_clitest_run_test(run_env_unset_path 0)
 add_clitest_run_test(run_env_unset_binding 0)
 add_clitest_run_test(run_env_unset_missing 0)
 add_clitest_run_test(run_env_set_after_unset 0)
@@ -207,6 +208,8 @@ add_clitest_run_test(run_surrogate_utf8_is_replaced 0)
 add_clitest_run_test(run_truncated_utf8_is_one_replacement 0)
 add_clitest_run_test(run_well_formed_utf8_survives 0)
 add_clitest_run_test(run_without_inherited_path 0)
+set_tests_properties(core.clitest.run_without_inherited_path PROPERTIES
+  ENVIRONMENT_MODIFICATION "PATH=unset:;Path=unset:")
 add_clitest_run_test(run_working_directory 0)
 add_clitest_run_test(run_write_creates_parents 0)
 
@@ -314,7 +317,7 @@ set_tests_properties(core.clitest.many_scripts_all_valid PROPERTIES
 add_test(NAME core.clitest.environment_isolation COMMAND ${SOURCEMETA_CORE_TEST_RUNNER}
   "$<TARGET_FILE:sourcemeta_core_clitest>" 0
   "${CMAKE_CURRENT_SOURCE_DIR}/environment_isolation.txt"
-  "run_without_inherited_path.clitest" "run_env_injected_path.clitest"
+  "run_env_unset_path.clitest" "run_env_injected_path.clitest"
   --binary "$<TARGET_FILE:sourcemeta_core_clitest_stub>"
   --environment PATH=from-cmake)
 set_tests_properties(core.clitest.environment_isolation PROPERTIES
