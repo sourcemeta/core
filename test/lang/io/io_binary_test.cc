@@ -12,8 +12,10 @@
 #include <limits>       // std::numeric_limits
 #include <ostream>      // std::ostream
 #include <sstream>      // std::istringstream, std::ostringstream
+#include <streambuf>    // std::streambuf
 #include <string>       // std::string
 #include <system_error> // std::error_code
+#include <utility>      // std::move
 
 namespace {
 
@@ -27,6 +29,49 @@ struct ExampleHeader {
 };
 
 #pragma pack(pop)
+
+// A buffer that cannot report where it is, and that only hands over its bytes
+// once asked to refill, so it never announces how many are waiting
+class UnseekableInputBuffer : public std::streambuf {
+public:
+  explicit UnseekableInputBuffer(std::string data) : data_{std::move(data)} {
+  }
+
+protected:
+  auto underflow() -> int_type override {
+    if (this->served_ || this->data_.empty()) {
+      return traits_type::eof();
+    }
+
+    this->served_ = true;
+    this->setg(this->data_.data(), this->data_.data(),
+               this->data_.data() + this->data_.size());
+    return traits_type::to_int_type(this->data_.front());
+  }
+
+private:
+  std::string data_;
+  bool served_{false};
+};
+
+class UnseekableOutputBuffer : public std::streambuf {
+public:
+  [[nodiscard]] auto data() const -> const std::string & {
+    return this->data_;
+  }
+
+protected:
+  auto overflow(const int_type character) -> int_type override {
+    if (!traits_type::eq_int_type(character, traits_type::eof())) {
+      this->data_.push_back(traits_type::to_char_type(character));
+    }
+
+    return traits_type::not_eof(character);
+  }
+
+private:
+  std::string data_;
+};
 
 } // namespace
 
@@ -316,6 +361,34 @@ TEST(has_more_data_treats_null_byte_as_data) {
   std::istringstream input{std::string(1, '\0')};
   sourcemeta::core::BinaryReader reader{input};
   EXPECT_TRUE(reader.has_more_data());
+}
+
+TEST(position_starts_at_zero_on_an_unseekable_output) {
+  UnseekableOutputBuffer buffer;
+  std::ostream stream{&buffer};
+  sourcemeta::core::BinaryWriter writer{stream};
+  EXPECT_EQ(writer.position(), 0);
+  writer.put_word(0x0201);
+  EXPECT_EQ(writer.position(), 2);
+  EXPECT_EQ(buffer.data(), (std::string{"\x01\x02", 2}));
+}
+
+TEST(position_starts_at_zero_on_an_unseekable_input) {
+  UnseekableInputBuffer buffer{"AB"};
+  std::istream stream{&buffer};
+  sourcemeta::core::BinaryReader reader{stream};
+  EXPECT_EQ(reader.position(), 0);
+  EXPECT_EQ(reader.get_byte(), 'A');
+  EXPECT_EQ(reader.position(), 1);
+}
+
+TEST(has_more_data_on_a_buffer_that_announces_nothing) {
+  UnseekableInputBuffer buffer{"A"};
+  std::istream stream{&buffer};
+  sourcemeta::core::BinaryReader reader{stream};
+  EXPECT_TRUE(reader.has_more_data());
+  EXPECT_EQ(reader.get_byte(), 'A');
+  EXPECT_FALSE(reader.has_more_data());
 }
 
 TEST(get_varint_roundtrip_zero_via_stringstream) {

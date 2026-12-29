@@ -98,3 +98,24 @@ TEST(deeply_nested) {
   std::getline(stream, content);
   EXPECT_EQ(content, "deep");
 }
+
+// Creating symlinks on Windows requires elevated privileges, which CI
+// runners typically lack
+#if !defined(_WIN32)
+TEST(skips_an_entry_that_is_neither_a_directory_nor_a_regular_file) {
+  const sourcemeta::core::TemporaryDirectory workspace{
+      std::filesystem::path{BUILD_DIRECTORY}, ".test-hardlink-"};
+  const auto source{workspace.path() / "source"};
+  const auto destination{workspace.path() / "destination"};
+
+  std::filesystem::create_directories(source);
+  std::ofstream{source / "a.txt"} << "alpha";
+  std::filesystem::create_symlink(source / "missing", source / "dangling");
+
+  sourcemeta::core::hardlink_directory(source, destination);
+
+  EXPECT_TRUE(std::filesystem::exists(destination / "a.txt"));
+  EXPECT_FALSE(std::filesystem::exists(
+      std::filesystem::symlink_status(destination / "dangling")));
+}
+#endif

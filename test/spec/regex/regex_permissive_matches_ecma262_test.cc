@@ -6068,3 +6068,77 @@ TEST(ecma262_range_counts_after_a_lead_byte_that_is_not_a_separator) {
   EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abcdefg\u2014z"),
             sourcemeta::core::RegexMatchResult::Match);
 }
+
+TEST(ecma262_range_finds_a_line_feed_while_counting) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^.{1,8}$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc\n\u20ACdef"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(ecma262_range_stops_counting_past_the_maximum) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^.{1,3}$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abcdefghi"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(ecma262_range_rejects_more_bytes_than_the_maximum_can_take) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^.{0,2}$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abcdefghi"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(ecma262_range_looks_past_a_lead_byte_that_is_not_a_separator) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^.{1,20}$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\u20ACabcdefgh"),
+            sourcemeta::core::RegexMatchResult::Match);
+}
+
+// A PCRE2 run of inline flags, which ECMA-262 does not have, that the pattern
+// ends before closing, so even the permissive dialect turns it down
+TEST(pcre_flag_run_cut_off_by_the_end_of_the_pattern_is_invalid) {
+  EXPECT_FALSE(sourcemeta::core::to_regex(
+                   "^a(?im", sourcemeta::core::RegexDialect::Permissive)
+                   .has_value());
+}
+
+// Neither ECMA-262 nor PCRE2 admits a brace where a PCRE2 run of inline flags
+// would go, so the permissive dialect turns it down too
+TEST(pcre_flag_run_holding_a_brace_is_invalid) {
+  EXPECT_FALSE(sourcemeta::core::to_regex(
+                   "^(?{a)$", sourcemeta::core::RegexDialect::Permissive)
+                   .has_value());
+}
+
+// Neither ECMA-262 nor PCRE2 admits a bracket where a PCRE2 run of inline
+// flags would go, so the permissive dialect turns it down too
+TEST(pcre_flag_run_holding_a_bracket_is_invalid) {
+  EXPECT_FALSE(sourcemeta::core::to_regex(
+                   "^(?[a)$", sourcemeta::core::RegexDialect::Permissive)
+                   .has_value());
+}
+
+// PCRE2 accepts uppercase inline flags, which ECMA-262 does not, and one that
+// is not the dot-all flag leaves the dot unable to match a line terminator
+TEST(pcre_uppercase_flag_run_keeps_dot_all_off) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^(?U:.)$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\n"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+// A PCRE2 comment, which ECMA-262 does not have, that the pattern ends before
+// closing, so even the permissive dialect turns it down
+TEST(pcre_comment_cut_off_by_the_end_of_the_pattern_is_invalid) {
+  EXPECT_FALSE(sourcemeta::core::to_regex(
+                   "^a(?#abc", sourcemeta::core::RegexDialect::Permissive)
+                   .has_value());
+}

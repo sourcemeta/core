@@ -774,6 +774,22 @@ TEST(unique_false_repeated_integer_as_the_tenth_item) {
   EXPECT_FALSE(document.unique());
 }
 
+// Too few hashes past the first item for a whole read, but enough for a half
+// one, which is what finds the repetition
+TEST(unique_false_repeated_integer_in_a_half_read) {
+  const sourcemeta::core::JSON document =
+      sourcemeta::core::parse_json("[ 1, 2, 3, 1, 4, 5 ]");
+  EXPECT_FALSE(document.unique());
+}
+
+// A whole read reports nothing, and the half read that follows it is what
+// finds the repetition
+TEST(unique_false_repeated_integer_in_a_half_read_after_a_whole_one) {
+  const sourcemeta::core::JSON document = sourcemeta::core::parse_json(
+      "[ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 1, 11, 12 ]");
+  EXPECT_FALSE(document.unique());
+}
+
 // Two whole reads report nothing before the remainder that closes a longer
 // array finds the repetition
 TEST(unique_false_repeated_integer_in_the_closing_remainder) {

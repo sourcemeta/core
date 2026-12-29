@@ -13,6 +13,21 @@
 #include <thread>    // std::thread, std::this_thread
 #include <vector>    // std::vector
 
+namespace {
+
+// One callable type that every call shares, so that each call lands on the same
+// instantiation
+struct Accumulator {
+  std::atomic<std::size_t> *total;
+
+  auto operator()(const std::size_t value, const std::size_t,
+                  const std::size_t) const -> void {
+    this->total->fetch_add(value);
+  }
+};
+
+} // namespace
+
 TEST(processes_all_elements_once) {
   std::vector<std::size_t> items;
   items.reserve(20);
@@ -348,3 +363,46 @@ TEST(work_callback_throw_from_every_worker) {
 
   EXPECT_EQ(thrown.load(), 4);
 }
+
+// One callable runs inline, in parallel over a single item, and in parallel
+// over several
+TEST(same_callable_runs_inline_and_in_parallel) {
+  const std::vector<std::size_t> one{42};
+  const std::vector<std::size_t> many{1, 2, 3};
+  std::atomic<std::size_t> total{0};
+  const Accumulator callback{.total = &total};
+
+  sourcemeta::core::parallel_for_each(many.cbegin(), many.cend(), callback, 1);
+  EXPECT_EQ(total.load(), 6);
+  sourcemeta::core::parallel_for_each(one.cbegin(), one.cend(), callback, 2);
+  EXPECT_EQ(total.load(), 48);
+  sourcemeta::core::parallel_for_each(many.cbegin(), many.cend(), callback, 2);
+  EXPECT_EQ(total.load(), 54);
+}
+
+// One callable runs with no stack size, an unsupported one, and a supported one
+#if !defined(_WIN32)
+TEST(same_callable_with_and_without_a_stack_size) {
+  const std::vector<std::size_t> items{1, 2, 3};
+  std::atomic<std::size_t> total{0};
+  const Accumulator callback{.total = &total};
+
+  sourcemeta::core::parallel_for_each(items.cbegin(), items.cend(), callback, 2,
+                                      0);
+  EXPECT_EQ(total.load(), 6);
+
+  try {
+    sourcemeta::core::parallel_for_each(items.cbegin(), items.cend(), callback,
+                                        2, 1);
+    FAIL();
+  } catch (const sourcemeta::core::ParallelThreadError &error) {
+    EXPECT_STREQ(error.what(),
+                 "The requested stack size is not supported by this platform");
+  }
+
+  EXPECT_EQ(total.load(), 6);
+  sourcemeta::core::parallel_for_each(items.cbegin(), items.cend(), callback, 2,
+                                      1048576);
+  EXPECT_EQ(total.load(), 12);
+}
+#endif
