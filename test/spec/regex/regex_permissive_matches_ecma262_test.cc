@@ -6073,7 +6073,7 @@ TEST(ecma262_range_finds_a_line_feed_while_counting) {
   const auto regex{sourcemeta::core::to_regex(
       "^.{1,8}$", sourcemeta::core::RegexDialect::Permissive)};
   EXPECT_TRUE(regex.has_value());
-  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc\ndefgh"),
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc\n\u20ACdef"),
             sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
