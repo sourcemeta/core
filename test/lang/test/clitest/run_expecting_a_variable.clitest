@@ -1,4 +1,4 @@
-ENV STATUS 3
+ENV SET STATUS 3
 RUN --out spoken --code 3 STDIN /dev/null IN . INTO result.txt EXPECTING $STATUS
 WRITE expected.txt UNTIL END
 1> spoken

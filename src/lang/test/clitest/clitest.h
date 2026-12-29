@@ -14,6 +14,7 @@
 #include <sourcemeta/core/uri.h>
 
 #include <algorithm>    // std::ranges::sort, std::max, std::ranges::stable_sort
+#include <array>        // std::array
 #include <cassert>      // assert
 #include <cstddef>      // std::size_t
 #include <cstdint>      // std::uint8_t, std::int64_t
@@ -117,6 +118,25 @@ private:
 
 // The names a script can expand, and what they stand for
 using CLITestBindings = std::map<std::string, std::string, std::less<>>;
+
+// Environment names are case insensitive on Windows, even though references
+// to script bindings are spelled exactly as they were defined
+inline auto
+clitest_environment_name_equal(const std::string_view left,
+                               const std::string_view right) noexcept -> bool {
+#if defined(_WIN32)
+  return sourcemeta::core::equals_ignore_case(left, right);
+#else
+  return left == right;
+#endif
+}
+
+inline auto clitest_erase_binding(CLITestBindings &bindings,
+                                  const std::string_view name) -> void {
+  std::erase_if(bindings, [name](const auto &binding) {
+    return clitest_environment_name_equal(binding.first, name);
+  });
+}
 
 // A single variable form recognised inside an operand
 struct CLITestVariable {
@@ -598,12 +618,13 @@ struct CLITestProduction {
   StaticString message{""};
 };
 
-// A name bound by a checksum, kept in statement order so that binding it again
-// cannot hide an earlier definition that nothing ever used
+// Changes to a binding, in statement order. Only a checksum must be expanded
+// before the next change to its name.
 struct CLITestDefinition {
   std::string name;
   std::size_t position{0};
   std::size_t line{0};
+  bool checksum{false};
 };
 
 // Something a script produces and then never asserts on. The message is a fixed
@@ -697,6 +718,46 @@ clitest_check_productions(const std::vector<CLITestProduction> &productions,
   }
 }
 
+inline auto clitest_check_definitions(
+    const std::vector<CLITestDefinition> &definitions,
+    const std::map<std::string, std::vector<std::size_t>, std::less<>>
+        &expansions,
+    const std::size_t statement_count, std::vector<CLITestProblem> &problems)
+    -> void {
+  for (std::size_t index{0}; index < definitions.size(); index += 1) {
+    if (!definitions[index].checksum) {
+      continue;
+    }
+    // Only a use before the name is bound again can justify this definition.
+    // Definitions are in statement order, so the first later one is the nearest
+    auto rebound{statement_count};
+    for (std::size_t later{index + 1}; later < definitions.size(); later += 1) {
+      if (clitest_environment_name_equal(definitions[later].name,
+                                         definitions[index].name)) {
+        rebound = definitions[later].position;
+        break;
+      }
+    }
+
+    auto justified{false};
+    const auto uses{expansions.find(definitions[index].name)};
+    if (uses != expansions.cend()) {
+      for (const auto use : uses->second) {
+        if (definitions[index].position < use && use <= rebound) {
+          justified = true;
+          break;
+        }
+      }
+    }
+
+    if (!justified) {
+      problems.push_back({.line = definitions[index].line,
+                          .message = "nothing expands this variable",
+                          .context = definitions[index].name});
+    }
+  }
+}
+
 // Reject a script that produces something and then never asserts on it. A
 // command whose result nothing reads is a command whose result nobody checked,
 // and without this a script can run the tool and silently throw away everything
@@ -724,6 +785,9 @@ inline auto clitest_check(const std::vector<CLITestStatement> &statements,
     const auto &operands{statement.operands};
 
     for (std::size_t index{0}; index < operands.size(); index += 1) {
+      if (statement.keyword == "ENV" && index < 2) {
+        continue;
+      }
       if (clitest_is_pattern_operand(statement, index)) {
         // Whether a pattern holds a reference is known without running
         // anything, since a pattern is never expanded. One that does could
@@ -809,8 +873,10 @@ inline auto clitest_check(const std::vector<CLITestStatement> &statements,
 
       clitest_collect(consumed, operands[1], bindings);
     } else if (statement.keyword == "CHECKSUM" && operands.size() == 4) {
-      definitions.push_back(
-          {.name = operands[3], .position = position, .line = statement.line});
+      definitions.push_back({.name = operands[3],
+                             .position = position,
+                             .line = statement.line,
+                             .checksum = true});
       clitest_collect(consumed, operands[1], bindings);
 
       // The name now stands for a value only the run produces, so whatever it
@@ -834,15 +900,19 @@ inline auto clitest_check(const std::vector<CLITestStatement> &statements,
           {.target = clitest_target_of(operands[3], bindings),
            .line = statement.line,
            .message = "nothing reads the timestamp this produced"});
-    } else if (statement.keyword == "ENV" && operands.size() == 2)
-    // Tracked so that a path spelled through a variable still resolves. A
-    // binding may itself be spelled through an earlier one, so it is expanded
-    // as it is taken rather than set aside, which is what lets a path named
-    // through a chain of them agree with the same path written out
-    {
-      bindings.insert_or_assign(
-          std::string{operands[0]},
-          clitest_substitute(operands[1], bindings).identity);
+    } else if (statement.keyword == "ENV" && operands.size() == 3 &&
+               operands[0] == "SET") {
+      // Expand the value before replacing the binding, just as at run time
+      const auto value{clitest_substitute(operands[2], bindings).identity};
+      clitest_erase_binding(bindings, operands[1]);
+      bindings.insert_or_assign(operands[1], value);
+      definitions.push_back(
+          {.name = operands[1], .position = position, .line = statement.line});
+    } else if (statement.keyword == "ENV" && operands.size() == 2 &&
+               operands[0] == "UNSET") {
+      clitest_erase_binding(bindings, operands[1]);
+      definitions.push_back(
+          {.name = operands[1], .position = position, .line = statement.line});
     }
   }
 
@@ -850,34 +920,8 @@ inline auto clitest_check(const std::vector<CLITestStatement> &statements,
   clitest_check_productions(observations, consumed, problems);
   clitest_check_productions(artifacts, consumed, problems);
 
-  for (std::size_t index{0}; index < definitions.size(); index += 1) {
-    // Only a use before the name is bound again can justify this definition.
-    // Definitions are in statement order, so the first later one is the nearest
-    auto rebound{statements.size()};
-    for (std::size_t later{index + 1}; later < definitions.size(); later += 1) {
-      if (definitions[later].name == definitions[index].name) {
-        rebound = definitions[later].position;
-        break;
-      }
-    }
-
-    auto justified{false};
-    const auto uses{expansions.find(definitions[index].name)};
-    if (uses != expansions.cend()) {
-      for (const auto use : uses->second) {
-        if (definitions[index].position < use && use < rebound) {
-          justified = true;
-          break;
-        }
-      }
-    }
-
-    if (!justified) {
-      problems.push_back({.line = definitions[index].line,
-                          .message = "nothing expands this variable",
-                          .context = definitions[index].name});
-    }
-  }
+  clitest_check_definitions(definitions, expansions, statements.size(),
+                            problems);
 
   // Each statement can produce at most one problem. Only its line matters
   // when restoring the order of diagnostics from the separate checks above.
@@ -889,10 +933,38 @@ inline auto clitest_check(const std::vector<CLITestStatement> &statements,
 struct CLITestEnvironment {
   std::filesystem::path sandbox;
   CLITestBindings bindings;
+  CLITestBindings inherited;
 };
 
 inline auto clitest_is_reserved(const std::string_view name) noexcept -> bool {
-  return name == "CWD" || name == "CWD_URI" || name == "CORES";
+  return clitest_environment_name_equal(name, "CWD") ||
+         clitest_environment_name_equal(name, "CWD_URI") ||
+         clitest_environment_name_equal(name, "CORES");
+}
+
+// Read a variable of the environment this runner was started from. The standard
+// way of doing so is deprecated by one toolchain over a hazard that does not
+// arise here, as the value is copied before anything else can run
+inline auto clitest_inherited(const char *const name)
+    -> std::optional<std::string> {
+#if defined(_MSC_VER)
+  char *value{nullptr};
+  std::size_t size{0};
+  if (::_dupenv_s(&value, &size, name) != 0 || value == nullptr) {
+    return std::nullopt;
+  }
+
+  std::string result{value};
+  std::free(value);
+  return result;
+#else
+  const char *const value{std::getenv(name)};
+  if (value == nullptr) {
+    return std::nullopt;
+  }
+
+  return std::string{value};
+#endif
 }
 
 inline auto clitest_environment(const std::filesystem::path &sandbox,
@@ -911,7 +983,30 @@ inline auto clitest_environment(const std::filesystem::path &sandbox,
       "CORES", std::to_string(std::max(static_cast<std::size_t>(
                                            std::thread::hardware_concurrency()),
                                        static_cast<std::size_t>(1))));
-  return {.sandbox = sandbox, .bindings = std::move(bindings)};
+  // Keep the small inherited environment separate from script bindings.
+  // In particular, the profile path must reach coverage-instrumented children
+  // instead of leaving a profile in the script's sandbox.
+#if defined(_WIN32)
+  constexpr std::array<const char *, 5> ESSENTIALS{
+      {"PATH", "LLVM_PROFILE_FILE", "SYSTEMROOT", "COMSPEC", "TEMP"}};
+#else
+  constexpr std::array<const char *, 2> ESSENTIALS{
+      {"PATH", "LLVM_PROFILE_FILE"}};
+#endif
+  CLITestBindings inherited;
+  for (const auto *const name : ESSENTIALS) {
+    const auto value{clitest_inherited(name)};
+    if (value.has_value()) {
+      inherited.emplace(name, value.value());
+    }
+  }
+  for (const auto &binding : bindings) {
+    clitest_erase_binding(inherited, binding.first);
+  }
+
+  return {.sandbox = sandbox,
+          .bindings = std::move(bindings),
+          .inherited = std::move(inherited)};
 }
 
 inline auto clitest_expand(const CLITestEnvironment &environment,
@@ -1083,40 +1178,26 @@ inline auto clitest_command_write(const CLITestCommand &command) -> void {
 }
 
 inline auto clitest_command_env(const CLITestCommand &command) -> void {
-  if (command.size() != 2) {
-    command.usage("ENV <name> <value>");
+  const auto set{command.size() == 3 && command.at(0) == "SET"};
+  if (!set && (command.size() != 2 || command.at(0) != "UNSET")) {
+    command.usage("ENV SET <name> <value> or ENV UNSET <name>");
   }
-  if (clitest_is_reserved(command.at(0))) {
-    command.fail("this name is reserved and cannot be set", command.at(0));
-  }
-
-  command.environment.bindings.insert_or_assign(command.at(0),
-                                                command.expand(1));
-}
-
-// Read a variable of the environment this runner was started from. The standard
-// way of doing so is deprecated by one toolchain over a hazard that does not
-// arise here, as the value is copied before anything else can run
-inline auto clitest_inherited(const char *const name)
-    -> std::optional<std::string> {
-#if defined(_MSC_VER)
-  char *value{nullptr};
-  std::size_t size{0};
-  if (::_dupenv_s(&value, &size, name) != 0 || value == nullptr) {
-    return std::nullopt;
+  const auto &name{command.at(1)};
+  if (clitest_is_reserved(name)) {
+    command.fail(
+        set ? StaticString{"this name is reserved and cannot be set"}
+            : StaticString{"this name is reserved and cannot be unset"},
+        name);
   }
 
-  std::string result{value};
-  std::free(value);
-  return result;
-#else
-  const char *const value{std::getenv(name)};
-  if (value == nullptr) {
-    return std::nullopt;
+  if (set) {
+    const auto value{command.expand(2)};
+    clitest_erase_binding(command.environment.bindings, name);
+    command.environment.bindings.insert_or_assign(name, value);
+  } else {
+    clitest_erase_binding(command.environment.bindings, name);
   }
-
-  return std::string{value};
-#endif
+  clitest_erase_binding(command.environment.inherited, name);
 }
 
 inline auto clitest_command_run(const CLITestCommand &command) -> void {
@@ -1159,42 +1240,15 @@ inline auto clitest_command_run(const CLITestCommand &command) -> void {
     standard_input = command.read(trailer + 1);
   }
 
-  // The environment of a program replaces rather than extends the one it was
-  // started from, so everything it cannot do without has to be named here
   std::map<std::string_view, std::string_view> child;
+  for (const auto &binding : command.environment.inherited) {
+    child.emplace(binding.first, binding.second);
+  }
   for (const auto &binding : command.environment.bindings) {
     if (binding.first != "CWD") {
-      child.emplace(binding.first, binding.second);
+      child.insert_or_assign(binding.first, binding.second);
     }
   }
-
-  const auto path_value{clitest_inherited("PATH").value_or(std::string{})};
-  child.insert_or_assign("PATH", path_value);
-
-  // Coverage instrumentation names the file a program writes its profile into
-  // through the environment, and a program that cannot see that name drops one
-  // into whatever directory it happens to run in, which here is the sandbox a
-  // script is entitled to make assertions about
-  const auto profile_value{clitest_inherited("LLVM_PROFILE_FILE")};
-  if (profile_value.has_value()) {
-    child.insert_or_assign("LLVM_PROFILE_FILE", profile_value.value());
-  }
-
-#if defined(_WIN32)
-  // Reserved up front, as the map holds views into these and a reallocation
-  // would move a short string along with the storage it lives inside
-  constexpr std::array<const char *, 3> ESSENTIALS{
-      {"SYSTEMROOT", "COMSPEC", "TEMP"}};
-  std::vector<std::string> essentials;
-  essentials.reserve(ESSENTIALS.size());
-  for (const auto name : ESSENTIALS) {
-    const auto value{clitest_inherited(name)};
-    if (value.has_value()) {
-      essentials.push_back(value.value());
-      child.insert_or_assign(name, essentials.back());
-    }
-  }
-#endif
 
   // A program that cannot be started at all is a failure of the script rather
   // than of the runner, so it is reported against the line that asked for it

@@ -1,0 +1,7 @@
+ENV UNSET PATH
+ENV SET PATH restored
+RUN --env PATH STDIN /dev/null IN . INTO result.txt EXPECTING 0
+WRITE expected UNTIL END
+1> PATH=restored
+END
+COMPARE result.txt AGAINST expected

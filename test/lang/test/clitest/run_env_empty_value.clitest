@@ -1,0 +1,6 @@
+ENV SET GREETING ""
+RUN --env GREETING STDIN /dev/null IN . INTO result.txt EXPECTING 0
+WRITE expected UNTIL END
+1> GREETING=
+END
+COMPARE result.txt AGAINST expected

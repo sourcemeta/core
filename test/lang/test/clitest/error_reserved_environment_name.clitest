@@ -1,1 +1,1 @@
-ENV CWD elsewhere
+ENV SET CWD elsewhere

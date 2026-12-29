@@ -1,4 +1,4 @@
-ENV LABEL cores
+ENV SET LABEL cores
 RUN --out '[C]' --out '[L]' STDIN /dev/null IN . INTO result.txt EXPECTING 0
 EXTRACT STDOUT FROM result.txt INTO output.txt
 REPLACE '[C]' WITH $CORES IN output.txt

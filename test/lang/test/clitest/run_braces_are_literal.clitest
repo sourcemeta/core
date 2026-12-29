@@ -1,4 +1,4 @@
-ENV _NAME expanded
+ENV SET _NAME expanded
 RUN --out '[A]' --out '[B]' --out '$[literal' --out $_NAME STDIN /dev/null IN . INTO result.txt EXPECTING 0
 REPLACE '[A]' WITH '${NOPE}' IN result.txt
 REPLACE '[B]' WITH '$1abc' IN result.txt

@@ -1,4 +1,4 @@
-ENV OUT $CWD/other.txt
+ENV SET OUT $CWD/other.txt
 CHECKSUM SHA256 input AS OUT
 COPY input TO $OUT
 COMPARE $OUT AGAINST input

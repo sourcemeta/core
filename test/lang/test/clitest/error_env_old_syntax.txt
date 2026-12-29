@@ -1,0 +1,5 @@
+TAP version 14
+1..1
+not ok 1 - error_env_old_syntax.clitest
+# error_env_old_syntax.clitest:1: usage: ENV SET <name> <value> or ENV UNSET <name>
+# 0 passed, 1 failed

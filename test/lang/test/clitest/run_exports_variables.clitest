@@ -1,5 +1,5 @@
-ENV GREETING hello
-ENV MESSAGE "$GREETING world"
+ENV SET GREETING hello
+ENV SET MESSAGE "$GREETING world"
 RUN --env GREETING --env MESSAGE STDIN /dev/null IN . INTO result.txt EXPECTING 0
 WRITE expected.txt UNTIL END
 1> GREETING=hello
