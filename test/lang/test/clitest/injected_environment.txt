@@ -1,4 +1,5 @@
 TAP version 14
 1..1
+# running injected_environment.clitest
 ok 1 - injected_environment.clitest
 # 1 passed, 0 failed

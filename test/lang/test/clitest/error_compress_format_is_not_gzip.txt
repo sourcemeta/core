@@ -1,5 +1,6 @@
 TAP version 14
 1..1
+# running error_compress_format_is_not_gzip.clitest
 not ok 1 - error_compress_format_is_not_gzip.clitest
 # error_compress_format_is_not_gzip.clitest:1: usage: COMPRESS GZIP <source> INTO <destination>
 # 0 passed, 1 failed

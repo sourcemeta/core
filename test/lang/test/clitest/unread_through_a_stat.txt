@@ -1,5 +1,6 @@
 TAP version 14
 1..1
+# running unread_through_a_stat.clitest
 not ok 1 - unread_through_a_stat.clitest
 # unread_through_a_stat.clitest:1: nothing reads the file this copy produced: copy.txt
 # 0 passed, 1 failed

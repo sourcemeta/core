@@ -1,5 +1,6 @@
 TAP version 14
 1..1
+# running error_compare_too_few_operands.clitest
 not ok 1 - error_compare_too_few_operands.clitest
 # error_compare_too_few_operands.clitest:1: usage: COMPARE <actual> AGAINST <expected>
 # 0 passed, 1 failed

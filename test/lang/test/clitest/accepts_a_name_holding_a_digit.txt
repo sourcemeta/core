@@ -1,4 +1,5 @@
 TAP version 14
 1..1
+# running accepts_a_name_holding_a_digit.clitest
 ok 1 - accepts_a_name_holding_a_digit.clitest
 # 1 passed, 0 failed

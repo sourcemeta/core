@@ -1,5 +1,6 @@
 TAP version 14
 1..1
+# running error_undefined_variable.clitest
 not ok 1 - error_undefined_variable.clitest
 # error_undefined_variable.clitest:1: undefined variable: NOPE
 # 0 passed, 1 failed

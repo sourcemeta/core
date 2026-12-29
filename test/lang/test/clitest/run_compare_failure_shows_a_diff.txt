@@ -1,5 +1,6 @@
 TAP version 14
 1..1
+# running run_compare_failure_shows_a_diff.clitest
 not ok 1 - run_compare_failure_shows_a_diff.clitest
 # run_compare_failure_shows_a_diff.clitest:6: the files differ:
 # --- expected.txt

@@ -1,5 +1,6 @@
 TAP version 14
 1..1
+# running error_stat_usage.clitest
 not ok 1 - error_stat_usage.clitest
 # error_stat_usage.clitest:1: usage: STAT MTIME <file> INTO <destination>
 # 0 passed, 1 failed

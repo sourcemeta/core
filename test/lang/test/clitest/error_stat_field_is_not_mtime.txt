@@ -1,5 +1,6 @@
 TAP version 14
 1..1
+# running error_stat_field_is_not_mtime.clitest
 not ok 1 - error_stat_field_is_not_mtime.clitest
 # error_stat_field_is_not_mtime.clitest:1: usage: STAT MTIME <file> INTO <destination>
 # 0 passed, 1 failed

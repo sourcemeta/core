@@ -2,10 +2,12 @@ RUN STDIN /dev/null IN . INTO result.txt EXPECTING 1
 WRITE expected.txt UNTIL EXPECTED
 1> TAP version 14
 1> 1..2
+1> # running test_failure.mismatch
 1> not ok 1 - test_failure.mismatch
 1> # test_failure.cc:4: expected 1 + 1 == 3
 1> #   actual:   2
 1> #   expected: 3
+1> # running test_failure.explicit_failure
 1> not ok 2 - test_failure.explicit_failure
 1> # test_failure.cc:8: explicit failure
 1> # 0 passed, 2 failed

@@ -1,5 +1,6 @@
 TAP version 14
 1..1
+# running error_compare_missing_file.clitest
 not ok 1 - error_compare_missing_file.clitest
 # error_compare_missing_file.clitest:1: no such file: missing.txt
 # 0 passed, 1 failed

@@ -1,5 +1,6 @@
 TAP version 14
 1..1
+# running problems_in_line_order.clitest
 not ok 1 - problems_in_line_order.clitest
 # problems_in_line_order.clitest:1: nothing reads the listing this produced: tree.txt
 # problems_in_line_order.clitest:2: nothing expands this variable: HASH

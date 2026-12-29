@@ -1,5 +1,6 @@
 TAP version 14
 1..1
+# running error_compare_usage.clitest
 not ok 1 - error_compare_usage.clitest
 # error_compare_usage.clitest:1: usage: COMPARE <actual> AGAINST <expected>
 # 0 passed, 1 failed

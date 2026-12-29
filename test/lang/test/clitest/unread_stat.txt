@@ -1,5 +1,6 @@
 TAP version 14
 1..1
+# running unread_stat.clitest
 not ok 1 - unread_stat.clitest
 # unread_stat.clitest:1: nothing reads the timestamp this produced: mtime.txt
 # 0 passed, 1 failed

@@ -1,5 +1,6 @@
 TAP version 14
 1..1
+# running error_reserved_sandbox_uri_name.clitest
 not ok 1 - error_reserved_sandbox_uri_name.clitest
 # error_reserved_sandbox_uri_name.clitest:1: this name is reserved and cannot be set: CWD_URI
 # 0 passed, 1 failed

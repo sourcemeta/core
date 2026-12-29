@@ -1,5 +1,6 @@
 TAP version 14
 1..1
+# running missing_program.clitest
 not ok 1 - missing_program.clitest
 # missing_program.clitest:1: cannot find the program to run: nonexistent-program
 # 0 passed, 1 failed

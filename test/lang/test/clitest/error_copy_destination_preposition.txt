@@ -1,5 +1,6 @@
 TAP version 14
 1..1
+# running error_copy_destination_preposition.clitest
 not ok 1 - error_copy_destination_preposition.clitest
 # error_copy_destination_preposition.clitest:1: usage: COPY <source> TO <destination>
 # 0 passed, 1 failed

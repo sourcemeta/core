@@ -9,7 +9,7 @@
 #include <cstdlib>    // EXIT_FAILURE, EXIT_SUCCESS
 #include <exception>  // std::exception
 #include <filesystem> // std::filesystem::temp_directory_path
-#include <iostream>   // std::cout
+#include <iostream>   // std::cout, std::flush
 #include <sstream>    // std::ostringstream
 #include <string>     // std::string
 #include <vector>     // std::vector
@@ -201,6 +201,10 @@ auto main(int argc, char *argv[]) -> int {
   for (const auto script : application.positional()) {
     number += 1;
     std::vector<std::string> notes;
+    // A script that brings the runner down never reaches its own result line,
+    // so it is named beforehand, and everything reported so far is pushed out
+    // of the buffer before the script gets the chance to lose it
+    std::cout << "# running " << script << "\n" << std::flush;
     if (run(std::string{script}, check, binary, bindings, notes)) {
       passed += 1;
       std::cout << "ok " << number << " - " << script << "\n";

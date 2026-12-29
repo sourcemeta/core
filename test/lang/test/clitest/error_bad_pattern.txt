@@ -1,5 +1,6 @@
 TAP version 14
 1..1
+# running error_bad_pattern.clitest
 not ok 1 - error_bad_pattern.clitest
 # error_bad_pattern.clitest:4: bad pattern: [
 # 0 passed, 1 failed

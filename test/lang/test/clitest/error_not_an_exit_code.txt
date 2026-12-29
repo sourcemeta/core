@@ -1,5 +1,6 @@
 TAP version 14
 1..1
+# running error_not_an_exit_code.clitest
 not ok 1 - error_not_an_exit_code.clitest
 # error_not_an_exit_code.clitest:3: not an exit code: later
 # 0 passed, 1 failed

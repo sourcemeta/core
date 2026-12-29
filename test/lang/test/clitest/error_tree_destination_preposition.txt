@@ -1,5 +1,6 @@
 TAP version 14
 1..1
+# running error_tree_destination_preposition.clitest
 not ok 1 - error_tree_destination_preposition.clitest
 # error_tree_destination_preposition.clitest:1: usage: TREE <directory> INTO <destination>
 # 0 passed, 1 failed

@@ -1,5 +1,6 @@
 TAP version 14
 1..1
+# running nonexistent.clitest
 not ok 1 - nonexistent.clitest
 # nonexistent.clitest: no such file
 # 0 passed, 1 failed

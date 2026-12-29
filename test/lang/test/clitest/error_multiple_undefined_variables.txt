@@ -1,5 +1,6 @@
 TAP version 14
 1..1
+# running error_multiple_undefined_variables.clitest
 not ok 1 - error_multiple_undefined_variables.clitest
 # error_multiple_undefined_variables.clitest:1: undefined variable: FIRST
 # 0 passed, 1 failed

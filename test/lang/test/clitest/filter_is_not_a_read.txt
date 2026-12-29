@@ -1,5 +1,6 @@
 TAP version 14
 1..1
+# running filter_is_not_a_read.clitest
 not ok 1 - filter_is_not_a_read.clitest
 # filter_is_not_a_read.clitest:1: nothing compares this file, so the run asserts only its exit code: result.txt
 # 0 passed, 1 failed
