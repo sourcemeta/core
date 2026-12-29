@@ -5,6 +5,7 @@
 #include <sourcemeta/core/text.h>
 #include <sourcemeta/core/uri.h>
 
+#include <cassert>     // assert
 #include <optional>    // std::optional, std::nullopt
 #include <string>      // std::string
 #include <string_view> // std::string_view
@@ -204,12 +205,10 @@ auto oidc_webfinger_request(const std::string_view identifier)
       return std::nullopt;
     }
 
+    // RFC 7565 Section 7: a valid acct URI separates its host with an at-sign
     const auto account{
         rsplit_once(std::string_view{request.resource}.substr(5), '@')};
-    if (!account.has_value()) {
-      return std::nullopt;
-    }
-
+    assert(account.has_value());
     host = account.value().second;
   } else {
     try {
@@ -243,10 +242,9 @@ auto oidc_webfinger_request(const std::string_view identifier)
     }
   }
 
-  if (host.empty()) {
-    return std::nullopt;
-  }
-
+  // Both ways in turn an empty host down already, the acct URI by requiring a
+  // DNS name and the URL by checking for one
+  assert(!host.empty());
   request.url = "https://";
   request.url.append(host);
   request.url.append("/.well-known/webfinger?");

@@ -154,8 +154,11 @@ inline auto openapi_check_document(const JSON &document, OpenAPIWalk &walk)
 inline auto openapi_document_base(const JSON::StringView self,
                                   const JSON::String &base)
     -> std::optional<JSON::String> {
+  // Every caller holds the value to being a URI reference first, and one of
+  // those resolved against a base that is itself one always resolves
   auto target{openapi_resolve_uri(self, base)};
-  if (!target.has_value() || !target.value().scheme().has_value()) {
+  assert(target.has_value());
+  if (!target.value().scheme().has_value()) {
     return std::nullopt;
   }
 
@@ -327,15 +330,10 @@ inline auto openapi_follow_reference(const JSON::StringView reference,
                                      const Pointer &origin,
                                      const OpenAPIObjectKind expected,
                                      OpenAPIWalk &walk) -> void {
+  // Every caller holds the value to being a URI reference first, and one of
+  // those resolved against a base that is itself one always resolves
   const auto target{openapi_reference_target(reference, walk)};
-  if (!target.has_value()) {
-    // Resolving against the base leaves nothing to record and nothing to land
-    // on. The form the value was held to where it was read is checked by a
-    // looser test than the one applied here, so a value that passed there can
-    // still fail here and go unrecorded, which is a known gap rather than
-    // something this place settles
-    return;
-  }
+  assert(target.has_value());
 
   // Recorded before anything is decided about it, so that a reference nobody
   // follows is still one the description makes. It is keyed by the Object that

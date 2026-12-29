@@ -366,8 +366,7 @@ inline auto supports_boolean_schemas(const SchemaBaseDialect base_dialect)
 // resource that would have been accepted
 inline auto embedded_metaschema_identifier_matches(
     const sourcemeta::core::JSON &candidate, const SchemaKeyword keyword,
-    const std::string_view identifier,
-    const std::optional<sourcemeta::core::JSON::String> &canonical,
+    const std::string_view identifier, const std::string_view canonical,
     const sourcemeta::core::JSON &base_document) -> bool {
   if (!candidate.is_object()) {
     return false;
@@ -383,18 +382,12 @@ inline auto embedded_metaschema_identifier_matches(
     return true;
   }
 
-  // An identifier that reads as no URI has no canonical form to be compared
-  // against, which is as good as not matching whatever it is held up to
-  if (!canonical.has_value()) {
-    return false;
-  }
-
   const auto settled{sourcemeta::core::URI::try_canonicalize(current)};
   if (!settled.has_value()) {
     return false;
   }
 
-  if (settled.value() == canonical.value()) {
+  if (settled.value() == canonical) {
     return true;
   }
 
@@ -423,8 +416,7 @@ inline auto embedded_metaschema_identifier_matches(
       return false;
     }
 
-    return relative.resolve_from(base).canonicalize().recompose() ==
-           canonical.value();
+    return relative.resolve_from(base).canonicalize().recompose() == canonical;
   } catch (const sourcemeta::core::URIParseError &) {
     return false;
   }
@@ -454,7 +446,9 @@ inline auto embedded_metaschema_candidates(
     return result;
   }
 
-  const auto canonical{sourcemeta::core::URI::try_canonicalize(identifier)};
+  // Only an identifier that reads as a URI ever names a meta-schema
+  assert(sourcemeta::core::URI::is_uri(identifier));
+  const auto canonical{sourcemeta::core::URI::canonicalize(identifier)};
 
   constexpr std::array<SchemaKeyword, 2> CONTAINERS{
       {{.name = "$defs"sv, .hash = JSONSCHEMA_HASH_DEFS},
@@ -493,7 +487,9 @@ inline auto embedded_metaschema_link_valid(
     return false;
   }
 
-  const auto canonical{sourcemeta::core::URI::try_canonicalize(identifier)};
+  // Only an identifier that reads as a URI ever names a meta-schema
+  assert(sourcemeta::core::URI::is_uri(identifier));
+  const auto canonical{sourcemeta::core::URI::canonicalize(identifier)};
 
   return embedded_metaschema_identifier_matches(
       link, id_keyword(base_dialect), identifier, canonical, base_document);
