@@ -1,0 +1,12 @@
+RUN loop.clitest --check STDIN /dev/null IN $FIXTURE INTO result.txt EXPECTING 1
+REPLACE 'filesystem error: in status:' WITH 'filesystem error: status:' IN result.txt
+REPLACE 'filesystem error: in posix_stat: failed to determine attributes for the specified path:' WITH 'filesystem error: status:' IN result.txt
+REPLACE '["loop.clitest"]' WITH '[loop.clitest]' IN result.txt
+WRITE expected.txt UNTIL END
+1> TAP version 14
+1> 1..1
+1> not ok 1 - loop.clitest
+1> # loop.clitest: filesystem error: status: Too many levels of symbolic links [loop.clitest]
+1> # 0 passed, 1 failed
+END
+COMPARE result.txt AGAINST expected.txt

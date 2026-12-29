@@ -309,3 +309,47 @@ add_test(NAME core.clitest.help COMMAND ${SOURCEMETA_CORE_TEST_RUNNER}
   "${CMAKE_CURRENT_SOURCE_DIR}/help.txt" --help)
 set_tests_properties(core.clitest.help PROPERTIES
   WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+
+# These scripts use clitest itself as the program under test, asserting the
+# complete TAP output of a nested invocation.
+add_test(NAME core.clitest.error_filesystem_directory COMMAND ${SOURCEMETA_CORE_TEST_RUNNER}
+  "$<TARGET_FILE:sourcemeta_core_clitest>" 0
+  "${CMAKE_CURRENT_SOURCE_DIR}/error_filesystem_directory.txt"
+  "error_filesystem_directory.clitest" --binary "$<TARGET_FILE:sourcemeta_core_clitest>"
+  --environment "STUB=$<TARGET_FILE:sourcemeta_core_clitest_stub>")
+set_tests_properties(core.clitest.error_filesystem_directory PROPERTIES
+  WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+
+# The preparation scripts create fixtures that cannot be represented in the DSL.
+if(WIN32)
+  set(SOURCEMETA_CORE_TEST_BEFORE -Before)
+  set(SOURCEMETA_CORE_TEST_BEFORE_EXTENSION ps1)
+else()
+  set(SOURCEMETA_CORE_TEST_BEFORE --before)
+  set(SOURCEMETA_CORE_TEST_BEFORE_EXTENSION sh)
+
+  add_test(NAME core.clitest.error_filesystem_status COMMAND ${SOURCEMETA_CORE_TEST_RUNNER}
+    --before "${CMAKE_CURRENT_SOURCE_DIR}/error_filesystem_status_before.sh"
+    "$<TARGET_FILE:sourcemeta_core_clitest>" 0
+    "${CMAKE_CURRENT_SOURCE_DIR}/error_filesystem_status.txt"
+    "error_filesystem_status.clitest" --binary "$<TARGET_FILE:sourcemeta_core_clitest>")
+  set_tests_properties(core.clitest.error_filesystem_status PROPERTIES
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+endif()
+
+add_test(NAME core.clitest.error_unreadable_script COMMAND ${SOURCEMETA_CORE_TEST_RUNNER}
+  ${SOURCEMETA_CORE_TEST_BEFORE} "${CMAKE_CURRENT_SOURCE_DIR}/error_unreadable_script_before.${SOURCEMETA_CORE_TEST_BEFORE_EXTENSION}"
+  "$<TARGET_FILE:sourcemeta_core_clitest>" 0
+  "${CMAKE_CURRENT_SOURCE_DIR}/error_unreadable_script.txt"
+  "error_unreadable_script.clitest" --binary "$<TARGET_FILE:sourcemeta_core_clitest>")
+set_tests_properties(core.clitest.error_unreadable_script PROPERTIES
+  WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+
+add_test(NAME core.clitest.error_unreadable_operand COMMAND ${SOURCEMETA_CORE_TEST_RUNNER}
+  ${SOURCEMETA_CORE_TEST_BEFORE} "${CMAKE_CURRENT_SOURCE_DIR}/error_unreadable_operand_before.${SOURCEMETA_CORE_TEST_BEFORE_EXTENSION}"
+  "$<TARGET_FILE:sourcemeta_core_clitest>" 0
+  "${CMAKE_CURRENT_SOURCE_DIR}/error_unreadable_operand.txt"
+  "error_unreadable_operand.clitest" --binary "$<TARGET_FILE:sourcemeta_core_clitest>"
+  --environment "STUB=$<TARGET_FILE:sourcemeta_core_clitest_stub>")
+set_tests_properties(core.clitest.error_unreadable_operand PROPERTIES
+  WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")

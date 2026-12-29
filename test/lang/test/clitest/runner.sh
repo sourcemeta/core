@@ -3,6 +3,17 @@
 set -o errexit
 set -o nounset
 
+if [ "${1-}" = "--before" ]
+then
+  BEFORE="$2"
+  shift 2
+
+  WORK=$(mktemp -d)
+  trap 'rm -rf "$WORK"' EXIT
+  (cd "$WORK" && sh "$BEFORE")
+  set -- "$@" --environment "FIXTURE=$(cd "$WORK" && pwd -P)"
+fi
+
 DRIVER="$1"
 EXPECTED_EXIT="$2"
 EXPECTED_OUTPUT="$3"

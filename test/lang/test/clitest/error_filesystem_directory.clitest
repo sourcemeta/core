@@ -1,0 +1,19 @@
+WRITE file UNTIL END
+END
+WRITE child.clitest UNTIL SCRIPT
+MAKE DIRECTORY $FIXTURE/file/child
+SCRIPT
+RUN child.clitest --binary $STUB --environment FIXTURE=$CWD STDIN /dev/null IN . INTO result.txt EXPECTING 1
+REPLACE '\\' WITH / IN result.txt
+REPLACE $CWD WITH '[CWD]' IN result.txt
+REPLACE 'filesystem error: in create_directories:' WITH 'filesystem error: cannot create directories:' IN result.txt
+REPLACE '["[CWD]/file/child"]' WITH '[[CWD]/file/child]' IN result.txt
+REPLACE 'create_directories: Cannot create a file when that file already exists.: "[CWD]/file/child"' WITH 'filesystem error: cannot create directories: Not a directory [[CWD]/file/child]' IN result.txt
+WRITE expected.txt UNTIL END
+1> TAP version 14
+1> 1..1
+1> not ok 1 - child.clitest
+1> # child.clitest: filesystem error: cannot create directories: Not a directory [[CWD]/file/child]
+1> # 0 passed, 1 failed
+END
+COMPARE result.txt AGAINST expected.txt
