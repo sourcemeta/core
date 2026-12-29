@@ -6101,24 +6101,32 @@ TEST(ecma262_range_looks_past_a_lead_byte_that_is_not_a_separator) {
             sourcemeta::core::RegexMatchResult::Match);
 }
 
-TEST(pcre_unterminated_flag_run) {
+// A PCRE2 run of inline flags, which ECMA-262 does not have, that the pattern
+// ends before closing, so even the permissive dialect turns it down
+TEST(pcre_flag_run_cut_off_by_the_end_of_the_pattern_is_invalid) {
   EXPECT_FALSE(sourcemeta::core::to_regex(
                    "^a(?im", sourcemeta::core::RegexDialect::Permissive)
                    .has_value());
 }
 
-TEST(pcre_flag_run_holding_a_brace) {
+// Neither ECMA-262 nor PCRE2 admits a brace where a PCRE2 run of inline flags
+// would go, so the permissive dialect turns it down too
+TEST(pcre_flag_run_holding_a_brace_is_invalid) {
   EXPECT_FALSE(sourcemeta::core::to_regex(
                    "^(?{a)$", sourcemeta::core::RegexDialect::Permissive)
                    .has_value());
 }
 
-TEST(pcre_flag_run_holding_a_bracket) {
+// Neither ECMA-262 nor PCRE2 admits a bracket where a PCRE2 run of inline
+// flags would go, so the permissive dialect turns it down too
+TEST(pcre_flag_run_holding_a_bracket_is_invalid) {
   EXPECT_FALSE(sourcemeta::core::to_regex(
                    "^(?[a)$", sourcemeta::core::RegexDialect::Permissive)
                    .has_value());
 }
 
+// PCRE2 accepts uppercase inline flags, which ECMA-262 does not, and one that
+// is not the dot-all flag leaves the dot unable to match a line terminator
 TEST(pcre_uppercase_flag_run_keeps_dot_all_off) {
   const auto regex{sourcemeta::core::to_regex(
       "^(?U:.)$", sourcemeta::core::RegexDialect::Permissive)};
@@ -6127,7 +6135,9 @@ TEST(pcre_uppercase_flag_run_keeps_dot_all_off) {
             sourcemeta::core::RegexMatchResult::NoMatch);
 }
 
-TEST(pcre_unterminated_comment) {
+// A PCRE2 comment, which ECMA-262 does not have, that the pattern ends before
+// closing, so even the permissive dialect turns it down
+TEST(pcre_comment_cut_off_by_the_end_of_the_pattern_is_invalid) {
   EXPECT_FALSE(sourcemeta::core::to_regex(
                    "^a(?#abc", sourcemeta::core::RegexDialect::Permissive)
                    .has_value());
