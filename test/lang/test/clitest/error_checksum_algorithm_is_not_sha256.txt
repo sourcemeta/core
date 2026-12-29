@@ -1,5 +1,6 @@
 TAP version 14
 1..1
+# running error_checksum_algorithm_is_not_sha256.clitest
 not ok 1 - error_checksum_algorithm_is_not_sha256.clitest
 # error_checksum_algorithm_is_not_sha256.clitest:1: usage: CHECKSUM SHA256 <file> AS <variable>
 # 0 passed, 1 failed

@@ -1,5 +1,6 @@
 TAP version 14
 1..1
+# running unread_runtime_destination.clitest
 not ok 1 - unread_runtime_destination.clitest
 # unread_runtime_destination.clitest:2: nothing reads the file this copy produced: $SUM.txt
 # 0 passed, 1 failed

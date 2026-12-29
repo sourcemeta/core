@@ -1,5 +1,6 @@
 TAP version 14
 1..1
+# running error_stat_mtime_missing_file.clitest
 not ok 1 - error_stat_mtime_missing_file.clitest
 # error_stat_mtime_missing_file.clitest:1: cannot read the modification time: missing.txt (No such file or directory)
 # 0 passed, 1 failed

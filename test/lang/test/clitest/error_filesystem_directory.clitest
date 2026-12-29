@@ -12,6 +12,7 @@ REPLACE 'create_directories: Cannot create a file when that file already exists.
 WRITE expected.txt UNTIL END
 1> TAP version 14
 1> 1..1
+1> # running child.clitest
 1> not ok 1 - child.clitest
 1> # child.clitest: filesystem error: cannot create directories: Not a directory [[CWD]/file/child]
 1> # 0 passed, 1 failed

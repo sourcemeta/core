@@ -1,5 +1,6 @@
 TAP version 14
 1..1
+# running error_drop_too_few_operands.clitest
 not ok 1 - error_drop_too_few_operands.clitest
 # error_drop_too_few_operands.clitest:1: usage: DROP LINES CONTAINING|MATCHING <pattern> IN <file>
 # 0 passed, 1 failed

@@ -1,5 +1,6 @@
 TAP version 14
 1..1
+# running .
 not ok 1 - .
 # .: is a directory
 # 0 passed, 1 failed

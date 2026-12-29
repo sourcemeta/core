@@ -1,4 +1,5 @@
 TAP version 14
 1..1
+# running accepts_unusual_path_forms.clitest
 ok 1 - accepts_unusual_path_forms.clitest
 # 1 passed, 0 failed

@@ -1,5 +1,6 @@
 TAP version 14
 1..1
+# running error_silent_exit.clitest
 not ok 1 - error_silent_exit.clitest
 # error_silent_exit.clitest:1: unexpected exit code: expected 0, got 2
 # 0 passed, 1 failed

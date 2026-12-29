@@ -1,5 +1,6 @@
 TAP version 14
 1..1
+# running error_trailing_quoted_escape.clitest
 not ok 1 - error_trailing_quoted_escape.clitest
 # error_trailing_quoted_escape.clitest:1: a quote is left open at the end of the line
 # 0 passed, 1 failed

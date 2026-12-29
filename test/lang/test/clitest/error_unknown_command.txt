@@ -1,5 +1,6 @@
 TAP version 14
 1..1
+# running error_unknown_command.clitest
 not ok 1 - error_unknown_command.clitest
 # error_unknown_command.clitest:1: unknown command: NONSENSE
 # 0 passed, 1 failed

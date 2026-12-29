@@ -1,5 +1,6 @@
 TAP version 14
 1..1
+# running error_drop_exhausted.clitest
 not ok 1 - error_drop_exhausted.clitest
 # error_drop_exhausted.clitest:4: exhausted pattern: ^(?:(a+)+b|a+)$
 # 0 passed, 1 failed

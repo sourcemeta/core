@@ -1,5 +1,6 @@
 TAP version 14
 1..1
+# running error_drop_subject_is_not_lines.clitest
 not ok 1 - error_drop_subject_is_not_lines.clitest
 # error_drop_subject_is_not_lines.clitest:1: usage: DROP LINES CONTAINING|MATCHING <pattern> IN <file>
 # 0 passed, 1 failed

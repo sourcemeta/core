@@ -1,5 +1,6 @@
 TAP version 14
 1..1
+# running unread_through_a_binding_chain.clitest
 not ok 1 - unread_through_a_binding_chain.clitest
 # unread_through_a_binding_chain.clitest:3: nothing reads the file this copy produced: out/result.txt
 # 0 passed, 1 failed

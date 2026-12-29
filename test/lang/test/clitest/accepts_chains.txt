@@ -1,4 +1,5 @@
 TAP version 14
 1..1
+# running accepts_chains.clitest
 ok 1 - accepts_chains.clitest
 # 1 passed, 0 failed

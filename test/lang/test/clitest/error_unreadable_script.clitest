@@ -2,6 +2,7 @@ RUN private.clitest --check STDIN /dev/null IN $FIXTURE INTO result.txt EXPECTIN
 WRITE expected.txt UNTIL END
 1> TAP version 14
 1> 1..1
+1> # running private.clitest
 1> not ok 1 - private.clitest
 1> # private.clitest: cannot be read
 1> # 0 passed, 1 failed

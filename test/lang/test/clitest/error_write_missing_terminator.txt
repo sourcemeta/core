@@ -1,5 +1,6 @@
 TAP version 14
 1..1
+# running error_write_missing_terminator.clitest
 not ok 1 - error_write_missing_terminator.clitest
 # error_write_missing_terminator.clitest:1: usage: WRITE <path> UNTIL <terminator>
 # 0 passed, 1 failed

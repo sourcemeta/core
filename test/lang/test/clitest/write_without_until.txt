@@ -1,5 +1,6 @@
 TAP version 14
 1..1
+# running write_without_until.clitest
 not ok 1 - write_without_until.clitest
 # write_without_until.clitest:1: usage: WRITE <path> UNTIL <terminator>
 # 0 passed, 1 failed

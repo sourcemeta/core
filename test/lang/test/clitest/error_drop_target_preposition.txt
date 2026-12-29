@@ -1,5 +1,6 @@
 TAP version 14
 1..1
+# running error_drop_target_preposition.clitest
 not ok 1 - error_drop_target_preposition.clitest
 # error_drop_target_preposition.clitest:1: usage: DROP LINES CONTAINING|MATCHING <pattern> IN <file>
 # 0 passed, 1 failed

@@ -2,18 +2,31 @@ RUN STDIN /dev/null IN . INTO result.txt EXPECTING 0
 WRITE expected.txt UNTIL EXPECTED
 1> TAP version 14
 1> 1..13
+1> # running test_success.arithmetic
 1> ok 1 - test_success.arithmetic
+1> # running test_success.truth
 1> ok 2 - test_success.truth
+1> # running test_success.ordering
 1> ok 3 - test_success.ordering
+1> # running test_success.double_approximate
 1> ok 4 - test_success.double_approximate
+1> # running test_success.float_approximate
 1> ok 5 - test_success.float_approximate
+1> # running test_success.string_equal
 1> ok 6 - test_success.string_equal
+1> # running test_success.absent_strings_are_equal
 1> ok 7 - test_success.absent_strings_are_equal
+1> # running test_success.expected_exception
 1> ok 8 - test_success.expected_exception
+1> # running test_success.assertion_through_a_helper
 1> ok 9 - test_success.assertion_through_a_helper
+1> # running test_success.assertions_evaluate_each_operand_once_in_order
 1> ok 10 - test_success.assertions_evaluate_each_operand_once_in_order
+1> # running test_success.c_string_comparison_keeps_temporary_operands_alive
 1> ok 11 - test_success.c_string_comparison_keeps_temporary_operands_alive
+1> # running test_success.exception_message_is_evaluated_once_after_the_throw
 1> ok 12 - test_success.exception_message_is_evaluated_once_after_the_throw
+1> # running test_success.suite_names_strip_only_a_suffix_after_a_name
 1> ok 13 - test_success.suite_names_strip_only_a_suffix_after_a_name
 1> # 13 passed, 0 failed
 EXPECTED

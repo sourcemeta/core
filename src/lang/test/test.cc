@@ -11,7 +11,7 @@
 #include <exception>       // std::exception
 #include <filesystem>      // std::filesystem::path
 #include <functional>      // std::function
-#include <iostream>        // std::cout
+#include <iostream>        // std::cout, std::flush
 #include <set>             // std::set
 #include <source_location> // std::source_location
 #include <sstream>         // std::ostringstream
@@ -200,6 +200,11 @@ auto test_run(int argc, char **argv) -> int {
   for (const auto *entry : selected) {
     number += 1;
     const std::string identifier{entry->suite + "." + entry->name};
+
+    // A test that brings the process down never reaches its own result line,
+    // so it is named beforehand, and everything reported so far is pushed out
+    // of the buffer before the body gets the chance to lose it
+    std::cout << "# running " << identifier << "\n" << std::flush;
 
     try {
       // A test that runs to the end without checking anything is reported as a

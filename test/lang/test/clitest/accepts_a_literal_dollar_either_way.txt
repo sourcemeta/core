@@ -1,4 +1,5 @@
 TAP version 14
 1..1
+# running accepts_a_literal_dollar_either_way.clitest
 ok 1 - accepts_a_literal_dollar_either_way.clitest
 # 1 passed, 0 failed

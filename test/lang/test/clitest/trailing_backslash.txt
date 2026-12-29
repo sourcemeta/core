@@ -1,5 +1,6 @@
 TAP version 14
 1..1
+# running trailing_backslash.clitest
 not ok 1 - trailing_backslash.clitest
 # trailing_backslash.clitest:1: a trailing backslash escapes nothing
 # 0 passed, 1 failed
