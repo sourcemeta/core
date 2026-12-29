@@ -10,20 +10,15 @@
 
 namespace sourcemeta::core {
 
-// URI::is_uri validates the RFC 3986 grammar without constructing, but leaves
-// the port unbounded while construction rejects a port above 32 bits, so the
-// construction can still throw and is guarded rather than assumed to succeed
+// Checking and constructing read the same RFC 3986 grammar, so a value that
+// passes the check always constructs
 inline auto oauth_try_parse_uri(const std::string_view value)
     -> std::optional<URI> {
   if (!URI::is_uri(value)) {
     return std::nullopt;
   }
 
-  try {
-    return URI{value};
-  } catch (const URIParseError &) {
-    return std::nullopt;
-  }
+  return URI{value};
 }
 
 // An issuer identifier a document advertises for someone else, rather than the

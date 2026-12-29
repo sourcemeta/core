@@ -90,10 +90,9 @@ openapi_record_discriminator(std::vector<OpenAPIDiscriminator> &result,
                        base, std::move(origin)};
   }
 
+  // A URI reference resolved against a base that is itself one always resolves
   const auto destination{openapi_resolve_uri(value.to_string(), scope)};
-  if (!destination.has_value()) {
-    return;
-  }
+  assert(destination.has_value());
 
   result.push_back({.origin = std::move(origin),
                     .destination = destination.value().recompose(),

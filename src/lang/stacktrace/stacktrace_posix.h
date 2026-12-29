@@ -10,6 +10,7 @@
 
 #include <array>            // std::array
 #include <atomic>           // std::atomic
+#include <cassert>          // assert
 #include <csignal>          // sigaction, struct sigaction, SIG*, raise,
                             // sigaltstack, stack_t, SA_ONSTACK
 #include <cstddef>          // std::size_t
@@ -161,9 +162,9 @@ __attribute__((noinline)) auto write_backtrace(int file_descriptor,
 }
 
 auto extract_crash_pc(void *context) -> void * {
-  if (context == nullptr) {
-    return nullptr;
-  }
+  // The handler is only ever installed with SA_SIGINFO, for which POSIX hands
+  // it the interrupted context along with every signal
+  assert(context != nullptr);
   [[maybe_unused]] const auto *user_context{
       static_cast<const ucontext_t *>(context)};
   std::uintptr_t program_counter{0};

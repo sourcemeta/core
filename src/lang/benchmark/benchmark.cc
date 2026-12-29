@@ -7,6 +7,7 @@
 
 #include <algorithm>   // std::max, std::min, std::ranges::any_of
 #include <array>       // std::array
+#include <cassert>     // assert
 #include <cmath>       // std::llround
 #include <cstddef>     // std::size_t
 #include <cstdint>     // std::uint64_t, std::int64_t
@@ -426,7 +427,9 @@ auto benchmark_run(int argc, char **argv) -> int {
     measurements.push_back(std::move(measurement).value());
   }
 
-  if (options.contains("output") && !options.at("output").empty()) {
+  if (options.contains("output")) {
+    // An option that takes a value is only ever recorded along with one
+    assert(!options.at("output").empty());
     const std::filesystem::path destination{options.at("output").front()};
     const auto document{to_json(measurements)};
 
