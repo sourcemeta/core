@@ -1667,6 +1667,14 @@ TEST(well_known_url_rejects_an_empty_host) {
   EXPECT_TRUE(url.empty());
 }
 
+TEST(well_known_url_rejects_an_identifier_that_is_not_a_uri) {
+  std::string url;
+  EXPECT_FALSE(sourcemeta::core::oauth_well_known_url(
+      "https://exa mple.com",
+      sourcemeta::core::OAuthWellKnownKind::AuthorizationServer, url));
+  EXPECT_TRUE(url.empty());
+}
+
 // RFC 3986 Section 3.2.3: "port = *DIGIT" sets no bound on the number of digits
 TEST(server_metadata_accepts_a_port_beyond_thirty_two_bits) {
   auto document{sourcemeta::core::parse_json(R"JSON({

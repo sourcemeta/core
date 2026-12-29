@@ -86,6 +86,17 @@ TEST(carriage_return_only_line_becomes_empty) {
   EXPECT_EQ(lines.at(1), "foo");
 }
 
+TEST(blank_lines_and_carriage_returns_mixed) {
+  std::istringstream stream{"alpha\r\n\nbeta\n"};
+  std::vector<std::string> lines;
+  sourcemeta::core::for_each_line(
+      stream, [&](const std::string_view line) { lines.emplace_back(line); });
+  EXPECT_EQ(lines.size(), 3);
+  EXPECT_EQ(lines.at(0), "alpha");
+  EXPECT_EQ(lines.at(1), "");
+  EXPECT_EQ(lines.at(2), "beta");
+}
+
 TEST(only_newlines) {
   std::istringstream stream{"\n\n\n"};
   std::size_t count{0};

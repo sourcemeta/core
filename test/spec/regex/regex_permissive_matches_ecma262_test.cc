@@ -6068,3 +6068,67 @@ TEST(ecma262_range_counts_after_a_lead_byte_that_is_not_a_separator) {
   EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abcdefg\u2014z"),
             sourcemeta::core::RegexMatchResult::Match);
 }
+
+TEST(ecma262_range_finds_a_line_feed_while_counting) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^.{1,8}$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abc\ndefgh"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(ecma262_range_stops_counting_past_the_maximum) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^.{1,3}$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abcdefghi"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(ecma262_range_rejects_more_bytes_than_the_maximum_can_take) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^.{0,2}$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "abcdefghi"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(ecma262_range_looks_past_a_lead_byte_that_is_not_a_separator) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^.{1,20}$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\u20ACabcdefgh"),
+            sourcemeta::core::RegexMatchResult::Match);
+}
+
+TEST(pcre_unterminated_flag_run) {
+  EXPECT_FALSE(sourcemeta::core::to_regex(
+                   "^a(?im", sourcemeta::core::RegexDialect::Permissive)
+                   .has_value());
+}
+
+TEST(pcre_flag_run_holding_a_brace) {
+  EXPECT_FALSE(sourcemeta::core::to_regex(
+                   "^(?{a)$", sourcemeta::core::RegexDialect::Permissive)
+                   .has_value());
+}
+
+TEST(pcre_flag_run_holding_a_bracket) {
+  EXPECT_FALSE(sourcemeta::core::to_regex(
+                   "^(?[a)$", sourcemeta::core::RegexDialect::Permissive)
+                   .has_value());
+}
+
+TEST(pcre_uppercase_flag_run_keeps_dot_all_off) {
+  const auto regex{sourcemeta::core::to_regex(
+      "^(?U:.)$", sourcemeta::core::RegexDialect::Permissive)};
+  EXPECT_TRUE(regex.has_value());
+  EXPECT_EQ(sourcemeta::core::matches(regex.value(), "\n"),
+            sourcemeta::core::RegexMatchResult::NoMatch);
+}
+
+TEST(pcre_unterminated_comment) {
+  EXPECT_FALSE(sourcemeta::core::to_regex(
+                   "^a(?#abc", sourcemeta::core::RegexDialect::Permissive)
+                   .has_value());
+}
