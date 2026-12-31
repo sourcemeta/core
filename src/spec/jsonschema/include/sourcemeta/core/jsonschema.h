@@ -48,15 +48,72 @@ SOURCEMETA_CORE_JSONSCHEMA_EXPORT
 auto schema_resolver(const std::string_view identifier) -> SchemaResolverResult;
 
 /// @ingroup jsonschema
-/// Check if a given identifier corresponds to a known built-in schema
+/// Check if a given identifier corresponds to a known built-in schema. This is
+/// every schema this build ships, which is a wider set than the official
+/// releases, as it takes in the dialects of other specifications that build on
+/// JSON Schema. Whoever holds this library can resolve all of them without
+/// fetching anything, which is why this is the set that
+/// sourcemeta::core::SchemaFrame::standalone excuses
 SOURCEMETA_CORE_JSONSCHEMA_EXPORT
 auto schema_is_known(const std::string_view identifier) noexcept -> bool;
 
 /// @ingroup jsonschema
 /// Check if a given URI corresponds to an official schema released by the
-/// JSON Schema organisation
+/// JSON Schema organisation. This is a narrower set than the schemas this
+/// build ships, as a reader of those specifications is expected to know these
+/// and nothing else, which is why this is the set that reporting dependencies
+/// and bundling excuse. Prefer
+/// sourcemeta::core::schema_reference_is_dependency to asking after this set
+/// directly, as that one settles the position a reference sits at too
 SOURCEMETA_CORE_JSONSCHEMA_EXPORT
 auto schema_is_official(const std::string_view identifier) noexcept -> bool;
+
+/// @ingroup jsonschema
+///
+/// Whether naming this destination at this position is something a reader of
+/// the JSON Schema specifications has to fetch of its own. A document declares
+/// the dialect it is written against at one keyword and names schemas
+/// everywhere else. Naming an official dialect to declare one asks nothing of
+/// such a reader, as every reader of those specifications is expected to know
+/// them already, while naming one by reference asks for the document itself.
+/// Any other dialect counts like every other destination, as a reader that
+/// does not have it cannot tell what the document means without fetching it
+/// first. For example:
+///
+/// ```cpp
+/// #include <sourcemeta/core/jsonpointer.h>
+/// #include <sourcemeta/core/jsonschema.h>
+/// #include <cassert>
+///
+/// static const sourcemeta::core::Pointer declaration{"$schema"};
+/// static const sourcemeta::core::Pointer reference{"$ref"};
+///
+/// assert(!sourcemeta::core::schema_reference_is_dependency(
+///     sourcemeta::core::to_weak_pointer(declaration),
+///     "https://json-schema.org/draft/2020-12/schema"));
+/// assert(sourcemeta::core::schema_reference_is_dependency(
+///     sourcemeta::core::to_weak_pointer(reference),
+///     "https://json-schema.org/draft/2020-12/schema"));
+/// ```
+///
+/// Mind that this is one of several readings of what a document owes its
+/// reader, and which one applies turns on who that reader is. This one answers
+/// for a reader of the JSON Schema specifications, which is what reporting
+/// dependencies and bundling need. A reader that holds this library instead
+/// can resolve every dialect this build ships, so it owes nothing for any of
+/// them, and sourcemeta::core::SchemaFrame::standalone is the reading that
+/// serves it. A reader that resolves references between schemas but leaves
+/// dialects as it found them owes nothing for any dialect at all, and
+/// sourcemeta::core::SchemaFrame::standalone_ignoring_metaschemas is the
+/// reading that serves that one. Each of the three excuses more than the one
+/// before it, from the official dialects, to every dialect this build ships,
+/// to every dialect a document can name. So the first parts company with the
+/// others on a dialect that another specification publishes, and the last
+/// parts company with them on a dialect that nothing ships at all
+SOURCEMETA_CORE_JSONSCHEMA_EXPORT
+auto schema_reference_is_dependency(
+    const sourcemeta::core::WeakPointer &pointer,
+    const std::string_view destination) noexcept -> bool;
 
 /// @ingroup jsonschema
 /// A default schema walker with support for a wide range of drafts

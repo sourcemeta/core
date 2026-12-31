@@ -1411,12 +1411,15 @@ auto expand_unresolved_reference(
     const JSON::String &canonical_base, JSON::String &serving_identifier,
     Pointer &serving_reference, std::vector<PendingEmbed> &reached,
     std::vector<std::pair<Pointer, JSON::String>> &ref_rewrites) -> void {
-  // We don't want to bundle official schemas, as we can expect
-  // virtually all implementations to understand them out of the box.
   // Depending on the bundling strategy, we may skip meta-schemas entirely
-  if (declares_a_dialect(pointer) &&
-      (mode == SchemaBundleOptions::Mode::References ||
-       schema_is_official(reference.destination))) {
+  if (mode == SchemaBundleOptions::Mode::References &&
+      declares_a_dialect(pointer)) {
+    return;
+  }
+
+  // We don't want to bundle official schemas, as we can expect
+  // virtually all implementations to understand them out of the box
+  if (!schema_reference_is_dependency(pointer, reference.destination)) {
     return;
   }
 
