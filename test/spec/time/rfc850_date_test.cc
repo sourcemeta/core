@@ -1,7 +1,7 @@
 #include <sourcemeta/core/test.h>
 #include <sourcemeta/core/time.h>
 
-#include <chrono> // std::chrono::system_clock
+#include <chrono> // std::chrono::system_clock, std::chrono::seconds
 #include <ctime>  // std::tm
 
 TEST(parse_rfc_example) {
@@ -261,6 +261,29 @@ TEST(parse_y2k_boundary_later_in_the_threshold_year) {
   const auto expected{std::chrono::system_clock::from_time_t(timegm(&parts))};
 #endif
   EXPECT_EQ(point.value(), expected);
+}
+
+// A current time this far from the present exists only where the clock in use
+// reaches it, which one counting nanoseconds does not
+TEST(parse_rejects_year_before_year_zero) {
+  const auto now{
+      sourcemeta::core::from_imf_fixdate("Tue, 01 Jan 0030 00:00:00 GMT")};
+  if (now.has_value()) {
+    EXPECT_FALSE(sourcemeta::core::from_rfc850_date(
+                     "Saturday, 01-Jan-94 00:00:00 GMT", now.value())
+                     .has_value());
+  }
+}
+
+TEST(parse_rejects_year_past_four_digits) {
+  const auto last{
+      sourcemeta::core::from_imf_fixdate("Fri, 31 Dec 9999 23:59:59 GMT")};
+  if (last.has_value()) {
+    EXPECT_FALSE(sourcemeta::core::from_rfc850_date(
+                     "Saturday, 01-Jan-00 00:00:00 GMT",
+                     last.value() + std::chrono::seconds{1})
+                     .has_value());
+  }
 }
 
 TEST(parse_y2k_yy_zero) {

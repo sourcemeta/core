@@ -88,6 +88,12 @@ auto from_rfc850_date(const std::string_view value,
     parts.year -= 100;
   }
 
+  // The caller picks the current time, which may lead to a year that does not
+  // fit in four digits
+  if (parts.year < 0 || parts.year > 9999) {
+    return std::nullopt;
+  }
+
   if (!is_valid_broken_down_time(parts)) {
     return std::nullopt;
   }
