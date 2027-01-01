@@ -9,15 +9,7 @@
 #include <optional>    // std::optional, std::nullopt
 #include <string>      // std::string
 #include <string_view> // std::string_view
-
-namespace {
-
-auto current_utc_year() noexcept -> std::int32_t {
-  const auto now{std::chrono::system_clock::now()};
-  return sourcemeta::core::time_point_to_broken_down(now).year;
-}
-
-} // namespace
+#include <tuple>       // std::tie
 
 namespace sourcemeta::core {
 
@@ -48,7 +40,8 @@ auto to_rfc850_date(const std::chrono::system_clock::time_point time)
   return result;
 }
 
-auto from_rfc850_date(const std::string_view value)
+auto from_rfc850_date(const std::string_view value,
+                      const std::chrono::system_clock::time_point now)
     -> std::optional<std::chrono::system_clock::time_point> {
   const auto comma_position{value.find(',')};
   if (comma_position == std::string_view::npos) {
@@ -73,23 +66,34 @@ auto from_rfc850_date(const std::string_view value)
     return std::nullopt;
   }
 
-  // RFC 9110 §5.6.7: a timestamp that appears to be more than fifty years in
-  // the future stands for the most recent past year ending in the same two
-  // digits
-  const auto current_year{current_utc_year()};
-  const std::int32_t current_century{(current_year / 100) * 100};
-  std::int32_t full_year{current_century + read_two_digits(rest, 8)};
-  if (full_year > current_year + 50) {
-    full_year -= 100;
-  }
+  const auto current{time_point_to_broken_down(now)};
+  const std::int32_t current_century{(current.year / 100) * 100};
 
   BrokenDownTime parts{};
-  parts.year = full_year;
+  parts.year = current_century + read_two_digits(rest, 8);
   parts.month = month.value();
   parts.day = read_two_digits(rest, 1);
   parts.hour = read_two_digits(rest, 11);
   parts.minute = read_two_digits(rest, 14);
   parts.second = read_two_digits(rest, 17);
+
+  // RFC 9110 §5.6.7: a timestamp that appears to be more than fifty years in
+  // the future stands for the most recent past year ending in the same two
+  // digits
+  const std::int32_t threshold_year{current.year + 50};
+  if (std::tie(parts.year, parts.month, parts.day, parts.hour, parts.minute,
+               parts.second) > std::tie(threshold_year, current.month,
+                                        current.day, current.hour,
+                                        current.minute, current.second)) {
+    parts.year -= 100;
+  }
+
+  // The caller picks the current time, which may lead to a year that does not
+  // fit in four digits
+  if (parts.year < 0 || parts.year > 9999) {
+    return std::nullopt;
+  }
+
   if (!is_valid_broken_down_time(parts)) {
     return std::nullopt;
   }

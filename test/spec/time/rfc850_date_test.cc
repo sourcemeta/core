@@ -1,7 +1,7 @@
 #include <sourcemeta/core/test.h>
 #include <sourcemeta/core/time.h>
 
-#include <chrono> // std::chrono::system_clock
+#include <chrono> // std::chrono::system_clock, std::chrono::seconds
 #include <ctime>  // std::tm
 
 TEST(parse_rfc_example) {
@@ -172,8 +172,9 @@ TEST(parse_rejects_second_sixty_one) {
 }
 
 TEST(parse_y2k_boundary_at_threshold) {
-  const auto point{
-      sourcemeta::core::from_rfc850_date("Friday, 01-Jan-76 00:00:00 GMT")};
+  const std::chrono::sys_days now{std::chrono::year{2026} / 1 / 1};
+  const auto point{sourcemeta::core::from_rfc850_date(
+      "Friday, 01-Jan-76 00:00:00 GMT", now)};
   EXPECT_TRUE(point.has_value());
 
   std::tm parts = {};
@@ -194,8 +195,9 @@ TEST(parse_y2k_boundary_at_threshold) {
 }
 
 TEST(parse_y2k_boundary_just_over) {
-  const auto point{
-      sourcemeta::core::from_rfc850_date("Tuesday, 01-Jan-77 00:00:00 GMT")};
+  const std::chrono::sys_days now{std::chrono::year{2026} / 1 / 1};
+  const auto point{sourcemeta::core::from_rfc850_date(
+      "Tuesday, 01-Jan-77 00:00:00 GMT", now)};
   EXPECT_TRUE(point.has_value());
 
   std::tm parts = {};
@@ -213,6 +215,85 @@ TEST(parse_y2k_boundary_just_over) {
   const auto expected{std::chrono::system_clock::from_time_t(timegm(&parts))};
 #endif
   EXPECT_EQ(point.value(), expected);
+}
+
+TEST(parse_y2k_boundary_one_second_over) {
+  const std::chrono::sys_days now{std::chrono::year{2026} / 1 / 1};
+  const auto point{sourcemeta::core::from_rfc850_date(
+      "Thursday, 01-Jan-76 00:00:01 GMT", now)};
+  EXPECT_TRUE(point.has_value());
+
+  std::tm parts = {};
+  parts.tm_year = 76;
+  parts.tm_mon = 0;
+  parts.tm_mday = 1;
+  parts.tm_hour = 0;
+  parts.tm_min = 0;
+  parts.tm_sec = 1;
+  parts.tm_isdst = 0;
+#if defined(_WIN32)
+  const auto expected{
+      std::chrono::system_clock::from_time_t(_mkgmtime(&parts))};
+#else
+  const auto expected{std::chrono::system_clock::from_time_t(timegm(&parts))};
+#endif
+  EXPECT_EQ(point.value(), expected);
+}
+
+TEST(parse_y2k_boundary_later_in_the_threshold_year) {
+  const std::chrono::sys_days now{std::chrono::year{2026} / 1 / 1};
+  const auto point{sourcemeta::core::from_rfc850_date(
+      "Friday, 31-Dec-76 00:00:00 GMT", now)};
+  EXPECT_TRUE(point.has_value());
+
+  std::tm parts = {};
+  parts.tm_year = 76;
+  parts.tm_mon = 11;
+  parts.tm_mday = 31;
+  parts.tm_hour = 0;
+  parts.tm_min = 0;
+  parts.tm_sec = 0;
+  parts.tm_isdst = 0;
+#if defined(_WIN32)
+  const auto expected{
+      std::chrono::system_clock::from_time_t(_mkgmtime(&parts))};
+#else
+  const auto expected{std::chrono::system_clock::from_time_t(timegm(&parts))};
+#endif
+  EXPECT_EQ(point.value(), expected);
+}
+
+// A current time this far from the present exists only where the clock in use
+// reaches it, which one counting nanoseconds does not, so which of the two
+// clocks is in use settles whether there is anything to parse against here
+TEST(parse_rejects_year_before_year_zero) {
+  const auto now{
+      sourcemeta::core::from_imf_fixdate("Tue, 01 Jan 0030 00:00:00 GMT")};
+  EXPECT_EQ(now.has_value(),
+            sourcemeta::core::clock_holds(std::chrono::year{30} /
+                                              std::chrono::January / 1,
+                                          std::chrono::seconds{0}));
+  if (now.has_value()) {
+    EXPECT_FALSE(sourcemeta::core::from_rfc850_date(
+                     "Saturday, 01-Jan-94 00:00:00 GMT", now.value())
+                     .has_value());
+  }
+}
+
+TEST(parse_rejects_year_past_four_digits) {
+  const auto last{
+      sourcemeta::core::from_imf_fixdate("Fri, 31 Dec 9999 23:59:59 GMT")};
+  EXPECT_EQ(last.has_value(),
+            sourcemeta::core::clock_holds(
+                std::chrono::year{9999} / std::chrono::December / 31,
+                std::chrono::hours{23} + std::chrono::minutes{59} +
+                    std::chrono::seconds{59}));
+  if (last.has_value()) {
+    EXPECT_FALSE(sourcemeta::core::from_rfc850_date(
+                     "Saturday, 01-Jan-00 00:00:00 GMT",
+                     last.value() + std::chrono::seconds{1})
+                     .has_value());
+  }
 }
 
 TEST(parse_y2k_yy_zero) {
