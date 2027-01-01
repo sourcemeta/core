@@ -13,7 +13,7 @@
 #include <optional>    // std::optional, std::nullopt
 #include <ostream>     // std::basic_ostream
 #include <type_traits> // std::conditional_t
-#include <utility>     // std::cmp_greater, std::move, std::unreachable
+#include <utility>     // std::cmp_less_equal, std::move, std::unreachable
 #include <vector>      // std::vector
 
 namespace sourcemeta::core {
@@ -37,19 +37,20 @@ static auto internal_parse_json(
     const std::uint32_t maximum_input_bytes = JSON_MAXIMUM_INPUT_BYTES)
     -> std::conditional_t<ShouldThrow, void, bool> {
   const char *buffer_start{cursor};
+  std::vector<TapeEntry> tape;
+
   // Tape entries address the input with 32-bit offsets and lengths, so a
   // larger input cannot be represented without truncation, and a caller may
-  // hold the input to a tighter bound of its own
-  if (std::cmp_greater(end - cursor, maximum_input_bytes)) {
-    if constexpr (ShouldThrow) {
-      throw JSONParseError(line, column);
-    } else {
-      return false;
-    }
+  // hold the input to a tighter bound of its own. The room for the tape is
+  // taken on the arm that goes on to fill it, which is what keeps the reserving
+  // out of the span a block that only ever leaves the function gives up
+  if (std::cmp_less_equal(end - cursor, maximum_input_bytes)) {
+    tape.reserve(static_cast<std::size_t>(end - cursor) / 8);
+  } else if constexpr (ShouldThrow) {
+    throw JSONParseError(line, column);
+  } else {
+    return false;
   }
-
-  std::vector<TapeEntry> tape;
-  tape.reserve(static_cast<std::size_t>(end - cursor) / 8);
 
   if constexpr (ShouldThrow) {
     if (callback || track_positions) {
