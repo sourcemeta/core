@@ -5,11 +5,19 @@
 
 #include <dlfcn.h>        // dladdr, Dl_info
 #include <sys/ucontext.h> // ucontext_t
-#include <unistd.h>       // write, getpid, STDERR_FILENO
+#include <unistd.h>       // write, getpid, syscall, STDERR_FILENO
 #include <unwind.h>       // _Unwind_*, _URC_*
 
+#if defined(__linux__)
+#include <sys/syscall.h> // SYS_rt_sigprocmask
+
+#include <cerrno> // errno, EFAULT
+#endif
+
+#include <algorithm>        // std::max
 #include <array>            // std::array
 #include <atomic>           // std::atomic
+#include <bit>              // std::bit_width
 #include <cassert>          // assert
 #include <csignal>          // sigaction, struct sigaction, SIG*, raise,
                             // sigaltstack, stack_t, SA_ONSTACK
@@ -36,21 +44,15 @@ auto write_text(int file_descriptor, const char *text) -> void {
 auto write_hex(int file_descriptor, std::uintptr_t value) -> void {
   constexpr const char *DIGITS{"0123456789abcdef"};
   std::array<char, HEX_BUFFER_SIZE> buffer{{'0', 'x'}};
-  std::size_t index{2};
-  if (value == 0) {
-    buffer[index++] = '0';
-  } else {
-    std::array<char, sizeof(std::uintptr_t) * 2> temporary{};
-    std::size_t length{0};
-    while (value != 0) {
-      temporary[length++] = DIGITS[value & 0xF];
-      value >>= 4;
-    }
-    while (length > 0) {
-      buffer[index++] = temporary[--length];
-    }
+  // Every four bits make a digit, and a value of zero still writes one
+  const auto digits{
+      (std::max)(1uz,
+                 (static_cast<std::size_t>(std::bit_width(value)) + 3) / 4)};
+  for (std::size_t index = 0; index < digits; ++index) {
+    buffer[1 + digits - index] = DIGITS[(value >> (index * 4)) & 0xF];
   }
-  raw_write(file_descriptor, buffer.data(), index);
+
+  raw_write(file_descriptor, buffer.data(), 2 + digits);
 }
 
 auto write_decimal(int file_descriptor, unsigned long value) -> void {
@@ -123,6 +125,20 @@ auto collect_frame(_Unwind_Context *context, void *argument)
   return buffer->count == MAXIMUM_FRAMES ? _URC_NORMAL_STOP : _URC_NO_REASON;
 }
 
+#if defined(__linux__)
+// Ask the system to read the address on our behalf, as it reports an address
+// that it cannot read rather than raising a signal. The operation we ask for
+// does not exist, so the signal mask never changes, and the system only says so
+// after reading the mask
+auto is_readable(const void *address) -> bool {
+  constexpr int INVALID_OPERATION{-1};
+  constexpr std::size_t KERNEL_MASK_SIZE{8};
+  ::syscall(SYS_rt_sigprocmask, INVALID_OPERATION, address, nullptr,
+            KERNEL_MASK_SIZE);
+  return errno != EFAULT;
+}
+#endif
+
 // We walk the stack through the unwinder that the C++ exception machinery
 // already links in on every platform, rather than through `<execinfo.h>`. The
 // latter is a GNU extension that musl based systems like Alpine Linux do not
@@ -131,27 +147,37 @@ __attribute__((noinline)) auto write_backtrace(int file_descriptor,
                                                int frames_to_skip,
                                                void *crash_pc = nullptr)
     -> void {
-  FrameBuffer buffer{};
-  _Unwind_Backtrace(&collect_frame, &buffer);
-
   int frame_index{0};
   void *suppress_saddr{nullptr};
   if (crash_pc != nullptr) {
     write_frame(file_descriptor, frame_index, crash_pc);
     frame_index = frame_index + 1;
+    // An address that belongs to no object leaves this as it is
     Dl_info crash_information{};
-    if (::dladdr(crash_pc, &crash_information) != 0 &&
-        crash_information.dli_saddr != nullptr) {
-      suppress_saddr = crash_information.dli_saddr;
+    ::dladdr(crash_pc, &crash_information);
+    suppress_saddr = crash_information.dli_saddr;
+#if defined(__linux__)
+    // Given an address that it knows nothing about, the unwinder of GCC reads
+    // the instructions there to tell whether a signal handler returns through
+    // them. A program that jumped to an invalid address has nothing to read
+    // there, so walking the stack would crash again and lose the trace
+    if (!is_readable(crash_pc)) {
+      return;
     }
+#endif
   }
+
+  FrameBuffer buffer{};
+  _Unwind_Backtrace(&collect_frame, &buffer);
 
   for (int index{frames_to_skip}; index < buffer.count; ++index) {
     void *address{buffer.frames[static_cast<std::size_t>(index)]};
     if (suppress_saddr != nullptr) {
+      // An address that belongs to no object leaves this as it is, which never
+      // matches the symbol to suppress
       Dl_info frame_information{};
-      if (::dladdr(address, &frame_information) != 0 &&
-          frame_information.dli_saddr == suppress_saddr) {
+      ::dladdr(address, &frame_information);
+      if (frame_information.dli_saddr == suppress_saddr) {
         suppress_saddr = nullptr;
         continue;
       }
@@ -180,6 +206,24 @@ auto extract_crash_pc(void *context) -> void * {
 #endif
   // NOLINTNEXTLINE(performance-no-int-to-ptr)
   return reinterpret_cast<void *>(program_counter);
+}
+
+// The handler is installed for these five signals alone, so a signal that is
+// none of the first four is the fifth
+auto signal_name(const int signal_number) -> const char * {
+  switch (signal_number) {
+    case SIGSEGV:
+      return "SIGSEGV";
+    case SIGABRT:
+      return "SIGABRT";
+    case SIGFPE:
+      return "SIGFPE";
+    case SIGBUS:
+      return "SIGBUS";
+    default:
+      assert(signal_number == SIGILL);
+      return "SIGILL";
+  }
 }
 
 constexpr const char *SEPARATOR{"========================================"
@@ -217,27 +261,7 @@ sourcemeta_core_stacktrace_crash_handler(int signal_number,
   write_text(file_descriptor, "signal:  ");
   write_decimal(file_descriptor, static_cast<unsigned long>(signal_number));
   write_text(file_descriptor, " (");
-  const char *signal_name{"UNKNOWN"};
-  switch (signal_number) {
-    case SIGSEGV:
-      signal_name = "SIGSEGV";
-      break;
-    case SIGABRT:
-      signal_name = "SIGABRT";
-      break;
-    case SIGFPE:
-      signal_name = "SIGFPE";
-      break;
-    case SIGBUS:
-      signal_name = "SIGBUS";
-      break;
-    case SIGILL:
-      signal_name = "SIGILL";
-      break;
-    default:
-      break;
-  }
-  write_text(file_descriptor, signal_name);
+  write_text(file_descriptor, signal_name(signal_number));
   write_text(file_descriptor, ")\n");
   write_text(file_descriptor, "pid:     ");
   write_decimal(file_descriptor, static_cast<unsigned long>(::getpid()));
