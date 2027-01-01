@@ -172,8 +172,9 @@ TEST(parse_rejects_second_sixty_one) {
 }
 
 TEST(parse_y2k_boundary_at_threshold) {
-  const auto point{
-      sourcemeta::core::from_rfc850_date("Friday, 01-Jan-76 00:00:00 GMT")};
+  const std::chrono::sys_days now{std::chrono::year{2026} / 1 / 1};
+  const auto point{sourcemeta::core::from_rfc850_date(
+      "Friday, 01-Jan-76 00:00:00 GMT", now)};
   EXPECT_TRUE(point.has_value());
 
   std::tm parts = {};
@@ -194,14 +195,61 @@ TEST(parse_y2k_boundary_at_threshold) {
 }
 
 TEST(parse_y2k_boundary_just_over) {
-  const auto point{
-      sourcemeta::core::from_rfc850_date("Tuesday, 01-Jan-77 00:00:00 GMT")};
+  const std::chrono::sys_days now{std::chrono::year{2026} / 1 / 1};
+  const auto point{sourcemeta::core::from_rfc850_date(
+      "Tuesday, 01-Jan-77 00:00:00 GMT", now)};
   EXPECT_TRUE(point.has_value());
 
   std::tm parts = {};
   parts.tm_year = 77;
   parts.tm_mon = 0;
   parts.tm_mday = 1;
+  parts.tm_hour = 0;
+  parts.tm_min = 0;
+  parts.tm_sec = 0;
+  parts.tm_isdst = 0;
+#if defined(_WIN32)
+  const auto expected{
+      std::chrono::system_clock::from_time_t(_mkgmtime(&parts))};
+#else
+  const auto expected{std::chrono::system_clock::from_time_t(timegm(&parts))};
+#endif
+  EXPECT_EQ(point.value(), expected);
+}
+
+TEST(parse_y2k_boundary_one_second_over) {
+  const std::chrono::sys_days now{std::chrono::year{2026} / 1 / 1};
+  const auto point{sourcemeta::core::from_rfc850_date(
+      "Thursday, 01-Jan-76 00:00:01 GMT", now)};
+  EXPECT_TRUE(point.has_value());
+
+  std::tm parts = {};
+  parts.tm_year = 76;
+  parts.tm_mon = 0;
+  parts.tm_mday = 1;
+  parts.tm_hour = 0;
+  parts.tm_min = 0;
+  parts.tm_sec = 1;
+  parts.tm_isdst = 0;
+#if defined(_WIN32)
+  const auto expected{
+      std::chrono::system_clock::from_time_t(_mkgmtime(&parts))};
+#else
+  const auto expected{std::chrono::system_clock::from_time_t(timegm(&parts))};
+#endif
+  EXPECT_EQ(point.value(), expected);
+}
+
+TEST(parse_y2k_boundary_later_in_the_threshold_year) {
+  const std::chrono::sys_days now{std::chrono::year{2026} / 1 / 1};
+  const auto point{sourcemeta::core::from_rfc850_date(
+      "Friday, 31-Dec-76 00:00:00 GMT", now)};
+  EXPECT_TRUE(point.has_value());
+
+  std::tm parts = {};
+  parts.tm_year = 76;
+  parts.tm_mon = 11;
+  parts.tm_mday = 31;
   parts.tm_hour = 0;
   parts.tm_min = 0;
   parts.tm_sec = 0;
