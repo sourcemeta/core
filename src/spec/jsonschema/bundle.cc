@@ -424,13 +424,17 @@ auto make_room_beside_a_root_reference(JSON &schema,
         "undefined behavior");
   }
 
-  const auto is_draft3{base_dialect == SchemaBaseDialect::JSON_SCHEMA_DRAFT_3 ||
-                       base_dialect ==
-                           SchemaBaseDialect::JSON_SCHEMA_DRAFT_3_HYPER};
+  // Draft 4 is the first to define the keyword that takes over from this one
+  const auto uses_extends{
+      base_dialect == SchemaBaseDialect::JSON_SCHEMA_DRAFT_3 ||
+      base_dialect == SchemaBaseDialect::JSON_SCHEMA_DRAFT_3_HYPER ||
+      base_dialect == SchemaBaseDialect::JSON_SCHEMA_DRAFT_2_HYPER ||
+      base_dialect == SchemaBaseDialect::JSON_SCHEMA_DRAFT_1_HYPER ||
+      base_dialect == SchemaBaseDialect::JSON_SCHEMA_DRAFT_0_HYPER};
   auto branches{JSON::make_array()};
   branches.push_back(schema);
   schema.at("$ref"sv, JSONSCHEMA_HASH_REF).into(std::move(branches));
-  schema.rename("$ref", is_draft3 ? "extends" : "allOf");
+  schema.rename("$ref", uses_extends ? "extends" : "allOf");
   return true;
 }
 

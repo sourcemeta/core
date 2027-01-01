@@ -25,6 +25,27 @@ static auto walker_without_an_identifier(
   return sourcemeta::core::schema_walker(keyword, vocabularies);
 }
 
+// The dialects before Draft 3 reserve no place for schema definitions, so it
+// takes a dialect built on one of them that adds such a place for bundling to
+// have anywhere to put a remote
+static constexpr sourcemeta::core::SchemaWalkerResult DEFINITIONS_KEYWORD{
+    sourcemeta::core::SchemaKeywordType::LocationMembers,
+    std::nullopt,
+    {},
+    {},
+    {}};
+
+static auto walker_with_definitions(
+    const std::string_view keyword,
+    const sourcemeta::core::SchemaVocabularies &vocabularies)
+    -> const sourcemeta::core::SchemaWalkerResult & {
+  if (keyword == "definitions") {
+    return DEFINITIONS_KEYWORD;
+  }
+
+  return sourcemeta::core::schema_walker(keyword, vocabularies);
+}
+
 static auto remote_resolver(std::string_view identifier)
     -> sourcemeta::core::SchemaResolverResult {
   if (identifier == "https://example.com/remote") {
@@ -34,6 +55,30 @@ static auto remote_resolver(std::string_view identifier)
       "$defs": {
         "one": { "$anchor": "inner", "type": "string" }
       }
+    })JSON");
+  }
+
+  if (identifier == "https://example.com/draft0") {
+    return sourcemeta::core::parse_json(R"JSON({
+      "$schema": "http://json-schema.org/draft-00/hyper-schema#",
+      "id": "https://example.com/draft0",
+      "type": "string"
+    })JSON");
+  }
+
+  if (identifier == "https://example.com/draft1") {
+    return sourcemeta::core::parse_json(R"JSON({
+      "$schema": "http://json-schema.org/draft-01/hyper-schema#",
+      "id": "https://example.com/draft1",
+      "type": "string"
+    })JSON");
+  }
+
+  if (identifier == "https://example.com/draft2") {
+    return sourcemeta::core::parse_json(R"JSON({
+      "$schema": "http://json-schema.org/draft-02/hyper-schema#",
+      "id": "https://example.com/draft2",
+      "type": "string"
     })JSON");
   }
 
@@ -129,4 +174,73 @@ TEST(a_boolean_document_handed_a_name_of_its_own) {
 
   EXPECT_EQ(document, sourcemeta::core::parse_json("true"));
   EXPECT_TRUE(spent > 0);
+}
+
+TEST(a_root_that_is_one_reference_moves_into_extends_draft0) {
+  auto document = sourcemeta::core::parse_json(R"JSON({
+    "$ref": "https://example.com/draft0"
+  })JSON");
+
+  sourcemeta::core::schema_bundle(
+      document, walker_with_definitions, remote_resolver,
+      "http://json-schema.org/draft-00/hyper-schema#");
+
+  const auto expected = sourcemeta::core::parse_json(R"JSON({
+    "extends": [ { "$ref": "https://example.com/draft0" } ],
+    "definitions": {
+      "https://example.com/draft0": {
+        "$schema": "http://json-schema.org/draft-00/hyper-schema#",
+        "id": "https://example.com/draft0",
+        "type": "string"
+      }
+    }
+  })JSON");
+
+  EXPECT_EQ(document, expected);
+}
+
+TEST(a_root_that_is_one_reference_moves_into_extends_draft1) {
+  auto document = sourcemeta::core::parse_json(R"JSON({
+    "$ref": "https://example.com/draft1"
+  })JSON");
+
+  sourcemeta::core::schema_bundle(
+      document, walker_with_definitions, remote_resolver,
+      "http://json-schema.org/draft-01/hyper-schema#");
+
+  const auto expected = sourcemeta::core::parse_json(R"JSON({
+    "extends": [ { "$ref": "https://example.com/draft1" } ],
+    "definitions": {
+      "https://example.com/draft1": {
+        "$schema": "http://json-schema.org/draft-01/hyper-schema#",
+        "id": "https://example.com/draft1",
+        "type": "string"
+      }
+    }
+  })JSON");
+
+  EXPECT_EQ(document, expected);
+}
+
+TEST(a_root_that_is_one_reference_moves_into_extends_draft2) {
+  auto document = sourcemeta::core::parse_json(R"JSON({
+    "$ref": "https://example.com/draft2"
+  })JSON");
+
+  sourcemeta::core::schema_bundle(
+      document, walker_with_definitions, remote_resolver,
+      "http://json-schema.org/draft-02/hyper-schema#");
+
+  const auto expected = sourcemeta::core::parse_json(R"JSON({
+    "extends": [ { "$ref": "https://example.com/draft2" } ],
+    "definitions": {
+      "https://example.com/draft2": {
+        "$schema": "http://json-schema.org/draft-02/hyper-schema#",
+        "id": "https://example.com/draft2",
+        "type": "string"
+      }
+    }
+  })JSON");
+
+  EXPECT_EQ(document, expected);
 }

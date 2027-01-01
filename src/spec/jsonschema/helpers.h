@@ -315,6 +315,16 @@ inline auto definitions_keyword(const SchemaBaseDialect base_dialect)
 // In older drafts, the presence of `$ref` would override any sibling keywords
 // See
 // https://json-schema.org/draft-07/draft-handrews-json-schema-01#rfc.section.8.3
+//
+// Draft 0 to 2 never spell this rule out. Their hyper-schemas introduce `$ref`
+// as a link to the "full" representation of the schema, where the object that
+// holds the link "may not be the full representation". We take the intention to
+// always have been that the reference stands for the whole schema, as Draft 3
+// then clarified by saying that it should replace the schema
+// See
+// https://datatracker.ietf.org/doc/html/draft-zyp-json-schema-02#section-6.1.1.2
+// See
+// https://datatracker.ietf.org/doc/html/draft-zyp-json-schema-03#rfc.section.5.28
 inline auto
 ref_overrides_adjacent_keywords(const SchemaBaseDialect base_dialect) -> bool {
   switch (base_dialect) {

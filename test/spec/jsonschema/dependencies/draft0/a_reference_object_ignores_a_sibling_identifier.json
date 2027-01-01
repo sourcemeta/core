@@ -1,6 +1,6 @@
 {
   "schema": {
-    "$schema": "http://json-schema.org/draft-02/hyper-schema#",
+    "$schema": "http://json-schema.org/draft-00/hyper-schema#",
     "id": "http://www.example.com/entry",
     "$ref": "http://www.example.com/leaf"
   },
@@ -13,7 +13,7 @@
   ],
   "dependencies": [
     {
-      "origin": "http://www.example.com/entry",
+      "origin": "",
       "pointer": "/$ref",
       "destination": "http://www.example.com/leaf",
       "resolved": true
