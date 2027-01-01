@@ -112,8 +112,8 @@
     "https://example.com/b.json": 1
   },
   "schemaReads": {},
-  "standalone": true,
-  "relocatable": true,
+  "standalone": false,
+  "relocatable": false,
   "operations": [
     {
       "type": "path",

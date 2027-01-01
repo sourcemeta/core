@@ -58,7 +58,7 @@
   "schemaReads": {
     "https://example.com/bool": 1
   },
-  "standalone": true,
-  "relocatable": true,
+  "standalone": false,
+  "relocatable": false,
   "operations": []
 }

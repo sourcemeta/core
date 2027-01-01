@@ -107,8 +107,8 @@
     "https://example.com/ident": 1
   },
   "schemaReads": {},
-  "standalone": true,
-  "relocatable": true,
+  "standalone": false,
+  "relocatable": false,
   "operations": [
     {
       "type": "path",

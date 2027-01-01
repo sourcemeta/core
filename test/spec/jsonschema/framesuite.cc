@@ -163,13 +163,14 @@ auto check_frame_invariants(const sourcemeta::core::JSON &frame,
 
     EXPECT_EQ(recomposed, destination);
 
-    // A dialect that this library already comes with is not something a
+    // A dialect the JSON Schema organisation released is not something a
     // schema has to carry, so a reference to one that is absent does not make
     // the frame any less standalone. Every other dialect has to be present
-    // just like any other destination, as a reader that does not have it
-    // cannot tell what the schema means without fetching it first
+    // just like any other destination, one this library ships included, as a
+    // reader that does not have it cannot tell what the schema means without
+    // fetching it first
     if ((last_token(origin) != "$schema" ||
-         !sourcemeta::core::schema_is_known(destination)) &&
+         !sourcemeta::core::schema_is_official(destination)) &&
         !keys.contains(destination)) {
       every_reference_resolves = false;
     }

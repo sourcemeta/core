@@ -361,6 +361,23 @@ auto run_pass_test(const sourcemeta::core::JSON &test) -> void {
       result, sourcemeta::core::schema_walker, schema_resolver, base};
   EXPECT_EQ(frame.standalone(), test.at("standalone").to_boolean());
 
+  // Setting dialects aside can only ever forgive a reference, so whatever
+  // stands alone once a dialect is held against it stands alone without that
+  if (frame.standalone()) {
+    EXPECT_TRUE(frame.standalone_ignoring_metaschemas());
+  }
+
+  // Bundling is only ever meant to close gaps, so a description that was
+  // already held in full stays that way. What it cannot promise is closing
+  // every gap, as a Discriminator Object may name something that is no schema
+  // at all, which leaves nothing to go and fetch
+  const sourcemeta::core::OpenAPIFrame before{test.at("document"),
+                                              sourcemeta::core::schema_walker,
+                                              schema_resolver, base};
+  if (before.standalone_ignoring_metaschemas()) {
+    EXPECT_TRUE(frame.standalone_ignoring_metaschemas());
+  }
+
   // What a description exposes is what it is for, and everything else here
   // asks after the shape of the result rather than after that. Two Objects
   // that bundling moves can leave every reference resolving and still leave an

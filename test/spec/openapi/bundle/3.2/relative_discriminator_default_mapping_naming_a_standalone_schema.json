@@ -56,7 +56,7 @@
   "schemaReads": {
     "https://example.com/schemas/dog": 1
   },
-  "standalone": true,
-  "relocatable": true,
+  "standalone": false,
+  "relocatable": false,
   "operations": []
 }

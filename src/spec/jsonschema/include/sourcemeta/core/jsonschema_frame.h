@@ -229,7 +229,13 @@ public:
   /// Check whether the analysed schema makes use of dynamic referencing at all
   [[nodiscard]] auto has_dynamic_references() const noexcept -> bool;
 
-  /// Check whether the analysed schema has no external references
+  /// Check whether the analysed schema has no external references. A
+  /// reference that lands on a schema resource the document embeds is not
+  /// external, and neither is a dialect declaration that names an official
+  /// JSON Schema release, as every reader of those specifications is expected
+  /// to know them already. A dialect of any other specification is external
+  /// even where this library ships it, as shipping one says what whoever
+  /// holds this library can resolve rather than what the document carries
   [[nodiscard]] auto standalone() const noexcept -> bool;
 
   /// Check whether the analysed schema has no external references other than

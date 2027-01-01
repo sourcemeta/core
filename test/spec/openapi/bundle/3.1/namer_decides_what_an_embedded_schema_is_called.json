@@ -72,8 +72,8 @@
   "schemaReads": {
     "https://example.com/schemas/pet": 1
   },
-  "standalone": true,
-  "relocatable": true,
+  "standalone": false,
+  "relocatable": false,
   "operations": [
     {
       "type": "path",

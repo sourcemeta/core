@@ -523,9 +523,14 @@ public:
 
   /// Check whether everything this description references is inside what was
   /// framed, which counts what its Schema Objects reference as much as what
-  /// the shell around them does. The dialect a Schema Object names is not one
-  /// of those, as a schema is under no obligation to carry the meta-schema it
-  /// is written against. For example:
+  /// the shell around them does. A Schema Object declaring a dialect the JSON
+  /// Schema organisation released asks for nothing, as every reader of those
+  /// specifications is expected to know them already, while one declaring the
+  /// dialect of any other specification counts like everything else, this
+  /// library shipping a copy included. Callers that leave dialects as they
+  /// found them want
+  /// sourcemeta::core::OpenAPIFrame::standalone_ignoring_metaschemas instead.
+  /// For example:
   ///
   /// ```cpp
   /// #include <sourcemeta/core/json.h>
@@ -544,6 +549,35 @@ public:
   /// assert(frame.standalone());
   /// ```
   [[nodiscard]] auto standalone() const noexcept -> bool;
+
+  /// Check whether this description holds every document it reaches for,
+  /// setting aside the dialects its Schema Objects are written against. This
+  /// is whether the description is held in full, which is what a caller asking
+  /// after the documents it is missing needs, as a dialect it was never going
+  /// to resolve should not count against them. For example:
+  ///
+  /// ```cpp
+  /// #include <sourcemeta/core/json.h>
+  /// #include <sourcemeta/core/openapi.h>
+  /// #include <cassert>
+  ///
+  /// const auto document{sourcemeta::core::parse_json(R"({
+  ///   "openapi": "3.1.1",
+  ///   "info": { "title": "Example", "version": "1.0.0" },
+  ///   "components": { "schemas": { "Pet": {
+  ///     "$schema": "https://spec.openapis.org/oas/3.1/dialect/base",
+  ///     "type": "object"
+  ///   } } },
+  ///   "paths": {}
+  /// })")};
+  ///
+  /// const sourcemeta::core::OpenAPIFrame frame{
+  ///     document, sourcemeta::core::schema_walker,
+  ///     sourcemeta::core::schema_resolver};
+  /// assert(!frame.standalone());
+  /// assert(frame.standalone_ignoring_metaschemas());
+  /// ```
+  [[nodiscard]] auto standalone_ignoring_metaschemas() const noexcept -> bool;
 
   /// Get the frame of every Schema Object the description holds, which a
   /// `schema` location names its part of by key. For example:
