@@ -5,8 +5,14 @@
 
 #include <dlfcn.h>        // dladdr, Dl_info
 #include <sys/ucontext.h> // ucontext_t
-#include <unistd.h>       // write, getpid, STDERR_FILENO
+#include <unistd.h>       // write, getpid, syscall, STDERR_FILENO
 #include <unwind.h>       // _Unwind_*, _URC_*
+
+#if defined(__linux__)
+#include <sys/syscall.h> // SYS_rt_sigprocmask
+
+#include <cerrno> // errno, EFAULT
+#endif
 
 #include <algorithm>        // std::max
 #include <array>            // std::array
@@ -119,6 +125,20 @@ auto collect_frame(_Unwind_Context *context, void *argument)
   return buffer->count == MAXIMUM_FRAMES ? _URC_NORMAL_STOP : _URC_NO_REASON;
 }
 
+#if defined(__linux__)
+// Ask the system to read the address on our behalf, as it reports an address
+// that it cannot read rather than raising a signal. The operation we ask for
+// does not exist, so the signal mask never changes, and the system only says so
+// after reading the mask
+auto is_readable(const void *address) -> bool {
+  constexpr int INVALID_OPERATION{-1};
+  constexpr std::size_t KERNEL_MASK_SIZE{8};
+  ::syscall(SYS_rt_sigprocmask, INVALID_OPERATION, address, nullptr,
+            KERNEL_MASK_SIZE);
+  return errno != EFAULT;
+}
+#endif
+
 // We walk the stack through the unwinder that the C++ exception machinery
 // already links in on every platform, rather than through `<execinfo.h>`. The
 // latter is a GNU extension that musl based systems like Alpine Linux do not
@@ -134,14 +154,14 @@ __attribute__((noinline)) auto write_backtrace(int file_descriptor,
     frame_index = frame_index + 1;
     // An address that belongs to no object leaves this as it is
     Dl_info crash_information{};
-    [[maybe_unused]] const int resolved{::dladdr(crash_pc, &crash_information)};
+    ::dladdr(crash_pc, &crash_information);
     suppress_saddr = crash_information.dli_saddr;
 #if defined(__linux__)
     // Given an address that it knows nothing about, the unwinder of GCC reads
     // the instructions there to tell whether a signal handler returns through
     // them. A program that jumped to an invalid address has nothing to read
     // there, so walking the stack would crash again and lose the trace
-    if (resolved == 0) {
+    if (!is_readable(crash_pc)) {
       return;
     }
 #endif

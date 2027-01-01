@@ -15,7 +15,19 @@ fi
 
 STACKTRACE_WILD_CALL_MAIN="$1"
 WORKDIR="$2"
+STACKTRACE_LIBRARY="$3"
 SELF="$(basename "$STACKTRACE_WILD_CALL_MAIN")"
+
+case "$STACKTRACE_LIBRARY" in
+  *.a|*.lib)
+    LIBRARY_PATH="$STACKTRACE_WILD_CALL_MAIN"
+    ;;
+  *)
+    LIBRARY_PATH="$(echo "$STACKTRACE_LIBRARY" | sed -E \
+      -e 's|\.so\.[0-9.]+|.so|g' \
+      -e 's|\.[0-9.]+\.dylib|.dylib|g')"
+    ;;
+esac
 
 "$STACKTRACE_WILD_CALL_MAIN" > "$WORKDIR/$SELF.actual.txt" 2>&1 \
   && EXIT_CODE="$?" || EXIT_CODE="$?"
@@ -24,20 +36,59 @@ test "$EXIT_CODE" -ne 0
 
 cat "$WORKDIR/$SELF.actual.txt"
 
-# Which of the two signals a system delivers here is up to it
-grep -q -E '^signal:  [0-9]* \((SIGSEGV|SIGBUS)\)$' "$WORKDIR/$SELF.actual.txt"
+# A frame outside of any library names no file, so unlike the others it takes a
+# single line
+sed -E \
+  -e 's/^#0 0x1000 /# 0xINVALID /' \
+  -e 's/0x[0-9a-fA-F]+/0xADDR/g' \
+  -e 's/\+0xADDR/+0xOFFSET/g' \
+  -e 's/^pid:[[:space:]]+[0-9]+/pid:     <PID>/' \
+  -e 's/^#[0-9]+ /# /' \
+  -e '/^# /{
+        N
+        / _?start \+0xOFFSET\n[^ ]/D
+        /\n  in /!{
+          P
+          D
+        }
+        /_sigtramp|__restore_rt|__kernel_rt_sigreturn/d
+        /__libc_start_main| _?start \+/d
+        /libsystem_|libdyld|\/dyld|linux-vdso|libc\.so/d
+        / pthread_kill | gsignal | raise /d
+      }' \
+  -e 's|\.so\.[0-9.]+|.so|g' \
+  -e 's|\.[0-9.]+\.dylib|.dylib|g' \
+  -e '/^Aborted/d' \
+  -e '/^Segmentation fault/d' \
+  "$WORKDIR/$SELF.actual.txt" \
+  > "$WORKDIR/$SELF.normalized.txt"
 
-# The address belongs to no library and no function, so the frame that crashed
-# ends at its address, without an offset or a file
-grep -q '^#0 0x1000 <unknown>$' "$WORKDIR/$SELF.actual.txt"
-FOLLOWING="$(sed -n '/^#0 /{n;p;}' "$WORKDIR/$SELF.actual.txt")"
-case "$FOLLOWING" in
-  '#1 '*|'===='*) ;;
-  *)
-    echo "The frame that crashed was not expected to name a file" >&2
-    exit 1
-    ;;
-esac
+if [ "$(uname)" = "Darwin" ]
+then
+  cat << EOF > "$WORKDIR/$SELF.expected.txt"
 
-# The trace is complete rather than cut short by a second crash
-test "$(grep -c '^====' "$WORKDIR/$SELF.actual.txt")" -eq 2
+================================================================================
+signal:  11 (SIGSEGV)
+pid:     <PID>
+
+# 0xINVALID <unknown>
+# 0xADDR sourcemeta_core_stacktrace_crash_handler +0xOFFSET
+  in $LIBRARY_PATH
+# 0xADDR main +0xOFFSET
+  in $STACKTRACE_WILD_CALL_MAIN
+================================================================================
+EOF
+else
+  # There is nothing to read at the address, so the stack is not walked
+  cat << EOF > "$WORKDIR/$SELF.expected.txt"
+
+================================================================================
+signal:  11 (SIGSEGV)
+pid:     <PID>
+
+# 0xINVALID <unknown>
+================================================================================
+EOF
+fi
+
+diff "$WORKDIR/$SELF.normalized.txt" "$WORKDIR/$SELF.expected.txt"
