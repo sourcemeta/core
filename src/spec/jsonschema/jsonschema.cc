@@ -193,20 +193,8 @@ auto sourcemeta::core::identify(const sourcemeta::core::JSON &schema,
         "The schema identifier is invalid", keyword.name, value.str());
   }
 
-  // In older drafts, the presence of `$ref` would override any sibling
-  // keywords. Note that `$ref` was first introduced in Draft 3, so we
-  // don't check for base dialects lower than that.
-  // See
-  // https://json-schema.org/draft-07/draft-handrews-json-schema-01#rfc.section.8.3
   if (schema.defines("$ref"sv, sourcemeta::core::JSONSCHEMA_HASH_REF) &&
-      (base_dialect == SchemaBaseDialect::JSON_SCHEMA_DRAFT_7 ||
-       base_dialect == SchemaBaseDialect::JSON_SCHEMA_DRAFT_7_HYPER ||
-       base_dialect == SchemaBaseDialect::JSON_SCHEMA_DRAFT_6 ||
-       base_dialect == SchemaBaseDialect::JSON_SCHEMA_DRAFT_6_HYPER ||
-       base_dialect == SchemaBaseDialect::JSON_SCHEMA_DRAFT_4 ||
-       base_dialect == SchemaBaseDialect::JSON_SCHEMA_DRAFT_4_HYPER ||
-       base_dialect == SchemaBaseDialect::JSON_SCHEMA_DRAFT_3 ||
-       base_dialect == SchemaBaseDialect::JSON_SCHEMA_DRAFT_3_HYPER)) {
+      sourcemeta::core::ref_overrides_adjacent_keywords(base_dialect)) {
     return default_id;
   }
 

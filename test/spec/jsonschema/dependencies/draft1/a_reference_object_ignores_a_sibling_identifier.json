@@ -13,7 +13,7 @@
   ],
   "dependencies": [
     {
-      "origin": "http://www.example.com/entry",
+      "origin": "",
       "pointer": "/$ref",
       "destination": "http://www.example.com/leaf",
       "resolved": true

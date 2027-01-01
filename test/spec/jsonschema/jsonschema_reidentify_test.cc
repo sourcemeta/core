@@ -743,6 +743,49 @@ TEST(reidentify_replace_base_dialect_shortcut_draft2) {
   EXPECT_EQ(document, expected);
 }
 
+TEST(reidentify_set_with_top_level_ref_draft2) {
+  sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "http://json-schema.org/draft-02/hyper-schema#",
+    "$ref": "https://example.com/schema"
+  })JSON");
+
+  try {
+    sourcemeta::core::schema_reidentify(
+        document, "https://example.com/my-new-id",
+        sourcemeta::core::schema_walker, sourcemeta::core::schema_resolver);
+    FAIL();
+  } catch (const sourcemeta::core::SchemaReferenceObjectResourceError &error) {
+    EXPECT_STREQ(
+        error.what(),
+        "A schema with a top-level `$ref` in JSON Schema Draft 7 and older "
+        "dialects ignores every sibling keywords (like identifiers and "
+        "meta-schema declarations) and therefore many operations, like "
+        "bundling, are not possible without undefined behavior");
+  }
+}
+
+TEST(reidentify_set_with_top_level_ref_and_extends_draft2) {
+  sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "http://json-schema.org/draft-02/hyper-schema#",
+    "$ref": "https://example.com/schema",
+    "extends": { "type": "string" }
+  })JSON");
+
+  try {
+    sourcemeta::core::schema_reidentify(
+        document, "https://example.com/my-new-id",
+        sourcemeta::core::schema_walker, sourcemeta::core::schema_resolver);
+    FAIL();
+  } catch (const sourcemeta::core::SchemaReferenceObjectResourceError &error) {
+    EXPECT_STREQ(
+        error.what(),
+        "A schema with a top-level `$ref` in JSON Schema Draft 7 and older "
+        "dialects ignores every sibling keywords (like identifiers and "
+        "meta-schema declarations) and therefore many operations, like "
+        "bundling, are not possible without undefined behavior");
+  }
+}
+
 TEST(reidentify_replace_draft1) {
   sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
     "id": "https://example.com/my-schema",
@@ -817,6 +860,49 @@ TEST(reidentify_replace_base_dialect_shortcut_draft1) {
   EXPECT_EQ(document, expected);
 }
 
+TEST(reidentify_set_with_top_level_ref_draft1) {
+  sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "http://json-schema.org/draft-01/hyper-schema#",
+    "$ref": "https://example.com/schema"
+  })JSON");
+
+  try {
+    sourcemeta::core::schema_reidentify(
+        document, "https://example.com/my-new-id",
+        sourcemeta::core::schema_walker, sourcemeta::core::schema_resolver);
+    FAIL();
+  } catch (const sourcemeta::core::SchemaReferenceObjectResourceError &error) {
+    EXPECT_STREQ(
+        error.what(),
+        "A schema with a top-level `$ref` in JSON Schema Draft 7 and older "
+        "dialects ignores every sibling keywords (like identifiers and "
+        "meta-schema declarations) and therefore many operations, like "
+        "bundling, are not possible without undefined behavior");
+  }
+}
+
+TEST(reidentify_set_with_top_level_ref_and_extends_draft1) {
+  sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "http://json-schema.org/draft-01/hyper-schema#",
+    "$ref": "https://example.com/schema",
+    "extends": { "type": "string" }
+  })JSON");
+
+  try {
+    sourcemeta::core::schema_reidentify(
+        document, "https://example.com/my-new-id",
+        sourcemeta::core::schema_walker, sourcemeta::core::schema_resolver);
+    FAIL();
+  } catch (const sourcemeta::core::SchemaReferenceObjectResourceError &error) {
+    EXPECT_STREQ(
+        error.what(),
+        "A schema with a top-level `$ref` in JSON Schema Draft 7 and older "
+        "dialects ignores every sibling keywords (like identifiers and "
+        "meta-schema declarations) and therefore many operations, like "
+        "bundling, are not possible without undefined behavior");
+  }
+}
+
 TEST(reidentify_replace_draft0) {
   sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
     "id": "https://example.com/my-schema",
@@ -889,6 +975,49 @@ TEST(reidentify_replace_base_dialect_shortcut_draft0) {
   })JSON");
 
   EXPECT_EQ(document, expected);
+}
+
+TEST(reidentify_set_with_top_level_ref_draft0) {
+  sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "http://json-schema.org/draft-00/hyper-schema#",
+    "$ref": "https://example.com/schema"
+  })JSON");
+
+  try {
+    sourcemeta::core::schema_reidentify(
+        document, "https://example.com/my-new-id",
+        sourcemeta::core::schema_walker, sourcemeta::core::schema_resolver);
+    FAIL();
+  } catch (const sourcemeta::core::SchemaReferenceObjectResourceError &error) {
+    EXPECT_STREQ(
+        error.what(),
+        "A schema with a top-level `$ref` in JSON Schema Draft 7 and older "
+        "dialects ignores every sibling keywords (like identifiers and "
+        "meta-schema declarations) and therefore many operations, like "
+        "bundling, are not possible without undefined behavior");
+  }
+}
+
+TEST(reidentify_set_with_top_level_ref_and_extends_draft0) {
+  sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "http://json-schema.org/draft-00/hyper-schema#",
+    "$ref": "https://example.com/schema",
+    "extends": { "type": "string" }
+  })JSON");
+
+  try {
+    sourcemeta::core::schema_reidentify(
+        document, "https://example.com/my-new-id",
+        sourcemeta::core::schema_walker, sourcemeta::core::schema_resolver);
+    FAIL();
+  } catch (const sourcemeta::core::SchemaReferenceObjectResourceError &error) {
+    EXPECT_STREQ(
+        error.what(),
+        "A schema with a top-level `$ref` in JSON Schema Draft 7 and older "
+        "dialects ignores every sibling keywords (like identifiers and "
+        "meta-schema declarations) and therefore many operations, like "
+        "bundling, are not possible without undefined behavior");
+  }
 }
 
 TEST(reidentify_openapi_3_0_refuses) {
