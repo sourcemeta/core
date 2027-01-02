@@ -158,8 +158,9 @@ inline auto broken_down_time_to_time_point(const BrokenDownTime &parts)
 // Break a time point down into UTC calendar fields through calendar arithmetic
 // rather than gmtime, which on some platforms cannot represent a pre-1970 time
 // and computes the wrong weekday for the instant just before the epoch
-inline auto time_point_to_broken_down(
-    const std::chrono::system_clock::time_point time) noexcept
+template <typename Duration>
+inline auto
+time_point_to_broken_down(const std::chrono::sys_time<Duration> time) noexcept
     -> BrokenDownTime {
   const auto seconds{
       std::chrono::floor<std::chrono::seconds>(time.time_since_epoch())};
