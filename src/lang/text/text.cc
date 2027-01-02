@@ -94,18 +94,16 @@ auto replace(const std::string_view input, const std::string_view target,
   std::string result;
   result.reserve(input.size());
   std::size_t index{0};
-
-  while (true) {
-    const auto match{input.find(target, index)};
-    if (match == std::string_view::npos) {
-      result.append(input.substr(index));
-      return result;
-    }
-
+  auto match{input.find(target)};
+  while (match != std::string_view::npos) {
     result.append(input.substr(index, match - index));
     result.append(replacement);
     index = match + target.size();
+    match = input.find(target, index);
   }
+
+  result.append(input.substr(index));
+  return result;
 }
 
 auto trim(const std::string_view input) noexcept -> std::string_view {

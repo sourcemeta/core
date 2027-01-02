@@ -583,6 +583,23 @@ auto throw_already_exists(const sourcemeta::core::JSON::String &uri) -> void {
                                            uri);
 }
 
+// Before 2019-09 an identifier may carry a fragment, but only by consisting of
+// nothing else, in which case it declares an anchor
+[[noreturn]]
+auto throw_identifier_with_fragment(
+    const sourcemeta::core::SchemaBaseDialect base_dialect,
+    const std::string_view identifier) -> void {
+  if (supports_id_anchors(base_dialect)) {
+    throw sourcemeta::core::SchemaFrameError(
+        "Identifiers may only carry a fragment when they consist of nothing "
+        "else",
+        identifier);
+  }
+
+  throw sourcemeta::core::SchemaFrameError(
+      "Identifiers must not contain non-empty fragments", identifier);
+}
+
 template <typename Locations>
 auto store(Locations &frame, const std::uint64_t max_locations,
            const sourcemeta::core::SchemaReferenceType type,
@@ -1331,9 +1348,7 @@ auto register_subschema_entries(
     const sourcemeta::core::JSON::String &default_base,
     const sourcemeta::core::JSON::String &default_id_canonical) -> void {
   using sourcemeta::core::SchemaFrame;
-  using sourcemeta::core::SchemaFrameError;
   using sourcemeta::core::SchemaReferenceType;
-  using sourcemeta::core::StaticString;
   for (const auto &entry_index : current_subschema_entries) {
     const auto &entry{subschema_entries[entry_index]};
     const auto &common_pointer_weak{entry.common.pointer};
@@ -1444,16 +1459,8 @@ auto register_subschema_entries(
           // See
           // https://json-schema.org/draft/2020-12/draft-bhutton-json-schema-01#section-8.2.1-5
           if (maybe_fragment.has_value() && !maybe_fragment.value().empty()) {
-            // Before 2019-09 an identifier may carry a fragment, but only by
-            // consisting of nothing else, in which case it declares an anchor
-            // and never reaches here
-            throw SchemaFrameError(
-                supports_id_anchors(entry.common.base_dialect.value())
-                    ? StaticString{"Identifiers may only carry a fragment "
-                                   "when they consist of nothing else"}
-                    : StaticString{"Identifiers must not contain non-empty "
-                                   "fragments"},
-                entry.id.value());
+            throw_identifier_with_fragment(entry.common.base_dialect.value(),
+                                           entry.id.value());
           }
 
           // An identifier of the document that names an anchor was taken
@@ -1631,9 +1638,7 @@ auto register_root_location(
     const sourcemeta::core::JSON::String &default_base,
     ProbedMetaschemas &probed_metaschemas) -> void {
   using sourcemeta::core::SchemaFrame;
-  using sourcemeta::core::SchemaFrameError;
   using sourcemeta::core::SchemaReferenceType;
-  using sourcemeta::core::StaticString;
   // The schema may pin a custom meta-schema inside its own containers.
   // Cache it, as the vocabulary lookups that this mode exists to serve
   // consult that cache
@@ -1654,13 +1659,8 @@ auto register_root_location(
     const auto fragment{identifier.fragment()};
     assert(!fragment.has_value() || !fragment.value().empty());
     if (fragment.has_value()) {
-      throw SchemaFrameError(
-          supports_id_anchors(root_base_dialect.value())
-              ? StaticString{"Identifiers may only carry a fragment when "
-                             "they consist of nothing else"}
-              : StaticString{"Identifiers must not contain non-empty "
-                             "fragments"},
-          root_id.value());
+      throw_identifier_with_fragment(root_base_dialect.value(),
+                                     root_id.value());
     }
   }
 

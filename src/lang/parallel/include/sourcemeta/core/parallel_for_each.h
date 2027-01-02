@@ -31,7 +31,13 @@
 namespace sourcemeta::core {
 
 #ifndef DOXYGEN
+inline constexpr StaticString THREAD_CREATION_MESSAGE{
+    "Could not create thread"};
+
 #if defined(_WIN32)
+inline constexpr StaticString THREAD_STACK_SIZE_MESSAGE{
+    "The requested stack size is too large for this platform"};
+
 // See
 // https://learn.microsoft.com/en-us/cpp/c-runtime-library/reference/beginthread-beginthreadex?view=msvc-170
 inline unsigned __stdcall
@@ -41,6 +47,9 @@ parallel_for_each_windows_thread_start(void *argument) {
   delete function_ptr;
   return 0;
 }
+#else
+inline constexpr StaticString THREAD_STACK_SIZE_MESSAGE{
+    "The requested stack size is not supported by this platform"};
 #endif
 #endif
 
@@ -170,9 +179,7 @@ auto parallel_for_each(
     auto *heap_function = new std::function<void()>(worker_callable);
     if (stack_size_bytes > static_cast<std::size_t>(UINT_MAX)) {
       delete heap_function;
-      creation_error =
-          StaticString{"The requested stack size is too large for this "
-                       "platform"};
+      creation_error = THREAD_STACK_SIZE_MESSAGE;
       break;
     }
 
@@ -181,7 +188,7 @@ auto parallel_for_each(
         &parallel_for_each_windows_thread_start, heap_function, 0, nullptr);
     if (raw_handle == 0) {
       delete heap_function;
-      creation_error = StaticString{"Could not create thread"};
+      creation_error = THREAD_CREATION_MESSAGE;
       break;
     }
 
@@ -204,9 +211,7 @@ auto parallel_for_each(
     if (stack_size_bytes > 0 &&
         pthread_attr_setstacksize(&attr, stack_size_bytes) != 0) {
       pthread_attr_destroy(&attr);
-      creation_error =
-          StaticString{"The requested stack size is not supported by this "
-                       "platform"};
+      creation_error = THREAD_STACK_SIZE_MESSAGE;
       break;
     }
 
@@ -224,7 +229,7 @@ auto parallel_for_each(
     if (raw_handle != 0) {
       pthread_attr_destroy(&attr);
       delete heap_function;
-      creation_error = StaticString{"Could not create thread"};
+      creation_error = THREAD_CREATION_MESSAGE;
       break;
     }
     workers.emplace_back(
