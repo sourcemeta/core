@@ -24,10 +24,9 @@ static const sourcemeta::core::SchemaVocabularies
 
 // NOLINTEND(cert-err58-cpp,bugprone-throwing-static-initialization)
 TEST(schema) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("$schema", VOCABULARIES_DRAFT3)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Other);
+  const auto &result{
+      sourcemeta::core::schema_walker("$schema", VOCABULARIES_DRAFT3)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Other);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), JSON_SCHEMA_DRAFT_3);
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
@@ -37,10 +36,9 @@ TEST(schema) {
 }
 
 TEST(id) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("id", VOCABULARIES_DRAFT3)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Other);
+  const auto &result{
+      sourcemeta::core::schema_walker("id", VOCABULARIES_DRAFT3)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Other);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), JSON_SCHEMA_DRAFT_3);
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
@@ -50,10 +48,9 @@ TEST(id) {
 }
 
 TEST(ref) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("$ref", VOCABULARIES_DRAFT3)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Reference);
+  const auto &result{
+      sourcemeta::core::schema_walker("$ref", VOCABULARIES_DRAFT3)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Reference);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), JSON_SCHEMA_DRAFT_3);
   EXPECT_TRUE(result.dependencies.empty());
@@ -62,10 +59,9 @@ TEST(ref) {
 }
 
 TEST(definitions) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("definitions", VOCABULARIES_DRAFT3)};
-  EXPECT_EQ(result.type, SchemaKeywordType::LocationMembers);
+  const auto &result{
+      sourcemeta::core::schema_walker("definitions", VOCABULARIES_DRAFT3)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::LocationMembers);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), JSON_SCHEMA_DRAFT_3);
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
@@ -75,11 +71,9 @@ TEST(definitions) {
 }
 
 TEST(hyperschema_definitions) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{
-      schema_walker("definitions", VOCABULARIES_DRAFT3_HYPERSCHEMA)};
-  EXPECT_EQ(result.type, SchemaKeywordType::LocationMembers);
+  const auto &result{sourcemeta::core::schema_walker(
+      "definitions", VOCABULARIES_DRAFT3_HYPERSCHEMA)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::LocationMembers);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), JSON_SCHEMA_DRAFT_3_HYPER);
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
@@ -89,11 +83,10 @@ TEST(hyperschema_definitions) {
 }
 
 TEST(items) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("items", VOCABULARIES_DRAFT3)};
-  EXPECT_EQ(result.type,
-            SchemaKeywordType::ApplicatorValueOrElementsTraverseAnyItemOrItem);
+  const auto &result{
+      sourcemeta::core::schema_walker("items", VOCABULARIES_DRAFT3)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::
+                             ApplicatorValueOrElementsTraverseAnyItemOrItem);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), JSON_SCHEMA_DRAFT_3);
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
@@ -104,10 +97,11 @@ TEST(items) {
 }
 
 TEST(additionalItems) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("additionalItems", VOCABULARIES_DRAFT3)};
-  EXPECT_EQ(result.type, SchemaKeywordType::ApplicatorValueTraverseSomeItem);
+  const auto &result{
+      sourcemeta::core::schema_walker("additionalItems", VOCABULARIES_DRAFT3)};
+  EXPECT_EQ(
+      result.type,
+      sourcemeta::core::SchemaKeywordType::ApplicatorValueTraverseSomeItem);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), JSON_SCHEMA_DRAFT_3);
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
@@ -118,11 +112,10 @@ TEST(additionalItems) {
 }
 
 TEST(properties) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("properties", VOCABULARIES_DRAFT3)};
-  EXPECT_EQ(result.type,
-            SchemaKeywordType::ApplicatorMembersTraversePropertyStatic);
+  const auto &result{
+      sourcemeta::core::schema_walker("properties", VOCABULARIES_DRAFT3)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::
+                             ApplicatorMembersTraversePropertyStatic);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), JSON_SCHEMA_DRAFT_3);
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
@@ -133,11 +126,10 @@ TEST(properties) {
 }
 
 TEST(patternProperties) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("patternProperties", VOCABULARIES_DRAFT3)};
-  EXPECT_EQ(result.type,
-            SchemaKeywordType::ApplicatorMembersTraversePropertyRegex);
+  const auto &result{sourcemeta::core::schema_walker("patternProperties",
+                                                     VOCABULARIES_DRAFT3)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::
+                             ApplicatorMembersTraversePropertyRegex);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), JSON_SCHEMA_DRAFT_3);
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
@@ -148,10 +140,10 @@ TEST(patternProperties) {
 }
 
 TEST(dependencies) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("dependencies", VOCABULARIES_DRAFT3)};
-  EXPECT_EQ(result.type, SchemaKeywordType::ApplicatorMembersInPlaceSome);
+  const auto &result{
+      sourcemeta::core::schema_walker("dependencies", VOCABULARIES_DRAFT3)};
+  EXPECT_EQ(result.type,
+            sourcemeta::core::SchemaKeywordType::ApplicatorMembersInPlaceSome);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), JSON_SCHEMA_DRAFT_3);
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
@@ -162,12 +154,11 @@ TEST(dependencies) {
 }
 
 TEST(additionalProperties) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{
-      schema_walker("additionalProperties", VOCABULARIES_DRAFT3)};
-  EXPECT_EQ(result.type,
-            SchemaKeywordType::ApplicatorValueTraverseSomeProperty);
+  const auto &result{sourcemeta::core::schema_walker("additionalProperties",
+                                                     VOCABULARIES_DRAFT3)};
+  EXPECT_EQ(
+      result.type,
+      sourcemeta::core::SchemaKeywordType::ApplicatorValueTraverseSomeProperty);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), JSON_SCHEMA_DRAFT_3);
   EXPECT_TRUE(std::ranges::equal(
@@ -179,10 +170,10 @@ TEST(additionalProperties) {
 }
 
 TEST(type) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("type", VOCABULARIES_DRAFT3)};
-  EXPECT_EQ(result.type, SchemaKeywordType::ApplicatorElementsInPlaceSome);
+  const auto &result{
+      sourcemeta::core::schema_walker("type", VOCABULARIES_DRAFT3)};
+  EXPECT_EQ(result.type,
+            sourcemeta::core::SchemaKeywordType::ApplicatorElementsInPlaceSome);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), JSON_SCHEMA_DRAFT_3);
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
@@ -192,10 +183,9 @@ TEST(type) {
 }
 
 TEST(enum) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("enum", VOCABULARIES_DRAFT3)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Assertion);
+  const auto &result{
+      sourcemeta::core::schema_walker("enum", VOCABULARIES_DRAFT3)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Assertion);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), JSON_SCHEMA_DRAFT_3);
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
@@ -205,10 +195,9 @@ TEST(enum) {
 }
 
 TEST(maximum) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("maximum", VOCABULARIES_DRAFT3)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Assertion);
+  const auto &result{
+      sourcemeta::core::schema_walker("maximum", VOCABULARIES_DRAFT3)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Assertion);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), JSON_SCHEMA_DRAFT_3);
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
@@ -221,10 +210,9 @@ TEST(maximum) {
 }
 
 TEST(minimum) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("minimum", VOCABULARIES_DRAFT3)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Assertion);
+  const auto &result{
+      sourcemeta::core::schema_walker("minimum", VOCABULARIES_DRAFT3)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Assertion);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), JSON_SCHEMA_DRAFT_3);
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
@@ -237,10 +225,9 @@ TEST(minimum) {
 }
 
 TEST(exclusiveMaximum) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("exclusiveMaximum", VOCABULARIES_DRAFT3)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Assertion);
+  const auto &result{
+      sourcemeta::core::schema_walker("exclusiveMaximum", VOCABULARIES_DRAFT3)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Assertion);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), JSON_SCHEMA_DRAFT_3);
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
@@ -253,10 +240,9 @@ TEST(exclusiveMaximum) {
 }
 
 TEST(exclusiveMinimum) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("exclusiveMinimum", VOCABULARIES_DRAFT3)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Assertion);
+  const auto &result{
+      sourcemeta::core::schema_walker("exclusiveMinimum", VOCABULARIES_DRAFT3)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Assertion);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), JSON_SCHEMA_DRAFT_3);
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
@@ -269,10 +255,9 @@ TEST(exclusiveMinimum) {
 }
 
 TEST(maxLength) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("maxLength", VOCABULARIES_DRAFT3)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Assertion);
+  const auto &result{
+      sourcemeta::core::schema_walker("maxLength", VOCABULARIES_DRAFT3)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Assertion);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), JSON_SCHEMA_DRAFT_3);
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
@@ -283,10 +268,9 @@ TEST(maxLength) {
 }
 
 TEST(minLength) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("minLength", VOCABULARIES_DRAFT3)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Assertion);
+  const auto &result{
+      sourcemeta::core::schema_walker("minLength", VOCABULARIES_DRAFT3)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Assertion);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), JSON_SCHEMA_DRAFT_3);
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
@@ -297,10 +281,9 @@ TEST(minLength) {
 }
 
 TEST(pattern) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("pattern", VOCABULARIES_DRAFT3)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Assertion);
+  const auto &result{
+      sourcemeta::core::schema_walker("pattern", VOCABULARIES_DRAFT3)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Assertion);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), JSON_SCHEMA_DRAFT_3);
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
@@ -311,10 +294,9 @@ TEST(pattern) {
 }
 
 TEST(maxItems) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("maxItems", VOCABULARIES_DRAFT3)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Assertion);
+  const auto &result{
+      sourcemeta::core::schema_walker("maxItems", VOCABULARIES_DRAFT3)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Assertion);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), JSON_SCHEMA_DRAFT_3);
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
@@ -325,10 +307,9 @@ TEST(maxItems) {
 }
 
 TEST(minItems) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("minItems", VOCABULARIES_DRAFT3)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Assertion);
+  const auto &result{
+      sourcemeta::core::schema_walker("minItems", VOCABULARIES_DRAFT3)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Assertion);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), JSON_SCHEMA_DRAFT_3);
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
@@ -339,10 +320,9 @@ TEST(minItems) {
 }
 
 TEST(uniqueItems) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("uniqueItems", VOCABULARIES_DRAFT3)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Assertion);
+  const auto &result{
+      sourcemeta::core::schema_walker("uniqueItems", VOCABULARIES_DRAFT3)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Assertion);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), JSON_SCHEMA_DRAFT_3);
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
@@ -353,10 +333,9 @@ TEST(uniqueItems) {
 }
 
 TEST(required) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("required", VOCABULARIES_DRAFT3)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Assertion);
+  const auto &result{
+      sourcemeta::core::schema_walker("required", VOCABULARIES_DRAFT3)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Assertion);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), JSON_SCHEMA_DRAFT_3);
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
@@ -367,10 +346,9 @@ TEST(required) {
 }
 
 TEST(format) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("format", VOCABULARIES_DRAFT3)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Other);
+  const auto &result{
+      sourcemeta::core::schema_walker("format", VOCABULARIES_DRAFT3)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Other);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), JSON_SCHEMA_DRAFT_3);
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
@@ -381,10 +359,9 @@ TEST(format) {
 }
 
 TEST(title) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("title", VOCABULARIES_DRAFT3)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Comment);
+  const auto &result{
+      sourcemeta::core::schema_walker("title", VOCABULARIES_DRAFT3)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Comment);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), JSON_SCHEMA_DRAFT_3);
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
@@ -394,10 +371,9 @@ TEST(title) {
 }
 
 TEST(description) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("description", VOCABULARIES_DRAFT3)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Comment);
+  const auto &result{
+      sourcemeta::core::schema_walker("description", VOCABULARIES_DRAFT3)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Comment);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), JSON_SCHEMA_DRAFT_3);
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
@@ -407,10 +383,9 @@ TEST(description) {
 }
 
 TEST(default) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("default", VOCABULARIES_DRAFT3)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Comment);
+  const auto &result{
+      sourcemeta::core::schema_walker("default", VOCABULARIES_DRAFT3)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Comment);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), JSON_SCHEMA_DRAFT_3);
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
@@ -420,10 +395,9 @@ TEST(default) {
 }
 
 TEST(divisibleBy) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("divisibleBy", VOCABULARIES_DRAFT3)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Assertion);
+  const auto &result{
+      sourcemeta::core::schema_walker("divisibleBy", VOCABULARIES_DRAFT3)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Assertion);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), JSON_SCHEMA_DRAFT_3);
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
@@ -436,11 +410,11 @@ TEST(divisibleBy) {
 }
 
 TEST(disallow) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("disallow", VOCABULARIES_DRAFT3)};
-  EXPECT_EQ(result.type,
-            SchemaKeywordType::ApplicatorElementsInPlaceSomeNegate);
+  const auto &result{
+      sourcemeta::core::schema_walker("disallow", VOCABULARIES_DRAFT3)};
+  EXPECT_EQ(
+      result.type,
+      sourcemeta::core::SchemaKeywordType::ApplicatorElementsInPlaceSomeNegate);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), JSON_SCHEMA_DRAFT_3);
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
@@ -450,10 +424,11 @@ TEST(disallow) {
 }
 
 TEST(extends) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("extends", VOCABULARIES_DRAFT3)};
-  EXPECT_EQ(result.type, SchemaKeywordType::ApplicatorValueOrElementsInPlace);
+  const auto &result{
+      sourcemeta::core::schema_walker("extends", VOCABULARIES_DRAFT3)};
+  EXPECT_EQ(
+      result.type,
+      sourcemeta::core::SchemaKeywordType::ApplicatorValueOrElementsInPlace);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), JSON_SCHEMA_DRAFT_3);
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
@@ -463,10 +438,10 @@ TEST(extends) {
 }
 
 TEST(hyperschema_links) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("links", VOCABULARIES_DRAFT3_HYPERSCHEMA)};
-  EXPECT_EQ(result.type, SchemaKeywordType::ApplicatorElementsInPlace);
+  const auto &result{sourcemeta::core::schema_walker(
+      "links", VOCABULARIES_DRAFT3_HYPERSCHEMA)};
+  EXPECT_EQ(result.type,
+            sourcemeta::core::SchemaKeywordType::ApplicatorElementsInPlace);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), JSON_SCHEMA_DRAFT_3_HYPER);
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
@@ -476,11 +451,9 @@ TEST(hyperschema_links) {
 }
 
 TEST(hyperschema_fragmentResolution) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{
-      schema_walker("fragmentResolution", VOCABULARIES_DRAFT3_HYPERSCHEMA)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Other);
+  const auto &result{sourcemeta::core::schema_walker(
+      "fragmentResolution", VOCABULARIES_DRAFT3_HYPERSCHEMA)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Other);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), JSON_SCHEMA_DRAFT_3_HYPER);
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
@@ -490,10 +463,9 @@ TEST(hyperschema_fragmentResolution) {
 }
 
 TEST(hyperschema_root) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("root", VOCABULARIES_DRAFT3_HYPERSCHEMA)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Other);
+  const auto &result{
+      sourcemeta::core::schema_walker("root", VOCABULARIES_DRAFT3_HYPERSCHEMA)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Other);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), JSON_SCHEMA_DRAFT_3_HYPER);
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
@@ -503,11 +475,9 @@ TEST(hyperschema_root) {
 }
 
 TEST(hyperschema_readonly) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{
-      schema_walker("readonly", VOCABULARIES_DRAFT3_HYPERSCHEMA)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Other);
+  const auto &result{sourcemeta::core::schema_walker(
+      "readonly", VOCABULARIES_DRAFT3_HYPERSCHEMA)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Other);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), JSON_SCHEMA_DRAFT_3_HYPER);
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
@@ -517,11 +487,9 @@ TEST(hyperschema_readonly) {
 }
 
 TEST(hyperschema_contentEncoding) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{
-      schema_walker("contentEncoding", VOCABULARIES_DRAFT3_HYPERSCHEMA)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Other);
+  const auto &result{sourcemeta::core::schema_walker(
+      "contentEncoding", VOCABULARIES_DRAFT3_HYPERSCHEMA)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Other);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), JSON_SCHEMA_DRAFT_3_HYPER);
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
@@ -531,11 +499,9 @@ TEST(hyperschema_contentEncoding) {
 }
 
 TEST(hyperschema_pathStart) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{
-      schema_walker("pathStart", VOCABULARIES_DRAFT3_HYPERSCHEMA)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Other);
+  const auto &result{sourcemeta::core::schema_walker(
+      "pathStart", VOCABULARIES_DRAFT3_HYPERSCHEMA)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Other);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), JSON_SCHEMA_DRAFT_3_HYPER);
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
@@ -545,11 +511,9 @@ TEST(hyperschema_pathStart) {
 }
 
 TEST(hyperschema_mediaType) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{
-      schema_walker("mediaType", VOCABULARIES_DRAFT3_HYPERSCHEMA)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Other);
+  const auto &result{sourcemeta::core::schema_walker(
+      "mediaType", VOCABULARIES_DRAFT3_HYPERSCHEMA)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Other);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), JSON_SCHEMA_DRAFT_3_HYPER);
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
@@ -559,10 +523,9 @@ TEST(hyperschema_mediaType) {
 }
 
 TEST(hyperschema_href) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("href", VOCABULARIES_DRAFT3_HYPERSCHEMA)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Other);
+  const auto &result{
+      sourcemeta::core::schema_walker("href", VOCABULARIES_DRAFT3_HYPERSCHEMA)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Other);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), JSON_SCHEMA_DRAFT_3_HYPER);
   EXPECT_TRUE(result.dependencies.empty());
@@ -571,10 +534,9 @@ TEST(hyperschema_href) {
 }
 
 TEST(hyperschema_rel) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("rel", VOCABULARIES_DRAFT3_HYPERSCHEMA)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Other);
+  const auto &result{
+      sourcemeta::core::schema_walker("rel", VOCABULARIES_DRAFT3_HYPERSCHEMA)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Other);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), JSON_SCHEMA_DRAFT_3_HYPER);
   EXPECT_TRUE(result.dependencies.empty());
@@ -583,10 +545,9 @@ TEST(hyperschema_rel) {
 }
 
 TEST(hyperschema_method) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("method", VOCABULARIES_DRAFT3_HYPERSCHEMA)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Other);
+  const auto &result{sourcemeta::core::schema_walker(
+      "method", VOCABULARIES_DRAFT3_HYPERSCHEMA)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Other);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), JSON_SCHEMA_DRAFT_3_HYPER);
   EXPECT_TRUE(result.dependencies.empty());
@@ -595,10 +556,9 @@ TEST(hyperschema_method) {
 }
 
 TEST(hyperschema_enctype) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("enctype", VOCABULARIES_DRAFT3_HYPERSCHEMA)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Other);
+  const auto &result{sourcemeta::core::schema_walker(
+      "enctype", VOCABULARIES_DRAFT3_HYPERSCHEMA)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Other);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), JSON_SCHEMA_DRAFT_3_HYPER);
   EXPECT_TRUE(result.dependencies.empty());
@@ -607,11 +567,10 @@ TEST(hyperschema_enctype) {
 }
 
 TEST(hyperschema_targetSchema) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{
-      schema_walker("targetSchema", VOCABULARIES_DRAFT3_HYPERSCHEMA)};
-  EXPECT_EQ(result.type, SchemaKeywordType::ApplicatorValueInPlaceOther);
+  const auto &result{sourcemeta::core::schema_walker(
+      "targetSchema", VOCABULARIES_DRAFT3_HYPERSCHEMA)};
+  EXPECT_EQ(result.type,
+            sourcemeta::core::SchemaKeywordType::ApplicatorValueInPlaceOther);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), JSON_SCHEMA_DRAFT_3_HYPER);
   EXPECT_TRUE(result.dependencies.empty());
@@ -620,10 +579,9 @@ TEST(hyperschema_targetSchema) {
 }
 
 TEST(hyperschema_links_without_hyperschema) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("links", VOCABULARIES_DRAFT3)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("links", VOCABULARIES_DRAFT3)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
                                  std::to_array<std::string_view>({"$ref"})));
@@ -632,10 +590,9 @@ TEST(hyperschema_links_without_hyperschema) {
 }
 
 TEST(hyperschema_fragmentResolution_without_hyperschema) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("fragmentResolution", VOCABULARIES_DRAFT3)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{sourcemeta::core::schema_walker("fragmentResolution",
+                                                     VOCABULARIES_DRAFT3)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
                                  std::to_array<std::string_view>({"$ref"})));
@@ -644,10 +601,9 @@ TEST(hyperschema_fragmentResolution_without_hyperschema) {
 }
 
 TEST(hyperschema_root_without_hyperschema) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("root", VOCABULARIES_DRAFT3)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("root", VOCABULARIES_DRAFT3)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
                                  std::to_array<std::string_view>({"$ref"})));
@@ -656,10 +612,9 @@ TEST(hyperschema_root_without_hyperschema) {
 }
 
 TEST(hyperschema_readonly_without_hyperschema) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("readonly", VOCABULARIES_DRAFT3)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("readonly", VOCABULARIES_DRAFT3)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
                                  std::to_array<std::string_view>({"$ref"})));
@@ -668,10 +623,9 @@ TEST(hyperschema_readonly_without_hyperschema) {
 }
 
 TEST(hyperschema_contentEncoding_without_hyperschema) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("contentEncoding", VOCABULARIES_DRAFT3)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("contentEncoding", VOCABULARIES_DRAFT3)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
                                  std::to_array<std::string_view>({"$ref"})));
@@ -680,10 +634,9 @@ TEST(hyperschema_contentEncoding_without_hyperschema) {
 }
 
 TEST(hyperschema_pathStart_without_hyperschema) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("pathStart", VOCABULARIES_DRAFT3)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("pathStart", VOCABULARIES_DRAFT3)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
                                  std::to_array<std::string_view>({"$ref"})));
@@ -692,10 +645,9 @@ TEST(hyperschema_pathStart_without_hyperschema) {
 }
 
 TEST(hyperschema_mediaType_without_hyperschema) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("mediaType", VOCABULARIES_DRAFT3)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("mediaType", VOCABULARIES_DRAFT3)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
                                  std::to_array<std::string_view>({"$ref"})));
@@ -704,10 +656,9 @@ TEST(hyperschema_mediaType_without_hyperschema) {
 }
 
 TEST(hyperschema_href_without_hyperschema) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("href", VOCABULARIES_DRAFT3)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("href", VOCABULARIES_DRAFT3)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
                                  std::to_array<std::string_view>({"$ref"})));
@@ -716,10 +667,9 @@ TEST(hyperschema_href_without_hyperschema) {
 }
 
 TEST(hyperschema_rel_without_hyperschema) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("rel", VOCABULARIES_DRAFT3)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("rel", VOCABULARIES_DRAFT3)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
                                  std::to_array<std::string_view>({"$ref"})));
@@ -728,10 +678,9 @@ TEST(hyperschema_rel_without_hyperschema) {
 }
 
 TEST(hyperschema_method_without_hyperschema) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("method", VOCABULARIES_DRAFT3)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("method", VOCABULARIES_DRAFT3)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
                                  std::to_array<std::string_view>({"$ref"})));
@@ -740,10 +689,9 @@ TEST(hyperschema_method_without_hyperschema) {
 }
 
 TEST(hyperschema_enctype_without_hyperschema) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("enctype", VOCABULARIES_DRAFT3)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("enctype", VOCABULARIES_DRAFT3)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
                                  std::to_array<std::string_view>({"$ref"})));
@@ -752,10 +700,9 @@ TEST(hyperschema_enctype_without_hyperschema) {
 }
 
 TEST(hyperschema_targetSchema_without_hyperschema) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("targetSchema", VOCABULARIES_DRAFT3)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("targetSchema", VOCABULARIES_DRAFT3)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
                                  std::to_array<std::string_view>({"$ref"})));
