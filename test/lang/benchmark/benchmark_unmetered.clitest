@@ -1,0 +1,42 @@
+RUN --repeat 1 -o out.json STDIN /dev/null IN . INTO result.txt EXPECTING 0
+REPLACE MATCHING "Reported processors: [0-9]+" WITH "Reported processors: N" IN result.txt
+REPLACE MATCHING "time: [0-9]+\.[0-9]+ [a-z]+, first: [0-9]+\.[0-9]+ [a-z]+, iterations" WITH "<durations>, iterations" IN result.txt
+WRITE expected.txt UNTIL EXPECTED
+1> Reported processors: N
+1> unmetered_start
+1>   <durations>, iterations: 1
+1> unmetered_finish
+1>   <durations>, iterations: 1
+EXPECTED
+COMPARE result.txt AGAINST expected.txt
+
+REPLACE MATCHING '"cores": [0-9]+' WITH '"cores": 0' IN out.json
+REPLACE MATCHING '"realTime": [0-9.e+-]+' WITH '"realTime": 0' IN out.json
+REPLACE MATCHING '"coldTime": [0-9.e+-]+' WITH '"coldTime": 0' IN out.json
+WRITE expected.json UNTIL EXPECTED
+{
+  "version": 1,
+  "context": {
+    "cores": 0
+  },
+  "benchmarks": [
+    {
+      "name": "unmetered_start",
+      "iterations": 1,
+      "repetitions": 1,
+      "realTime": 0,
+      "cpuTime": null,
+      "coldTime": 0
+    },
+    {
+      "name": "unmetered_finish",
+      "iterations": 1,
+      "repetitions": 1,
+      "realTime": 0,
+      "cpuTime": null,
+      "coldTime": 0
+    }
+  ]
+}
+EXPECTED
+COMPARE out.json AGAINST expected.json
