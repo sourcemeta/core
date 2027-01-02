@@ -132,8 +132,9 @@ auto measure(const RegisteredBenchmark &benchmark,
   // Explicit repetition bypasses calibration: each body runs one iteration.
   auto settled{repeat.has_value()};
   const auto runs{repeat.value_or(REPETITIONS)};
+  assert(runs > 0);
 
-  while (true) {
+  while (repetitions < runs) {
     sourcemeta::core::BenchmarkState state{iterations};
     benchmark.body(state);
 
@@ -170,15 +171,14 @@ auto measure(const RegisteredBenchmark &benchmark,
     }
 
     repetitions += 1;
-    if (repetitions >= runs) {
-      return Measurement{.name = benchmark.name,
-                         .iterations = iterations,
-                         .repetitions = repetitions,
-                         .real_time = real.value(),
-                         .cpu_time = cpu,
-                         .cold_time = cold.value()};
-    }
   }
+
+  return Measurement{.name = benchmark.name,
+                     .iterations = iterations,
+                     .repetitions = repetitions,
+                     .real_time = real.value(),
+                     .cpu_time = cpu,
+                     .cold_time = cold.value()};
 }
 
 auto print_usage(const std::string_view program) -> void {
@@ -195,11 +195,10 @@ auto print_usage(const std::string_view program) -> void {
             << "  -h, --help           Show this message\n";
 }
 
+// A platform that cannot tell how many processors there are reports zero
 auto print_environment() -> void {
-  const auto cores{std::thread::hardware_concurrency()};
-  if (cores > 0) {
-    std::cout << "Running on " << cores << " processors\n";
-  }
+  std::cout << "Reported processors: " << std::thread::hardware_concurrency()
+            << "\n";
 }
 
 // A benchmark that takes seconds per iteration and one that takes nanoseconds
@@ -245,12 +244,10 @@ auto print_measurement(const Measurement &measurement) -> void {
 auto to_json(const std::vector<Measurement> &measurements)
     -> sourcemeta::core::JSON {
   auto context{sourcemeta::core::JSON::make_object()};
-  const auto cores{std::thread::hardware_concurrency()};
-  if (cores > 0) {
-    context.assign_assume_new(
-        "cores", sourcemeta::core::JSON{static_cast<std::int64_t>(cores)},
-        BENCHMARK_HASH_CORES);
-  }
+  context.assign_assume_new("cores",
+                            sourcemeta::core::JSON{static_cast<std::int64_t>(
+                                std::thread::hardware_concurrency())},
+                            BENCHMARK_HASH_CORES);
 
   auto entries{sourcemeta::core::JSON::make_array()};
   for (const auto &measurement : measurements) {
