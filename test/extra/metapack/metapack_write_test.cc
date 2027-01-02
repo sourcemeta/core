@@ -246,6 +246,31 @@ TEST(write_refuses_a_media_type_the_header_cannot_record) {
   EXPECT_FALSE(std::filesystem::exists(path));
 }
 
+// The file is only ever resized and mapped, so on most filesystems its contents
+// take up neither disk nor memory
+TEST(write_refuses_an_extension_the_header_cannot_record) {
+  const sourcemeta::core::TemporaryDirectory directory{
+      std::filesystem::temp_directory_path(), ".metapack-"};
+  const auto path{directory.path() / "document.metapack"};
+  const auto extension_path{directory.path() / "extension.bin"};
+  const auto document{sourcemeta::core::JSON::make_object()};
+  sourcemeta::core::write_file(extension_path, std::string_view{""});
+  std::filesystem::resize_file(extension_path, 4294967296);
+  const sourcemeta::core::FileView extension{extension_path};
+  EXPECT_EQ(extension.size(), 4294967296);
+
+  try {
+    sourcemeta::core::metapack_write_json(
+        path, document, "application/json",
+        sourcemeta::core::MetapackEncoding::Identity, extension.bytes());
+    FAIL();
+  } catch (const sourcemeta::core::MetapackError &error) {
+    EXPECT_STREQ(error.what(), "The extension is too large for this format");
+  }
+
+  EXPECT_FALSE(std::filesystem::exists(path));
+}
+
 TEST(write_refuses_an_encoding_this_revision_lacks) {
   const sourcemeta::core::TemporaryDirectory directory{
       std::filesystem::temp_directory_path(), ".metapack-"};
