@@ -204,6 +204,20 @@ if(NOT WIN32)
   add_clitest_run_test(error_signal_termination 1)
 endif()
 
+# A runner started without a search path of its own still gives the program an
+# empty one. Windows has no equivalent way of starting a program without a
+# variable, and needs this one to find the libraries a program loads
+if(NOT WIN32)
+  add_test(NAME core.clitest.run_without_an_inherited_path COMMAND ${SOURCEMETA_CORE_TEST_RUNNER}
+    env 0
+    "${CMAKE_CURRENT_SOURCE_DIR}/run_without_an_inherited_path.txt"
+    -u PATH "$<TARGET_FILE:sourcemeta_core_clitest>"
+    "run_without_an_inherited_path.clitest"
+    --binary "$<TARGET_FILE:sourcemeta_core_clitest_stub>")
+  set_tests_properties(core.clitest.run_without_an_inherited_path PROPERTIES
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+endif()
+
 # Bindings injected on the command line are ordinary ones, and reach the
 # program that a script starts like any other
 add_test(NAME core.clitest.injected_environment COMMAND ${SOURCEMETA_CORE_TEST_RUNNER}

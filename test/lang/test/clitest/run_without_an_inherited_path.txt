@@ -1,0 +1,5 @@
+TAP version 14
+1..1
+# running run_without_an_inherited_path.clitest
+ok 1 - run_without_an_inherited_path.clitest
+# 1 passed, 0 failed
