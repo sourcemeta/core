@@ -1069,3 +1069,15 @@ TEST(hyperschema_enctype_without_hyperschema) {
   EXPECT_TRUE(result.order_dependencies.empty());
   EXPECT_TRUE(result.instances.none());
 }
+
+TEST(hyperschema_unknown_keyword) {
+  using namespace sourcemeta::core;
+  const auto &result{
+      schema_walker("somethingUnknown", VOCABULARIES_DRAFT0_HYPERSCHEMA)};
+  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  EXPECT_FALSE(result.vocabulary.has_value());
+  EXPECT_TRUE(std::ranges::equal(result.dependencies,
+                                 std::to_array<std::string_view>({"$ref"})));
+  EXPECT_TRUE(result.order_dependencies.empty());
+  EXPECT_TRUE(result.instances.none());
+}
