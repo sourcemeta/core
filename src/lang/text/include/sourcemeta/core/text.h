@@ -637,15 +637,14 @@ template <typename Callback>
 auto split(const std::string_view input, const char delimiter,
            Callback callback) -> void {
   std::string_view rest{input};
-  while (true) {
-    const auto next{sourcemeta::core::split_once(rest, delimiter)};
-    if (!next.has_value()) {
-      callback(rest);
-      return;
-    }
+  auto next{sourcemeta::core::split_once(rest, delimiter)};
+  while (next.has_value()) {
     callback(next->first);
     rest = next->second;
+    next = sourcemeta::core::split_once(rest, delimiter);
   }
+
+  callback(rest);
 }
 
 /// @ingroup text
