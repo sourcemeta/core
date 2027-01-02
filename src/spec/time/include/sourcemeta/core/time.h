@@ -77,7 +77,8 @@ auto to_rfc850_date(const std::chrono::system_clock::time_point time)
 
 /// @ingroup time
 /// Parse an RFC 850 date string into a time point. The two-digit year is
-/// interpreted per RFC 9110 §5.6.7, relative to the given current time. The
+/// interpreted per RFC 9110 §5.6.7, relative to the given current time, which
+/// is taken in whole seconds as that is the precision of the format. The
 /// leading day-name is validated as a real weekday name but is not
 /// cross-checked against the calendar date, so a syntactically valid string
 /// whose day-name disagrees with its date is still accepted. RFC 9110 imposes
@@ -95,8 +96,9 @@ auto to_rfc850_date(const std::chrono::system_clock::time_point time)
 /// ```
 SOURCEMETA_CORE_TIME_EXPORT
 auto from_rfc850_date(const std::string_view value,
-                      const std::chrono::system_clock::time_point now =
-                          std::chrono::system_clock::now())
+                      const std::chrono::sys_seconds now =
+                          std::chrono::floor<std::chrono::seconds>(
+                              std::chrono::system_clock::now()))
     -> std::optional<std::chrono::system_clock::time_point>;
 
 /// @ingroup time

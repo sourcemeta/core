@@ -3,7 +3,7 @@
 
 #include "helpers.h"
 
-#include <chrono>      // std::chrono::system_clock
+#include <chrono>      // std::chrono::system_clock, std::chrono::sys_seconds
 #include <cstddef>     // std::size_t
 #include <cstdint>     // std::int32_t, std::uint8_t
 #include <optional>    // std::optional, std::nullopt
@@ -41,7 +41,7 @@ auto to_rfc850_date(const std::chrono::system_clock::time_point time)
 }
 
 auto from_rfc850_date(const std::string_view value,
-                      const std::chrono::system_clock::time_point now)
+                      const std::chrono::sys_seconds now)
     -> std::optional<std::chrono::system_clock::time_point> {
   const auto comma_position{value.find(',')};
   if (comma_position == std::string_view::npos) {
