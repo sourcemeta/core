@@ -132,9 +132,6 @@ Checks:
   # occupied, or so that a call reads the same whether it is handed a name or
   # a temporary, where the work it does builds fresh storage anyway
   - "-cppcoreguidelines-rvalue-reference-param-not-moved"
-  # A test opens the namespace so that the expectations below read as prose
-  # instead of repeating a long prefix on every line
-  - "-google-build-using-namespace"
   # Three names for one rule. A converting constructor is deliberate where a
   # type is meant to read as the thing it wraps
   - "-google-explicit-constructor"

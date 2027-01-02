@@ -115,12 +115,11 @@ static auto internal_parse_json(
 // non-whitespace character, or the end if the remainder is all whitespace
 static auto skip_trailing_whitespace(const char *cursor, const char *end)
     -> const char * {
-  using namespace internal;
   while (cursor != end &&
-         (*cursor == TOKEN_WHITESPACE_TABULATION<JSON::Char> ||
-          *cursor == TOKEN_WHITESPACE_LINE_FEED<JSON::Char> ||
-          *cursor == TOKEN_WHITESPACE_CARRIAGE_RETURN<JSON::Char> ||
-          *cursor == TOKEN_WHITESPACE_SPACE<JSON::Char>)) {
+         (*cursor == internal::TOKEN_WHITESPACE_TABULATION<JSON::Char> ||
+          *cursor == internal::TOKEN_WHITESPACE_LINE_FEED<JSON::Char> ||
+          *cursor == internal::TOKEN_WHITESPACE_CARRIAGE_RETURN<JSON::Char> ||
+          *cursor == internal::TOKEN_WHITESPACE_SPACE<JSON::Char>)) {
     ++cursor;
   }
 
@@ -132,11 +131,10 @@ static auto skip_trailing_whitespace(const char *cursor, const char *end)
 // offending character rather than where the value happened to end
 static auto position_of(const char *begin, const char *target,
                         std::uint64_t &line, std::uint64_t &column) -> void {
-  using namespace internal;
   line = 1;
   column = 1;
   for (const char *iterator{begin}; iterator != target; ++iterator) {
-    if (*iterator == TOKEN_WHITESPACE_LINE_FEED<JSON::Char>) {
+    if (*iterator == internal::TOKEN_WHITESPACE_LINE_FEED<JSON::Char>) {
       line += 1;
       column = 1;
     } else {

@@ -37,20 +37,22 @@ auto apply_presentation(
     const sourcemeta::core::MCPProtocolVersion version,
     sourcemeta::core::JSON &value,
     const sourcemeta::core::MCPDescriptorPresentation &presentation) -> void {
-  using namespace sourcemeta::core;
-  if (mcp_protocol_version_at_least(version,
-                                    MCPProtocolVersion::V_2025_06_18) &&
-      internal::validation::reportable(presentation.title)) {
-    value.assign_assume_new(JSON::String{"title"}, JSON{presentation.title},
-                            MCP_HASH_TITLE);
+  if (sourcemeta::core::mcp_protocol_version_at_least(
+          version, sourcemeta::core::MCPProtocolVersion::V_2025_06_18) &&
+      sourcemeta::core::internal::validation::reportable(presentation.title)) {
+    value.assign_assume_new(sourcemeta::core::JSON::String{"title"},
+                            sourcemeta::core::JSON{presentation.title},
+                            sourcemeta::core::MCP_HASH_TITLE);
   }
-  if (mcp_protocol_version_at_least(version,
-                                    MCPProtocolVersion::V_2025_11_25) &&
+  if (sourcemeta::core::mcp_protocol_version_at_least(
+          version, sourcemeta::core::MCPProtocolVersion::V_2025_11_25) &&
       presentation.icons != nullptr) {
-    value.assign_assume_new(JSON::String{"icons"}, JSON{*presentation.icons},
-                            MCP_HASH_ICONS);
-    internal::require(internal::validation::icons(value),
-                      "Invalid descriptor icons");
+    value.assign_assume_new(sourcemeta::core::JSON::String{"icons"},
+                            sourcemeta::core::JSON{*presentation.icons},
+                            sourcemeta::core::MCP_HASH_ICONS);
+    sourcemeta::core::internal::require(
+        sourcemeta::core::internal::validation::icons(value),
+        "Invalid descriptor icons");
   }
 }
 

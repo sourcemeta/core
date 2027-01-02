@@ -18,20 +18,18 @@
 
 namespace {
 
-using namespace sourcemeta::core;
-
 auto validate_percent_encoded_utf8(const std::string_view input,
                                    std::string_view::size_type position)
     -> std::string_view::size_type {
-  assert(input[position] == URI_PERCENT);
+  assert(input[position] == sourcemeta::core::URI_PERCENT);
 
   if (position + 2 >= input.size()) [[unlikely]] {
     throw sourcemeta::core::URIParseError{
         static_cast<std::uint64_t>(position + 1)};
   }
 
-  if (hex_digit_value(input[position + 1]) < 0 ||
-      hex_digit_value(input[position + 2]) < 0) [[unlikely]] {
+  if (sourcemeta::core::hex_digit_value(input[position + 1]) < 0 ||
+      sourcemeta::core::hex_digit_value(input[position + 2]) < 0) [[unlikely]] {
     throw sourcemeta::core::URIParseError{
         static_cast<std::uint64_t>(position + 1)};
   }
@@ -125,11 +123,13 @@ auto parse_scheme(const std::string_view input,
   const auto start = position;
   position += 1;
 
-  while (position < input.size() && uri_is_scheme_char(input[position])) {
+  while (position < input.size() &&
+         sourcemeta::core::uri_is_scheme_char(input[position])) {
     position += 1;
   }
 
-  if (position < input.size() && input[position] == URI_COLON) {
+  if (position < input.size() &&
+      input[position] == sourcemeta::core::URI_COLON) {
     return parse_taken<CheckOnly>(input, start, position);
   }
 
@@ -173,12 +173,13 @@ auto is_ip_literal_content(const std::string_view content) -> bool {
   }
 
   std::string_view::size_type position{1};
-  while (position < content.size() && hex_digit_value(content[position]) >= 0) {
+  while (position < content.size() &&
+         sourcemeta::core::hex_digit_value(content[position]) >= 0) {
     position += 1;
   }
 
   if (position == 1 || position >= content.size() ||
-      content[position] != URI_DOT) {
+      content[position] != sourcemeta::core::URI_DOT) {
     return false;
   }
 
@@ -189,8 +190,9 @@ auto is_ip_literal_content(const std::string_view content) -> bool {
 
   for (; position < content.size(); position += 1) {
     const auto character{content[position]};
-    if (!uri_is_unreserved(character) && !uri_is_sub_delim(character) &&
-        character != URI_COLON) {
+    if (!sourcemeta::core::uri_is_unreserved(character) &&
+        !sourcemeta::core::uri_is_sub_delim(character) &&
+        character != sourcemeta::core::URI_COLON) {
       return false;
     }
   }
@@ -202,7 +204,7 @@ template <bool CheckOnly>
 auto parse_ipv6(const std::string_view input,
                 std::string_view::size_type &position)
     -> std::conditional_t<CheckOnly, void, std::string> {
-  assert(input[position] == URI_OPEN_BRACKET);
+  assert(input[position] == sourcemeta::core::URI_OPEN_BRACKET);
 
   const auto start = position;
   position += 1;
@@ -215,33 +217,38 @@ auto parse_ipv6(const std::string_view input,
     position += 1;
 
     // Require 1*HEXDIG for the version
-    if (position >= input.size() || input[position] == URI_CLOSE_BRACKET ||
-        hex_digit_value(input[position]) < 0) [[unlikely]] {
+    if (position >= input.size() ||
+        input[position] == sourcemeta::core::URI_CLOSE_BRACKET ||
+        sourcemeta::core::hex_digit_value(input[position]) < 0) [[unlikely]] {
       throw sourcemeta::core::URIParseError{
           static_cast<std::uint64_t>(position + 1)};
     }
-    while (position < input.size() && input[position] != URI_CLOSE_BRACKET &&
-           hex_digit_value(input[position]) >= 0) {
+    while (position < input.size() &&
+           input[position] != sourcemeta::core::URI_CLOSE_BRACKET &&
+           sourcemeta::core::hex_digit_value(input[position]) >= 0) {
       position += 1;
     }
 
     // Require "." separator
-    if (position >= input.size() || input[position] != URI_DOT) [[unlikely]] {
+    if (position >= input.size() ||
+        input[position] != sourcemeta::core::URI_DOT) [[unlikely]] {
       throw sourcemeta::core::URIParseError{
           static_cast<std::uint64_t>(position + 1)};
     }
     position += 1;
 
     // Require 1*( unreserved / sub-delims / ":" )
-    if (position >= input.size() || input[position] == URI_CLOSE_BRACKET)
-        [[unlikely]] {
+    if (position >= input.size() ||
+        input[position] == sourcemeta::core::URI_CLOSE_BRACKET) [[unlikely]] {
       throw sourcemeta::core::URIParseError{
           static_cast<std::uint64_t>(position + 1)};
     }
-    while (position < input.size() && input[position] != URI_CLOSE_BRACKET) {
+    while (position < input.size() &&
+           input[position] != sourcemeta::core::URI_CLOSE_BRACKET) {
       const auto current = input[position];
-      if (!uri_is_unreserved(current) && !uri_is_sub_delim(current) &&
-          current != URI_COLON) [[unlikely]] {
+      if (!sourcemeta::core::uri_is_unreserved(current) &&
+          !sourcemeta::core::uri_is_sub_delim(current) &&
+          current != sourcemeta::core::URI_COLON) [[unlikely]] {
         throw sourcemeta::core::URIParseError{
             static_cast<std::uint64_t>(position + 1)};
       }
@@ -249,10 +256,12 @@ auto parse_ipv6(const std::string_view input,
     }
   } else {
     // IPv6address: only HEXDIG, ":", and "." are valid
-    while (position < input.size() && input[position] != URI_CLOSE_BRACKET) {
+    while (position < input.size() &&
+           input[position] != sourcemeta::core::URI_CLOSE_BRACKET) {
       const auto current = input[position];
-      if (hex_digit_value(current) < 0 && current != URI_COLON &&
-          current != URI_DOT) [[unlikely]] {
+      if (sourcemeta::core::hex_digit_value(current) < 0 &&
+          current != sourcemeta::core::URI_COLON &&
+          current != sourcemeta::core::URI_DOT) [[unlikely]] {
         throw sourcemeta::core::URIParseError{
             static_cast<std::uint64_t>(position + 1)};
       }
@@ -293,7 +302,7 @@ auto parse_host(const std::string_view input,
     }
   }
 
-  if (input[position] == URI_OPEN_BRACKET) {
+  if (input[position] == sourcemeta::core::URI_OPEN_BRACKET) {
     ip_literal = true;
     return parse_ipv6<CheckOnly>(input, position);
   }
@@ -301,15 +310,19 @@ auto parse_host(const std::string_view input,
   const auto start = position;
   while (position < input.size()) {
     const auto current = input[position];
-    if (current == URI_COLON || current == URI_SLASH ||
-        current == URI_QUESTION || current == URI_HASH || current == URI_AT) {
+    if (current == sourcemeta::core::URI_COLON ||
+        current == sourcemeta::core::URI_SLASH ||
+        current == sourcemeta::core::URI_QUESTION ||
+        current == sourcemeta::core::URI_HASH ||
+        current == sourcemeta::core::URI_AT) {
       break;
     }
 
-    if (current == URI_PERCENT) {
+    if (current == sourcemeta::core::URI_PERCENT) {
       const auto skip = validate_percent_encoded_utf8(input, position);
       position += skip;
-    } else if (uri_is_unreserved(current) || uri_is_sub_delim(current)) {
+    } else if (sourcemeta::core::uri_is_unreserved(current) ||
+               sourcemeta::core::uri_is_sub_delim(current)) {
       position += 1;
     } else {
       accept_iri_extension<IRI>(input, position);
@@ -332,7 +345,7 @@ auto parse_userinfo(const std::string_view input,
   const auto start = position;
   while (position < input.size()) {
     const auto current = input[position];
-    if (current == URI_AT) {
+    if (current == sourcemeta::core::URI_AT) {
       if constexpr (CheckOnly) {
         position += 1;
         return true;
@@ -343,11 +356,12 @@ auto parse_userinfo(const std::string_view input,
       }
     }
 
-    if (current == URI_PERCENT) {
+    if (current == sourcemeta::core::URI_PERCENT) {
       const auto skip = validate_percent_encoded_utf8(input, position);
       position += skip;
-    } else if (uri_is_unreserved(current) || uri_is_sub_delim(current) ||
-               current == URI_COLON) {
+    } else if (sourcemeta::core::uri_is_unreserved(current) ||
+               sourcemeta::core::uri_is_sub_delim(current) ||
+               current == sourcemeta::core::URI_COLON) {
       position += 1;
     } else if constexpr (IRI) {
       if ((static_cast<unsigned char>(current) & 0x80U) == 0U) {
@@ -376,21 +390,24 @@ auto parse_path(const std::string_view input,
   }
 
   const auto first_char = input[position];
-  if (first_char == URI_QUESTION || first_char == URI_HASH) {
+  if (first_char == sourcemeta::core::URI_QUESTION ||
+      first_char == sourcemeta::core::URI_HASH) {
     return parse_refused<CheckOnly, std::string>();
   }
 
   const auto start = position;
   while (position < input.size()) {
     const auto current = input[position];
-    if (current == URI_QUESTION || current == URI_HASH) {
+    if (current == sourcemeta::core::URI_QUESTION ||
+        current == sourcemeta::core::URI_HASH) {
       break;
     }
 
-    if (current == URI_PERCENT) {
+    if (current == sourcemeta::core::URI_PERCENT) {
       const auto skip = validate_percent_encoded_utf8(input, position);
       position += skip;
-    } else if (uri_is_pchar(current) || current == URI_SLASH) {
+    } else if (sourcemeta::core::uri_is_pchar(current) ||
+               current == sourcemeta::core::URI_SLASH) {
       position += 1;
     } else {
       accept_iri_extension<IRI>(input, position);
@@ -408,7 +425,8 @@ template <bool CheckOnly, bool IRI>
 auto parse_query(const std::string_view input,
                  std::string_view::size_type &position)
     -> std::conditional_t<CheckOnly, bool, std::optional<std::string>> {
-  if (position >= input.size() || input[position] != URI_QUESTION) {
+  if (position >= input.size() ||
+      input[position] != sourcemeta::core::URI_QUESTION) {
     return parse_refused<CheckOnly, std::string>();
   }
 
@@ -417,15 +435,16 @@ auto parse_query(const std::string_view input,
 
   while (position < input.size()) {
     const auto current = input[position];
-    if (current == URI_HASH) {
+    if (current == sourcemeta::core::URI_HASH) {
       break;
     }
 
-    if (current == URI_PERCENT) {
+    if (current == sourcemeta::core::URI_PERCENT) {
       const auto skip = validate_percent_encoded_utf8(input, position);
       position += skip;
-    } else if (uri_is_pchar(current) || current == URI_SLASH ||
-               current == URI_QUESTION) {
+    } else if (sourcemeta::core::uri_is_pchar(current) ||
+               current == sourcemeta::core::URI_SLASH ||
+               current == sourcemeta::core::URI_QUESTION) {
       position += 1;
     } else {
       accept_iri_extension<IRI, true>(input, position);
@@ -449,18 +468,19 @@ auto parse_fragment(const std::string_view input,
 
   // Every reader ahead of this one either reads to the end of the input or
   // stops at the number sign that opens the fragment
-  assert(input[position] == URI_HASH);
+  assert(input[position] == sourcemeta::core::URI_HASH);
   position += 1;
   const auto start = position;
 
   while (position < input.size()) {
     const auto current = input[position];
 
-    if (current == URI_PERCENT) {
+    if (current == sourcemeta::core::URI_PERCENT) {
       const auto skip = validate_percent_encoded_utf8(input, position);
       position += skip;
-    } else if (uri_is_pchar(current) || current == URI_SLASH ||
-               current == URI_QUESTION) {
+    } else if (sourcemeta::core::uri_is_pchar(current) ||
+               current == sourcemeta::core::URI_SLASH ||
+               current == sourcemeta::core::URI_QUESTION) {
       position += 1;
     } else {
       accept_iri_extension<IRI>(input, position);
@@ -487,18 +507,19 @@ auto parse_authority(const std::string_view input,
   } else {
     auto userinfo_raw = parse_userinfo<false, IRI>(input, position);
     if (userinfo_raw.has_value()) {
-      uri_unescape_unreserved_inplace(userinfo_raw.value());
+      sourcemeta::core::uri_unescape_unreserved_inplace(userinfo_raw.value());
       userinfo = std::move(userinfo_raw.value());
     }
 
     auto host_raw = parse_host<false, IRI>(input, position, ip_literal);
-    uri_unescape_unreserved_inplace(host_raw);
+    sourcemeta::core::uri_unescape_unreserved_inplace(host_raw);
     host = std::move(host_raw);
   }
 
   // RFC 3986: authority = [ userinfo "@" ] host [ ":" port ]
   // port = *DIGIT (empty port after colon is valid)
-  if (position < input.size() && input[position] == URI_COLON) {
+  if (position < input.size() &&
+      input[position] == sourcemeta::core::URI_COLON) {
     position += 1;
     if constexpr (CheckOnly) {
       parse_port<true>(input, position);
@@ -515,7 +536,8 @@ auto parse_authority(const std::string_view input,
     }
   }
 
-  if (position < input.size() && input[position] == URI_AT) [[unlikely]] {
+  if (position < input.size() && input[position] == sourcemeta::core::URI_AT)
+      [[unlikely]] {
     throw sourcemeta::core::URIParseError{
         static_cast<std::uint64_t>(position + 1)};
   }
@@ -546,8 +568,8 @@ auto do_parse(const std::string_view input,
   }
 
   const auto has_authority = position + 1 < input.size() &&
-                             input[position] == URI_SLASH &&
-                             input[position + 1] == URI_SLASH;
+                             input[position] == sourcemeta::core::URI_SLASH &&
+                             input[position + 1] == sourcemeta::core::URI_SLASH;
 
   if (has_authority) {
     position += 2;
@@ -557,9 +579,10 @@ auto do_parse(const std::string_view input,
     // RFC 3986: hier-part = "//" authority path-abempty
     // path-abempty = *( "/" segment ), so after authority the next character
     // must be "/", "?", "#", or end-of-input
-    if (position < input.size() && input[position] != URI_SLASH &&
-        input[position] != URI_QUESTION && input[position] != URI_HASH)
-        [[unlikely]] {
+    if (position < input.size() &&
+        input[position] != sourcemeta::core::URI_SLASH &&
+        input[position] != sourcemeta::core::URI_QUESTION &&
+        input[position] != sourcemeta::core::URI_HASH) [[unlikely]] {
       throw sourcemeta::core::URIParseError{
           static_cast<std::uint64_t>(position + 1)};
     }
@@ -581,9 +604,9 @@ auto do_parse(const std::string_view input,
         // read, so what comes back is never empty
         const auto &path_value = parsed_path.value();
         assert(!path_value.empty());
-        if (path_value[0] != URI_SLASH) {
-          const auto first_slash = path_value.find(URI_SLASH);
-          const auto colon_pos = path_value.find(URI_COLON);
+        if (path_value[0] != sourcemeta::core::URI_SLASH) {
+          const auto first_slash = path_value.find(sourcemeta::core::URI_SLASH);
+          const auto colon_pos = path_value.find(sourcemeta::core::URI_COLON);
           if (colon_pos != std::string::npos &&
               (first_slash == std::string::npos || colon_pos < first_slash))
               [[unlikely]] {
@@ -593,17 +616,17 @@ auto do_parse(const std::string_view input,
         }
       }
 
-      uri_unescape_unreserved_inplace(parsed_path.value());
+      sourcemeta::core::uri_unescape_unreserved_inplace(parsed_path.value());
       path = std::move(parsed_path.value());
     }
   }
 
   if constexpr (CheckOnly) {
     if ((has_path && !has_scheme && !has_authority) &&
-        (input[path_start] != URI_SLASH)) {
+        (input[path_start] != sourcemeta::core::URI_SLASH)) {
       const auto path_view = input.substr(path_start, position - path_start);
-      const auto first_slash = path_view.find(URI_SLASH);
-      const auto colon_pos = path_view.find(URI_COLON);
+      const auto first_slash = path_view.find(sourcemeta::core::URI_SLASH);
+      const auto colon_pos = path_view.find(sourcemeta::core::URI_COLON);
       if (colon_pos != std::string_view::npos &&
           (first_slash == std::string_view::npos || colon_pos < first_slash))
           [[unlikely]] {
@@ -619,13 +642,14 @@ auto do_parse(const std::string_view input,
   } else {
     auto parsed_query = parse_query<false, IRI>(input, position);
     if (parsed_query.has_value()) {
-      uri_unescape_unreserved_inplace(parsed_query.value());
+      sourcemeta::core::uri_unescape_unreserved_inplace(parsed_query.value());
       query = std::move(parsed_query.value());
     }
 
     auto parsed_fragment = parse_fragment<false, IRI>(input, position);
     if (parsed_fragment.has_value()) {
-      uri_unescape_unreserved_inplace(parsed_fragment.value());
+      sourcemeta::core::uri_unescape_unreserved_inplace(
+          parsed_fragment.value());
       fragment = std::move(parsed_fragment.value());
     }
   }

@@ -55,10 +55,9 @@ static const sourcemeta::core::SchemaVocabularies VOCABULARIES_2020_12_CORE{
 
 // NOLINTEND(cert-err58-cpp,bugprone-throwing-static-initialization)
 TEST(openapi_3_1_discriminator) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("discriminator", VOCABULARIES_OPENAPI_3_1)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Other);
+  const auto &result{sourcemeta::core::schema_walker("discriminator",
+                                                     VOCABULARIES_OPENAPI_3_1)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Other);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), OPENAPI_3_1_BASE);
   EXPECT_TRUE(result.dependencies.empty());
@@ -67,10 +66,9 @@ TEST(openapi_3_1_discriminator) {
 }
 
 TEST(openapi_3_1_discriminator_without_vocabulary) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("discriminator", VOCABULARIES_2020_12_CORE)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{sourcemeta::core::schema_walker(
+      "discriminator", VOCABULARIES_2020_12_CORE)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
@@ -78,10 +76,9 @@ TEST(openapi_3_1_discriminator_without_vocabulary) {
 }
 
 TEST(openapi_3_1_xml) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("xml", VOCABULARIES_OPENAPI_3_1)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Other);
+  const auto &result{
+      sourcemeta::core::schema_walker("xml", VOCABULARIES_OPENAPI_3_1)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Other);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), OPENAPI_3_1_BASE);
   EXPECT_TRUE(result.dependencies.empty());
@@ -90,10 +87,9 @@ TEST(openapi_3_1_xml) {
 }
 
 TEST(openapi_3_1_xml_without_vocabulary) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("xml", VOCABULARIES_2020_12_CORE)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("xml", VOCABULARIES_2020_12_CORE)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
@@ -101,10 +97,9 @@ TEST(openapi_3_1_xml_without_vocabulary) {
 }
 
 TEST(openapi_3_1_externalDocs) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("externalDocs", VOCABULARIES_OPENAPI_3_1)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Other);
+  const auto &result{sourcemeta::core::schema_walker("externalDocs",
+                                                     VOCABULARIES_OPENAPI_3_1)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Other);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), OPENAPI_3_1_BASE);
   EXPECT_TRUE(result.dependencies.empty());
@@ -113,10 +108,9 @@ TEST(openapi_3_1_externalDocs) {
 }
 
 TEST(openapi_3_1_externalDocs_without_vocabulary) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("externalDocs", VOCABULARIES_2020_12_CORE)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{sourcemeta::core::schema_walker(
+      "externalDocs", VOCABULARIES_2020_12_CORE)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
@@ -124,10 +118,9 @@ TEST(openapi_3_1_externalDocs_without_vocabulary) {
 }
 
 TEST(openapi_3_1_example) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("example", VOCABULARIES_OPENAPI_3_1)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Other);
+  const auto &result{
+      sourcemeta::core::schema_walker("example", VOCABULARIES_OPENAPI_3_1)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Other);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), OPENAPI_3_1_BASE);
   EXPECT_TRUE(result.dependencies.empty());
@@ -136,10 +129,9 @@ TEST(openapi_3_1_example) {
 }
 
 TEST(openapi_3_1_example_without_vocabulary) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("example", VOCABULARIES_2020_12_CORE)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("example", VOCABULARIES_2020_12_CORE)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
@@ -147,10 +139,9 @@ TEST(openapi_3_1_example_without_vocabulary) {
 }
 
 TEST(openapi_3_1_format_annotation) {
-  using namespace sourcemeta::core;
-  const auto &result{
-      schema_walker("format", VOCABULARIES_OPENAPI_3_1_FORMAT_ANNOTATION)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Annotation);
+  const auto &result{sourcemeta::core::schema_walker(
+      "format", VOCABULARIES_OPENAPI_3_1_FORMAT_ANNOTATION)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Annotation);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(),
                           JSON_SCHEMA_2020_12_FORMAT_ANNOTATION);
@@ -160,10 +151,9 @@ TEST(openapi_3_1_format_annotation) {
 }
 
 TEST(openapi_3_1_format_assertion) {
-  using namespace sourcemeta::core;
-  const auto &result{
-      schema_walker("format", VOCABULARIES_OPENAPI_3_1_FORMAT_ASSERTION)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Assertion);
+  const auto &result{sourcemeta::core::schema_walker(
+      "format", VOCABULARIES_OPENAPI_3_1_FORMAT_ASSERTION)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Assertion);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(),
                           JSON_SCHEMA_2020_12_FORMAT_ASSERTION);
@@ -173,9 +163,9 @@ TEST(openapi_3_1_format_assertion) {
 }
 
 TEST(openapi_3_1_format_without_format_vocabulary) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("format", VOCABULARIES_OPENAPI_3_1)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("format", VOCABULARIES_OPENAPI_3_1)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
@@ -183,10 +173,9 @@ TEST(openapi_3_1_format_without_format_vocabulary) {
 }
 
 TEST(openapi_3_2_discriminator) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("discriminator", VOCABULARIES_OPENAPI_3_2)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Other);
+  const auto &result{sourcemeta::core::schema_walker("discriminator",
+                                                     VOCABULARIES_OPENAPI_3_2)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Other);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), OPENAPI_3_2_BASE);
   EXPECT_TRUE(result.dependencies.empty());
@@ -195,10 +184,9 @@ TEST(openapi_3_2_discriminator) {
 }
 
 TEST(openapi_3_2_discriminator_without_vocabulary) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("discriminator", VOCABULARIES_2020_12_CORE)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{sourcemeta::core::schema_walker(
+      "discriminator", VOCABULARIES_2020_12_CORE)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
@@ -206,10 +194,9 @@ TEST(openapi_3_2_discriminator_without_vocabulary) {
 }
 
 TEST(openapi_3_2_xml) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("xml", VOCABULARIES_OPENAPI_3_2)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Other);
+  const auto &result{
+      sourcemeta::core::schema_walker("xml", VOCABULARIES_OPENAPI_3_2)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Other);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), OPENAPI_3_2_BASE);
   EXPECT_TRUE(result.dependencies.empty());
@@ -218,10 +205,9 @@ TEST(openapi_3_2_xml) {
 }
 
 TEST(openapi_3_2_xml_without_vocabulary) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("xml", VOCABULARIES_2020_12_CORE)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("xml", VOCABULARIES_2020_12_CORE)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
@@ -229,10 +215,9 @@ TEST(openapi_3_2_xml_without_vocabulary) {
 }
 
 TEST(openapi_3_2_externalDocs) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("externalDocs", VOCABULARIES_OPENAPI_3_2)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Other);
+  const auto &result{sourcemeta::core::schema_walker("externalDocs",
+                                                     VOCABULARIES_OPENAPI_3_2)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Other);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), OPENAPI_3_2_BASE);
   EXPECT_TRUE(result.dependencies.empty());
@@ -241,10 +226,9 @@ TEST(openapi_3_2_externalDocs) {
 }
 
 TEST(openapi_3_2_externalDocs_without_vocabulary) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("externalDocs", VOCABULARIES_2020_12_CORE)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{sourcemeta::core::schema_walker(
+      "externalDocs", VOCABULARIES_2020_12_CORE)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
@@ -252,10 +236,9 @@ TEST(openapi_3_2_externalDocs_without_vocabulary) {
 }
 
 TEST(openapi_3_2_example) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("example", VOCABULARIES_OPENAPI_3_2)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Other);
+  const auto &result{
+      sourcemeta::core::schema_walker("example", VOCABULARIES_OPENAPI_3_2)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Other);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), OPENAPI_3_2_BASE);
   EXPECT_TRUE(result.dependencies.empty());
@@ -264,10 +247,9 @@ TEST(openapi_3_2_example) {
 }
 
 TEST(openapi_3_2_example_without_vocabulary) {
-  using namespace sourcemeta::core;
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("example", VOCABULARIES_2020_12_CORE)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("example", VOCABULARIES_2020_12_CORE)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
@@ -275,10 +257,9 @@ TEST(openapi_3_2_example_without_vocabulary) {
 }
 
 TEST(openapi_3_2_format_annotation) {
-  using namespace sourcemeta::core;
-  const auto &result{
-      schema_walker("format", VOCABULARIES_OPENAPI_3_2_FORMAT_ANNOTATION)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Annotation);
+  const auto &result{sourcemeta::core::schema_walker(
+      "format", VOCABULARIES_OPENAPI_3_2_FORMAT_ANNOTATION)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Annotation);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(),
                           JSON_SCHEMA_2020_12_FORMAT_ANNOTATION);
@@ -288,10 +269,9 @@ TEST(openapi_3_2_format_annotation) {
 }
 
 TEST(openapi_3_2_format_assertion) {
-  using namespace sourcemeta::core;
-  const auto &result{
-      schema_walker("format", VOCABULARIES_OPENAPI_3_2_FORMAT_ASSERTION)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Assertion);
+  const auto &result{sourcemeta::core::schema_walker(
+      "format", VOCABULARIES_OPENAPI_3_2_FORMAT_ASSERTION)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Assertion);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(),
                           JSON_SCHEMA_2020_12_FORMAT_ASSERTION);
@@ -301,9 +281,9 @@ TEST(openapi_3_2_format_assertion) {
 }
 
 TEST(openapi_3_2_format_without_format_vocabulary) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("format", VOCABULARIES_OPENAPI_3_2)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("format", VOCABULARIES_OPENAPI_3_2)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
@@ -311,9 +291,9 @@ TEST(openapi_3_2_format_without_format_vocabulary) {
 }
 
 TEST(openapi_3_0_title) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("title", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Comment);
+  const auto &result{
+      sourcemeta::core::schema_walker("title", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Comment);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), OPENAPI_3_0_BASE);
   EXPECT_TRUE(result.dependencies.empty());
@@ -322,9 +302,9 @@ TEST(openapi_3_0_title) {
 }
 
 TEST(openapi_3_0_description) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("description", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Comment);
+  const auto &result{
+      sourcemeta::core::schema_walker("description", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Comment);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), OPENAPI_3_0_BASE);
   EXPECT_TRUE(result.dependencies.empty());
@@ -333,9 +313,9 @@ TEST(openapi_3_0_description) {
 }
 
 TEST(openapi_3_0_default) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("default", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Comment);
+  const auto &result{
+      sourcemeta::core::schema_walker("default", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Comment);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), OPENAPI_3_0_BASE);
   EXPECT_TRUE(result.dependencies.empty());
@@ -344,9 +324,9 @@ TEST(openapi_3_0_default) {
 }
 
 TEST(openapi_3_0_deprecated) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("deprecated", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Comment);
+  const auto &result{
+      sourcemeta::core::schema_walker("deprecated", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Comment);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), OPENAPI_3_0_BASE);
   EXPECT_TRUE(result.dependencies.empty());
@@ -355,9 +335,9 @@ TEST(openapi_3_0_deprecated) {
 }
 
 TEST(openapi_3_0_readOnly) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("readOnly", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Comment);
+  const auto &result{
+      sourcemeta::core::schema_walker("readOnly", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Comment);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), OPENAPI_3_0_BASE);
   EXPECT_TRUE(result.dependencies.empty());
@@ -366,9 +346,9 @@ TEST(openapi_3_0_readOnly) {
 }
 
 TEST(openapi_3_0_writeOnly) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("writeOnly", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Comment);
+  const auto &result{
+      sourcemeta::core::schema_walker("writeOnly", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Comment);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), OPENAPI_3_0_BASE);
   EXPECT_TRUE(result.dependencies.empty());
@@ -377,9 +357,9 @@ TEST(openapi_3_0_writeOnly) {
 }
 
 TEST(openapi_3_0_multipleOf) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("multipleOf", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Assertion);
+  const auto &result{
+      sourcemeta::core::schema_walker("multipleOf", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Assertion);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), OPENAPI_3_0_BASE);
   EXPECT_TRUE(result.dependencies.empty());
@@ -390,9 +370,9 @@ TEST(openapi_3_0_multipleOf) {
 }
 
 TEST(openapi_3_0_maximum) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("maximum", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Assertion);
+  const auto &result{
+      sourcemeta::core::schema_walker("maximum", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Assertion);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), OPENAPI_3_0_BASE);
   EXPECT_TRUE(result.dependencies.empty());
@@ -403,10 +383,9 @@ TEST(openapi_3_0_maximum) {
 }
 
 TEST(openapi_3_0_exclusiveMaximum) {
-  using namespace sourcemeta::core;
-  const auto &result{
-      schema_walker("exclusiveMaximum", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Assertion);
+  const auto &result{sourcemeta::core::schema_walker("exclusiveMaximum",
+                                                     VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Assertion);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), OPENAPI_3_0_BASE);
   EXPECT_TRUE(result.dependencies.empty());
@@ -417,9 +396,9 @@ TEST(openapi_3_0_exclusiveMaximum) {
 }
 
 TEST(openapi_3_0_minimum) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("minimum", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Assertion);
+  const auto &result{
+      sourcemeta::core::schema_walker("minimum", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Assertion);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), OPENAPI_3_0_BASE);
   EXPECT_TRUE(result.dependencies.empty());
@@ -430,10 +409,9 @@ TEST(openapi_3_0_minimum) {
 }
 
 TEST(openapi_3_0_exclusiveMinimum) {
-  using namespace sourcemeta::core;
-  const auto &result{
-      schema_walker("exclusiveMinimum", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Assertion);
+  const auto &result{sourcemeta::core::schema_walker("exclusiveMinimum",
+                                                     VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Assertion);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), OPENAPI_3_0_BASE);
   EXPECT_TRUE(result.dependencies.empty());
@@ -444,9 +422,9 @@ TEST(openapi_3_0_exclusiveMinimum) {
 }
 
 TEST(openapi_3_0_maxLength) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("maxLength", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Assertion);
+  const auto &result{
+      sourcemeta::core::schema_walker("maxLength", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Assertion);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), OPENAPI_3_0_BASE);
   EXPECT_TRUE(result.dependencies.empty());
@@ -456,9 +434,9 @@ TEST(openapi_3_0_maxLength) {
 }
 
 TEST(openapi_3_0_minLength) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("minLength", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Assertion);
+  const auto &result{
+      sourcemeta::core::schema_walker("minLength", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Assertion);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), OPENAPI_3_0_BASE);
   EXPECT_TRUE(result.dependencies.empty());
@@ -468,9 +446,9 @@ TEST(openapi_3_0_minLength) {
 }
 
 TEST(openapi_3_0_pattern) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("pattern", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Assertion);
+  const auto &result{
+      sourcemeta::core::schema_walker("pattern", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Assertion);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), OPENAPI_3_0_BASE);
   EXPECT_TRUE(result.dependencies.empty());
@@ -480,9 +458,9 @@ TEST(openapi_3_0_pattern) {
 }
 
 TEST(openapi_3_0_maxItems) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("maxItems", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Assertion);
+  const auto &result{
+      sourcemeta::core::schema_walker("maxItems", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Assertion);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), OPENAPI_3_0_BASE);
   EXPECT_TRUE(result.dependencies.empty());
@@ -492,9 +470,9 @@ TEST(openapi_3_0_maxItems) {
 }
 
 TEST(openapi_3_0_minItems) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("minItems", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Assertion);
+  const auto &result{
+      sourcemeta::core::schema_walker("minItems", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Assertion);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), OPENAPI_3_0_BASE);
   EXPECT_TRUE(result.dependencies.empty());
@@ -504,9 +482,9 @@ TEST(openapi_3_0_minItems) {
 }
 
 TEST(openapi_3_0_uniqueItems) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("uniqueItems", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Assertion);
+  const auto &result{
+      sourcemeta::core::schema_walker("uniqueItems", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Assertion);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), OPENAPI_3_0_BASE);
   EXPECT_TRUE(result.dependencies.empty());
@@ -516,9 +494,9 @@ TEST(openapi_3_0_uniqueItems) {
 }
 
 TEST(openapi_3_0_maxProperties) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("maxProperties", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Assertion);
+  const auto &result{sourcemeta::core::schema_walker("maxProperties",
+                                                     VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Assertion);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), OPENAPI_3_0_BASE);
   EXPECT_TRUE(result.dependencies.empty());
@@ -528,9 +506,9 @@ TEST(openapi_3_0_maxProperties) {
 }
 
 TEST(openapi_3_0_minProperties) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("minProperties", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Assertion);
+  const auto &result{sourcemeta::core::schema_walker("minProperties",
+                                                     VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Assertion);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), OPENAPI_3_0_BASE);
   EXPECT_TRUE(result.dependencies.empty());
@@ -540,9 +518,9 @@ TEST(openapi_3_0_minProperties) {
 }
 
 TEST(openapi_3_0_required) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("required", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Assertion);
+  const auto &result{
+      sourcemeta::core::schema_walker("required", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Assertion);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), OPENAPI_3_0_BASE);
   EXPECT_TRUE(result.dependencies.empty());
@@ -552,9 +530,9 @@ TEST(openapi_3_0_required) {
 }
 
 TEST(openapi_3_0_enum) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("enum", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Assertion);
+  const auto &result{
+      sourcemeta::core::schema_walker("enum", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Assertion);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), OPENAPI_3_0_BASE);
   EXPECT_TRUE(result.dependencies.empty());
@@ -563,9 +541,9 @@ TEST(openapi_3_0_enum) {
 }
 
 TEST(openapi_3_0_nullable) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("nullable", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Assertion);
+  const auto &result{
+      sourcemeta::core::schema_walker("nullable", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Assertion);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), OPENAPI_3_0_BASE);
   EXPECT_TRUE(std::ranges::equal(result.dependencies,
@@ -575,9 +553,10 @@ TEST(openapi_3_0_nullable) {
 }
 
 TEST(openapi_3_0_not) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("not", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::ApplicatorValueInPlaceNegate);
+  const auto &result{
+      sourcemeta::core::schema_walker("not", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type,
+            sourcemeta::core::SchemaKeywordType::ApplicatorValueInPlaceNegate);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), OPENAPI_3_0_BASE);
   EXPECT_TRUE(result.dependencies.empty());
@@ -586,9 +565,10 @@ TEST(openapi_3_0_not) {
 }
 
 TEST(openapi_3_0_allOf) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("allOf", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::ApplicatorElementsInPlace);
+  const auto &result{
+      sourcemeta::core::schema_walker("allOf", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type,
+            sourcemeta::core::SchemaKeywordType::ApplicatorElementsInPlace);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), OPENAPI_3_0_BASE);
   EXPECT_TRUE(result.dependencies.empty());
@@ -597,9 +577,10 @@ TEST(openapi_3_0_allOf) {
 }
 
 TEST(openapi_3_0_anyOf) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("anyOf", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::ApplicatorElementsInPlaceSome);
+  const auto &result{
+      sourcemeta::core::schema_walker("anyOf", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type,
+            sourcemeta::core::SchemaKeywordType::ApplicatorElementsInPlaceSome);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), OPENAPI_3_0_BASE);
   EXPECT_TRUE(result.dependencies.empty());
@@ -608,9 +589,10 @@ TEST(openapi_3_0_anyOf) {
 }
 
 TEST(openapi_3_0_oneOf) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("oneOf", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::ApplicatorElementsInPlaceSome);
+  const auto &result{
+      sourcemeta::core::schema_walker("oneOf", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type,
+            sourcemeta::core::SchemaKeywordType::ApplicatorElementsInPlaceSome);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), OPENAPI_3_0_BASE);
   EXPECT_TRUE(result.dependencies.empty());
@@ -619,9 +601,11 @@ TEST(openapi_3_0_oneOf) {
 }
 
 TEST(openapi_3_0_items) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("items", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::ApplicatorValueTraverseAnyItem);
+  const auto &result{
+      sourcemeta::core::schema_walker("items", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(
+      result.type,
+      sourcemeta::core::SchemaKeywordType::ApplicatorValueTraverseAnyItem);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), OPENAPI_3_0_BASE);
   EXPECT_TRUE(result.dependencies.empty());
@@ -631,9 +615,9 @@ TEST(openapi_3_0_items) {
 }
 
 TEST(openapi_3_0_discriminator) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("discriminator", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Other);
+  const auto &result{sourcemeta::core::schema_walker("discriminator",
+                                                     VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Other);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), OPENAPI_3_0_BASE);
   EXPECT_TRUE(result.dependencies.empty());
@@ -642,9 +626,9 @@ TEST(openapi_3_0_discriminator) {
 }
 
 TEST(openapi_3_0_example) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("example", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Other);
+  const auto &result{
+      sourcemeta::core::schema_walker("example", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Other);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), OPENAPI_3_0_BASE);
   EXPECT_TRUE(result.dependencies.empty());
@@ -653,9 +637,9 @@ TEST(openapi_3_0_example) {
 }
 
 TEST(openapi_3_0_externalDocs) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("externalDocs", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Other);
+  const auto &result{sourcemeta::core::schema_walker("externalDocs",
+                                                     VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Other);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), OPENAPI_3_0_BASE);
   EXPECT_TRUE(result.dependencies.empty());
@@ -664,9 +648,9 @@ TEST(openapi_3_0_externalDocs) {
 }
 
 TEST(openapi_3_0_xml) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("xml", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Other);
+  const auto &result{
+      sourcemeta::core::schema_walker("xml", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Other);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), OPENAPI_3_0_BASE);
   EXPECT_TRUE(result.dependencies.empty());
@@ -675,9 +659,9 @@ TEST(openapi_3_0_xml) {
 }
 
 TEST(openapi_3_0_format) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("format", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Other);
+  const auto &result{
+      sourcemeta::core::schema_walker("format", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Other);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), OPENAPI_3_0_BASE);
   EXPECT_TRUE(result.dependencies.empty());
@@ -686,9 +670,9 @@ TEST(openapi_3_0_format) {
 }
 
 TEST(openapi_3_0_dollar_ref) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("$ref", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Reference);
+  const auto &result{
+      sourcemeta::core::schema_walker("$ref", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Reference);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), OPENAPI_3_0_BASE);
   EXPECT_TRUE(result.dependencies.empty());
@@ -697,9 +681,9 @@ TEST(openapi_3_0_dollar_ref) {
 }
 
 TEST(openapi_3_0_x_definitions) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("x-definitions", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::LocationMembers);
+  const auto &result{sourcemeta::core::schema_walker("x-definitions",
+                                                     VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::LocationMembers);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), OPENAPI_3_0_BASE);
   EXPECT_TRUE(result.dependencies.empty());
@@ -708,9 +692,9 @@ TEST(openapi_3_0_x_definitions) {
 }
 
 TEST(openapi_3_0_type) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("type", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Assertion);
+  const auto &result{
+      sourcemeta::core::schema_walker("type", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Assertion);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), OPENAPI_3_0_BASE);
   EXPECT_TRUE(result.dependencies.empty());
@@ -721,10 +705,10 @@ TEST(openapi_3_0_type) {
 }
 
 TEST(openapi_3_0_properties) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("properties", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type,
-            SchemaKeywordType::ApplicatorMembersTraversePropertyStatic);
+  const auto &result{
+      sourcemeta::core::schema_walker("properties", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::
+                             ApplicatorMembersTraversePropertyStatic);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), OPENAPI_3_0_BASE);
   EXPECT_TRUE(result.dependencies.empty());
@@ -736,11 +720,11 @@ TEST(openapi_3_0_properties) {
 }
 
 TEST(openapi_3_0_additionalProperties_defers_to_static_names_only) {
-  using namespace sourcemeta::core;
-  const auto &result{
-      schema_walker("additionalProperties", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type,
-            SchemaKeywordType::ApplicatorValueTraverseSomeProperty);
+  const auto &result{sourcemeta::core::schema_walker("additionalProperties",
+                                                     VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(
+      result.type,
+      sourcemeta::core::SchemaKeywordType::ApplicatorValueTraverseSomeProperty);
   EXPECT_TRUE(result.vocabulary.has_value());
   EXPECT_VOCABULARY_KNOWN(result.vocabulary.value(), OPENAPI_3_0_BASE);
   EXPECT_TRUE(std::ranges::equal(
@@ -751,9 +735,9 @@ TEST(openapi_3_0_additionalProperties_defers_to_static_names_only) {
 }
 
 TEST(openapi_3_0_deprecated_without_vocabulary) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("deprecated", VOCABULARIES_2020_12_CORE)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("deprecated", VOCABULARIES_2020_12_CORE)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
@@ -761,9 +745,9 @@ TEST(openapi_3_0_deprecated_without_vocabulary) {
 }
 
 TEST(openapi_3_0_readOnly_without_vocabulary) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("readOnly", VOCABULARIES_2020_12_CORE)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("readOnly", VOCABULARIES_2020_12_CORE)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
@@ -771,9 +755,9 @@ TEST(openapi_3_0_readOnly_without_vocabulary) {
 }
 
 TEST(openapi_3_0_writeOnly_without_vocabulary) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("writeOnly", VOCABULARIES_2020_12_CORE)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("writeOnly", VOCABULARIES_2020_12_CORE)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
@@ -781,9 +765,9 @@ TEST(openapi_3_0_writeOnly_without_vocabulary) {
 }
 
 TEST(openapi_3_0_nullable_without_vocabulary) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("nullable", VOCABULARIES_2020_12_CORE)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("nullable", VOCABULARIES_2020_12_CORE)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
@@ -791,9 +775,9 @@ TEST(openapi_3_0_nullable_without_vocabulary) {
 }
 
 TEST(openapi_3_0_discriminator_without_vocabulary) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("discriminator", VOCABULARIES_2020_12_CORE)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{sourcemeta::core::schema_walker(
+      "discriminator", VOCABULARIES_2020_12_CORE)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
@@ -801,9 +785,9 @@ TEST(openapi_3_0_discriminator_without_vocabulary) {
 }
 
 TEST(openapi_3_0_example_without_vocabulary) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("example", VOCABULARIES_2020_12_CORE)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("example", VOCABULARIES_2020_12_CORE)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
@@ -811,9 +795,9 @@ TEST(openapi_3_0_example_without_vocabulary) {
 }
 
 TEST(openapi_3_0_externalDocs_without_vocabulary) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("externalDocs", VOCABULARIES_2020_12_CORE)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{sourcemeta::core::schema_walker(
+      "externalDocs", VOCABULARIES_2020_12_CORE)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
@@ -821,9 +805,9 @@ TEST(openapi_3_0_externalDocs_without_vocabulary) {
 }
 
 TEST(openapi_3_0_xml_without_vocabulary) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("xml", VOCABULARIES_2020_12_CORE)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("xml", VOCABULARIES_2020_12_CORE)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
@@ -831,9 +815,9 @@ TEST(openapi_3_0_xml_without_vocabulary) {
 }
 
 TEST(openapi_3_0_x_definitions_without_vocabulary) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("x-definitions", VOCABULARIES_2020_12_CORE)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{sourcemeta::core::schema_walker(
+      "x-definitions", VOCABULARIES_2020_12_CORE)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
@@ -841,417 +825,405 @@ TEST(openapi_3_0_x_definitions_without_vocabulary) {
 }
 
 TEST(openapi_3_0_rejects_patternProperties) {
-  using namespace sourcemeta::core;
-  const auto &result{
-      schema_walker("patternProperties", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{sourcemeta::core::schema_walker("patternProperties",
+                                                     VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
 }
 
 TEST(openapi_3_0_rejects_dependencies) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("dependencies", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{sourcemeta::core::schema_walker("dependencies",
+                                                     VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
 }
 
 TEST(openapi_3_0_rejects_additionalItems) {
-  using namespace sourcemeta::core;
-  const auto &result{
-      schema_walker("additionalItems", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{sourcemeta::core::schema_walker("additionalItems",
+                                                     VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
 }
 
 TEST(openapi_3_0_rejects_definitions) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("definitions", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("definitions", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
 }
 
 TEST(openapi_3_0_rejects_id) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("id", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("id", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
 }
 
 TEST(openapi_3_0_rejects_dollar_schema) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("$schema", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("$schema", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
 }
 
 TEST(openapi_3_0_rejects_dollar_defs) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("$defs", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("$defs", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
 }
 
 TEST(openapi_3_0_rejects_dollar_id) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("$id", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("$id", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
 }
 
 TEST(openapi_3_0_rejects_dollar_anchor) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("$anchor", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("$anchor", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
 }
 
 TEST(openapi_3_0_rejects_dollar_comment) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("$comment", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("$comment", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
 }
 
 TEST(openapi_3_0_rejects_const) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("const", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("const", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
 }
 
 TEST(openapi_3_0_rejects_contains) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("contains", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("contains", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
 }
 
 TEST(openapi_3_0_rejects_if) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("if", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("if", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
 }
 
 TEST(openapi_3_0_rejects_then) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("then", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("then", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
 }
 
 TEST(openapi_3_0_rejects_else) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("else", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("else", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
 }
 
 TEST(openapi_3_0_rejects_propertyNames) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("propertyNames", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{sourcemeta::core::schema_walker("propertyNames",
+                                                     VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
 }
 
 TEST(openapi_3_0_rejects_unevaluatedProperties) {
-  using namespace sourcemeta::core;
-  const auto &result{
-      schema_walker("unevaluatedProperties", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{sourcemeta::core::schema_walker("unevaluatedProperties",
+                                                     VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
 }
 
 TEST(openapi_3_0_rejects_unevaluatedItems) {
-  using namespace sourcemeta::core;
-  const auto &result{
-      schema_walker("unevaluatedItems", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{sourcemeta::core::schema_walker("unevaluatedItems",
+                                                     VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
 }
 
 TEST(openapi_3_0_rejects_examples) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("examples", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("examples", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
 }
 
 TEST(openapi_3_0_rejects_contentEncoding) {
-  using namespace sourcemeta::core;
-  const auto &result{
-      schema_walker("contentEncoding", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{sourcemeta::core::schema_walker("contentEncoding",
+                                                     VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
 }
 
 TEST(openapi_3_0_rejects_contentMediaType) {
-  using namespace sourcemeta::core;
-  const auto &result{
-      schema_walker("contentMediaType", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{sourcemeta::core::schema_walker("contentMediaType",
+                                                     VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
 }
 
 TEST(openapi_3_0_rejects_contentSchema) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("contentSchema", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{sourcemeta::core::schema_walker("contentSchema",
+                                                     VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
 }
 
 TEST(openapi_3_0_rejects_prefixItems) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("prefixItems", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("prefixItems", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
 }
 
 TEST(openapi_3_0_rejects_maxContains) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("maxContains", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("maxContains", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
 }
 
 TEST(openapi_3_0_rejects_minContains) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("minContains", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("minContains", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
 }
 
 TEST(openapi_3_0_rejects_divisibleBy) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("divisibleBy", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("divisibleBy", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
 }
 
 TEST(openapi_3_0_rejects_extends) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("extends", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("extends", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
 }
 
 TEST(openapi_3_0_rejects_disallow) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("disallow", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("disallow", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
 }
 
 TEST(openapi_3_0_rejects_links) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("links", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("links", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
 }
 
 TEST(openapi_3_0_rejects_media) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("media", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("media", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
 }
 
 TEST(openapi_3_0_rejects_pathStart) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("pathStart", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("pathStart", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
 }
 
 TEST(openapi_3_0_rejects_dollar_vocabulary) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("$vocabulary", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("$vocabulary", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
 }
 
 TEST(openapi_3_0_rejects_dollar_dynamicRef) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("$dynamicRef", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("$dynamicRef", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
 }
 
 TEST(openapi_3_0_rejects_dollar_dynamicAnchor) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("$dynamicAnchor", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{sourcemeta::core::schema_walker("$dynamicAnchor",
+                                                     VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
 }
 
 TEST(openapi_3_0_rejects_dependentSchemas) {
-  using namespace sourcemeta::core;
-  const auto &result{
-      schema_walker("dependentSchemas", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{sourcemeta::core::schema_walker("dependentSchemas",
+                                                     VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
 }
 
 TEST(openapi_3_0_rejects_dependentRequired) {
-  using namespace sourcemeta::core;
-  const auto &result{
-      schema_walker("dependentRequired", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{sourcemeta::core::schema_walker("dependentRequired",
+                                                     VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
 }
 
 TEST(openapi_3_0_rejects_dollar_recursiveRef) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("$recursiveRef", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{sourcemeta::core::schema_walker("$recursiveRef",
+                                                     VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
 }
 
 TEST(openapi_3_0_rejects_dollar_recursiveAnchor) {
-  using namespace sourcemeta::core;
-  const auto &result{
-      schema_walker("$recursiveAnchor", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{sourcemeta::core::schema_walker("$recursiveAnchor",
+                                                     VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
 }
 
 TEST(openapi_3_0_rejects_maximumCanEqual) {
-  using namespace sourcemeta::core;
-  const auto &result{
-      schema_walker("maximumCanEqual", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{sourcemeta::core::schema_walker("maximumCanEqual",
+                                                     VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
 }
 
 TEST(openapi_3_0_rejects_minimumCanEqual) {
-  using namespace sourcemeta::core;
-  const auto &result{
-      schema_walker("minimumCanEqual", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{sourcemeta::core::schema_walker("minimumCanEqual",
+                                                     VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
 }
 
 TEST(openapi_3_0_rejects_requires) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("requires", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("requires", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
 }
 
 TEST(openapi_3_0_rejects_optional) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("optional", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("optional", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
 }
 
 TEST(openapi_3_0_rejects_maxDecimal) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("maxDecimal", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("maxDecimal", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
 }
 
 TEST(openapi_3_0_rejects_x_foo) {
-  using namespace sourcemeta::core;
-  const auto &result{schema_walker("x-foo", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{
+      sourcemeta::core::schema_walker("x-foo", VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());
 }
 
 TEST(openapi_3_0_rejects_x_definitions_extra) {
-  using namespace sourcemeta::core;
-  const auto &result{
-      schema_walker("x-definitions-extra", VOCABULARIES_OPENAPI_3_0)};
-  EXPECT_EQ(result.type, SchemaKeywordType::Unknown);
+  const auto &result{sourcemeta::core::schema_walker("x-definitions-extra",
+                                                     VOCABULARIES_OPENAPI_3_0)};
+  EXPECT_EQ(result.type, sourcemeta::core::SchemaKeywordType::Unknown);
   EXPECT_FALSE(result.vocabulary.has_value());
   EXPECT_TRUE(result.dependencies.empty());
   EXPECT_TRUE(result.order_dependencies.empty());

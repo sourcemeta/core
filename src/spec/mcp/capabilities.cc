@@ -47,7 +47,6 @@ auto emit_capability(
     const sourcemeta::core::JSON::StringView name,
     const sourcemeta::core::JSON::Object::hash_type &hash, const bool enabled,
     const bool changed, const bool subscribe) -> void {
-  using namespace sourcemeta::core;
   if (!enabled && !changed && !subscribe) {
     return;
   }
@@ -56,26 +55,27 @@ auto emit_capability(
       !settings.defines("listChanged",
                         sourcemeta::core::MCP_HASH_LIST_CHANGED) ||
       settings.at("listChanged", sourcemeta::core::MCP_HASH_LIST_CHANGED) !=
-          JSON{false}) {
+          sourcemeta::core::JSON{false}) {
     settings.erase("listChanged", sourcemeta::core::MCP_HASH_LIST_CHANGED);
   }
   if (changed) {
-    settings.assign_assume_new("listChanged", JSON{true},
+    settings.assign_assume_new("listChanged", sourcemeta::core::JSON{true},
                                sourcemeta::core::MCP_HASH_LIST_CHANGED);
   }
   if (name == "resources") {
     if (subscribe ||
         !settings.defines("subscribe", sourcemeta::core::MCP_HASH_SUBSCRIBE) ||
         settings.at("subscribe", sourcemeta::core::MCP_HASH_SUBSCRIBE) !=
-            JSON{false}) {
+            sourcemeta::core::JSON{false}) {
       settings.erase("subscribe", sourcemeta::core::MCP_HASH_SUBSCRIBE);
     }
     if (subscribe) {
-      settings.assign_assume_new("subscribe", JSON{true},
+      settings.assign_assume_new("subscribe", sourcemeta::core::JSON{true},
                                  sourcemeta::core::MCP_HASH_SUBSCRIBE);
     }
   }
-  result.assign_assume_new(JSON::String{name}, std::move(settings), hash);
+  result.assign_assume_new(sourcemeta::core::JSON::String{name},
+                           std::move(settings), hash);
 }
 
 // "For backwards compatibility, an empty capabilities object is equivalent to
